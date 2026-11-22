@@ -1114,7 +1114,8 @@ namespace Bascule.Core.Tests
             Assert.AreNotEqual(a.Kind, b.Kind, "un autre objectif chaque semaine");
             Assert.That(a.Theme, Is.InRange(5, Theme.All.Length - 1));
             Assert.NotNull(a.Head);
-            Assert.AreEqual(UnlockKind.Shop, a.Head.Unlock);
+            Assert.True(a.Head.Unlock == UnlockKind.Shop || a.Head.Unlock == UnlockKind.Treasure);
+            Assert.AreNotEqual(a.Head.Unlock == UnlockKind.Treasure, b.Head.Unlock == UnlockKind.Treasure, "une semaine sur deux, une tête Trésor");
             var p = new Profile();
             var d = new WeeklyEvent.Def { Week = "2026-11-09", Kind = WeeklyEvent.Kind.Games, Target = 3, Head = a.Head };
             Assert.AreEqual(1, WeeklyEvent.OnRun(p, d, new RunStats()).Count, "palier 1 à 1/3");
@@ -1705,8 +1706,8 @@ namespace Bascule.Core.Tests
         [Test]
         public void HeadIdsAreUniqueAndStable()
         {
-            Assert.AreEqual(66, HeadCatalog.All.Count);
-            Assert.AreEqual(66, HeadCatalog.All.Select(h => h.Id).Distinct().Count());
+            Assert.AreEqual(81, HeadCatalog.All.Count);
+            Assert.AreEqual(81, HeadCatalog.All.Select(h => h.Id).Distinct().Count());
             Assert.AreEqual(64, HeadCatalog.All.First(h => h.Unlock == UnlockKind.Friends).Id, "Duo");
             Assert.AreEqual(65, HeadCatalog.All.First(h => h.Unlock == UnlockKind.Wheel).Id, "Chanceux");
             Assert.AreEqual(1, HeadCatalog.All.Count(h => h.Unlock == UnlockKind.DuelWins));
@@ -1719,8 +1720,11 @@ namespace Bascule.Core.Tests
             Assert.AreEqual(UnlockKind.Default, HeadCatalog.Get(0).Unlock);
             Assert.AreEqual(20, HeadCatalog.All.Count(h => h.Unlock == UnlockKind.Score));
             Assert.AreEqual(13, HeadCatalog.All.Count(h => h.Unlock == UnlockKind.Level));
-            Assert.AreEqual(16, HeadCatalog.All.Count(h => h.Unlock == UnlockKind.Shop));
+            Assert.AreEqual(21, HeadCatalog.All.Count(h => h.Unlock == UnlockKind.Shop), "16 têtes de la boutique + 5 de luxe");
             Assert.AreEqual(6, HeadCatalog.All.Count(h => h.Unlock == UnlockKind.Premium));
+            // 1.6 : 67 à 76 têtes Trésor, 77 à 81 têtes de luxe.
+            CollectionAssert.AreEqual(Enumerable.Range(67, 10), HeadCatalog.All.Where(h => h.Unlock == UnlockKind.Treasure).Select(h => h.Id));
+            CollectionAssert.AreEqual(Enumerable.Range(77, 5), HeadCatalog.All.Where(h => h.IsLuxury).Select(h => h.Id));
             Assert.True(HeadCatalog.All.Where(h => h.Unlock == UnlockKind.Premium).All(h => Shop.Get(h.Product) != null));
         }
 
@@ -2612,7 +2616,7 @@ namespace Bascule.Core.Tests
         [Test]
         public void DailyGiftGrowsAndResetsAfterAMissedDay()
         {
-            var t = new EconomyTuning();
+            var t = new EconomyTuning { dailyGiftWeeks = new string[0] }; // semaine de base (dailyGift, dailyGiftItems)
             var p = NewProfile();
             Assert.AreEqual(t.dailyGift[0], DailyGift.Claim(t, p, "2026-11-01").Coins);
             Assert.IsNull(DailyGift.Claim(t, p, "2026-11-01"), "une fois par jour");
@@ -2627,7 +2631,7 @@ namespace Bascule.Core.Tests
         [Test]
         public void DailyGiftGivesChestsATicketAndAPlank()
         {
-            var t = new EconomyTuning();
+            var t = new EconomyTuning { dailyGiftWeeks = new string[0] }; // semaine de base (dailyGift, dailyGiftItems)
             var p = NewProfile();
             var got = new List<GiftResult>();
             for (int d = 1; d <= 7; d++) got.Add(DailyGift.Claim(t, p, $"2026-11-{d:00}", 7));
@@ -2640,12 +2644,93 @@ namespace Bascule.Core.Tests
             Assert.Contains(1, p.ownedPlanks);
             // Toutes les planches déjà là : des pièces à la place.
             var rich = NewProfile();
-            foreach (var s in PlankCatalog.All) if (!rich.ownedPlanks.Contains(s.Id)) rich.ownedPlanks.Add(s.Id);
+            foreach (var s in PlankCatalog.All) if (!s.IsLuxury && !rich.ownedPlanks.Contains(s.Id)) rich.ownedPlanks.Add(s.Id);
             rich.gift.streak = 6; rich.gift.lastDay = "2026-11-06";
             var last = DailyGift.Claim(t, rich, "2026-11-07");
             Assert.AreEqual(GiftItem.Plank, last.Item);
             Assert.IsNull(last.Plank);
             Assert.AreEqual(t.dailyGift[6] + DailyGift.PlankFallbackCoins, last.Coins);
+        }
+
+        [Test]
+        public void DailyGiftWeeksChangeAndGiveTreasureHeads()
+        {
+            var t = new EconomyTuning();
+            Assert.GreaterOrEqual(DailyGift.WeekCount(t), 4);
+            // Chaque semaine est différente des autres.
+            var weeks = new HashSet<string>();
+            for (int w = 0; w < DailyGift.WeekCount(t); w++)
+                weeks.Add(string.Join(",", Enumerable.Range(1, 7).Select(d => DailyGift.ItemOf(t, d, w) + ":" + DailyGift.Amount(t, d, w))));
+            Assert.AreEqual(DailyGift.WeekCount(t), weeks.Count, "aucune semaine identique");
+            // 28 jours de suite : 4 semaines différentes, et au moins une tête Trésor gagnée.
+            var p = NewProfile();
+            p.playerId = "joueur-test";
+            var seen = new HashSet<string>();
+            var day = new DateTime(2026, 12, 1);
+            int heads = 0;
+            for (int i = 0; i < 28; i++)
+            {
+                var key = day.AddDays(i).ToString("yyyy-MM-dd");
+                var r = DailyGift.Claim(t, p, key, 3);
+                Assert.NotNull(r);
+                if (i % 7 == 0) seen.Add(string.Join(",", Enumerable.Range(1, 7).Select(d => DailyGift.ItemOf(t, d, DailyGift.WeekIndex(t, p, key)))));
+                if (r.Head != null) { heads++; Assert.AreEqual(UnlockKind.Treasure, r.Head.Unlock); }
+            }
+            Assert.AreEqual(4, seen.Count, "une semaine différente à chaque série de 7 jours");
+            Assert.GreaterOrEqual(heads, 1);
+            // La tête montrée sur la tuile est bien celle donnée.
+            var q = NewProfile();
+            q.playerId = "autre";
+            var preview = DailyGift.NextHead(q);
+            Assert.NotNull(preview);
+            Assert.AreEqual(preview.Id, HeadCatalog.NextTreasure(q.unlockedHeads, "autre").Id);
+            // Toutes les têtes Trésor déjà gagnées : des pièces à la place.
+            foreach (var h in HeadCatalog.All) if (h.Unlock == UnlockKind.Treasure) q.unlockedHeads.Add(h.Id);
+            Assert.IsNull(DailyGift.NextHead(q));
+        }
+
+        [Test]
+        public void TreasureHeadsCannotBeBoughtAndLuxuryIsNeverGivenAway()
+        {
+            var p = NewProfile();
+            p.coins = 1_000_000;
+            foreach (var h in HeadCatalog.All.Where(h => h.Unlock == UnlockKind.Treasure))
+                Assert.False(EconomyRun.BuyHead(p, h), "une tête Trésor ne s'achète pas : " + h.NameFr);
+            var luxury = HeadCatalog.All.Where(h => h.IsLuxury).ToList();
+            Assert.AreEqual(5, luxury.Count);
+            Assert.True(luxury.All(h => h.UnlockValue >= 10000));
+            Assert.True(EconomyRun.BuyHead(p, luxury[0]), "les têtes de luxe s'achètent");
+            // Jamais données : coffre (prochaine tête de la boutique), machine à surprises, événement de la semaine.
+            var all = NewProfile();
+            foreach (var h in HeadCatalog.All.Where(h => h.Unlock == UnlockKind.Shop && !h.IsLuxury)) all.unlockedHeads.Add(h.Id);
+            Assert.IsNull(HeadCatalog.NextShopHead(all.unlockedHeads));
+            Assert.False(SurpriseBox.Odds(NewProfile()).Any(o => o.Head != null && o.Head.IsLuxury));
+            Assert.False(SurpriseBox.Odds(NewProfile()).Any(o => o.Plank != null && o.Plank.IsLuxury));
+            for (int w = 0; w < 20; w++)
+            {
+                var d = WeeklyEvent.For(new DateTime(2026, 11, 2).AddDays(7 * w).ToString("yyyy-MM-dd"));
+                Assert.False(d.Head.IsLuxury);
+            }
+            Assert.IsNull(DailyGift.NextPlank(new Profile { ownedPlanks = PlankCatalog.All.Where(s => !s.IsLuxury).Select(s => s.Id).ToList() }), "jamais une planche de luxe en cadeau");
+            Assert.GreaterOrEqual(PlankCatalog.All.Count(s => s.IsLuxury), 5);
+        }
+
+        [Test]
+        public void LegendaryChestsSometimesGiveATreasureHead()
+        {
+            int treasure = 0, shop = 0;
+            for (uint seed = 1; seed < 4000; seed++)
+            {
+                var p = NewProfile();
+                p.playerId = "j" + seed;
+                p.chestsOpened = 5;
+                var loot = Chest.Roll(p, seed);
+                if (loot.Head == null) continue;
+                if (loot.Head.Unlock == UnlockKind.Treasure) treasure++;
+                else { shop++; Assert.False(loot.Head.IsLuxury); }
+            }
+            Assert.Greater(treasure, 0);
+            Assert.Greater(shop, treasure, "la plupart des coffres légendaires donnent encore une tête de la boutique");
         }
 
         [Test]
@@ -3187,7 +3272,7 @@ namespace Bascule.Core.Tests
             }
             Assert.False(SurpriseBox.Available(p), "toutes les têtes et planches finissent par sortir");
             Assert.IsNull(SurpriseBox.Open(p, 42));
-            Assert.AreEqual(HeadCatalog.All.Count(h => h.Unlock == UnlockKind.Shop) + PlankCatalog.All.Count(s => s.Price > 0), won.Count);
+            Assert.AreEqual(HeadCatalog.All.Count(h => h.Unlock == UnlockKind.Shop && !h.IsLuxury) + PlankCatalog.All.Count(s => s.Price > 0 && !s.IsLuxury), won.Count, "le luxe ne sort jamais de la machine");
         }
 
         [Test]

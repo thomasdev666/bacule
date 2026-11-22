@@ -408,6 +408,7 @@ namespace Bascule.UI
             string today = App.LocalDay;
             int cycle = DailyGift.Cycle(t);
             int todayIndex = DailyGift.NextDay(p.gift, today, cycle, p.streakShields);
+            int week = DailyGift.WeekIndex(t, p, today); // les cadeaux changent d'une semaine à l'autre
             _sub.text = Loc.Format("gift_sub", todayIndex);
             Ui.Clear(_days);
             for (int d = 1; d <= cycle; d++)
@@ -417,16 +418,16 @@ namespace Bascule.UI
                 float w = big ? 880f : Tile, h = big ? 250f : Tile;
                 float x = big ? 0f : (col - 1) * (Tile + TileGap);
                 float y = -(row * (Tile + TileGap)) - (big ? 2 * (Tile + TileGap) - row * (Tile + TileGap) : 0f);
-                DayTile(d, todayIndex, t, p, x, y, w, h, big);
+                DayTile(d, todayIndex, week, t, p, x, y, w, h, big);
             }
-            var item = DailyGift.ItemOf(t, todayIndex);
-            int coins = DailyGift.Amount(t, todayIndex);
+            var item = DailyGift.ItemOf(t, todayIndex, week);
+            int coins = DailyGift.Amount(t, todayIndex, week);
             Ui.ButtonLabel(_claim).text = Loc.Get("gift_claim_now");
             // La vidéo double les pièces : seulement les jours où il y en a (pièces, coffre, planche).
             _double.gameObject.SetActive(coins > 0 || item == GiftItem.Chest);
         }
 
-        void DayTile(int d, int todayIndex, EconomyTuning t, Profile p, float x, float y, float w, float h, bool big)
+        void DayTile(int d, int todayIndex, int week, EconomyTuning t, Profile p, float x, float y, float w, float h, bool big)
         {
             bool done = d < todayIndex, now = d == todayIndex, next = d == todayIndex + 1;
             var holder = Ui.Rect("Jour" + d, _days);
@@ -457,8 +458,8 @@ namespace Bascule.UI
                 else Ui.Place(label.rectTransform, 0.5f, 1, 0, -40, w - 20, 52);
             }
 
-            var item = DailyGift.ItemOf(t, d);
-            int coins = DailyGift.Amount(t, d);
+            var item = DailyGift.ItemOf(t, d, week);
+            int coins = DailyGift.Amount(t, d, week);
             RectTransform visual;
             string caption;
             switch (item)
@@ -482,6 +483,17 @@ namespace Bascule.UI
                     visual = plank.rectTransform;
                     caption = skin != null ? Loc.Format("gift_item_plank", skin.Name(Loc.Language)) : Loc.FormatScore(coins + DailyGift.PlankFallbackCoins);
                     break;
+                case GiftItem.Head:
+                {
+                    // Tête Trésor : on montre la vraie tête que le joueur recevra (son ordre à lui est fixe).
+                    var treasure = DailyGift.NextHead(p);
+                    var face = Ui.Image(tile.transform, treasure != null ? Art.Portrait(treasure) : Art.IconSprite(Icon.Coin), Color.white, "Tete");
+                    face.preserveAspect = true;
+                    if (treasure == null) face.color = Palette.Accent;
+                    visual = face.rectTransform;
+                    caption = treasure != null ? Loc.Format("gift_item_head", treasure.Name(Loc.Language)) : Loc.FormatScore(coins + HeadCatalog.TreasureFallbackCoins);
+                    break;
+                }
                 default:
                     var coin = Ui.Icon(tile.transform, Art.IconSprite(Icon.Coin), "Pieces");
                     coin.color = Palette.Accent;
@@ -491,12 +503,14 @@ namespace Bascule.UI
             }
             if (big)
             {
-                Ui.Place(visual, 0, 0.5f, 40, -16, 420, 130, 0, 0.5f);
+                // Planche : large et basse ; coffre, tête ou pièces : un carré à gauche.
+                if (item == GiftItem.Plank) Ui.Place(visual, 0, 0.5f, 40, -16, 420, 130, 0, 0.5f);
+                else Ui.Place(visual, 0, 0.5f, 150, -10, 180, item == GiftItem.Chest ? 162 : 180, 0.5f, 0.5f);
                 var cap = Ui.Title(tile.transform, caption, 44, Palette.Purple);
                 Ui.Plain(cap);
                 cap.alignment = TextAnchor.MiddleLeft;
                 Ui.Place(cap.rectTransform, 0, 0.5f, 490, 20, 360, 60, 0, 0.5f);
-                if (coins > 0 && item == GiftItem.Plank && DailyGift.NextPlank(p) != null)
+                if (coins > 0 && ((item == GiftItem.Plank && DailyGift.NextPlank(p) != null) || (item == GiftItem.Head && DailyGift.NextHead(p) != null) || item == GiftItem.Chest))
                 {
                     var plus = Ui.Title(tile.transform, "+" + Loc.FormatScore(coins), 52, Palette.Accent);
                     plus.alignment = TextAnchor.MiddleLeft;
@@ -639,7 +653,7 @@ namespace Bascule.UI
 
     public sealed class ShopScreen : UiScreen
     {
-        RectTransform _col, _coinsRow;
+        RectTransform _col, _coinsRow, _planksRow;
         ScrollRect _scroll;
         Text _coins, _starterTimer, _freeLeft;
 
@@ -647,14 +661,34 @@ namespace Bascule.UI
         public Sprite PlankSprite(PlankSkin s) => MetaUi.PlankPreview(Art, s); // plus court et plus épais que la vraie planche
 
         /// <summary>Fait défiler jusqu'aux paquets de pièces (quand il en manque).</summary>
-        public void ScrollToCoins()
+        public void ScrollToCoins() => ScrollTo(_coinsRow);
+
+        /// <summary>Fait défiler jusqu'aux planches (raccourci de la boutique, carte « Ta planche » des têtes).</summary>
+        public void ScrollToPlanks() => ScrollTo(_planksRow);
+
+        void ScrollTo(RectTransform row)
         {
-            if (_coinsRow == null || _scroll == null) return;
+            if (row == null || _scroll == null) return;
             Canvas.ForceUpdateCanvases();
             var view = (RectTransform)_scroll.viewport;
             float viewH = view != null ? view.rect.height : 1000f;
-            float y = -_coinsRow.anchoredPosition.y - 120f;
+            float y = -row.anchoredPosition.y - 120f;
             _col.anchoredPosition = new Vector2(_col.anchoredPosition.x, Mathf.Clamp(y, 0f, Mathf.Max(0f, _col.rect.height - viewH)));
+        }
+
+        /// <summary>
+        /// Raccourcis en haut de la boutique : Têtes (la collection), Planches et Pièces (on descend jusqu'à la section).
+        /// Avant, les planches étaient au milieu de la page et beaucoup de joueurs ne savaient pas qu'on pouvait en changer.
+        /// </summary>
+        void JumpBar()
+        {
+            var bar = Ui.Rect("Raccourcis", _col);
+            Ui.Size(bar, 130);
+            var h = bar.gameObject.AddComponent<HorizontalLayoutGroup>();
+            h.spacing = 16; h.childControlWidth = h.childControlHeight = true; h.childForceExpandWidth = h.childForceExpandHeight = true;
+            Ui.Button(bar, Loc.Get("shop_jump_heads"), Palette.Purple, App.ShowShopHeadsTab, Icon.Heads, 42, "Tetes");
+            Ui.Button(bar, Loc.Get("shop_jump_planks"), Palette.Secondary, ScrollToPlanks, Icon.Bag, 42, "Planches");
+            Ui.Button(bar, Loc.Get("shop_jump_coins"), Palette.Accent, ScrollToCoins, Icon.Coin, 42, "Pieces");
         }
 
         const int ColPad = 12;
@@ -687,6 +721,7 @@ namespace Bascule.UI
             Ui.Clear(_col);
             _starterTimer = null;
             var purchases = App.Purchases;
+            JumpBar();
 
             if (Offers.StarterActive(p, App.Now))
             {
@@ -958,11 +993,26 @@ namespace Bascule.UI
             var title = Ui.Title(_col, Loc.Get("planks_title"), 52, Palette.Accent);
             title.alignment = TextAnchor.LowerLeft;
             Ui.Size(title, 84);
+            _planksRow = title.rectTransform;
             var sub = Ui.Label(_col, Loc.Get("planks_sub"), 40, ArtCache.Hex("#D8E9FF"), TextAnchor.UpperLeft);
             Ui.Size(sub, 56);
+            // Planches ordinaires, puis les planches de luxe (10 000 pièces et plus) sous leur propre titre.
+            var normal = new List<PlankSkin>();
+            var luxury = new List<PlankSkin>();
+            foreach (var s in PlankCatalog.All) (s.IsLuxury ? luxury : normal).Add(s);
+            PlankGrid(normal, "Planches");
+            if (luxury.Count == 0) return;
+            var lt = Ui.Title(_col, Loc.Get("planks_luxury"), 48, Palette.Accent);
+            lt.alignment = TextAnchor.LowerLeft;
+            Ui.Size(lt, 76);
+            PlankGrid(luxury, "PlanchesLuxe");
+        }
 
-            var gridRt = Ui.Rect("Planches", _col);
-            int n = PlankCatalog.All.Count, rows = (n + 1) / 2;
+        void PlankGrid(List<PlankSkin> planks, string gridName)
+        {
+            var p = App.Profile;
+            var gridRt = Ui.Rect(gridName, _col);
+            int n = planks.Count, rows = (n + 1) / 2;
             Ui.Size(gridRt, rows * 318 - 18);
             var grid = gridRt.gameObject.AddComponent<GridLayoutGroup>();
             grid.cellSize = new Vector2(483, 300); // deux colonnes dans la largeur moins les marges (1008 - 2 × 12 - 18) / 2
@@ -970,7 +1020,7 @@ namespace Bascule.UI
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             grid.constraintCount = 2;
             grid.childAlignment = TextAnchor.UpperCenter;
-            foreach (var s in PlankCatalog.All)
+            foreach (var s in planks)
             {
                 bool owned = Cosmetics.OwnsPlank(p, s.Id), worn = p.selectedPlank == s.Id;
                 var cell = Ui.Card(gridRt, "Planche" + s.Id);
@@ -979,7 +1029,7 @@ namespace Bascule.UI
                 Ui.Place(img.rectTransform, 0.5f, 1, 0, -60, 420, 92, 0.5f, 0.5f);
                 img.preserveAspect = true;
                 img.rectTransform.localRotation = Quaternion.Euler(0, 0, 5f);
-                if (s.Pattern == PlankPattern.Gold) img.gameObject.AddComponent<Pulse>().Amount = 0.03f;
+                if (s.Pattern == PlankPattern.Gold || s.IsLuxury) img.gameObject.AddComponent<Pulse>().Amount = 0.03f;
                 var name = Ui.Label(cell.transform, s.Name(Loc.Language), 46, Palette.Ink);
                 name.fontStyle = FontStyle.Bold;
                 Ui.Place(name.rectTransform, 0.5f, 1, 0, -140, 440, 64);

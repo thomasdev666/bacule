@@ -201,7 +201,15 @@ namespace Bascule.Core
             int n = WeekNumber(week);
             var g = Goals[n % Goals.Length];
             var shop = new List<HeadDef>();
-            foreach (var h in HeadCatalog.All) if (h.Unlock == UnlockKind.Shop) shop.Add(h);
+            var treasure = new List<HeadDef>();
+            foreach (var h in HeadCatalog.All)
+            {
+                if (h.Unlock == UnlockKind.Shop && !h.IsLuxury) shop.Add(h); // jamais une tête de luxe : elles se paient
+                else if (h.Unlock == UnlockKind.Treasure) treasure.Add(h);
+            }
+            // 1.6 : une semaine sur deux, la tête de la semaine est une tête Trésor (qui ne s'achète pas).
+            HeadDef head = n % 2 == 1 && treasure.Count > 0 ? treasure[(n / 2 * 3) % treasure.Count]
+                : shop.Count > 0 ? shop[(n * 7) % shop.Count] : null;
             return new Def
             {
                 Week = week,
@@ -210,7 +218,7 @@ namespace Bascule.Core
                 Target = g.target,
                 // Les mondes au-delà de la prairie, chacun à son tour (la plage, la forêt, le désert…).
                 Theme = 5 + (n * 3) % 9,
-                Head = shop.Count > 0 ? shop[(n * 7) % shop.Count] : null,
+                Head = head,
             };
         }
 

@@ -121,8 +121,26 @@ namespace Bascule.Core
             [63] = O(Top.Jacket, "#7B2CBF", "#FFD60A", Motif.Stars, Emblem.Star, Bottom.Jeans, "#2B2D42", Shoe.Sneakers, "#FF4FA3"),    // Superstar
             [64] = O(Top.Hoodie, "#3A86FF", "#FFBE0B", Motif.None, Emblem.Heart, Bottom.Jeans, "#22223B", Shoe.Sneakers, "#FF006E"),     // Duo
             [65] = O(Top.Shirt, "#2D6A4F", "#FFD60A", Motif.Plaid, Emblem.None, Bottom.Shorts, "#40916C", Shoe.Sneakers, "#FFD60A"),     // Chanceux
-            // 66 : réservé (ancienne tête Samb'bach, retirée). Tenues des têtes de partenaires à ajouter ici (67, 68…) :
-            // robe de fête (Top.Dress), logo du partenaire en broche (Emblem.Patch + Patch = clé du code promo).
+            // 66 : réservé (ancienne tête Samb'bach, retirée).
+            // 67 à 76 : têtes Trésor (seulement en récompense).
+            [67] = O(Top.Robe, "#F2C94C", "#1D4E89", Motif.Stripes, Emblem.Ring, Bottom.Trousers, "#F8EDD3", Shoe.Sneakers, "#F2C94C"),  // Pharaon
+            [68] = O(Top.Robe, "#2EC4B6", "#CBF3F0", Motif.Dots, Emblem.Heart, Bottom.Trousers, "#0F7B8A", Shoe.Sneakers, "#CBF3F0"),    // Sirène
+            [69] = O(Top.Jacket, "#B23A48", "#F4EBD9", Motif.None, Emblem.Moon, Bottom.Trousers, "#1B1B24", Shoe.Boots, "#1B1B24"),      // Samouraï
+            [70] = O(Top.Shirt, "#C08552", "#F3E9DC", Motif.Plaid, Emblem.Star, Bottom.Jeans, "#3E5C76", Shoe.Boots, "#6B3E26"),         // Shérif
+            [71] = O(Top.Hoodie, "#1B1B24", "#E63946", Motif.None, Emblem.Bolt, Bottom.Joggers, "#1B1B24", Shoe.HighTops, "#E63946"),    // Ninja
+            [72] = O(Top.Robe, "#F1F3FF", "#B8C0FF", Motif.Stars, Emblem.Moon, Bottom.Trousers, "#DDE2FF", Shoe.Sneakers, "#B8C0FF"),    // Fantôme
+            [73] = O(Top.Jacket, "#2D6A4F", "#FFB703", Motif.Dots, Emblem.Bolt, Bottom.Jeans, "#1B4332", Shoe.Boots, "#FFB703"),         // Dragon
+            [74] = O(Top.Sweater, "#2B9348", "#E63946", Motif.Stripes, Emblem.Star, Bottom.Shorts, "#E63946", Shoe.Boots, "#6B3E26", "#E63946"), // Lutin
+            [75] = O(Top.Jersey, "#FFD60A", "#1B1B24", Motif.Stripes, Emblem.Heart, Bottom.Shorts, "#1B1B24", Shoe.Sneakers, "#FFD60A", "#1B1B24"), // Abeille
+            [76] = O(Top.Sweater, "#E3EEFF", "#7FB7FF", Motif.Dots, Emblem.None, Bottom.Joggers, "#A9C9FF", Shoe.Boots, "#FFFFFF"),      // Yéti
+            // 77 à 81 : têtes de luxe (10 000 à 30 000 pièces).
+            [77] = O(Top.Suit, "#5A189A", "#F8F7F2", Motif.Pinstripe, Emblem.Ring, Bottom.Trousers, "#3C096C", Shoe.Dress, "#1C1B22"),   // Baron
+            [78] = O(Top.Robe, "#C1121F", "#FFD60A", Motif.Stars, Emblem.Crown, Bottom.Trousers, "#780000", Shoe.Dress, "#FFD60A"),      // Reine
+            [79] = O(Top.Suit, "#E0FBFF", "#6FD3FF", Motif.None, Emblem.Star, Bottom.Trousers, "#BDEFFF", Shoe.Dress, "#6FD3FF"),        // Diamant
+            [80] = O(Top.Robe, "#FFB703", "#5A189A", Motif.Stars, Emblem.Crown, Bottom.Trousers, "#5A189A", Shoe.Boots, "#FFB703"),      // Empereur
+            [81] = O(Top.Tank, "#E5E4E2", "#9FA4A8", Motif.None, Emblem.B, Bottom.Shorts, "#6C757D", Shoe.Sneakers, "#E5E4E2", "#FFFFFF", true), // Basile de platine
+            // Tenues des têtes de partenaires à ajouter ici (82, 83…) : robe de fête (Top.Dress), logo du partenaire en broche
+            // (Emblem.Patch + Patch = clé du code promo).
         };
 
         static readonly Top[] FallbackTops = { Top.TShirt, Top.Hoodie, Top.Jersey, Top.Sweater, Top.Shirt, Top.Jacket };

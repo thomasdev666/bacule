@@ -249,6 +249,11 @@ namespace Bascule.Core
             ["price_coins"] = new[] { "Prix : {0} pièces", "Price: {0} coins" },
             ["cosmetic_note"] = new[] { "Rien que pour le style : ça ne change ni le score ni la difficulté.", "Just for style: it changes neither the score nor the difficulty." },
             ["planks_title"] = new[] { "Planches", "Planks" },
+            ["shop_jump_heads"] = new[] { "Têtes", "Heads" },
+            ["shop_jump_planks"] = new[] { "Planches", "Planks" },
+            ["shop_jump_coins"] = new[] { "Pièces", "Coins" },
+            ["heads_planks"] = new[] { "Planches", "Planks" },
+            ["planks_luxury"] = new[] { "Luxe", "Luxury" },
             ["planks_sub"] = new[] { "Change l'allure de la planche de Basile.", "Change the look of Basile's plank." },
             ["plank_equipped"] = new[] { "Équipée", "Equipped" },
             ["plank_choose"] = new[] { "Choisir", "Choose" },
@@ -365,7 +370,7 @@ namespace Bascule.Core
             ["welcome_sub"] = new[] { "Merci d'avoir téléchargé Bascule !", "Thanks for downloading Bascule!" },
             ["welcome_launch"] = new[] { "NOUVELLE VERSION", "NEW VERSION" },
             ["welcome_f1"] = new[] { "14 mondes à traverser, jusqu'à la Lune", "14 worlds to cross, all the way to the Moon" },
-            ["welcome_f2"] = new[] { "66 têtes à gagner, chacune avec sa tenue", "66 heads to win, each with its own outfit" },
+            ["welcome_f2"] = new[] { "81 têtes à gagner, chacune avec sa tenue", "81 heads to win, each with its own outfit" },
             ["welcome_f3"] = new[] { "Un nouveau défi chaque jour", "A new challenge every day" },
             ["welcome_f4"] = new[] { "Défie tes amis en duel, en direct", "Challenge your friends in live duels" },
             ["welcome_f4_solo"] = new[] { "Grimpe dans le classement mondial", "Climb the world leaderboard" },
@@ -467,6 +472,9 @@ namespace Bascule.Core
             ["gift_item_chest"] = new[] { "Un coffre", "A chest" },
             ["gift_item_ticket"] = new[] { "Surprise gratuite", "Free surprise" },
             ["gift_item_plank"] = new[] { "Planche {0}", "{0} plank" },
+            ["gift_item_head"] = new[] { "Tête {0}", "{0} head" },
+            ["gift_head_title"] = new[] { "Tête Trésor !", "Treasure head!" },
+            ["gift_head_sub"] = new[] { "Elle ne s'achète pas : tu l'as gagnée.", "It can't be bought: you earned it." },
             ["gift_tile_chest"] = new[] { "Coffre", "Chest" },
             ["gift_tile_ticket"] = new[] { "Surprise", "Surprise" },
             ["gift_today"] = new[] { "Aujourd'hui", "Today" },
@@ -479,6 +487,7 @@ namespace Bascule.Core
             ["gift_notif_chest"] = new[] { "un coffre", "a chest" },
             ["gift_notif_ticket"] = new[] { "une surprise gratuite", "a free surprise" },
             ["gift_notif_plank"] = new[] { "une nouvelle planche", "a new plank" },
+            ["gift_notif_head"] = new[] { "une tête Trésor", "a Treasure head" },
             ["gift_hint"] = new[] { "Reviens chaque jour : le cadeau grossit !", "Come back every day: the gift grows!" },
             ["gift_double"] = new[] { "x2 en vidéo", "x2 with a video" },
 
@@ -545,6 +554,7 @@ namespace Bascule.Core
             ["promo_unknown"] = new[] { "Ce code n'existe pas", "This code doesn't exist" },
             ["promo_used"] = new[] { "Tu as déjà utilisé ce code", "You've already used this code" },
             ["unlock_code"] = new[] { "Avec un code partenaire", "With a partner code" },
+            ["unlock_treasure"] = new[] { "Trésor : cadeau du jour, coffre légendaire ou événement", "Treasure: daily gift, legendary chest or event" },
 
             // Tutoriel
             ["tuto_aim"] = new[] { "Glisse le doigt pour viser,\nlâche pour poser le poids", "Slide to aim,\nlet go to drop the weight" },
@@ -921,6 +931,7 @@ namespace Bascule.Core
                 case UnlockKind.Wheel: return Get("unlock_wheel");
                 case UnlockKind.Friends: return Get("unlock_friends");
                 case UnlockKind.Code: return Get("unlock_code");
+                case UnlockKind.Treasure: return Get("unlock_treasure");
                 default: return "";
             }
         }

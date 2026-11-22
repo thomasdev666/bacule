@@ -677,6 +677,19 @@ namespace Bascule
             _collection.SetTab("sec_shop");
             Show(_collection);
         }
+        /// <summary>Raccourci « Têtes » de la boutique : la collection, sur l'onglet des têtes à acheter.</summary>
+        public void ShowShopHeadsTab()
+        {
+            _collection.SetTab("sec_shop");
+            Show(_collection);
+        }
+
+        /// <summary>Carte « Ta planche » de la collection : la boutique, directement sur les planches.</summary>
+        public void ShowPlanks()
+        {
+            ShowShop("planches");
+            _shop.ScrollToPlanks();
+        }
         public void ShowSettings() => Show(_settings);
         public void ShowMissions() { Missions.Refresh(Profile, LocalDay); Show(_missions); }
 
@@ -2067,11 +2080,24 @@ namespace Bascule
                 {
                     case GiftItem.Chest:
                         // Le coffre du jour s'ouvre devant le joueur, comme celui des parties (on le tapote).
-                        _chest.PresentLoot(r.Chest.Coins * (twice ? 2 : 1), r.Chest.Head, Loc.Get("gift_chest_title"), () => _home.Refresh(), r.Chest.Tier);
+                        _chest.PresentLoot(r.Chest.Coins * (twice ? 2 : 1), r.Chest.Head, Loc.Get("gift_chest_title"), () =>
+                        {
+                            _home.Refresh();
+                            // Certains jours donnent un coffre ET des pièces (1.6) : on les annonce après le coffre.
+                            if (coins > 0) _toast.Reward(Icon.Gift, Palette.Primary, Loc.Get("gift_title"), Loc.Format("gift_day", r.Day), coins);
+                        }, r.Chest.Tier);
                         break;
                     case GiftItem.Ticket:
                         _toast.Reward(Icon.Gift, Palette.Purple, Loc.Get("gift_ticket_title"), null, coins);
                         if (SurpriseBox.Available(Profile)) _surprise.Present();
+                        break;
+                    case GiftItem.Head:
+                        if (r.Head != null)
+                        {
+                            var head = r.Head;
+                            _headReveal.Show(head, Loc.Get("gift_head_title"), coins > 0 ? "+" + Loc.FormatScore(coins) + " " + Loc.Get("coins_word") : Loc.Get("gift_head_sub"), () => SelectHead(head.Id));
+                        }
+                        else _toast.Reward(Icon.Gift, Palette.Primary, Loc.Get("gift_title"), Loc.Format("gift_day", r.Day), coins);
                         break;
                     case GiftItem.Plank:
                         if (r.Plank != null)
@@ -2092,15 +2118,16 @@ namespace Bascule
         }
 
         /// <summary>Ce que le cadeau de tel jour fera gagner, en quelques mots (rappel « demain »).</summary>
-        string GiftWords(int day)
+        string GiftWords(int day, int week)
         {
             var t = Tuning.economy;
-            switch (DailyGift.ItemOf(t, day))
+            switch (DailyGift.ItemOf(t, day, week))
             {
                 case GiftItem.Chest: return Loc.Get("gift_notif_chest");
                 case GiftItem.Ticket: return Loc.Get("gift_notif_ticket");
-                case GiftItem.Plank: return DailyGift.NextPlank(Profile) != null ? Loc.Get("gift_notif_plank") : Loc.Format("gift_notif_coins", Loc.FormatScore(DailyGift.Amount(t, day) + DailyGift.PlankFallbackCoins));
-                default: return Loc.Format("gift_notif_coins", Loc.FormatScore(DailyGift.Amount(t, day)));
+                case GiftItem.Plank: return DailyGift.NextPlank(Profile) != null ? Loc.Get("gift_notif_plank") : Loc.Format("gift_notif_coins", Loc.FormatScore(DailyGift.Amount(t, day, week) + DailyGift.PlankFallbackCoins));
+                case GiftItem.Head: return DailyGift.NextHead(Profile) != null ? Loc.Get("gift_notif_head") : Loc.Format("gift_notif_coins", Loc.FormatScore(DailyGift.Amount(t, day, week) + HeadCatalog.TreasureFallbackCoins));
+                default: return Loc.Format("gift_notif_coins", Loc.FormatScore(DailyGift.Amount(t, day, week)));
             }
         }
 
@@ -2308,8 +2335,10 @@ namespace Bascule
                 else if (at.Hour >= 21) at = at.Date.AddDays(1).AddHours(9);
                 Add("roue", Loc.Get("notif_wheel_title"), Loc.Get("notif_wheel_body"), at);
             }
-            int nextDay = DailyGift.NextDay(Profile.gift, today.AddDays(1).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), DailyGift.Cycle(Tuning.economy));
-            Add("cadeau", Loc.Get("notif_gift_title"), Loc.Format("notif_gift_body", GiftWords(nextDay)), today.AddDays(1).AddHours(18).AddMinutes(30));
+            string tomorrow = today.AddDays(1).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+            int nextDay = DailyGift.NextDay(Profile.gift, tomorrow, DailyGift.Cycle(Tuning.economy));
+            int nextWeek = DailyGift.WeekIndex(Tuning.economy, Profile.gift, tomorrow, 0, Profile.playerId);
+            Add("cadeau", Loc.Get("notif_gift_title"), Loc.Format("notif_gift_body", GiftWords(nextDay, nextWeek)), today.AddDays(1).AddHours(18).AddMinutes(30));
             // Superstar : plus que quelques vidéos (seulement si le joueur a commencé).
             int views = Profile.adRewards.headViews, need = AdRewards.HeadNeeded(Tuning.ads);
             if (views > 0 && !AdRewards.HeadOwned(Profile))

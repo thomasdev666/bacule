@@ -68,6 +68,7 @@ namespace Bascule.Core
             plank.sensitivityMax = Clamp(plank.sensitivityMax, 1f, 3f);
             if (economy.dailyGift == null || economy.dailyGift.Length == 0) economy.dailyGift = new EconomyTuning().dailyGift;
             if (economy.dailyGiftItems == null || economy.dailyGiftItems.Length == 0) economy.dailyGiftItems = new EconomyTuning().dailyGiftItems;
+            if (economy.dailyGiftWeeks == null) economy.dailyGiftWeeks = new EconomyTuning().dailyGiftWeeks;
             economy.scorePerCoin = Math.Max(1, economy.scorePerCoin);
             economy.scorePerXp = Math.Max(1, economy.scorePerXp);
             ads.interstitialEveryGames = Math.Max(1, ads.interstitialEveryGames);

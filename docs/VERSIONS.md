@@ -3,6 +3,10 @@
 Chaque zip porte son numéro (Bascule_V3.zip = version 3.0, affichée dans Réglages).
 
 ## Prochaine mise à jour (après la 1.5)
+- **Cadeau du jour qui change** : 4 semaines différentes qui se suivent, chaque joueur commence à une semaine à lui. Certains jours 7 donnent une tête Trésor, d'autres un coffre et 500 pièces.
+- **10 têtes Trésor** (n° 67 à 76 : Pharaon, Sirène, Samouraï, Shérif, Ninja, Fantôme, Dragon, Lutin, Abeille, Yéti) : elles ne s'achètent pas. Cadeau du jour, coffre légendaire (une fois sur trois), événement de la semaine (une semaine sur deux).
+- **5 têtes de luxe** (n° 77 à 81) de 10 000 à 30 000 pièces, et **6 planches de luxe** (Banquise, Lave, Néon, Émeraude, Galaxie, Diamant, 12 000 à 35 000) : de quoi dépenser les pièces. Prix des planches revus à la hausse (Bambou 800 … Or massif 10 000). Le luxe ne sort jamais d'un coffre, d'un cadeau ni de la machine à surprises.
+- **Planches plus faciles à trouver** : raccourcis « Têtes · Planches · Pièces » en haut de la boutique, section « Luxe », et une carte « Ta planche » avec un bouton « Planches » en tête de la collection.
 - **Bannière : une partie quittée en cours compte aussi** (avant, seule une partie finie comptait : quitter la 1re partie puis en relancer une ne montrait toujours pas de bannière).
 - **Bannière à toutes les parties sauf la 1re de chaque lancement** (avant : une partie sur deux). L'interstitielle n'est plus sautée après une partie avec bannière (sinon il n'y en aurait plus jamais). Inchangé : jamais en duel, jamais pendant les 3 premières parties d'un nouveau joueur, cachée en pause, à la chute et en fin de partie. Réglages `bannerEveryGames` et `bannerSkipsInterstitial` du tuning.
 - **Événement de la semaine à la mesure du joueur** : l'objectif de base (50 000 points, 900 fusions…) est multiplié selon le record, × racine(record / 3 100), entre × 1 et × 3 (record 15 000 → 110 000 points). Il est fixé au début de la semaine du joueur ; le nombre de parties ne change pas. Un très bon joueur finissait l'événement le lundi.

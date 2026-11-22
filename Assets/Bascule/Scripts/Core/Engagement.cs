@@ -14,7 +14,7 @@ namespace Bascule.Core
         public sealed class Loot
         {
             public int Coins;
-            public HeadDef Head; // tête de la boutique offerte (coffre légendaire)
+            public HeadDef Head; // tête offerte (coffre légendaire) : de la boutique, ou une tête Trésor
             /// <summary>Rareté du coffre (1.5) : l'écran la dévoile tape après tape avant de l'ouvrir.</summary>
             public Rarity Tier;
         }
@@ -58,6 +58,9 @@ namespace Bascule.Core
         /// décide du contenu. Le tout premier coffre est au moins rare (on découvre que la rareté peut monter).
         /// Légendaire sans tête restante dans la boutique : épique.
         /// </summary>
+        /// <summary>Part des coffres légendaires qui donnent une tête Trésor (s'il en reste à gagner).</summary>
+        public const float TreasureChance = 0.35f;
+
         public static Loot Roll(Profile p, uint seed)
         {
             p.chestsOpened++;
@@ -67,7 +70,12 @@ namespace Bascule.Core
             var loot = new Loot { Tier = tier };
             if (tier == Rarity.Legendary)
             {
-                var h = HeadCatalog.NextShopHead(p.unlockedHeads);
+                // 1.6 : une fois sur trois, une tête Trésor (seulement en récompense) au lieu d'une tête de la boutique.
+                // Tirage à part : le montant des pièces reste le même qu'avant pour une même graine.
+                HeadDef h = null;
+                if (new GameRng(GameRng.HashSeed(seed + "|tresor|" + p.chestsOpened)).NextFloat() < TreasureChance)
+                    h = HeadCatalog.NextTreasure(p.unlockedHeads, p.playerId);
+                if (h == null) h = HeadCatalog.NextShopHead(p.unlockedHeads);
                 if (h != null) { p.unlockedHeads.Add(h.Id); loot.Head = h; }
                 else loot.Tier = Rarity.Epic;
             }

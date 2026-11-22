@@ -1437,6 +1437,26 @@ namespace Bascule.UI
             Ui.ClearOfFade(_col.GetComponent<VerticalLayoutGroup>());
         }
 
+        /// <summary>
+        /// En tête de la liste : la planche portée et un bouton « Planches » vers la boutique. Beaucoup de joueurs ne
+        /// savaient pas qu'on pouvait changer de planche (elles étaient seulement au milieu de la boutique).
+        /// </summary>
+        void PlankCard(Profile p)
+        {
+            var skin = PlankCatalog.Get(p.selectedPlank);
+            var card = Ui.Card(_col, "TaPlanche");
+            Ui.Size(card, 150);
+            var img = Ui.Icon(card.transform, MetaUi.PlankPreview(Art, skin), "Planche");
+            img.preserveAspect = true;
+            Ui.Place(img.rectTransform, 0, 0.5f, 30, 0, 300, 80, 0, 0.5f);
+            img.rectTransform.localRotation = Quaternion.Euler(0, 0, 5f);
+            var label = Ui.Label(card.transform, Loc.Format("gift_item_plank", skin.Name(Loc.Language)), 44, Palette.Ink, TextAnchor.MiddleLeft);
+            label.fontStyle = FontStyle.Bold;
+            Ui.Place(label.rectTransform, 0, 0.5f, 350, 0, 330, 70, 0, 0.5f);
+            var b = Ui.Button(card.transform, Loc.Get("heads_planks"), Palette.Secondary, App.ShowPlanks, Icon.Bag, 42, "Planches");
+            Ui.Place((RectTransform)b.transform, 1, 0.5f, -20, 0, 270, 116, 1, 0.5f);
+        }
+
         /// <summary>Ouvre la collection sur un onglet (« sec_shop » : les têtes de la boutique).</summary>
         public void SetTab(string tab) { if (System.Array.IndexOf(Tabs, tab) >= 0) _tab = tab; }
 
@@ -1486,6 +1506,8 @@ namespace Bascule.UI
                 newGo.SetActive(fresh > 0 && tab != _tab);
                 newText.text = fresh > 9 ? "9+" : fresh.ToString();
             }
+
+            PlankCard(p);
 
             var heads = new List<HeadDef>();
             foreach (var h in HeadCatalog.All) if (Shown(_tab, h, p)) heads.Add(h);

@@ -42,6 +42,7 @@ namespace Bascule.Core
         Friends,      // avoir X amis réciproques (parrainage « Duo »)
         Wheel,        // gros lot de la roue de la chance (Core/LiveOps.cs)
         Code,         // code d'un partenaire (Réglages → Code promo, Core/Promo.cs)
+        Treasure,     // têtes « Trésor » : seulement en récompense (cadeau du jour, coffre légendaire, événement), jamais à acheter
     }
 
     public enum Rarity { Common, Rare, Epic, Legendary }
@@ -67,6 +68,8 @@ namespace Bascule.Core
         /// <summary>Clé des images du corps : la peau et la tenue de cette tête (« #E8B48C_h12 », Core/Outfits.cs).</summary>
         public string BodyKey => Skin + "_h" + Id;
 
+        /// <summary>Tête de luxe : achetée avec beaucoup de pièces (10 000 et plus), jamais donnée par un coffre, la machine ou l'événement.</summary>
+        public bool IsLuxury => Unlock == UnlockKind.Shop && UnlockValue >= HeadCatalog.LuxuryPrice;
         public bool IsSpecial => Unlock != UnlockKind.Score && Unlock != UnlockKind.Default && Unlock != UnlockKind.Level && Unlock != UnlockKind.Shop && Unlock != UnlockKind.Premium;
         public string Name(string lang) => lang == "en" ? NameEn : NameFr;
     }
@@ -84,8 +87,9 @@ namespace Bascule.Core
     }
 
     /// <summary>
-    /// 66 têtes : 1 de départ, 20 par palier de score, 13 par niveau de joueur, 6 spéciales (exploits),
-    /// 16 à acheter avec des pièces, 6 premium (achats), la Challenger (duels), la Superstar (vidéos), Duo (amis), Chanceux (roue).
+    /// 81 têtes : 1 de départ, 20 par palier de score, 13 par niveau de joueur, 6 spéciales (exploits),
+    /// 16 à acheter avec des pièces, 6 premium (achats), la Challenger (duels), la Superstar (vidéos), Duo (amis), Chanceux (roue),
+    /// 10 « Trésor » (seulement en récompense) et 5 de luxe (10 000 à 30 000 pièces).
     /// Plus, plus tard, les têtes de partenaires (codes promo) : invisibles tant que le joueur n'a pas entré leur code
     /// (IsVisible). Les visuels sont dessinés par le code (HeadArtist).
     /// Simulation (docs/RAPPORT.md) : avec les anciens paliers (jusqu'à 60 000 points), 25 têtes sur 33 étaient
@@ -93,6 +97,39 @@ namespace Bascule.Core
     /// </summary>
     public static class HeadCatalog
     {
+        /// <summary>Prix à partir duquel une tête de la boutique est « de luxe » : elle ne s'obtient qu'en la payant.</summary>
+        public const int LuxuryPrice = 10000;
+        /// <summary>Pièces données à la place d'une tête Trésor quand on les a toutes.</summary>
+        public const int TreasureFallbackCoins = 800;
+
+        /// <summary>Têtes Trésor pas encore à soi.</summary>
+        public static List<HeadDef> MissingTreasures(ICollection<int> unlocked)
+        {
+            var list = new List<HeadDef>();
+            foreach (var h in All) if (h.Unlock == UnlockKind.Treasure && !unlocked.Contains(h.Id)) list.Add(h);
+            return list;
+        }
+
+        /// <summary>
+        /// Prochaine tête Trésor de ce joueur : chaque joueur les reçoit dans son propre ordre (tiré de son identifiant),
+        /// toujours le même, pour que l'aperçu du cadeau soit bien la tête donnée. Null s'il les a toutes.
+        /// </summary>
+        public static HeadDef NextTreasure(ICollection<int> unlocked, string playerId)
+        {
+            var missing = MissingTreasures(unlocked);
+            if (missing.Count == 0) return null;
+            var rng = new GameRng(GameRng.HashSeed((playerId ?? "") + "|tresor"));
+            var order = new List<HeadDef>();
+            foreach (var h in All) if (h.Unlock == UnlockKind.Treasure) order.Add(h);
+            for (int i = order.Count - 1; i > 0; i--)
+            {
+                int j = (int)(rng.NextFloat() * (i + 1));
+                if (j > i) j = i;
+                var tmp = order[i]; order[i] = order[j]; order[j] = tmp;
+            }
+            foreach (var h in order) if (!unlocked.Contains(h.Id)) return h;
+            return missing[0];
+        }
         const string Ink = "#2B2D42", Brown = "#6B3E26", Blond = "#F4C430", Red = "#E4572E",
             Purple = "#9B5DE5", Grey = "#D9D9D9", Blue = "#3A86FF", Teal = "#12B5A6", Pink = "#F25CA2", Black = "#1B1B24";
         const string S1 = "#FFD9B3", S2 = "#F1C27D", S3 = "#E0AC69", S4 = "#C68642", S5 = "#8D5524", S6 = "#FFE7D1",
@@ -168,6 +205,7 @@ namespace Bascule.Core
                 case UnlockKind.Friends: return Rarity.Rare;
                 case UnlockKind.Wheel: return Rarity.Epic;
                 case UnlockKind.Code: return Rarity.Legendary; // tête de partenaire : seulement avec son code
+                case UnlockKind.Treasure: return Rarity.Epic;     // seulement en récompense
                 default: return Rarity.Legendary; // classement mondial, têtes premium
             }
         }
@@ -198,7 +236,7 @@ namespace Bascule.Core
         {
             HeadDef best = null;
             foreach (var h in All)
-                if (h.Unlock == UnlockKind.Shop && !unlocked.Contains(h.Id) && (best == null || h.UnlockValue < best.UnlockValue))
+                if (h.Unlock == UnlockKind.Shop && !h.IsLuxury && !unlocked.Contains(h.Id) && (best == null || h.UnlockValue < best.UnlockValue))
                     best = h;
             return best;
         }
@@ -361,8 +399,37 @@ namespace Bascule.Core
             list.Add(H(id++, "Chanceux", "Lucky", UnlockKind.Wheel, 0, S1, HairStyle.Swoosh, "#2D6A4F", Accessory.Clover, Expression.Grin));
             // 66 : ancienne tête « Samb'bach » (partenariat annulé), retirée en 1.4.1. Numéro réservé (RetiredIds).
             id++;
+
+            // 67 à 76 : têtes « Trésor ». Elles ne s'achètent pas : cadeau du jour (certaines semaines), coffre légendaire,
+            // événement de la semaine (une semaine sur deux). Chacune a un accessoire et une tenue qui la distinguent.
+            var treasure = new (string fr, string en, string skin, HairStyle hair, string hc, Accessory acc, Expression ex)[]
+            {
+                ("Pharaon", "Pharaoh", S4, HairStyle.Long, Black, Accessory.Crown, Expression.Smirk),
+                ("Sirène", "Mermaid", S6, HairStyle.Long, Teal, Accessory.Flower, Expression.Happy),
+                ("Samouraï", "Samurai", S2, HairStyle.Bun, Black, Accessory.Mustache, Expression.Tense),
+                ("Shérif", "Sheriff", S3, HairStyle.Short, Brown, Accessory.Mustache, Expression.Smirk),
+                ("Ninja", "Ninja", S5, HairStyle.Spiky, Black, Accessory.Headband, Expression.Calm),
+                ("Fantôme", "Ghost", "#EEF1FF", HairStyle.None, Grey, Accessory.Halo, Expression.Surprised),
+                ("Dragon", "Dragon", "#8FD694", HairStyle.Spiky, Red, Accessory.DevilHorns, Expression.Grimace),
+                ("Lutin", "Elf", S1, HairStyle.Curly, Red, Accessory.PartyHat, Expression.Tongue),
+                ("Abeille", "Bee", "#FFE08A", HairStyle.Short, Ink, Accessory.Antennas, Expression.Happy),
+                ("Yéti", "Yeti", "#E3EEFF", HairStyle.Afro, "#FFFFFF", Accessory.Beanie, Expression.Grin),
+            };
+            foreach (var s in treasure) list.Add(H(id++, s.fr, s.en, UnlockKind.Treasure, 0, s.skin, s.hair, s.hc, s.acc, s.ex));
+
+            // 77 à 81 : têtes de luxe (pièces). Très chères exprès : de quoi dépenser les pièces qui s'accumulent.
+            var luxury = new (string fr, string en, int price, string skin, HairStyle hair, string hc, Accessory acc, Expression ex)[]
+            {
+                ("Baron", "Baron", 10000, S6, HairStyle.Swoosh, Grey, Accessory.TopHat, Expression.Smirk),
+                ("Reine", "Queen", 15000, S2, HairStyle.Long, Blond, Accessory.Crown, Expression.Calm),
+                ("Diamant", "Diamond", 20000, "#CFF4FF", HairStyle.Spiky, "#6FD3FF", Accessory.Sunglasses, Expression.Grin),
+                ("Empereur", "Emperor", 25000, S5, HairStyle.Curls, Black, Accessory.Crown, Expression.Smirk),
+                ("Basile de platine", "Platinum Basile", 30000, "#E5E4E2", HairStyle.Short, "#9FA4A8", Accessory.Sunglasses, Expression.Grin),
+            };
+            foreach (var s in luxury) list.Add(H(id++, s.fr, s.en, UnlockKind.Shop, s.price, s.skin, s.hair, s.hc, s.acc, s.ex));
+
             // Têtes de partenaires, offertes avec un code (Réglages → Code promo, Core/Promo.cs) : à ajouter ICI, à la suite
-            // (67, 68…), avec UnlockKind.Code. Elles restent cachées tant que le joueur n'a pas entré le code (IsVisible).
+            // (82, 83…), avec UnlockKind.Code. Elles restent cachées tant que le joueur n'a pas entré le code (IsVisible).
             return list;
         }
 

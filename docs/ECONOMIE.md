@@ -21,8 +21,8 @@ Choix de Bascule pour la machine :
 | Chaque partie | score ÷ 25 (×2 pendant une partie spéciale « pièces ») |
 | Objectif de partie atteint | +25 |
 | Missions du jour | 50 à 90 chacune, +150 si les trois sont faites |
-| Cadeau du jour (V20) | jour 1 : 50 ; jour 2 : coffre ; jour 3 : 120 ; jour 4 : surprise gratuite ; jour 5 : 200 ; jour 6 : coffre ; jour 7 : planche + 300 (ou 600 pièces). Pièces ×2 en vidéo |
-| Coffre (toutes les 3 parties, cadeau du jour, roue, vidéo, événement) | 1.5 : rareté tirée d'abord, chances écrites sous le coffre : **Commun 60 %** (60 à 110 pièces), **Rare 25 %** (150 à 230), **Épique 9 %** (280 à 400), **Légendaire 6 %** (une tête de la boutique + 100 à 150 pièces ; s'il n'en reste plus : épique). Le tout premier coffre est au moins rare. Moyenne 137 pièces (avant : 130) ; une tête dans 6 % des coffres (avant : 8 %). `Core/Engagement.cs` (`Chest`) |
+| Cadeau du jour | 1.6 : **4 semaines différentes** qui se suivent (`dailyGiftWeeks` du tuning), chaque joueur partant d'une semaine à lui. Jour 7 selon la semaine : planche + 300, **tête Trésor** + 200 ou + 300, ou coffre + 500. Pièces, coffres et surprises gratuites les autres jours. Pièces ×2 en vidéo |
+| Coffre (toutes les 3 parties, cadeau du jour, roue, vidéo, événement) | 1.5 : rareté tirée d'abord, chances écrites sous le coffre : **Commun 60 %** (60 à 110 pièces), **Rare 25 %** (150 à 230), **Épique 9 %** (280 à 400), **Légendaire 6 %** (une tête + 100 à 150 pièces : 1.6, une fois sur trois une **tête Trésor**, sinon une tête de la boutique hors luxe ; s'il n'en reste plus : épique). Le tout premier coffre est au moins rare. Moyenne 137 pièces (avant : 130) ; une tête dans 6 % des coffres (avant : 8 %). `Core/Engagement.cs` (`Chest`) |
 | Passage de niveau | 50 + 10 × niveau |
 | Pièces gratuites en vidéo | 60, 5 fois par jour |
 | Paquets payants | 600 (0,99 €), 2 200 (2,99 €), 6 000 (6,99 €) |
@@ -35,10 +35,12 @@ Un joueur régulier (une dizaine de parties par jour) gagne environ 800 à 1 200
 |---|---|---|
 | **Têtes de la boutique** (16) | 600 à 8 000 | La collection, visible sur Basile et dans le classement |
 | **Machine à surprises** (V20) | 1 000, ou un ticket du cadeau du jour | Un lot au hasard : tête de la boutique (55 %), planche (15 %) ou pièces (30 % : 400, 1 200, jackpot 3 000). Sans doublon : têtes et planches déjà gagnées ne sortent plus. Dans chaque famille, les objets chers sortent plus rarement (1/prix). Toutes les chances sont affichées avant l'ouverture. La valeur moyenne en pièces reste bien sous le prix. |
-| **Planches** (6) | 500 à 5 000 | Bambou, Skate, Surf, Marbre, Sucre d'orge, **Or massif** (l'objet de prestige, 5 000). Seule l'apparence change : même taille, même poids, mêmes rebords. |
+| **Planches** (12 à acheter) | 800 à 35 000 | 1.6 : prix revus (Bambou 800, Skate 1 500, Surf 2 500, Marbre 4 000, Sucre d'orge 6 000) et **planches de luxe** (10 000 et plus) : Or massif 10 000, Banquise 12 000, Lave 15 000, Néon 18 000, Émeraude 22 000, Galaxie 26 000, Diamant 35 000. Le luxe ne sort jamais d'un cadeau ni de la machine : il se paie. Seule l'apparence change. Dans la boutique : raccourci « Planches » en haut, section « Luxe » à part, et une carte « Ta planche » en tête de la collection des têtes. |
+| **Têtes de luxe** (5) | 10 000 à 30 000 | 1.6 : Baron, Reine, Diamant, Empereur, Basile de platine. Jamais données (coffre, machine, événement). |
+| **Têtes Trésor** (10) | ne s'achètent pas | 1.6 : Pharaon, Sirène, Samouraï, Shérif, Ninja, Fantôme, Dragon, Lutin, Abeille, Yéti. Seulement en récompense : cadeau du jour (jour 7 de deux semaines sur quatre), coffre légendaire (une fois sur trois), événement de la semaine (une semaine sur deux). Chaque joueur les reçoit dans son propre ordre. |
 | **Protège-série** | 300 (2 au plus en réserve) | Garde la série du cadeau du jour si l'on oublie un jour. Il s'utilise tout seul. |
 
-Total pour tout avoir : environ 56 000 pièces de têtes et 10 900 de planches. Un joueur gratuit régulier y arrive en plusieurs mois. Un joueur qui achète un paquet y arrive plus vite, sans jamais jouer mieux.
+Total pour tout avoir (1.6) : environ 157 000 pièces de têtes (dont 100 000 de luxe) et 152 800 de planches (dont 138 000 de luxe). Un joueur gratuit régulier y arrive en plusieurs mois. Un joueur qui achète un paquet y arrive plus vite, sans jamais jouer mieux.
 
 ## 3 bis. Rareté des têtes (V18)
 

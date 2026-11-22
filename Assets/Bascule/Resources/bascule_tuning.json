@@ -88,6 +88,13 @@
     "levelCoinsStep": 8,
     "dailyGift": [50, 0, 120, 0, 200, 0, 300],
     "dailyGiftItems": ["coins", "chest", "coins", "ticket", "coins", "chest", "plank"],
+    "_aide_semaines": "1.6 : le cadeau du jour change chaque semaine. Une semaine par ligne, 7 jours séparés par | : objet ou objet:pièces (coins, chest = coffre, ticket = surprise gratuite, plank = planche, head = tête Trésor). Chaque série de 7 jours passe à la semaine suivante ; chaque joueur part d'une semaine différente.",
+    "dailyGiftWeeks": [
+      "coins:50|chest|coins:120|ticket|coins:200|chest|plank:300",
+      "coins:80|ticket|coins:150|chest|coins:250|ticket|head:200",
+      "chest|coins:100|ticket|coins:200|chest|coins:300|chest:500",
+      "coins:100|chest|ticket|coins:250|chest|coins:350|head:300"
+    ],
     "missionsBonus": 100,
     "missionXp": 40
   },

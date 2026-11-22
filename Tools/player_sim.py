@@ -92,13 +92,15 @@ DESIGNS["v10"] = dict(DESIGNS["apres"], chest=True, goal=True, specials=True)
 # V17 : économie complète (Core/Cosmetics.cs) : planches à collectionner, machine à surprises (tête sans doublon),
 # protège-série du cadeau du jour. Tout est cosmétique : le score ne change pas.
 DESIGNS["v17"] = dict(DESIGNS["v10"], economy=True)
-PLANK_PRICES = [500, 800, 1100, 1500, 2000, 5000]
+# 1.6 : prix revus (+ planches de luxe 12 000 à 35 000) : Core/Cosmetics.cs
+PLANK_PRICES = [800, 1500, 2500, 4000, 6000, 10000, 12000, 15000, 18000, 22000, 26000, 35000]
 SURPRISE_PRICE, SHIELD_PRICE, SHIELD_MAX = 600, 300, 2
 # V18 : têtes plus rares (Core/HeadCatalog.cs, Core/Engagement.cs, Core/Cosmetics.cs).
 # Compromis retenu (« début doux, puis rare ») après comparaison de 4 réglages (docs/ECONOMIE.md).
 RARE_SCORE = [300, 700, 1200, 1800, 2500, 3200, 4000, 5000, 6500, 8000, 10000, 12500, 15000, 17500, 20000, 25000, 30000, 40000, 50000, 75000]
 RARE_LEVEL = [3, 6, 9, 12, 16, 20, 25, 30, 35, 40, 45, 50, 60]
-RARE_SHOP = [600, 800, 1000, 1300, 1600, 2000, 2400, 2900, 3400, 4000, 4600, 5200, 5800, 6500, 7200, 8000]
+# 1.6 : + 5 têtes de luxe (10 000 à 30 000) : Core/HeadCatalog.cs
+RARE_SHOP = [600, 800, 1000, 1300, 1600, 2000, 2400, 2900, 3400, 4000, 4600, 5200, 5800, 6500, 7200, 8000, 10000, 15000, 20000, 25000, 30000]
 DESIGNS["v18"] = dict(DESIGNS["v17"], score_heads=RARE_SCORE, level_heads=RARE_LEVEL, rare=True)
 # Décors (Difficulty.ThemeScores) : chaque nouveau monde atteint est une petite récompense.
 OLD_THEMES = [300, 800, 2000, 4000, 5500, 7000, 9000, 11500, 14000, 17000, 20000, 23500, 27000]

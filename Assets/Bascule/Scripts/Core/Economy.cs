@@ -29,6 +29,18 @@ namespace Bascule.Core
         /// gratuite de la machine à surprises), "plank" (la prochaine planche qu'on n'a pas ; sinon des pièces).
         /// </summary>
         public string[] dailyGiftItems = { "coins", "chest", "coins", "ticket", "coins", "chest", "plank" };
+        /// <summary>
+        /// 1.6 : les semaines du cadeau changent. Une semaine par ligne, 7 jours séparés par « | » : objet, ou
+        /// objet:pièces (objets : coins, chest, ticket, plank, head = une tête Trésor). Chaque série de 7 jours prend la
+        /// semaine suivante ; chaque joueur commence à une semaine différente. Vide : dailyGift et dailyGiftItems.
+        /// </summary>
+        public string[] dailyGiftWeeks =
+        {
+            "coins:50|chest|coins:120|ticket|coins:200|chest|plank:300",
+            "coins:80|ticket|coins:150|chest|coins:250|ticket|head:200",
+            "chest|coins:100|ticket|coins:200|chest|coins:300|chest:500",
+            "coins:100|chest|ticket|coins:250|chest|coins:350|head:300",
+        };
         /// <summary>Bonus quand les 3 missions du jour sont faites.</summary>
         public int missionsBonus = 100;
         public int missionXp = 40;
@@ -242,7 +254,7 @@ namespace Bascule.Core
         }
     }
 
-    public enum GiftItem { Coins, Chest, Ticket, Plank }
+    public enum GiftItem { Coins, Chest, Ticket, Plank, Head }
 
     /// <summary>Ce que donne un jour du cadeau : des pièces et, certains jours, un coffre, un ticket ou une planche.</summary>
     public sealed class GiftResult
@@ -252,6 +264,8 @@ namespace Bascule.Core
         public int Coins;
         public Chest.Loot Chest;
         public PlankSkin Plank;
+        /// <summary>Tête Trésor donnée (jour « head »), ou null.</summary>
+        public HeadDef Head;
         /// <summary>Pièces que la vidéo « ×2 » double : celles du jour et celles du coffre.</summary>
         public int DoublableCoins => Coins + (Chest?.Coins ?? 0);
     }
@@ -276,29 +290,72 @@ namespace Bascule.Core
 
         public static int Cycle(EconomyTuning t) => Math.Max(1, t.dailyGift?.Length ?? 1);
 
-        public static int Amount(EconomyTuning t, int day) => t.dailyGift == null || t.dailyGift.Length == 0 ? 0 : t.dailyGift[Math.Min(t.dailyGift.Length, Math.Max(1, day)) - 1];
+        /// <summary>Nombre de semaines différentes du cadeau (1 si dailyGiftWeeks est vide).</summary>
+        public static int WeekCount(EconomyTuning t) => t.dailyGiftWeeks != null && t.dailyGiftWeeks.Length > 0 ? t.dailyGiftWeeks.Length : 1;
 
-        public static GiftItem ItemOf(EconomyTuning t, int day)
+        /// <summary>
+        /// Semaine du cadeau que verra ce joueur pour sa série en cours (celle du prochain cadeau s'il est disponible) :
+        /// les séries de 7 jours se suivent dans l'ordre des semaines, en partant d'une semaine propre au joueur.
+        /// </summary>
+        public static int WeekIndex(EconomyTuning t, GiftState g, string today, int shields, string playerId)
         {
+            int cycle = Cycle(t), n = WeekCount(t);
+            int streak = Available(g, today) ? (StreakShield.Continues(g.lastDay, today, shields, out _) ? g.streak + 1 : 1) : Math.Max(1, g.streak);
+            int block = (streak - 1) / cycle;
+            int offset = (int)(GameRng.HashSeed((playerId ?? "") + "|cadeau") % (uint)n);
+            return (block + offset) % n;
+        }
+
+        public static int WeekIndex(EconomyTuning t, Profile p, string today) => WeekIndex(t, p.gift, today, p.streakShields, p.playerId);
+
+        /// <summary>Objet et pièces du jour <paramref name="day"/> (1 à 7) de la semaine <paramref name="week"/>.</summary>
+        static (GiftItem item, int coins) DayOf(EconomyTuning t, int day, int week)
+        {
+            day = Math.Max(1, day);
+            if (t.dailyGiftWeeks != null && t.dailyGiftWeeks.Length > 0)
+            {
+                var days = (t.dailyGiftWeeks[((week % t.dailyGiftWeeks.Length) + t.dailyGiftWeeks.Length) % t.dailyGiftWeeks.Length] ?? "").Split('|');
+                if (day <= days.Length)
+                {
+                    var parts = days[day - 1].Trim().Split(':');
+                    int coins = 0;
+                    if (parts.Length > 1) int.TryParse(parts[1].Trim(), out coins);
+                    return (Parse(parts[0].Trim()), Math.Max(0, coins));
+                }
+            }
             var items = t.dailyGiftItems;
-            if (items == null || items.Length == 0) return GiftItem.Coins;
-            switch (items[Math.Min(items.Length, Math.Max(1, day)) - 1])
+            var item = items == null || items.Length == 0 ? GiftItem.Coins : Parse(items[Math.Min(items.Length, day) - 1]);
+            int amount = t.dailyGift == null || t.dailyGift.Length == 0 ? 0 : t.dailyGift[Math.Min(t.dailyGift.Length, day) - 1];
+            return (item, amount);
+        }
+
+        static GiftItem Parse(string item)
+        {
+            switch (item)
             {
                 case "chest": return GiftItem.Chest;
                 case "ticket": return GiftItem.Ticket;
                 case "plank": return GiftItem.Plank;
+                case "head": return GiftItem.Head;
                 default: return GiftItem.Coins;
             }
         }
 
-        /// <summary>La planche que donnerait le jour « planche » : la moins chère qu'on n'a pas encore (ou null).</summary>
+        public static int Amount(EconomyTuning t, int day, int week = 0) => DayOf(t, day, week).coins;
+
+        public static GiftItem ItemOf(EconomyTuning t, int day, int week = 0) => DayOf(t, day, week).item;
+
+        /// <summary>La planche que donnerait le jour « planche » : la moins chère qu'on n'a pas encore (ou null). Jamais une planche de luxe.</summary>
         public static PlankSkin NextPlank(Profile p)
         {
             PlankSkin best = null;
             foreach (var s in PlankCatalog.All)
-                if (s.Price > 0 && !Cosmetics.OwnsPlank(p, s.Id) && (best == null || s.Price < best.Price)) best = s;
+                if (s.Price > 0 && !s.IsLuxury && !s.AdExclusive && !Cosmetics.OwnsPlank(p, s.Id) && (best == null || s.Price < best.Price)) best = s;
             return best;
         }
+
+        /// <summary>La tête que donnerait le jour « tête » (une tête Trésor), ou null si on les a toutes.</summary>
+        public static HeadDef NextHead(Profile p) => HeadCatalog.NextTreasure(p.unlockedHeads, p.playerId);
 
         /// <summary>Donne le cadeau du jour ; renvoie ce qui a été donné (null si déjà pris aujourd'hui).</summary>
         public static GiftResult Claim(EconomyTuning t, Profile p, string today, uint seed = 0)
@@ -306,12 +363,13 @@ namespace Bascule.Core
             var g = p.gift;
             if (!Available(g, today)) return null;
             int day = NextDay(g, today, Cycle(t), p.streakShields);
+            int week = WeekIndex(t, p, today);
             // Jour manqué : un protège-série en réserve garde la série (il est consommé).
             bool keeps = StreakShield.Continues(g.lastDay, today, p.streakShields, out int used);
             if (keeps && used > 0) { p.streakShields -= used; ShieldsUsedLastClaim = used; } else ShieldsUsedLastClaim = 0;
             g.streak = keeps ? g.streak + 1 : 1;
             g.lastDay = today;
-            var r = new GiftResult { Day = day, Item = ItemOf(t, day), Coins = Amount(t, day) };
+            var r = new GiftResult { Day = day, Item = ItemOf(t, day, week), Coins = Amount(t, day, week) };
             switch (r.Item)
             {
                 case GiftItem.Chest: r.Chest = Bascule.Core.Chest.Roll(p, seed ^ GameRng.HashSeed(today)); break;
@@ -320,6 +378,11 @@ namespace Bascule.Core
                     r.Plank = NextPlank(p);
                     if (r.Plank != null) p.ownedPlanks.Add(r.Plank.Id);
                     else r.Coins += PlankFallbackCoins;
+                    break;
+                case GiftItem.Head:
+                    r.Head = NextHead(p);
+                    if (r.Head != null) p.unlockedHeads.Add(r.Head.Id);
+                    else r.Coins += HeadCatalog.TreasureFallbackCoins;
                     break;
             }
             Wallet.Add(p, r.Coins);

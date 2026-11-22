@@ -21,22 +21,35 @@ namespace Bascule.Core
         /// <summary>Planche exclusive : ne s'achète pas, se gagne seulement en regardant des vidéos (Core/AdRewards.cs).</summary>
         public bool AdExclusive;
         public string Name(string lang) => lang == "en" ? En : Fr;
+        /// <summary>Planche de luxe : seulement à l'achat (jamais en cadeau ni dans la machine à surprises).</summary>
+        public bool IsLuxury => Price >= PlankCatalog.LuxuryPrice;
     }
 
     public static class PlankCatalog
     {
+        /// <summary>Prix à partir duquel une planche est « de luxe » (seulement à l'achat).</summary>
+        public const int LuxuryPrice = 10000;
+
         // Ne jamais renuméroter : les identifiants sont sauvegardés chez les joueurs.
         public static readonly IReadOnlyList<PlankSkin> All = new List<PlankSkin>
         {
             new PlankSkin { Id = 0, Fr = "Bois", En = "Wood", Price = 0, Base = Rgba.FromHex("#C4834F"), Dark = Rgba.FromHex("#8E5530"), Pattern = PlankPattern.Grain },
-            new PlankSkin { Id = 1, Fr = "Bambou", En = "Bamboo", Price = 500, Base = Rgba.FromHex("#B9CF5E"), Dark = Rgba.FromHex("#6E8A2A"), Pattern = PlankPattern.Bamboo },
-            new PlankSkin { Id = 2, Fr = "Skate", En = "Skateboard", Price = 800, Base = Rgba.FromHex("#FF5A8A"), Dark = Rgba.FromHex("#2B2D42"), Pattern = PlankPattern.Grip },
-            new PlankSkin { Id = 3, Fr = "Surf", En = "Surfboard", Price = 1100, Base = Rgba.FromHex("#F4FBFF"), Dark = Rgba.FromHex("#1FA9C9"), Pattern = PlankPattern.Surf },
-            new PlankSkin { Id = 4, Fr = "Marbre", En = "Marble", Price = 1500, Base = Rgba.FromHex("#F2F0EC"), Dark = Rgba.FromHex("#8E8A99"), Pattern = PlankPattern.Marble },
-            new PlankSkin { Id = 5, Fr = "Sucre d'orge", En = "Candy cane", Price = 2000, Base = Rgba.FromHex("#FF4F6D"), Dark = Rgba.FromHex("#B3203E"), Pattern = PlankPattern.Candy },
-            new PlankSkin { Id = 6, Fr = "Or massif", En = "Solid gold", Price = 5000, Base = Rgba.FromHex("#FFCC3D"), Dark = Rgba.FromHex("#B07A12"), Pattern = PlankPattern.Gold },
+            // Prix revus en 1.6 : les pièces s'accumulent, il faut de quoi les dépenser.
+            new PlankSkin { Id = 1, Fr = "Bambou", En = "Bamboo", Price = 800, Base = Rgba.FromHex("#B9CF5E"), Dark = Rgba.FromHex("#6E8A2A"), Pattern = PlankPattern.Bamboo },
+            new PlankSkin { Id = 2, Fr = "Skate", En = "Skateboard", Price = 1500, Base = Rgba.FromHex("#FF5A8A"), Dark = Rgba.FromHex("#2B2D42"), Pattern = PlankPattern.Grip },
+            new PlankSkin { Id = 3, Fr = "Surf", En = "Surfboard", Price = 2500, Base = Rgba.FromHex("#F4FBFF"), Dark = Rgba.FromHex("#1FA9C9"), Pattern = PlankPattern.Surf },
+            new PlankSkin { Id = 4, Fr = "Marbre", En = "Marble", Price = 4000, Base = Rgba.FromHex("#F2F0EC"), Dark = Rgba.FromHex("#8E8A99"), Pattern = PlankPattern.Marble },
+            new PlankSkin { Id = 5, Fr = "Sucre d'orge", En = "Candy cane", Price = 6000, Base = Rgba.FromHex("#FF4F6D"), Dark = Rgba.FromHex("#B3203E"), Pattern = PlankPattern.Candy },
+            new PlankSkin { Id = 6, Fr = "Or massif", En = "Solid gold", Price = 10000, Base = Rgba.FromHex("#FFCC3D"), Dark = Rgba.FromHex("#B07A12"), Pattern = PlankPattern.Gold },
             // 1.4 : assortie à la Superstar (violet nuit, étoiles roses et or), gagnée avec des vidéos uniquement.
             new PlankSkin { Id = 7, Fr = "Scène étoilée", En = "Starry stage", Price = 0, Base = Rgba.FromHex("#7B2CBF"), Dark = Rgba.FromHex("#3C096C"), Pattern = PlankPattern.Stars, AdExclusive = true },
+            // 1.6 : planches de luxe, chères exprès (de quoi dépenser les pièces). Les motifs existants, d'autres couleurs.
+            new PlankSkin { Id = 8, Fr = "Banquise", En = "Ice floe", Price = 12000, Base = Rgba.FromHex("#E3F6FF"), Dark = Rgba.FromHex("#3E9BC7"), Pattern = PlankPattern.Marble },
+            new PlankSkin { Id = 9, Fr = "Lave", En = "Lava", Price = 15000, Base = Rgba.FromHex("#4A1209"), Dark = Rgba.FromHex("#FF8C1A"), Pattern = PlankPattern.Marble },
+            new PlankSkin { Id = 10, Fr = "Néon", En = "Neon", Price = 18000, Base = Rgba.FromHex("#00F5D4"), Dark = Rgba.FromHex("#1B1035"), Pattern = PlankPattern.Grip },
+            new PlankSkin { Id = 11, Fr = "Émeraude", En = "Emerald", Price = 22000, Base = Rgba.FromHex("#2ECC71"), Dark = Rgba.FromHex("#0B6E3A"), Pattern = PlankPattern.Gold },
+            new PlankSkin { Id = 12, Fr = "Galaxie", En = "Galaxy", Price = 26000, Base = Rgba.FromHex("#3A86FF"), Dark = Rgba.FromHex("#0B1340"), Pattern = PlankPattern.Stars },
+            new PlankSkin { Id = 13, Fr = "Diamant", En = "Diamond", Price = 35000, Base = Rgba.FromHex("#9FE7FF"), Dark = Rgba.FromHex("#2A7FB8"), Pattern = PlankPattern.Gold },
         };
 
         public static bool Exists(int id)
@@ -105,9 +118,10 @@ namespace Bascule.Core
         public static List<Prize> Odds(Profile p)
         {
             var heads = new List<HeadDef>();
-            foreach (var h in HeadCatalog.All) if (h.Unlock == UnlockKind.Shop && !p.unlockedHeads.Contains(h.Id)) heads.Add(h);
+            // Têtes et planches de luxe : jamais dans la machine (elles ne s'obtiennent qu'en les payant).
+            foreach (var h in HeadCatalog.All) if (h.Unlock == UnlockKind.Shop && !h.IsLuxury && !p.unlockedHeads.Contains(h.Id)) heads.Add(h);
             var planks = new List<PlankSkin>();
-            foreach (var s in PlankCatalog.All) if (s.Price > 0 && !Cosmetics.OwnsPlank(p, s.Id)) planks.Add(s);
+            foreach (var s in PlankCatalog.All) if (s.Price > 0 && !s.IsLuxury && !Cosmetics.OwnsPlank(p, s.Id)) planks.Add(s);
             var list = new List<Prize>();
             if (heads.Count == 0 && planks.Count == 0) return list; // plus rien à collectionner : machine fermée
             float hs = heads.Count > 0 ? HeadShare : 0f, ps = planks.Count > 0 ? PlankShare : 0f, cs = 0f;
