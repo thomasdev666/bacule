@@ -1135,7 +1135,11 @@ namespace Bascule.UI
         int _lastBurst = -1;
         /// <summary>Rareté du coffre (tirée avant) et rareté montrée pour l'instant (elle monte à chaque coup).</summary>
         Rarity _tier, _shown;
-        Text _rank, _odds;
+        Text _rank;
+        // Chances de chaque rareté : un bandeau de verre avec une pastille par rareté (1.6 ; avant, une ligne de texte).
+        RectTransform _odds;
+        readonly Image[] _oddsCells = new Image[4];
+        readonly Text[] _oddsNames = new Text[4];
         RectTransform _rankRt;
         float _rankPop, _upFlash;
         Color _upColor;
@@ -1229,11 +1233,28 @@ namespace Bascule.UI
             _rank = Ui.Title(Safe, Loc.Get("chest_rank_Common"), 84, TierColor(Rarity.Common));
             _rankRt = _rank.rectTransform;
             Ui.Place(_rankRt, 0.5f, 0.5f, 0, -195, 980, 130);
-            // Chances de chaque rareté, écrites en bas (on sait ce qu'on peut espérer).
-            _odds = Ui.Label(Safe, OddsText(), 36, new Color(1f, 1f, 1f, 0.9f));
-            // Chaque rareté dans sa couleur (balises <color>) : sans ça, les balises s'affichaient en toutes lettres.
-            _odds.supportRichText = true;
-            Ui.Place(_odds.rectTransform, 0.5f, 0, 0, 130, 1000, 70);
+            // Chances de chaque rareté, en bas (on sait ce qu'on peut espérer) : un bandeau de verre, un titre, et une
+            // pastille par rareté dans sa couleur. La pastille de la rareté atteinte s'allume à chaque cran.
+            var panel = Ui.Glass(Safe, "Chances");
+            _odds = panel.rectTransform;
+            Ui.Place(_odds, 0.5f, 0, 0, 96, 1000, 196, 0.5f, 0);
+            var oddsTitle = Ui.Title(panel.transform, Loc.Get("wheel_odds"), 34, new Color(1f, 1f, 1f, 0.8f));
+            Ui.Plain(oddsTitle);
+            Ui.Place(oddsTitle.rectTransform, 0.5f, 1, 0, -30, 600, 44);
+            for (int i = 0; i < _oddsCells.Length; i++)
+            {
+                var r = (Rarity)i;
+                var tc = TierColor(r);
+                var cell = Ui.Image(panel.transform, Art.Pill, new Color(tc.r * 0.45f, tc.g * 0.45f, tc.b * 0.45f, 0.9f), "Rarete" + i, true);
+                Ui.Place(cell.rectTransform, 0, 0, 33 + i * 238, 20, 220, 106, 0, 0);
+                Ui.Ring(cell, tc, 3f);
+                var name = Ui.Title(cell.transform, Loc.Get("chest_name_" + r), 30, tc);
+                Ui.Place(name.rectTransform, 0.5f, 1, 0, -28, 200, 40);
+                var pct = Ui.Title(cell.transform, Chest.TierOdds[i] + " %", 42, Color.white);
+                Ui.Place(pct.rectTransform, 0.5f, 0, 0, 30, 200, 52);
+                _oddsCells[i] = cell;
+                _oddsNames[i] = name;
+            }
 
             // Les autres récompenses de la partie, en lignes compactes.
             _list = Ui.Rect("Recompenses", Safe);
@@ -1257,17 +1278,20 @@ namespace Bascule.UI
             Ui.Stretch(_flashImg.rectTransform, -300, -300, -300, -300);
         }
 
-        /// <summary>« Commun 60 % · Rare 25 % · Épique 9 % · Légendaire 6 % », chaque rareté dans sa couleur.</summary>
-        static string OddsText()
+        /// <summary>Allume la pastille de la rareté atteinte (plus grande, pleine couleur) ; les autres restent sombres.</summary>
+        void LightOdds(Rarity shown)
         {
-            var parts = new string[Chest.TierOdds.Length];
-            for (int i = 0; i < parts.Length; i++)
+            for (int i = 0; i < _oddsCells.Length; i++)
             {
-                var r = (Rarity)i;
-                parts[i] = "<color=#" + ColorUtility.ToHtmlStringRGB(TierColor(r)) + ">"
-                    + Loc.Format("chest_odds_item", Loc.Get("chest_name_" + r), Chest.TierOdds[i]) + "</color>";
+                var cell = _oddsCells[i];
+                if (cell == null) continue;
+                var col = TierColor((Rarity)i);
+                bool on = i == (int)shown;
+                cell.color = on ? new Color(col.r * 0.8f, col.g * 0.8f, col.b * 0.8f, 1f) : new Color(col.r * 0.4f, col.g * 0.4f, col.b * 0.4f, 0.85f);
+                cell.rectTransform.localScale = on ? new Vector3(1.06f, 1.06f, 1f) : Vector3.one;
+                // Sur la pastille allumée, le nom passe en blanc (sa couleur s'y perdrait).
+                if (_oddsNames[i] != null) _oddsNames[i].color = on ? Color.white : col;
             }
-            return string.Join("  ·  ", parts);
         }
 
         /// <summary>Coffre sans autres récompenses (cadeau du jour, roue, vidéo) : pièces, parfois une tête.</summary>
@@ -1289,8 +1313,8 @@ namespace Bascule.UI
             _rank.color = TierColor(Rarity.Common);
             _rankRt.localScale = Vector3.one;
             _rank.gameObject.SetActive(true);
-            _odds.text = OddsText();
             _odds.gameObject.SetActive(true);
+            LightOdds(Rarity.Common);
             _raysSpin.Speed = 14f;
             _title.text = title;
             _amount.text = "+" + Loc.FormatScore(coins);
@@ -1437,6 +1461,7 @@ namespace Bascule.UI
             var col = TierColor(_shown);
             _rank.text = Loc.Get("chest_rank_" + _shown);
             _rank.color = col;
+            LightOdds(_shown);
             _rankPop = 1f;
             _upFlash = 1f;
             _upColor = col;

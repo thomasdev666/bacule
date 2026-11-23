@@ -364,20 +364,24 @@ def chest_rarity(shown, opened=False, head=None, coins=125):
         img.alpha_composite(lid, (int(cb[0]), int(hinge - cw * 0.42 * grow + cw * 0.03 * grow) - (14 if shown else 0)))
         sp.title(img, TIERS[shown][2], at(0.5, 0.5, 0, -195, 980, 130), int(84 * (1.12 if shown else 1)), color=col)
         sp.title(img, "Touche pour l'ouvrir !" if shown == 3 else "Encore ! Il bouge…", at(0.5, 0.5, 0, -320, 900, 80), 52)
-        # Chances, chaque rareté dans sa couleur (Ui.Label, sans contour), centrées sur une ligne de 1000 px.
-        box = sp.place(0.5, 0, 0, 130, 1000, 70)
-        f = sp.font(36)
-        parts = [(f"{TIERS[i][3]} {ODDS[i]} %", tier_color(i)) for i in range(4)]
-        sep = "  ·  "
-        total = sum(d.textlength(t, font=f) for t, _ in parts) + 3 * d.textlength(sep, font=f)
-        if total > (box[2] - box[0]) * 0.97:
-            sp.TIGHT.append(f"chances du coffre : {int(total)} px pour {int(box[2] - box[0])} px")
-        x = (box[0] + box[2]) / 2 - total / 2
-        y = (box[1] + box[3]) / 2
-        for i, (t, cc) in enumerate(parts):
-            d.text((x, y), t, font=f, fill=cc, anchor="lm"); x += d.textlength(t, font=f)
-            if i < 3:
-                d.text((x, y), sep, font=f, fill=(255, 255, 255, 230), anchor="lm"); x += d.textlength(sep, font=f)
+        # Chances (ChestScreen) : bandeau de verre 1000 × 196 posé à 96 px du bas, titre « Chances », une pastille
+        # 220 × 106 par rareté ; celle de la rareté atteinte est allumée (plus claire, +6 %, nom en blanc).
+        panel = sp.place(0.5, 0, 0, 96 + 98, 1000, 196)
+        sp.pill(img, panel)
+        sp.title(img, "Chances", (panel[0] + 200, panel[1] + 8, panel[2] - 200, panel[1] + 52), 34, color=(255, 255, 255), outline=False)
+        for i in range(4):
+            tc = tier_color(i)
+            on = i == shown
+            k = 1.06 if on else 1.0
+            cx = panel[0] + 33 + i * 238 + 110
+            cy = panel[3] - 20 - 53
+            cell = (cx - 110 * k, cy - 53 * k, cx + 110 * k, cy + 53 * k)
+            f = 0.8 if on else 0.4
+            sp.pill(img, cell, (int(tc[0] * f), int(tc[1] * f), int(tc[2] * f), 255))
+            ImageDraw.Draw(img).rounded_rectangle(cell, radius=(cell[3] - cell[1]) / 2, outline=tc, width=3)
+            sp.title(img, TIERS[i][3], (cx - 100, cell[1] + 8, cx + 100, cell[1] + 48), 30,
+                     color=(255, 255, 255) if on else tc, outline=False)
+            sp.title(img, f"{ODDS[i]} %", (cx - 100, cell[3] - 56, cx + 100, cell[3] - 4), 42, outline=False)
         return s
     # Ouvert : la tête (légendaire) puis les pièces, comme Reset() quand il y a une tête.
     loot = at(0.5, 0.5, 0, 560, 900, 330)

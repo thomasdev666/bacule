@@ -594,6 +594,9 @@ namespace Bascule
         /// </summary>
         void HomePopups()
         {
+            // Une fenêtre est déjà ouverte par-dessus l'accueil (coffre, cadeau, tête gagnée, machine, pub…) : on attend
+            // qu'elle se ferme. Sinon, au retour dans l'appli, la récompense de ligue s'ouvrait en plein coffre.
+            if (OverlayOpen) return;
             // Lancement : écran de bienvenue, une seule fois, avant tout le reste.
             if (Profile.welcomePending)
             {
@@ -1314,6 +1317,10 @@ namespace Bascule
             catch (Exception e) { Debug.LogWarning("[Bascule] Invitations au duel : " + e.Message); }
             finally { _inviteBusy = false; }
         }
+
+        /// <summary>Une fenêtre est ouverte par-dessus l'accueil (ou une pub est en cours) : rien d'autre ne doit s'y ajouter.</summary>
+        bool OverlayOpen => AdBusy || _chest.Visible || _headReveal.Visible || _surprise.Visible || _confirm.Visible || _prompt.Visible
+            || _gift.Visible || _leagueReward.Visible || _welcome.Visible || _onboard.Visible || _duelInvite.Visible || _friendRequest.Visible;
 
         /// <summary>Une invitation peut s'afficher : pas de partie, de pub, de coffre ni d'autre fenêtre en cours.</summary>
         bool CanShowInvite => !Duel.InDuel && !AdBusy && !Session.IsRunning && !_confirm.Visible && !_prompt.Visible
@@ -2085,6 +2092,8 @@ namespace Bascule
                             _home.Refresh();
                             // Certains jours donnent un coffre ET des pièces (1.6) : on les annonce après le coffre.
                             if (coins > 0) _toast.Reward(Icon.Gift, Palette.Primary, Loc.Get("gift_title"), Loc.Format("gift_day", r.Day), coins);
+                            // Puis la fenêtre suivante de l'accueil, s'il y en a une (récompense de ligue…).
+                            if (_home.Visible) HomePopups();
                         }, r.Chest.Tier);
                         break;
                     case GiftItem.Ticket:
