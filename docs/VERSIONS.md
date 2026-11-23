@@ -2,7 +2,7 @@
 
 Chaque zip porte son numéro (Bascule_V3.zip = version 3.0, affichée dans Réglages).
 
-## Prochaine mise à jour (après la 1.5)
+## 1.6 – en préparation (Android : première version Google Play)
 - **Cadeau du jour qui change** : 4 semaines différentes qui se suivent, chaque joueur commence à une semaine à lui. Certains jours 7 donnent une tête Trésor, d'autres un coffre et 500 pièces.
 - **10 têtes Trésor** (n° 67 à 76 : Pharaon, Sirène, Samouraï, Shérif, Ninja, Fantôme, Dragon, Lutin, Abeille, Yéti) : elles ne s'achètent pas. Cadeau du jour, coffre légendaire (une fois sur trois), événement de la semaine (une semaine sur deux).
 - **5 têtes de luxe** (n° 77 à 81) de 10 000 à 30 000 pièces, et **6 planches de luxe** (Banquise, Lave, Néon, Émeraude, Galaxie, Diamant, 12 000 à 35 000) : de quoi dépenser les pièces. Prix des planches revus à la hausse (Bambou 800 … Or massif 10 000). Le luxe ne sort jamais d'un coffre, d'un cadeau ni de la machine à surprises.
