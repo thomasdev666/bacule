@@ -465,7 +465,9 @@ namespace Bascule.UI
             switch (item)
             {
                 case GiftItem.Chest:
-                    visual = MetaUi.MiniChest(tile.transform, Art, 150);
+                    // Dessiné directement à sa taille finale (les images du coffre ne suivent pas un changement de taille :
+                    // créé à 150 puis réduit, son couvercle débordait sur « Jour N » et l'étiquette « Aujourd'hui »).
+                    visual = MetaUi.MiniChest(tile.transform, Art, big ? 180f : 124f);
                     caption = Loc.Get(big ? "gift_item_chest" : "gift_tile_chest");
                     break;
                 case GiftItem.Ticket:
