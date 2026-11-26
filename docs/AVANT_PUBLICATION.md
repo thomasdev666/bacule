@@ -78,6 +78,16 @@ Toujours sur le build qui sera soumis (même numéro), pas sur un autre.
 - [ ] Battre son record, puis sur l'écran de fin : retour à l'accueil du téléphone, fermer le jeu, relancer : record et pièces sont gardés.
 - [ ] La musique s'arrête dès qu'on quitte le jeu et revient au retour (pas de sons en rafale au retour d'un duel avec le Centre de contrôle).
 
+**Nouveautés 1.6**
+- [ ] Cadeau du jour : les 7 cases s'affichent (pièces, coffre, ticket, planche ; certains jours 7 : une tête Trésor). Le réclamer donne bien ce qui est écrit ; un jour « coffre + pièces » annonce les pièces après le coffre.
+- [ ] Coffre : le bandeau « Chances » en bas a 4 pastilles (Commun 60 %, Rare 25 %, Épique 9 %, Légendaire 6 %) ; à chaque tap, la pastille de la rareté atteinte s'allume ; le bandeau disparaît à l'ouverture.
+- [ ] Récompense de ligue (lundi, ou en revenant dans l'appli) : elle ne s'ouvre jamais par-dessus un coffre, un cadeau ou une tête gagnée ; elle arrive après leur fermeture.
+- [ ] Boutique : raccourcis « Têtes · Planches · Pièces » en haut ; section Luxe (têtes et planches à 10 000 pièces et plus) ; les têtes Trésor n'ont pas de prix (« à gagner »).
+- [ ] Collection : carte « Ta planche » en haut, son bouton « Planches » mène aux planches de la boutique.
+- [ ] Événement de la semaine : avec un gros record, l'objectif est plus grand qu'avant (record 15 000 → environ 110 000 points).
+- [ ] Classement : toucher un joueur depuis l'onglet Jour affiche « Place du jour » et « Score du jour » ; depuis Monde, « Place mondiale ».
+- [ ] Bannière : 1re partie après le lancement sans bannière ; quitter cette partie en cours puis en relancer une : la suivante a la bannière.
+
 **Finitions graphiques (1.5)**
 - [ ] Accueil : roue crantée sans tache blanche ; lettres du logo au contour rond et régulier, aucune lettre mordue par sa voisine quand elles se balancent (regarder le A et le S de près, capture zoomée).
 - [ ] Roue de la chance : l'ombre reste en bas pendant et après le tour ; pastilles rouges (menu, Têtes) avec un liseré blanc bien rond.
