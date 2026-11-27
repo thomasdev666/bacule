@@ -38,6 +38,7 @@ namespace Bascule.Services
                 catch (Exception e) { Debug.LogWarning("[Bascule] Copie de secours illisible, on repart à zéro : " + e.Message); }
             }
             bool existed = p != null;
+            FreshInstall = !existed;
             p = p ?? new Profile();
             p.Sanitize();
             // Une nouvelle sauvegarde est marquée de la saison en cours ; une ancienne (1.2) est gardée telle quelle
@@ -47,6 +48,9 @@ namespace Bascule.Services
             if (changed) SaveProfile(p);
             return p;
         }
+
+        /// <summary>Aucune sauvegarde au lancement : le jeu vient d'être installé (statistiques : jour d'installation).</summary>
+        public bool FreshInstall { get; private set; }
 
         /// <summary>La sauvegarde vient d'être remise à zéro pour la nouvelle saison (la partie en cours est alors oubliée).</summary>
         public bool SeasonReset { get; private set; }

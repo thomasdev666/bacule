@@ -10,6 +10,7 @@ namespace Bascule.Core
     {
         readonly SpawnTier[] _tiers;
         readonly GameRng _rng;
+        readonly int[] _opening;
 
         /// <summary>Poids actuellement tenu au-dessus de la mascotte.</summary>
         public int Current { get; private set; }
@@ -20,10 +21,15 @@ namespace Bascule.Core
 
         public uint RngState => _rng.State;
 
-        public SpawnSequence(uint seed, SpawnTuning tuning)
+        /// <param name="opening">
+        /// Premiers poids imposés (toute première partie d'un joueur : SpawnTuning.firstGameOpening), puis la suite tirée.
+        /// Le tirage est fait quand même pour ces poids : la suite d'après est exactement celle de la graine.
+        /// </param>
+        public SpawnSequence(uint seed, SpawnTuning tuning, int[] opening = null)
         {
             _tiers = tuning.tiers != null && tuning.tiers.Length > 0 ? tuning.tiers : SpawnTuning.DefaultTiers();
             _rng = new GameRng(seed);
+            _opening = opening;
             Current = Draw(0);
             Next = Draw(1);
         }
@@ -73,6 +79,7 @@ namespace Bascule.Core
             float total = 0f;
             foreach (var c in tier.chances) total += c > 0 ? c : 0;
             float roll = _rng.NextFloat() * total;
+            if (_opening != null && dropIndex < _opening.Length) return WeightCatalog.Normalize(_opening[dropIndex]);
             for (int i = 0; i < tier.values.Length; i++)
             {
                 float c = tier.chances[i] > 0 ? tier.chances[i] : 0;

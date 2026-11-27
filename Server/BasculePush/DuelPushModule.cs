@@ -25,6 +25,14 @@ namespace BasculePush
         public Task<string> DuelPushCheck(IExecutionContext context, IGameApiClient gameApi, IApnsSender apns) =>
             Service(context, gameApi, apns).SelfTestAsync(DateTimeOffset.UtcNow.ToUnixTimeSeconds());
 
+        /// <summary>
+        /// Statistiques anonymes du jeu (docs/STATISTIQUES.md) : ajoute les compteurs envoyés aux totaux du jour. L'identifiant
+        /// du joueur qui appelle n'est ni lu ni gardé.
+        /// </summary>
+        [CloudCodeFunction(StatsProtocol.Function)]
+        public Task<string> Stats(IExecutionContext context, IGameApiClient gameApi, string data) =>
+            new StatsService(new CloudSaveStatsStore(context, gameApi)).AddAsync(data, DateTime.UtcNow);
+
         static DuelPushService Service(IExecutionContext context, IGameApiClient gameApi, IApnsSender apns) =>
             new DuelPushService(new CloudSaveStore(context, gameApi), new SecretManagerCredentials(context, gameApi), apns);
     }

@@ -82,14 +82,15 @@ namespace Bascule.Core
 
         /// <summary>
         /// Bannière (1.5) : la plus petite (320 × 50 points), en bas de l'écran, seulement pendant une partie solo, et pas
-        /// à chaque partie : jamais la 1re de chaque lancement, puis à la partie bannerFromSessionGame et une sur
-        /// bannerEveryGames ensuite. Pas pendant les bannerFirstAfterGames premières parties d'un nouveau joueur.
+        /// forcément à chaque partie : à partir de la partie bannerFromSessionGame du lancement, puis une sur bannerEveryGames.
+        /// Pas pendant les bannerFirstAfterGames premières parties d'un nouveau joueur. 1.6 : dès la 1re partie du
+        /// lancement, et seule la toute première partie du joueur (le tutoriel) reste sans bannière.
         /// Après une partie avec bannière, pas de pub imposée (bannerSkipsInterstitial).
         /// </summary>
         public bool bannerEnabled = true;
-        public int bannerFromSessionGame = 2;
+        public int bannerFromSessionGame = 1;
         public int bannerEveryGames = 1;
-        public int bannerFirstAfterGames = 3;
+        public int bannerFirstAfterGames = 1;
         public bool bannerSkipsInterstitial = false;
     }
 

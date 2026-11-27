@@ -155,6 +155,14 @@ namespace Bascule.Services
         void Send(string name, IReadOnlyDictionary<string, object> data);
     }
 
+    /// <summary>Envoie chaque événement à une fonction (statistiques anonymes : Core/PlayStats.OnEvent).</summary>
+    public sealed class ActionSink : IAnalyticsSink
+    {
+        readonly Action<string, IReadOnlyDictionary<string, object>> _send;
+        public ActionSink(Action<string, IReadOnlyDictionary<string, object>> send) { _send = send; }
+        public void Send(string name, IReadOnlyDictionary<string, object> data) => _send?.Invoke(name, data);
+    }
+
     public sealed class Analytics
     {
         readonly string _path;

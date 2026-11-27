@@ -168,6 +168,8 @@ namespace Bascule
             Profile = _save.LoadProfile();
             if (_save.SeasonReset) _save.ClearRun(); // la partie en cours datait de l'ancienne saison
             Stats = new Analytics();
+            // Statistiques anonymes (docs/STATISTIQUES.md) : chaque événement du journal devient des compteurs du jour.
+            Stats.AddSink(new ActionSink((name, data) => PlayStats.OnEvent(Profile, DateTime.Now, name, data)));
             Tuning = TuningLoader.Load();
             _tiltFromFile = Tuning.plank.tiltDirection;
             Loc.Language = Loc.Resolve(Profile.settings.language, Application.systemLanguage.ToString());
@@ -261,6 +263,7 @@ namespace Bascule
             if (!HasSavedRun) Session.PlayIntro();
 
             NewDayCheck();
+            PlayStats.OnSession(Profile, DateTime.Now, _save.FreshInstall);
             StartCoroutine(WarmUp());
             StartCoroutine(CheckStoreVersion());
             Stats.Event("app_open", ("day", Profile.daysPlayed), ("games", Profile.gamesPlayed), ("level", Profile.level), ("coins", Profile.coins));
@@ -392,6 +395,7 @@ namespace Bascule
             // version reste « Pas encore classé » tant qu'il n'a pas battu son record (retour TestFlight 1.4).
             if (Profile.bestScore > 0) Leaderboard.Enqueue(Boards.World, Profile.bestScore, Profile.selectedHead, "");
             Leaderboard.Flush(TodayKey);
+            SendStats();
             CheckLeagueReward();
             // Amis réciproques : les derniers amis ajoutés sont republiés à chaque lancement (un ajout fait hors ligne,
             // ou avec une ancienne version, finit ainsi par arriver chez l'ami).
@@ -408,6 +412,29 @@ namespace Bascule
                 SaveProfile();
                 if (_leaderboard != null && _leaderboard.Visible) _leaderboard.Refresh();
             }
+        }
+
+        bool _statsSending;
+
+        /// <summary>
+        /// Envoie les compteurs anonymes en attente au module Cloud Code (docs/STATISTIQUES.md). Hors ligne, module pas
+        /// déployé ou réseau coupé : ils restent dans la sauvegarde et repartent à la prochaine occasion.
+        /// </summary>
+        async void SendStats()
+        {
+            if (_statsSending || !Leaderboard.Service.IsOnline) return;
+            string batch = PlayStats.Batch(Profile);
+            if (string.IsNullOrEmpty(batch)) return;
+            _statsSending = true;
+            try
+            {
+                string reply = await Leaderboard.Service.SendStatsAsync(batch);
+                if (string.IsNullOrEmpty(reply)) return;
+                PlayStats.OnReply(Profile, batch, reply);
+                SaveProfile();
+            }
+            catch (Exception e) { Debug.LogWarning("[Bascule] Statistiques : " + e.Message); }
+            finally { _statsSending = false; }
         }
 
         /// <summary>Code à donner à un ami : le court s'il est publié (« 4K7-Q2M »), sinon le long.</summary>
@@ -573,7 +600,12 @@ namespace Bascule
         {
             if (_current == _gameOver && !_leavingGameOver) { if (ChestWaiting) { OpenRunChest(GoHome); return; } LeaveGameOver(GoHome); return; }
             FinalizeRun();
-            if (Session.IsRunning) SaveRunSnapshot();
+            if (Session.IsRunning)
+            {
+                SaveRunSnapshot();
+                // Partie quittée en cours (elle pourra être reprise) : comptée à part dans les statistiques.
+                Stats.Event("run_left", ("mode", Session.Mode.ToString()), ("score", Session.Score), ("seconds", Session.RunTime), ("banner", _bannerRun ? 1 : 0));
+            }
             Session.SetPaused(false);
             Session.GoIdle();
             ShowHome();
@@ -597,13 +629,19 @@ namespace Bascule
             // Une fenêtre est déjà ouverte par-dessus l'accueil (coffre, cadeau, tête gagnée, machine, pub…) : on attend
             // qu'elle se ferme. Sinon, au retour dans l'appli, la récompense de ligue s'ouvrait en plein coffre.
             if (OverlayOpen) return;
-            // Lancement : écran de bienvenue, une seule fois, avant tout le reste.
+            // Tout premier lancement (1.6) : plus d'écran de bienvenue ni de pseudo avant de jouer, la première partie
+            // démarre tout de suite (le tutoriel s'affiche pendant la partie). Le pseudo viendra après quelques parties,
+            // l'âge et les pubs après la première.
             if (Profile.welcomePending)
             {
                 Profile.welcomePending = false;
                 SaveProfile();
-                _welcome.Show();
-                return;
+                if (Profile.gamesPlayed == 0 && !HasSavedRun)
+                {
+                    Stats.Event("first_autostart");
+                    Play(GameMode.Infinite);
+                    return;
+                }
             }
             // Puis pseudo, âge et pubs (seulement ce qui manque ; un joueur déjà installé ne voit que l'âge et les pubs).
             if (NeedsOnboarding) { _onboard.Open(AfterOnboarding, NeedsPseudo, NeedsPrivacyNow); return; }
@@ -666,7 +704,7 @@ namespace Bascule
             }
         }
 
-        public void ShowCollection() { _collection.OpenOnNews(); Show(_collection); }
+        public void ShowCollection() { _collection.OpenOnNews(); Show(_collection); Stats.Event("collection_open"); }
         /// <summary>Sauvegarde immédiate du profil (têtes vues, réglages).</summary>
         public void SaveProfileNow() => SaveProfile();
 
@@ -693,8 +731,8 @@ namespace Bascule
             ShowShop("planches");
             _shop.ScrollToPlanks();
         }
-        public void ShowSettings() => Show(_settings);
-        public void ShowMissions() { Missions.Refresh(Profile, LocalDay); Show(_missions); }
+        public void ShowSettings() { Show(_settings); Stats.Event("settings_open"); }
+        public void ShowMissions() { Missions.Refresh(Profile, LocalDay); Show(_missions); Stats.Event("missions_open"); }
 
         public void ShowShop(string from)
         {
@@ -705,6 +743,7 @@ namespace Bascule
         public void ShowLeaderboard()
         {
             Show(_leaderboard);
+            Stats.Event("leaderboard_open");
             if (string.IsNullOrEmpty(Profile.pseudo) && Leaderboard.Service.IsOnline) AskPseudo();
         }
 
@@ -731,6 +770,7 @@ namespace Bascule
             _bannerRun = BannerPolicy.ShouldShow(Tuning.ads, Profile, mode, _runsStartedThisSession) && _ads != null && _ads.BannerReady;
             _bannerShownThisRun = false;
             Session.BannerLift = _bannerRun ? BannerLift() : 0f;
+            Session.FirstGameOpening = mode == GameMode.Infinite && Profile.gamesPlayed == 0 && !Profile.tutorialDone;
             Session.StartRun(mode, seed, mode == GameMode.Daily ? TodayKey : "");
             Show(_hud);
             if (Session.Special != SpecialKind.None)
@@ -1620,9 +1660,10 @@ namespace Bascule
             SaveProfile();
             ShowLiveRewards();
             Leaderboard.Flush(TodayKey);
+            SendStats();
             if (rewards.NewHeads.Count > 0 || gain.LevelHeads.Count > 0) Session.SetHead(HeadCatalog.Get(Profile.selectedHead));
 
-            Stats.Event("run_end", ("mode", r.Mode.ToString()), ("n", Profile.gamesPlayed), ("score", r.Score), ("seconds", r.Seconds), ("drops", r.Drops),
+            Stats.Event("run_end", ("mode", r.Mode.ToString()), ("n", Profile.gamesPlayed), ("score", r.Score), ("seconds", r.Seconds), ("drops", r.Drops), ("banner", _bannerRun ? 1 : 0),
 ("lost", r.LostWeights), ("revived", r.Revived), ("best", rewards.NewBest),
                 ("heads", rewards.NewHeads.Count + gain.LevelHeads.Count), ("coins", gain.Total), ("level", Profile.level));
             if (Profile.level > levelBefore) Stats.Event("level_up", ("level", Profile.level));
@@ -2472,7 +2513,9 @@ namespace Bascule
 
         // ------------------------------------------------------------------ Premier lancement : pseudo, âge, pubs
 
-        bool NeedsPseudo => string.IsNullOrEmpty(Profile.pseudo) && !Profile.pseudoAsked;
+        /// <summary>Pseudo : demandé après quelques parties (ou plus tôt, en ouvrant le classement), plus avant de jouer.</summary>
+        bool NeedsPseudo => string.IsNullOrEmpty(Profile.pseudo) && !Profile.pseudoAsked && Profile.gamesPlayed >= PseudoAfterGames;
+        public const int PseudoAfterGames = 3;
         /// <summary>Âge et pubs : demandés une fois que le joueur a fait sa première partie.</summary>
         bool NeedsPrivacyNow => PrivacyRules.NeedsAsking(Profile, CurrentYear) && Profile.gamesPlayed >= 1;
         bool NeedsOnboarding => NeedsPseudo || NeedsPrivacyNow;
@@ -2486,6 +2529,7 @@ namespace Bascule
 
         void AfterOnboarding()
         {
+            if (PrivacyRules.AgeKnown(Profile)) Stats.Event("privacy_done");
             SaveProfile();
             // La régie démarre une fois l'âge et le choix connus (sans effet si elle tourne déjà).
             if (!PrivacyRules.NeedsAsking(Profile, CurrentYear)) StartAds();
@@ -3091,6 +3135,8 @@ namespace Bascule
             _awayFrozen = 0;
             Duel.OnAppResumed(frozen < 0.5f ? 0f : frozen);
             if (_backgroundSince != DateTime.MinValue && (DateTime.UtcNow - _backgroundSince).TotalMinutes > 30) { _gamesThisSession = 0; _runsStartedThisSession = 0; }
+            // Statistiques : un retour après plus de 30 s compte comme une nouvelle session (pas le Centre de contrôle).
+            if (_backgroundSince != DateTime.MinValue && (DateTime.UtcNow - _backgroundSince).TotalSeconds > 30) PlayStats.OnSession(Profile, DateTime.Now, false);
             _backgroundSince = DateTime.MinValue;
             _music?.OnResume();
             // Retour dans l'appli : peut-être un nouveau jour (cadeau, missions).
@@ -3126,6 +3172,7 @@ namespace Bascule
             ScheduleNotifications();
             SyncPush(); // dernier changement d'amis envoyé avant que le jeu s'endorme
             Stats.Event("app_pause", ("games", Profile.gamesPlayed));
+            SendStats();
             SaveService.Flush();
         }
 

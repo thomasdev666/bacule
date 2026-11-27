@@ -1299,6 +1299,7 @@ namespace Bascule.UI
         /// <summary>Coffre sans autres récompenses (cadeau du jour, roue, vidéo) : pièces, parfois une tête.</summary>
         public void PresentLoot(int coins, HeadDef head, string title, Action after, Rarity tier = Rarity.Common)
         {
+            App.Stats.Event("chest_open");
             _after = after;
             _doubler = null;
             Show();
@@ -1366,6 +1367,7 @@ namespace Bascule.UI
         /// </summary>
         public void Present(EconomyGain gain, int goal, Action after, Action<Action<int>> doubler = null)
         {
+            App.Stats.Event("chest_open");
             _after = after;
             _doubler = doubler;
             Show();

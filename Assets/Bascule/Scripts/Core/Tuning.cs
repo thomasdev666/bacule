@@ -110,6 +110,10 @@ namespace Bascule.Core
                     tier.values[i] = WeightCatalog.Normalize(tier.values[i]);
             }
             Array.Sort(spawn.tiers, (a, b) => a.fromDrop.CompareTo(b.fromDrop));
+            if (spawn.firstGameOpening == null) spawn.firstGameOpening = new int[0];
+            if (spawn.firstGameOpening.Length > 30) Array.Resize(ref spawn.firstGameOpening, 30);
+            for (int i = 0; i < spawn.firstGameOpening.Length; i++)
+                spawn.firstGameOpening[i] = Math.Min(64, WeightCatalog.Normalize(spawn.firstGameOpening[i]));
             spawn.rescueChecks = Math.Max(0, Math.Min(10, spawn.rescueChecks));
             spawn.rescueMax = Math.Max(0, Math.Min(10, spawn.rescueMax));
             spawn.rescueFromRatio = Clamp(spawn.rescueFromRatio, 0.05f, 3f);
@@ -258,6 +262,12 @@ namespace Bascule.Core
         /// <summary>Délai entre le lâcher et l'apparition du poids suivant (s).</summary>
         public float dropCooldown = 0.45f;
         public SpawnTier[] tiers = DefaultTiers();
+
+        /// <summary>
+        /// Toute première partie d'un joueur (1.6) : les premiers poids sont choisis pour qu'il fusionne tout de suite
+        /// (2 + 2 = 4, 4 + 4 = 8, puis un 16), au lieu de dépendre du hasard. Vide : pas d'ouverture.
+        /// </summary>
+        public int[] firstGameOpening = { 2, 2, 4, 1, 1, 2, 4, 2, 2, 4, 8, 8 };
 
         /// <summary>
         /// Renfort après un 128 (1.5) : au moment où il s'envole, puis aux rescueChecks − 1 lâchers suivants, si la planche

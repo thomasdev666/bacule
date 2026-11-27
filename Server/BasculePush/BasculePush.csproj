@@ -17,6 +17,7 @@
     <!-- Règles partagées avec le jeu (même fichier, même comportement des deux côtés). -->
     <Compile Include="../../Assets/Bascule/Scripts/Core/DuelPush.cs" Link="Shared/DuelPush.cs" />
     <Compile Include="../../Assets/Bascule/Scripts/Core/PseudoFilter.cs" Link="Shared/PseudoFilter.cs" />
+    <Compile Include="../../Assets/Bascule/Scripts/Core/StatsProtocol.cs" Link="Shared/StatsProtocol.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Com.Unity.Services.CloudCode.Core" Version="0.0.9" />

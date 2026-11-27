@@ -46,6 +46,8 @@
   "spawn": {
     "_aide": "À partir du poids numéro fromDrop, les poids sont tirés parmi values avec ces chances (pas besoin de faire 100). Le 128 ne tombe jamais : il se fabrique.",
     "dropCooldown": 0.45,
+    "_aide_ouverture": "1.6 : toute première partie d'un joueur, ces premiers poids au lieu du hasard, pour qu'il fusionne tout de suite (2 + 2 = 4, 4 + 4 = 8, puis un 16). [] : pas d'ouverture.",
+    "firstGameOpening": [2, 2, 4, 1, 1, 2, 4, 2, 2, 4, 8, 8],
     "tiers": [
       { "fromDrop": 0,  "values": [1, 2, 4],         "chances": [50, 35, 15] },
       { "fromDrop": 15, "values": [1, 2, 4, 8],      "chances": [35, 35, 22, 8] },
@@ -116,11 +118,11 @@
     "removeAdsHintAfter": 4,
     "starterOfferAfterGames": 8,
     "starterOfferHours": 48,
-    "_aide_banniere": "1.5 : bannière la plus petite (320 x 50 points) en bas de l'écran, seulement pendant une partie solo (jamais en duel ni pour ceux qui ont retiré les pubs). Jamais la 1re partie de chaque lancement, puis à la partie bannerFromSessionGame et une sur bannerEveryGames ensuite (1 : toutes) ; pas pendant les bannerFirstAfterGames premières parties d'un nouveau joueur. bannerSkipsInterstitial : pas de pub imposée juste après une partie avec bannière (false depuis que la bannière est à toutes les parties : sinon plus aucune interstitielle). Le monde remonte un peu pendant ces parties pour qu'elle ne touche pas Basile.",
+    "_aide_banniere": "1.5 : bannière la plus petite (320 x 50 points) en bas de l'écran, seulement pendant une partie solo (jamais en duel ni pour ceux qui ont retiré les pubs). À partir de la partie bannerFromSessionGame de chaque lancement (1.6 : 1, dès la première), puis une sur bannerEveryGames (1 : toutes) ; pas pendant les bannerFirstAfterGames premières parties d'un nouveau joueur (1.6 : 1, seulement la toute première, celle du tutoriel). bannerSkipsInterstitial : pas de pub imposée juste après une partie avec bannière (false depuis que la bannière est à toutes les parties : sinon plus aucune interstitielle). Le monde remonte un peu pendant ces parties pour qu'elle ne touche pas Basile.",
     "bannerEnabled": true,
-    "bannerFromSessionGame": 2,
+    "bannerFromSessionGame": 1,
     "bannerEveryGames": 1,
-    "bannerFirstAfterGames": 3,
+    "bannerFirstAfterGames": 1,
     "bannerSkipsInterstitial": false
   },
   "wind": {

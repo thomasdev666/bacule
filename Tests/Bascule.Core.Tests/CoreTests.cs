@@ -2775,7 +2775,7 @@ namespace Bascule.Core.Tests
         }
 
         [Test]
-        public void BannerNeverOnFirstGameOfLaunchThenEveryGame()
+        public void BannerOnEverySoloGameExceptTheVeryFirst()
         {
             var t = new AdTuning();
             var p = NewProfile();
@@ -2783,12 +2783,18 @@ namespace Bascule.Core.Tests
             var shown = new List<int>();
             for (int game = 1; game <= 9; game++)
                 if (BannerPolicy.ShouldShow(t, p, GameMode.Infinite, game)) shown.Add(game);
-            CollectionAssert.AreEqual(new[] { 2, 3, 4, 5, 6, 7, 8, 9 }, shown, "jamais la 1re partie du lancement, puis toutes");
-            t.bannerEveryGames = 2;
+            CollectionAssert.AreEqual(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9 }, shown, "1.6 : toutes les parties, dès la 1re du lancement");
+            // Réglages possibles : à partir de la 2e partie du lancement, une sur deux.
+            t.bannerFromSessionGame = 2; t.bannerEveryGames = 2;
             shown.Clear();
             for (int game = 1; game <= 9; game++)
                 if (BannerPolicy.ShouldShow(t, p, GameMode.Infinite, game)) shown.Add(game);
             CollectionAssert.AreEqual(new[] { 2, 4, 6, 8 }, shown, "réglage une sur deux");
+            t.bannerFromSessionGame = 1;
+            p.gamesPlayed = 0;
+            Assert.False(BannerPolicy.ShouldShow(t, p, GameMode.Infinite, 1), "la toute première partie du joueur (tutoriel) reste sans bannière");
+            p.gamesPlayed = 1;
+            Assert.True(BannerPolicy.ShouldShow(t, new Profile { gamesPlayed = 1 }, GameMode.Infinite, 1), "dès la 2e partie de sa vie");
             t.bannerEveryGames = 1;
             Assert.True(BannerPolicy.ShouldShow(t, p, GameMode.Daily, 2), "défi du jour : comme une partie normale");
             Assert.False(BannerPolicy.ShouldShow(t, p, GameMode.Duel, 2), "jamais en duel");

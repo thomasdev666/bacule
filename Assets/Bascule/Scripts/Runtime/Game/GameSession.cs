@@ -113,6 +113,8 @@ namespace Bascule
         public float HomeLift { get; set; }
         /// <summary>Partie avec bannière (1.5) : le monde remonte de cette hauteur pour qu'elle ne touche pas Basile.</summary>
         public float BannerLift { get; set; }
+        /// <summary>La prochaine partie est la toute première du joueur : ouverture de SpawnTuning.firstGameOpening.</summary>
+        public bool FirstGameOpening { get; set; }
         /// <summary>Hauteur des pieds de Basile à l'écran (pixels, depuis le bas), sans la remontée de l'accueil.</summary>
         public float FeetScreenY => _cam.WorldToScreenPoint(new Vector3(0, WorldLayout.GroundY(_cam) - _fx.Lift, 0)).y;
         public float PixelsPerUnit => _cam.pixelHeight / (2f * _cam.orthographicSize);
@@ -397,7 +399,9 @@ namespace Bascule
                 ? Gusts.Scripted(_t.wind, DuelRules.GustSchedule(seed, _t.duel), _t.duel.gustMaxPeakRatio)
                 : new Gusts(_t.wind, seed ^ 0x5A17C3u);
             _gustsSurvived = 0; _lastWind = WindPhase.None;
-            _seq = new SpawnSequence(seed, _t.spawn);
+            // Toute première partie : ouverture choisie (premières fusions tout de suite), une seule fois.
+            _seq = new SpawnSequence(seed, _t.spawn, FirstGameOpening && mode == GameMode.Infinite ? _t.spawn.firstGameOpening : null);
+            FirstGameOpening = false;
             _rescueChecks = 0; _rescueLeft = 0;
             _score = new ScoreKeeper(_t.score);
             NewNearMiss();

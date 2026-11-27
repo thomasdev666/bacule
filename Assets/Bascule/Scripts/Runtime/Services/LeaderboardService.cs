@@ -121,6 +121,11 @@ namespace Bascule.Services
         /// (« sent », « off »…, Server/BasculePush/DuelPushService.cs), « http:404 » s'il n'est pas joignable, vide hors ligne.
         /// </summary>
         Task<string> SendDuelPushAsync(string friendId);
+        /// <summary>
+        /// Statistiques anonymes (docs/STATISTIQUES.md) : envoie les compteurs au module Cloud Code. Renvoie sa réponse
+        /// (« ok », « retry:… »), ou "" si l'envoi n'a pas pu se faire (hors ligne, module pas déployé).
+        /// </summary>
+        Task<string> SendStatsAsync(string data);
     }
 
     /// <summary>Sans backend : rien n'est envoyé, les scores attendent dans le profil (pendingScores).</summary>
@@ -152,6 +157,7 @@ namespace Bascule.Services
         public Task<List<DuelInvite>> FindDuelInvitesAsync() => Task.FromResult(new List<DuelInvite>());
         public Task<bool> UpdatePushAsync(string token, string friendsCsv, string tz) => Task.FromResult(false);
         public Task<string> SendDuelPushAsync(string friendId) => Task.FromResult("");
+        public Task<string> SendStatsAsync(string data) => Task.FromResult("");
     }
 
     /// <summary>

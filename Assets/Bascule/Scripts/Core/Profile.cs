@@ -131,11 +131,18 @@ namespace Bascule.Core
         public string updateAskVersion = "";
         public int updateAsks;
         public string updateAskDay = "";
+        /// <summary>Statistiques anonymes (1.6, Core/PlayStats.cs).</summary>
+        public StatsState stats = new StatsState();
 
         public void Sanitize()
         {
             if (updateAskVersion == null) updateAskVersion = "";
             if (updateAskDay == null) updateAskDay = "";
+            if (stats == null) stats = new StatsState();
+            if (stats.steps == null) stats.steps = new List<string>();
+            if (stats.cohort == null) stats.cohort = "";
+            if (stats.lastDay == null) stats.lastDay = "";
+            if (stats.pending == null || stats.pending.Length > PlayStats.MaxPendingChars) stats.pending = "";
             if (unlockedHeads == null) unlockedHeads = new List<int>();
             if (redeemedCodes == null) redeemedCodes = new List<string>();
             if (league == null) league = new LeagueState();
@@ -345,6 +352,8 @@ namespace Bascule.Core
         public bool highFrameRate;
         /// <summary>Mode vidéo : filigrane « BASCULE · défi XXXX » pendant la partie, conseils masqués (pour filmer son écran).</summary>
         public bool creatorMode;
+        /// <summary>Statistiques anonymes coupées par le joueur (Réglages → Confidentialité).</summary>
+        public bool statsOff;
     }
 
     [Serializable]

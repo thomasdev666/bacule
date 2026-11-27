@@ -86,7 +86,10 @@ Toujours sur le build qui sera soumis (même numéro), pas sur un autre.
 - [ ] Collection : carte « Ta planche » en haut, son bouton « Planches » mène aux planches de la boutique.
 - [ ] Événement de la semaine : avec un gros record, l'objectif est plus grand qu'avant (record 15 000 → environ 110 000 points).
 - [ ] Classement : toucher un joueur depuis l'onglet Jour affiche « Place du jour » et « Score du jour » ; depuis Monde, « Place mondiale ».
-- [ ] Bannière : 1re partie après le lancement sans bannière ; quitter cette partie en cours puis en relancer une : la suivante a la bannière.
+- [ ] Bannière : dès la 1re partie après le lancement (si elle a eu le temps de charger), en bas, sans toucher les pieds de Basile ; jamais en duel.
+- [ ] Nouveau joueur (supprimer l'appli et la réinstaller, ou « Achats de test » puis effacer les données) : la 1re partie démarre toute seule, sans écran de bienvenue ni pseudo ; les premiers poids sont 2, 2, 4… et fusionnent tout de suite ; pas de bannière pendant cette partie ; l'âge est demandé après ; le pseudo après la 3e partie.
+- [ ] Réglages → Statistiques anonymes : l'interrupteur se coupe et se rallume.
+- [ ] Le lendemain (ou après 2 parties), `python Tools/stats_report.py 3` montre des chiffres (installation, parties) : le module redéployé reçoit bien les compteurs.
 
 **Finitions graphiques (1.5)**
 - [ ] Accueil : roue crantée sans tache blanche ; lettres du logo au contour rond et régulier, aucune lettre mordue par sa voisine quand elles se balancent (regarder le A et le S de près, capture zoomée).

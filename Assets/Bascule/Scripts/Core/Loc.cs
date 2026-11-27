@@ -236,6 +236,7 @@ namespace Bascule.Core
             ["remove_ads"] = new[] { "Retirer les publicités", "Remove ads" },
             ["restore"] = new[] { "Restaurer mes achats", "Restore purchases" },
             ["privacy"] = new[] { "Confidentialité", "Privacy" },
+            ["stats_anonymous"] = new[] { "Statistiques anonymes", "Anonymous statistics" },
             ["support"] = new[] { "Aide et contact", "Help and contact" },
             ["delete_data"] = new[] { "Supprimer mes données en ligne", "Delete my online data" },
             ["delete_title"] = new[] { "Supprimer tes données en ligne ?", "Delete your online data?" },

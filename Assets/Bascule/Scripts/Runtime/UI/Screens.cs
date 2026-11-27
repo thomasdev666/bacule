@@ -2238,7 +2238,7 @@ namespace Bascule.UI
 
             bool online = App.Leaderboard.Service.IsOnline;
             bool blocked = App.Profile.blocked.Count > 0;
-            var help = Section(Loc.Get("sec_help"), (online ? 5 : 4) + (blocked ? 1 : 0));
+            var help = Section(Loc.Get("sec_help"), (online ? 6 : 5) + (blocked ? 1 : 0));
             int h = 0;
             // Noter le jeu à tout moment : ouvre directement la page « Écrire un avis » de l'App Store (ou Google Play).
             LinkRow(help, h++, Icon.Star, Palette.Accent, Loc.Get("rate_row"), App.RateFromSettings);
@@ -2248,6 +2248,8 @@ namespace Bascule.UI
             bool adult = !PrivacyRules.IsMinor(App.Profile, GameApp.CurrentYear);
             SwitchRow(help, h++, Icon.Film, Palette.Purple, Loc.Get(adult ? "ads_personal" : "ads_personal_minor"),
                 PrivacyRules.Personalized(App.Profile, GameApp.CurrentYear), v => App.SetAdChoice(v ? AdChoice.Personalized : AdChoice.Standard, Refresh));
+            // Statistiques anonymes (docs/STATISTIQUES.md) : allumées par défaut, coupables à tout moment.
+            SwitchRow(help, h++, Icon.Target, Palette.Success, Loc.Get("stats_anonymous"), !s.statsOff, v => { PlayStats.SetEnabled(App.Profile, v); App.SaveProfileNow(); });
             if (blocked) LinkRow(help, h++, Icon.Face, Palette.Secondary, Loc.Get("mod_unblock_all"), App.UnblockAll);
             if (online) LinkRow(help, h++, Icon.Close, Palette.Primary, Loc.Get("delete_data"), App.AskDeleteOnlineData, true);
 

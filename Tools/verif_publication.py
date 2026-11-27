@@ -194,6 +194,13 @@ if check(st == 200, "Connexion anonyme (comme un joueur)", f"HTTP {st}"):
             else:
                 meaning = {"ok": "clé, équipe, app et réseau bons", "nokey": "secrets APNS_* absents ou clé .p8 illisible (docs/NOTIFICATIONS.md, étape 4)"}
                 check(out == "ok", "Notifications de duel : liaison avec Apple", out + " : " + meaning.get(out, "voir le tableau Diagnostic de docs/NOTIFICATIONS.md"))
+        # Statistiques anonymes (1.6, docs/STATISTIQUES.md) : la fonction Stats existe dans le module déployé. Envoi vide
+        # (rien n'est compté) : le nouveau module répond « empty » ; l'ancien n'a pas la fonction.
+        st, d = http(f"https://cloud-code.services.api.unity.com/v1/projects/{PROJECT}/modules/BasculePush/Stats", "POST",
+                     {"params": {"data": ""}}, H)
+        stats_ok = st == 200 and d.get("output") == "empty"
+        check(stats_ok, "Statistiques anonymes : fonction Stats déployée",
+              "répond" if stats_ok else f"HTTP {st} : redéployer le module (python Tools/deploy_push_module.py)")
         for k in INDEXES:
             st, _ = http(f"https://cloud-save.services.api.unity.com/v1/data/projects/{PROJECT}/players/public/query", "POST",
                          {"fields": [{"key": k, "value": "zz", "op": "EQ", "asc": True}], "returnKeys": [k], "offset": 0, "limit": 1}, H)

@@ -447,9 +447,28 @@ namespace Bascule.Services
 
         [Serializable] public sealed class CloudCodeReply { public string output; }
 
+        public async Task<string> SendStatsAsync(string data)
+        {
+            if (!IsOnline || string.IsNullOrEmpty(data) || data.Length > StatsProtocol.MaxPayloadChars) return "";
+            // Les compteurs n'ont que des lettres, chiffres, « _ », « - », « : », « , », « | » et « ; » : rien à échapper.
+            foreach (char ch in data)
+                if (!(char.IsLetterOrDigit(ch) || ch == '_' || ch == '-' || ch == ':' || ch == ',' || ch == '|' || ch == ';')) return "";
+            string reply = await CallCloudCodeAsync(StatsProtocol.Module, StatsProtocol.Function,
+                "{\"params\":{\"" + StatsProtocol.DataParam + "\":\"" + data + "\"}}", "Statistiques");
+            return reply.StartsWith("http:", StringComparison.Ordinal) || reply == "error" ? "" : reply;
+        }
+
         public async Task<string> SendDuelPushAsync(string friendId)
         {
             if (!IsOnline || !DuelPush.IsPlayerId(friendId)) return "";
+            // L'identifiant n'a que des lettres et des chiffres (vérifié plus haut) : rien à échapper dans le JSON.
+            return await CallCloudCodeAsync(DuelPush.Module, DuelPush.Function,
+                "{\"params\":{\"" + DuelPush.TargetParam + "\":\"" + friendId + "\"}}", "Notification de duel");
+        }
+
+        /// <summary>Appelle une fonction d'un module Cloud Code. Renvoie sa réponse, « http:404 »… ou « error ».</summary>
+        async Task<string> CallCloudCodeAsync(string module, string function, string body, string what)
+        {
             string token, project;
             try
             {
@@ -458,9 +477,7 @@ namespace Bascule.Services
             }
             catch (Exception) { return ""; }
             if (string.IsNullOrEmpty(token) || string.IsNullOrEmpty(project)) return "";
-            string url = CloudCodeHost + "/v1/projects/" + UnityWebRequest.EscapeURL(project) + "/modules/" + DuelPush.Module + "/" + DuelPush.Function;
-            // L'identifiant n'a que des lettres et des chiffres (vérifié plus haut) : rien à échapper dans le JSON.
-            string body = "{\"params\":{\"" + DuelPush.TargetParam + "\":\"" + friendId + "\"}}";
+            string url = CloudCodeHost + "/v1/projects/" + UnityWebRequest.EscapeURL(project) + "/modules/" + module + "/" + function;
             try
             {
                 using (var req = new UnityWebRequest(url, UnityWebRequest.kHttpVerbPOST))
@@ -475,15 +492,15 @@ namespace Bascule.Services
                     await done.Task;
                     if (req.result != UnityWebRequest.Result.Success)
                     {
-                        // 404 : module pas encore déployé (docs/NOTIFICATIONS.md) ; le duel marche quand même.
-                        Debug.LogWarning("[Bascule] Notification de duel : " + req.responseCode + " " + req.error);
+                        // 404 : module pas encore déployé (docs/NOTIFICATIONS.md) ; le jeu marche quand même.
+                        Debug.LogWarning("[Bascule] " + what + " : " + req.responseCode + " " + req.error);
                         return "http:" + req.responseCode;
                     }
                     var reply = JsonUtility.FromJson<CloudCodeReply>(req.downloadHandler.text ?? "");
                     return reply?.output ?? "";
                 }
             }
-            catch (Exception e) { Debug.LogWarning("[Bascule] Notification de duel : " + e.Message); return "error"; }
+            catch (Exception e) { Debug.LogWarning("[Bascule] " + what + " : " + e.Message); return "error"; }
         }
 
         // ------------------------------------------------------------------ Ligue et fantômes (1.5)

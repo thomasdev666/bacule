@@ -80,8 +80,9 @@ DESIGNS = {
         "gift": True, "notifications": True,
         # 1.4 : jamais pendant les 4 premières parties de chaque session, puis au plus une toutes les 4 parties (Core/Economy.cs AdTuning).
         "interstitial": {"first_after_games": 6, "session_grace": 4, "every_games": 4, "min_seconds": 180, "after_rewarded": 120, "skip_on_best": True},
-        # 1.5 : bannière (Core/Economy.cs BannerPolicy) : jamais la 1re partie du lancement, la 2e puis une sur deux ; pas de pub imposée juste après.
-        "banner": {"from_session_game": 2, "every": 2, "first_after": 3, "skip_interstitial": True},
+        # Bannière (Core/Economy.cs BannerPolicy, 1.6) : toutes les parties solo dès la 1re du lancement, sauf la toute
+        # première partie du joueur ; les pubs imposées restent (bannerSkipsInterstitial false).
+        "banner": {"from_session_game": 1, "every": 1, "first_after": 1, "skip_interstitial": False},
         "rewarded": {"revive", "double", "gift", "reroll", "free_coins"}, "shop": True,
         "iap": {"removeads", "starter", "coins_s", "coins_m", "coins_l", "legends"}, "tutorial": True,
     },
