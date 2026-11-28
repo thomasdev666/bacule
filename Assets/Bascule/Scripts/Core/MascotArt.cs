@@ -59,7 +59,11 @@ namespace Bascule.Core
     /// </summary>
     public static partial class MascotArtist
     {
-        public const float U = 160f; // pixels par unité monde
+        /// <summary>
+        /// Pixels par unité monde : 160 dans le jeu. Seul Tools/ArtPreview le change (le temps d'un export en haute
+        /// définition pour la fiche App Store), puis le remet.
+        /// </summary>
+        public static float U = 160f;
 
         public static readonly Rgba Tank = Rgba.FromHex("#E63946");
         public static readonly Rgba ShortsColor = Rgba.FromHex("#2B3A67");

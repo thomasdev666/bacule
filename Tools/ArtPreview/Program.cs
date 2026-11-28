@@ -120,6 +120,37 @@ foreach (int id in new[] { 0, 67, 69, 71, 73, 76, 77 })
 foreach (int v in new[] { 4, 8, 16, 32, 64 })
     Png.Save(WeightArtist.Draw(v, 768), Path.Combine(outDir, "hd", $"weight_{v}.png"));
 Png.Save(ShapeArtist.Balloon(1024, WeightCatalog.Color(128)), Path.Combine(outDir, "hd", "balloon.png"));
+// Scène du jeu trois fois plus grande (image d'en-tête de la fiche, 5244 × 2950) : mêmes noms et même rangement que
+// les images normales, dans hd/ (Tools/store_header.py).
+{
+    const int K = 3;
+    string hdDir = Path.Combine(outDir, "hd");
+    foreach (var sub in new[] { "mascot", "layers", "faces", "weights", "planches", "scene" }) Directory.CreateDirectory(Path.Combine(hdDir, sub));
+    float oldU = MascotArtist.U;
+    MascotArtist.U = oldU * K;
+    var hp = new System.Text.StringBuilder("{");
+    foreach (var kv in MascotArtist.Build(Rgba.FromHex(HeadCatalog.Get(0).Skin)))
+    {
+        Png.Save(kv.Value.Image, Path.Combine(hdDir, "mascot", kv.Key + ".png"));
+        hp.Append($"\"{kv.Key}\":[{kv.Value.PivotX.ToString(System.Globalization.CultureInfo.InvariantCulture)},{kv.Value.PivotY.ToString(System.Globalization.CultureInfo.InvariantCulture)},{kv.Value.Image.Width},{kv.Value.Image.Height}],");
+    }
+    hp.Length--; hp.Append("}");
+    File.WriteAllText(Path.Combine(hdDir, "mascot", "pivots.json"), hp.ToString());
+    MascotArtist.U = oldU;
+    Png.Save(HeadArtist.Back(HeadCatalog.Get(0), N * K), Path.Combine(hdDir, "layers", "00_back.png"));
+    Png.Save(HeadArtist.Front(HeadCatalog.Get(0), N * K), Path.Combine(hdDir, "layers", "00_front.png"));
+    foreach (var e in new[] { Expression.Happy, Expression.Tense, Expression.Effort, Expression.Grin })
+        Png.Save(HeadArtist.Face(e, N * K), Path.Combine(hdDir, "faces", $"{e}.png"));
+    foreach (int v in WeightCatalog.Values) if (v < 128) Png.Save(WeightArtist.Draw(v, 256 * K), Path.Combine(hdDir, "weights", $"{v}.png"));
+    Png.Save(SceneArtist.PlankPreview(PlankCatalog.Get(0), 6.6f, 0.3f, 160f * K, 0.12f, 0.22f), Path.Combine(hdDir, "planches", "jeu_0.png"));
+    var t0 = Theme.All[0];
+    Png.Save(SceneArtist.Sky(t0, 1600), Path.Combine(hdDir, "scene", "sky0.png"));
+    Png.Save(SceneArtist.Sun(t0, 384 * K), Path.Combine(hdDir, "scene", "sun0.png"));
+    Png.Save(SceneArtist.Hills(t0, true, 5600, 1100), Path.Combine(hdDir, "scene", "far0.png"));
+    Png.Save(SceneArtist.Hills(t0, false, 5600, 1100), Path.Combine(hdDir, "scene", "near0.png"));
+    Png.Save(SceneArtist.Ground(t0, 5600, 1970), Path.Combine(hdDir, "scene", "ground0.png"));
+    for (int c = 0; c < 3; c++) Png.Save(SceneArtist.Cloud(c, t0, 384 * K, 192 * K), Path.Combine(hdDir, "scene", $"cloud0_{c}.png"));
+}
 using (var w = new StreamWriter(Path.Combine(outDir, "heads.tsv")))
     foreach (var h in HeadCatalog.All)
         w.WriteLine($"{h.Id}\t{h.NameFr}\t{h.Unlock}\t{h.UnlockValue}\t{h.Expression}");
