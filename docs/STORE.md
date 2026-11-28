@@ -26,14 +26,18 @@ Bascule, le jeu d'équilibre où Basile tient une planche sur ses épaules… et
 
 Glisse le doigt pour viser, relâche pour lâcher. Deux poids identiques qui se touchent fusionnent : 1 + 1 = 2, 2 + 2 = 4… jusqu'au 128 qui s'envole en montgolfière. Mais attention : la planche penche du côté le plus lourd. Rattrape-la juste à temps, sinon Basile lâche tout !
 
-NOUVEAU : LE DUEL EN DIRECT
-Défie un ami en un geste et jouez en même temps, avec les mêmes poids. 3 minutes maximum : le premier qui lâche a perdu, sinon le meilleur score gagne.
+NOUVEAU : LES TÊTES TRÉSOR
+10 têtes introuvables en boutique : Dragon, Pharaon, Ninja, Yéti… Gagne-les avec le cadeau du jour, les coffres légendaires et le défi de la semaine.
+
+LE DUEL EN DIRECT
+Défie un ami en un geste et jouez en même temps, avec les mêmes poids. 3 minutes maximum : le premier qui lâche a perdu, sinon le meilleur score gagne. Ou lance un duel classé et grimpe dans ta ligue chaque semaine.
 
 • Facile à prendre en main, difficile à lâcher : une partie dure une à deux minutes.
 • Un score infini : la planche raccourcit et les poids s'alourdissent à mesure que tu progresses.
 • Le classement mondial, le classement du jour et le classement entre amis.
-• 66 têtes à collectionner pour Basile : records, niveaux, roue de la chance, duels, exploits.
-• La roue de la chance chaque jour, l'événement de la semaine, des missions et des coffres.
+• 80 têtes à collectionner pour Basile : records, niveaux, roue de la chance, duels, trésors, et des têtes de luxe pour les plus riches.
+• Un cadeau chaque jour (le calendrier change chaque semaine), la roue de la chance, le défi de la semaine, des missions et des coffres.
+• Des planches à collectionner, de la planche en bois à la planche en diamant.
 • 14 mondes à traverser selon ton score, du village jusqu'à la Lune.
 • Une musique qui s'emballe quand la chute approche… et le cœur de Basile qui bat de plus en plus vite.
 • Jouable hors ligne, d'une seule main.
@@ -99,12 +103,26 @@ App Store Connect → Événements dans l'app → « + ». Images sans texte dan
 ### Texte promotionnel (170 max, modifiable sans nouvelle version)
 
 ```
-Nouveau : le DUEL EN DIRECT ! Défie tes amis, 3 minutes max, le premier qui lâche a perdu. Garde Basile en équilibre, fusionne les poids et bats ton record.
+Nouveau : 10 têtes Trésor à gagner, un cadeau du jour qui change chaque semaine et des têtes de luxe ! Garde Basile en équilibre et bats ton record.
+```
+
+### Nouveautés de la version 1.6 (« Quoi de neuf »)
+
+```
+NOUVEAU DANS BASCULE 1.6
+• 10 têtes Trésor introuvables en boutique : gagne-les avec le cadeau du jour, les coffres légendaires et le défi de la semaine.
+• Un cadeau du jour qui change chaque semaine.
+• Des têtes et des planches de luxe pour les plus riches en pièces.
+• Une boutique mieux rangée : têtes, planches et pièces en un geste.
+• Le défi de la semaine s'adapte à ton niveau.
+• Les chances des coffres sont plus claires.
+• La première partie démarre tout de suite.
+• Plein de petites corrections.
 ```
 
 ### Captures avec titre (1290 × 2796)
 
-Six captures prêtes dans `docs/store/captures`, dans l'ordre : jeu d'équilibre, duel en direct, fusion (128), classement mondial, 66 têtes, cadeaux chaque jour. Elles sont faites avec les aperçus du jeu (`docs/apercu`) ; pour utiliser de vraies captures de l'iPhone, les mettre à la place dans `docs/apercu` et relancer :
+Six captures prêtes dans `docs/store/captures`, dans l'ordre : en-tête (logo, partie et têtes Trésor de la 1.6, en haute définition), duel en direct, fusion (128), classement mondial, 80 têtes, cadeaux chaque jour. Elles sont faites avec les aperçus du jeu (`docs/apercu`) ; pour utiliser de vraies captures de l'iPhone, les mettre à la place dans `docs/apercu` et relancer :
 `python3 Tools/store_listing_assets.py Exports/art docs/apercu docs/store`
 
 ## Captures d'écran

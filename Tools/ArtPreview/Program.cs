@@ -113,6 +113,13 @@ Png.Save(ShapeArtist.Balloon(256, WeightCatalog.Color(128)), Path.Combine(outDir
 Directory.CreateDirectory(Path.Combine(outDir, "sponsors"));
 foreach (var promo in PromoCodes.All)
     Png.Save(HeadArtist.Portrait(HeadCatalog.Get(promo.HeadId), 768), Path.Combine(outDir, "sponsors", promo.Patch + "_portrait.png"));
+// Fiche App Store (Tools/store_listing_assets.py) : éléments en haute définition, jamais agrandis (donc nets).
+Directory.CreateDirectory(Path.Combine(outDir, "hd"));
+foreach (int id in new[] { 0, 67, 69, 71, 73, 76, 77 })
+    Png.Save(HeadArtist.Portrait(HeadCatalog.Get(id), 1024), Path.Combine(outDir, "hd", $"head_{id:00}.png"));
+foreach (int v in new[] { 4, 8, 16, 32, 64 })
+    Png.Save(WeightArtist.Draw(v, 768), Path.Combine(outDir, "hd", $"weight_{v}.png"));
+Png.Save(ShapeArtist.Balloon(1024, WeightCatalog.Color(128)), Path.Combine(outDir, "hd", "balloon.png"));
 using (var w = new StreamWriter(Path.Combine(outDir, "heads.tsv")))
     foreach (var h in HeadCatalog.All)
         w.WriteLine($"{h.Id}\t{h.NameFr}\t{h.Unlock}\t{h.UnlockValue}\t{h.Expression}");

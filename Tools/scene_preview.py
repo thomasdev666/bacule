@@ -974,12 +974,12 @@ def collection_screen():
     kx, ky = (sw[0] + sw[2]) / 2 + 33, (sw[1] + sw[3]) / 2
     d.ellipse((kx - 33, ky - 28, kx + 33, ky + 38), fill=(26, 20, 51, 64))
     d.ellipse((kx - 33, ky - 33, kx + 33, ky + 33), fill=(255, 255, 255))
-    title(img, "18 / 62 têtes", (hb[2] - 316, hb[3] - 122, hb[2] - 36, hb[3] - 62), 44, color=rgb(COL["Accent"]), align="rm")
+    title(img, "18 / 81 têtes", (hb[2] - 316, hb[3] - 122, hb[2] - 36, hb[3] - 62), 44, color=rgb(COL["Accent"]), align="rm")
     bar(img, (hb[2] - 436, hb[3] - 59, hb[2] - 36, hb[3] - 29), 18 / 62, "Accent")
 
     tb = place(0.5, 1, 0, -536, 1008, 128, 0.5, 1)
     pill(img, tb)
-    tabs = [("Records", "9/21"), ("Niveaux", "4/13"), ("Boutique", "3/16"), ("Exploits", "2/6"), ("Légendes", "0/6")]
+    tabs = [("Records", "9/21"), ("Niveaux", "4/13"), ("Boutique", "3/21"), ("Exploits", "2/6"), ("Légendes", "0/6")]
     for i, (lab, cnt) in enumerate(tabs):
         bx = (tb[0] + 10 + i * 198, (tb[1] + tb[3]) / 2 + 4 - 56, tb[0] + 10 + i * 198 + 196, (tb[1] + tb[3]) / 2 + 4 + 56)
         nine(img, load("ui/button.png"), bx, (64, 64, 64, 66), tint=COL["Primary" if i == 0 else "Dark"])
