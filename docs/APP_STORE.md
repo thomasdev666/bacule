@@ -49,23 +49,26 @@ Bascule is a free balance game (French only). No account and no login are requir
 
 HOW TO PLAY: drag to aim, release to drop a weight on Basile's plank. Equal weights merge. Keep the plank balanced as long as possible.
 
-FIRST LAUNCH: a one-time welcome screen appears ("Bienvenue !"), tap "C'est parti !" (see FIRST LAUNCH STEPS below).
+FIRST LAUNCH (new in 1.6): the first game starts immediately, with on-screen tutorial hints. After this first game the player enters a year of birth (neutral grid of years). Players aged 15+ are then asked whether they accept personalized ads ("Accepter" / "Refuser", same size, same place). Only if they accept, the iOS App Tracking Transparency prompt is shown. Under 15: ads are never personalized, no ATT prompt, ad networks are told the user is a child. The choice can be changed anytime in Settings > "Pubs personnalisées". An optional nickname is asked after 3 games (can be skipped).
 
 ONLINE FEATURES (internet required, all optional):
 - Leaderboards (Home > trophy): anonymous player, optional nickname. Nicknames are filtered. Tap any player to Report ("Signaler") or Block ("Bloquer"). Reports are handled within 24h at contact@orpheex.fr.
-- Friends (Leaderboard > "Mon code ami" / "Ajouter un ami"): players add each other with a 6-character friend code. A friend can be removed at any time ("Retirer des amis").
-- Live duel (Home > Duel). It needs TWO devices: on device A tap "Défier un ami" to get a 6-character code, on device B tap "Rejoindre un duel" and enter the code. A friend can also be invited from "Mes amis". Both players get the same weights; the first plank to fall loses. Only nickname, head and game state are exchanged. There is NO chat and no free text between players.
-- A demo video of a full duel on two iPhones is attached to this submission.
+- Friends: players add each other with a 6-character friend code; a request must be accepted. A friend can be removed at any time.
+- Live duel (Home > Duel). It needs TWO devices: on device A tap "Défier un ami" to get a 6-character code, on device B tap "Rejoindre un duel" and enter the code. Both players get the same weights; the first plank to fall loses. Only nickname, head and game state are exchanged. There is NO chat and no free text between players.
+- Ranked duel ("Duel classé"): an opponent is found automatically; if nobody is available after 20 seconds, the player faces a "ghost" (a replay of another player's recorded game). Weekly leagues reward cosmetic coins only.
+- Duel invitation notifications are sent only between accepted friends, never at night, and can be turned off in Settings.
 
 IN-APP PURCHASES: cosmetics (heads, planks, coins) and "Sans publicité" (removes forced interstitials). Coins only buy cosmetics and never change the score or the gameplay. "Restaurer mes achats" is in Settings and in the Shop.
 
-FIRST LAUNCH STEPS: after the welcome screen, the player chooses a nickname (can be skipped), then enters a year of birth (neutral grid of years). Players aged 15+ are then asked whether they accept personalized ads ("Accepter" / "Refuser", same size, same place). Only if they accept, the iOS App Tracking Transparency prompt is shown. Under 15: ads are never personalized, no ATT prompt, ad networks are told the user is a child. The choice can be changed anytime in Settings > "Pubs personnalisées".
+CHESTS AND SURPRISE MACHINE: chests are earned by playing (never sold for real money). The surprise machine costs in-game coins, never gives a duplicate, and shows the odds of each rarity before use. Chest odds are also shown on the chest screen.
 
-ADS: Unity LevelPlay mediation. Interstitials only appear between two games, never during a game. All other ads are optional rewarded videos chosen by the player: second chance after losing, free chest, double the chest, and an exclusive cosmetic head and plank earned after 8 videos (cosmetic only, never a gameplay advantage).
+ADS: Unity LevelPlay mediation. A small banner may be shown at the bottom of the screen during solo games (never during the first game, never in duels, never for "Sans publicité" buyers). Interstitials only appear between two games, never during a game. All other ads are optional rewarded videos chosen by the player.
 
-PROMO CODE (Settings > "Code promo"): partner codes unlock one FREE cosmetic head that is not sold anywhere in the app. No paid content, no coins and no gameplay advantage can be unlocked with a code. No partner code is active in this version.
+ANONYMOUS STATISTICS (new in 1.6): the game sends daily aggregated counters only (e.g. "one game played", "came back the next day"), without any identifier, to improve the game. They can be turned off in Settings > "Statistiques anonymes". Declared as Usage Data > Product Interaction (Analytics, not linked to the user).
 
-NOTIFICATIONS: optional, at most one local reminder per day, asked only after the first games.
+PROMO CODE (Settings > "Code promo"): partner codes unlock one FREE cosmetic head that is not sold anywhere in the app. No paid content, no coins and no gameplay advantage can be unlocked with a code.
+
+NOTIFICATIONS: optional, at most one local reminder per day, asked only after the first chest.
 
 DATA DELETION: Settings > "Supprimer mes données en ligne" deletes the online player, nickname, scores and friend code.
 ```
