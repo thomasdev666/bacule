@@ -519,7 +519,7 @@ namespace Bascule.UI
         public const float BandHeight = 380f, SepHeight = 84f, RowTop = 472f, RowHeight = 120f;
         /// <summary>Bas de l'interface du haut en duel : le poids tenu se place dessous.</summary>
         public const float HudBottom = RowTop + RowHeight + 8f;
-        const float Pad = 16f, ChronoWidth = 216f, ChronoHeight = 118f, FocusShare = 0.58f;
+        const float Pad = 16f, ChronoWidth = 216f, ChronoHeight = 118f, FocusShare = 0.58f, QuitSize = 112f;
         static readonly Color SepColor = new Color(0.11f, 0.08f, 0.2f, 0.94f);
         static readonly Color Lead = ArtCache.Hex("#7CF29A"), Behind = ArtCache.Hex("#FF8A8E"), Hurry = ArtCache.Hex("#FF4D57");
 
@@ -703,9 +703,21 @@ namespace Bascule.UI
             _gust = Ui.Title(_gustRt, "", 44);
             Ui.Stretch(_gust.rectTransform, 30, 0, 30, 4);
 
-            // ---- Abandonner (seul élément touchable, petit, en bas à gauche)
-            var quit = Ui.IconButton(Safe, Icon.Close, Palette.Dark, App.DuelAskQuit, "Abandonner");
-            Ui.Place((RectTransform)quit.transform, 0, 0, 24, 24, 110, 116, 0, 0);
+            // ---- Abandonner (seul élément touchable, en bas à gauche) : un vrai rond, sombre et translucide comme les
+            // pastilles du duel, cerclé de blanc, la croix blanche bien au centre. Le bouton « bonbon » rond (sprite
+            // découpé en 9, plus haut que large à cause de son relief) faisait une tache lourde et un peu ovale sur l'herbe.
+            var quit = Ui.Image(Safe, Art.Circle, new Color(0.1f, 0.08f, 0.22f, 0.78f), "Abandonner");
+            Ui.Place(quit.rectTransform, 0, 0, 24, 24, QuitSize, QuitSize, 0, 0);
+            Ui.Ring(quit, new Color(1f, 1f, 1f, 0.9f), 4f);
+            quit.raycastTarget = true;
+            var quitBtn = quit.gameObject.AddComponent<Button>();
+            quitBtn.transition = Selectable.Transition.None;
+            var nav = quitBtn.navigation; nav.mode = Navigation.Mode.None; quitBtn.navigation = nav;
+            quitBtn.onClick.AddListener(() => { Ui.Click?.Invoke(); App.DuelAskQuit(); });
+            quit.gameObject.AddComponent<PressScale>();
+            var cross = Ui.Image(quit.rectTransform, Art.IconSprite(Icon.Close), Color.white, "Croix");
+            cross.preserveAspect = true;
+            Ui.Place(cross.rectTransform, 0.5f, 0.5f, 0, 0, 64, 64);
         }
 
         /// <summary>Bande pleine largeur, accrochée en haut de la zone sûre (y vers le bas).</summary>

@@ -293,8 +293,16 @@ def screen(s):
         pill(img, g, hexc("#2F7BEA"))
         label(img, f"Rafale dans {s['gust']} · pour vous deux", stretch(g, 30, 0, 30, 4), 44, WHITE)
 
-    # ---- Abandonner
-    sp.button(img, place(safe, 0, 0, 24, 24, 110, 116, 0, 0), "Dark", ic="Close")
+    # ---- Abandonner : rond sombre translucide cerclé de blanc, croix blanche au centre
+    q = place(safe, 0, 0, 24, 24, 112, 112, 0, 0)
+    ring = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(ring).ellipse((q[0] - 4, q[1] - 4, q[2] + 4, q[3] + 4), fill=(255, 255, 255, 230))
+    ImageDraw.Draw(ring).ellipse(q, fill=(0, 0, 0, 0))
+    img.alpha_composite(ring)
+    disc = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(disc).ellipse(q, fill=(26, 20, 56, 199))
+    img.alpha_composite(disc)
+    sp.icon(img, "Close", place(q, 0.5, 0.5, 0, 0, 64, 64))
     return img
 
 
