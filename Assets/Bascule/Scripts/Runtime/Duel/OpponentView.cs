@@ -7,20 +7,26 @@ namespace Bascule.Duel
     /// <summary>
     /// La partie de l'adversaire, en direct. Ce n'est pas une vidéo : c'est une vraie petite scène du jeu (son Basile
     /// avec sa tête, sa planche avec son apparence, ses poids, le décor de son score), rejouée à partir des photos
-    /// reçues 15 fois par seconde et filmée par une seconde caméra dans une texture. Résultat : une image nette, à la
-    /// même qualité que la sienne, avec très peu de données réseau.
+    /// reçues 20 fois par seconde, avec très peu de données réseau.
+    /// Écran partagé (1.7) : une seconde caméra la filme directement dans la bande du haut de l'écran (Frame), à la
+    /// pleine résolution du téléphone. Plus de petite texture agrandie : l'image est aussi nette que sa propre partie.
     /// La scène est posée loin du monde du joueur (x = 2000) : aucune des deux caméras ne voit l'autre monde.
     /// </summary>
     public sealed class OpponentView : MonoBehaviour
     {
         const float Offset = 2000f;
-        const float OrthoSize = 6.2f;
-        const int TexWidth = 640, TexHeight = 640; // carré : le cadre de la vue en direct
+        /// <summary>
+        /// Cadrage dans la bande (unités du monde) : du bas des jambes (au-dessus du sol) jusqu'au-dessus de la planche,
+        /// pour voir sa planche pencher, ses poids et son visage aussi gros que possible.
+        /// </summary>
+        public const float ViewFromGround = 1.0f, ViewAbovePlank = 3.6f, HeldBelowTop = 0.8f;
 
         ArtCache _art;
         Font _font;
         Tuning _t;
         Camera _cam;
+        /// <summary>Caméra jamais allumée, réglée comme celle du joueur : le décor et Basile ont les mêmes proportions que chez lui.</summary>
+        Camera _layout;
         Backdrop _backdrop;
         MascotView _mascot;
         SpriteRenderer _plank;
@@ -32,9 +38,8 @@ namespace Bascule.Duel
         int _theme = -1, _plankSkin = -1;
         float _plankLength;
         bool _defeated;
-        float _renderTimer;
-
-        public RenderTexture Texture { get; private set; }
+        int _framedFrame = -10;
+        float _heldY;
 
         public static OpponentView Create(Transform parent, ArtCache art, Font font, Tuning tuning)
         {
@@ -49,29 +54,38 @@ namespace Bascule.Duel
         void Build(ArtCache art, Font font, Tuning tuning)
         {
             _art = art; _font = font; _t = tuning;
-            Texture = new RenderTexture(TexWidth, TexHeight, 16, RenderTextureFormat.ARGB32) { name = "VueAdversaire", antiAliasing = 2 };
-            Texture.Create();
 
             var camGo = new GameObject("CameraAdversaire");
             camGo.transform.SetParent(transform, false);
             camGo.transform.localPosition = new Vector3(0, 0, -10);
             _cam = camGo.AddComponent<Camera>();
             _cam.orthographic = true;
-            _cam.orthographicSize = OrthoSize;
+            _cam.orthographicSize = 5f;
             _cam.clearFlags = CameraClearFlags.SolidColor;
             _cam.backgroundColor = new Color(0.12f, 0.12f, 0.24f, 1f);
-            _cam.targetTexture = Texture;
             _cam.nearClipPlane = 0.1f; _cam.farClipPlane = 50f;
-            // On la fait tourner nous-mêmes (30 images/s suffisent pour une petite vue, et ça ménage la batterie).
+            // Allumée seulement quand l'interface du duel lui donne sa bande (Frame), éteinte sinon.
             _cam.enabled = false;
+
+            var layoutGo = new GameObject("CadrageDecor");
+            layoutGo.transform.SetParent(transform, false);
+            _layout = layoutGo.AddComponent<Camera>();
+            _layout.enabled = false;
+            _layout.orthographic = true;
+            var main = Camera.main;
+            _layout.orthographicSize = main != null ? main.orthographicSize : WorldLayout.MinHalfHeight;
+            _layout.aspect = main != null ? main.aspect : 0.5f;
 
             var bd = new GameObject("Decor");
             bd.transform.SetParent(transform, false);
             _backdrop = bd.AddComponent<Backdrop>();
-            _backdrop.Init(art, _cam);
+            // La bande est bien plus large que l'écran du joueur : collines et prairie répétées de chaque côté.
+            _backdrop.Wide = 3;
+            _backdrop.Init(art, _layout);
 
             _mascot = MascotView.Create(transform, art);
-            _mascot.transform.position = new Vector3(Offset, WorldLayout.GroundY(_cam), 0);
+            _mascot.transform.position = new Vector3(Offset, WorldLayout.GroundY(_layout), 0);
+            _heldY = WorldLayout.GroundY(_layout) + MascotView.PivotHeight + ViewAbovePlank - HeldBelowTop;
 
             var plankGo = new GameObject("Planche");
             plankGo.transform.SetParent(transform, false);
@@ -92,7 +106,46 @@ namespace Bascule.Duel
             SetPlankSkin(plankSkin);
             _theme = -1;
             SetTheme(0);
-            _cam.Render();
+        }
+
+        /// <summary>
+        /// L'interface du duel donne, à chaque image, la bande de l'écran où filmer l'adversaire (pixels d'écran) et le haut
+        /// de sa partie visible (sous l'encoche). La caméra cadre ses jambes, sa planche et ses poids dans la partie visible ;
+        /// une bande plus haute (quand j'ai lâché) le montre donc en plus gros. Sans Frame à l'image suivante, elle s'éteint.
+        /// </summary>
+        public void Frame(Rect screen, float visibleTop)
+        {
+            if (!gameObject.activeSelf || screen.width < 4f || screen.height < 4f) return;
+            SyncLayout();
+            float ground = WorldLayout.GroundY(_layout);
+            float bottom = ground + ViewFromGround, top = ground + MascotView.PivotHeight + ViewAbovePlank;
+            float visible = Mathf.Clamp(visibleTop - screen.yMin, 4f, screen.height);
+            float half = screen.height / (visible / (top - bottom)) * 0.5f;
+            _cam.pixelRect = screen;
+            _cam.orthographicSize = half;
+            _cam.transform.position = new Vector3(Offset, bottom + half, -10f);
+            _heldY = top - HeldBelowTop;
+            _framedFrame = Time.frameCount;
+            if (!_cam.enabled)
+            {
+                var main = Camera.main;
+                // Dessinée juste après le monde du joueur, sur sa seule bande ; l'interface passe par-dessus.
+                _cam.depth = (main != null ? main.depth : 0f) + 1f;
+                _cam.enabled = true;
+            }
+        }
+
+        /// <summary>Même taille et mêmes proportions que la caméra du joueur (l'écran peut tourner : tablette, ordinateur).</summary>
+        void SyncLayout()
+        {
+            var main = Camera.main;
+            if (main == null) return;
+            if (Mathf.Abs(main.orthographicSize - _layout.orthographicSize) < 0.001f && Mathf.Abs(main.aspect - _layout.aspect) < 0.001f) return;
+            _layout.orthographicSize = main.orthographicSize;
+            _layout.aspect = main.aspect;
+            _backdrop.Layout();
+            var p = _mascot.transform.position;
+            _mascot.transform.position = new Vector3(Offset, WorldLayout.GroundY(_layout), p.z);
         }
 
         public void End()
@@ -214,22 +267,13 @@ namespace Bascule.Duel
                 _heldValue = s.HeldValue;
             }
             if (_held != null)
-                _held.transform.position = new Vector3(pivot.x + s.HeldX, _cam.transform.position.y + OrthoSize - 1.15f + Mathf.Sin(Time.time * 3f) * 0.05f, 0);
+                _held.transform.position = new Vector3(pivot.x + s.HeldX, _heldY + Mathf.Sin(Time.time * 3f) * 0.05f, 0);
         }
 
         void LateUpdate()
         {
-            if (!gameObject.activeSelf) return;
-            _renderTimer -= Time.unscaledDeltaTime;
-            if (_renderTimer > 0f) return;
-            // Même cadence que l'écran (60 images/s) : l'adversaire bouge aussi fluidement que sa propre planche.
-            _renderTimer = 1f / 60f;
-            _cam.Render();
-        }
-
-        void OnDestroy()
-        {
-            if (Texture != null) { Texture.Release(); Destroy(Texture); }
+            // Plus cadrée par l'interface du duel (résultat, accueil) : la caméra s'arrête, rien n'est dessiné pour rien.
+            if (_cam.enabled && _framedFrame != Time.frameCount) _cam.enabled = false;
         }
     }
 }

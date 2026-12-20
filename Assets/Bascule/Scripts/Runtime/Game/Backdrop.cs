@@ -17,6 +17,13 @@ namespace Bascule
         int _theme = -1;
         float _fade, _lift;
 
+        /// <summary>
+        /// Décor plus large que sa caméra (nombre impair de largeurs) : la bande de l'adversaire en duel montre bien plus
+        /// que la largeur d'un téléphone. Ciel et étoiles s'élargissent, collines et prairie sont répétées en miroir de
+        /// chaque côté (raccord invisible), les nuages font le tour de toute la largeur. À régler avant Init.
+        /// </summary>
+        public int Wide = 1;
+
         /// <summary>La caméra descend de <paramref name="lift"/> unités (accueil) : la prairie s'agrandit pour couvrir le bas.</summary>
         public void SetLift(float lift)
         {
@@ -31,6 +38,8 @@ namespace Bascule
             public readonly List<SpriteRenderer> Renderers = new List<SpriteRenderer>();
             public readonly List<SpriteRenderer> Clouds = new List<SpriteRenderer>();
             public SpriteRenderer Stars;
+            /// <summary>Copies en miroir des collines et de la prairie (décor large) : la copie, l'original, le décalage en largeurs.</summary>
+            public readonly List<(SpriteRenderer copy, SpriteRenderer main, int offset)> Copies = new List<(SpriteRenderer, SpriteRenderer, int)>();
             public int Art;
             public Color Tint = Color.white;
 
@@ -163,6 +172,15 @@ namespace Bascule
                 var sr = Add(it.Name, _art.Scene(it.Key, it.Draw, it.Ppu, it.Pivot), o + it.Order);
                 if (it.Name == "Etoiles") layer.Stars = sr;
                 if (it.Name == "Nuage") layer.Clouds.Add(sr);
+                bool repeat = it.Name == "CollinesLoin" || it.Name == "CollinesPres" || it.Name == "Prairie";
+                for (int k = 1; repeat && k <= (Wide - 1) / 2; k++)
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        // Une copie sur deux en miroir : chaque bord touche le même bord de l'image voisine.
+                        var copy = Add(it.Name + (side < 0 ? "<" : ">") + k, sr.sprite, o + it.Order);
+                        copy.flipX = k % 2 == 1;
+                        layer.Copies.Add((copy, sr, side * k));
+                    }
             }
             return layer;
         }
@@ -175,6 +193,7 @@ namespace Bascule
                 var layer = pass == 0 ? _previous : _current;
                 if (layer == null) continue;
                 float hw = WorldLayout.HalfWidth(_cam), size = _cam.orthographicSize, ground = WorldLayout.GroundY(_cam);
+                float span = hw * Mathf.Max(1, Wide);
                 foreach (var r in layer.Renderers)
                 {
                     var sp = r.sprite;
@@ -183,11 +202,11 @@ namespace Bascule
                     {
                         case "Ciel":
                             r.transform.localPosition = Vector3.zero;
-                            r.transform.localScale = new Vector3((hw * 2f + 1f) / sw, (size * 2f + 1f) / sh, 1);
+                            r.transform.localScale = new Vector3((span * 2f + 1f) / sw, (size * 2f + 1f) / sh, 1);
                             break;
                         case "Etoiles":
                             r.transform.localPosition = new Vector3(0, size * 0.45f, 0);
-                            r.transform.localScale = Vector3.one * (hw * 2f / sw);
+                            r.transform.localScale = Vector3.one * (span * 2f / sw);
                             break;
                         case "Soleil":
                             r.transform.localPosition = new Vector3(hw * 0.45f, size * 0.68f, 0);
@@ -206,8 +225,14 @@ namespace Bascule
                             break;
                     }
                 }
+                foreach (var (copy, main, offset) in layer.Copies)
+                {
+                    var tr = main.transform;
+                    copy.transform.localScale = tr.localScale;
+                    copy.transform.localPosition = tr.localPosition + Vector3.right * (offset * main.sprite.bounds.size.x * tr.localScale.x);
+                }
                 for (int i = 0; i < layer.Clouds.Count; i++)
-                    layer.Clouds[i].transform.localPosition = new Vector3((i == 1 ? 0.3f : -0.35f) * hw * 2f * (i == 2 ? 0.6f : 1f), size * (0.8f - i * 0.4f), 0);
+                    layer.Clouds[i].transform.localPosition = new Vector3((i == 1 ? 0.3f : -0.35f) * span * 2f * (i == 2 ? 0.6f : 1f), size * (0.8f - i * 0.4f), 0);
             }
         }
 
@@ -225,7 +250,7 @@ namespace Bascule
                 _current.SetAlpha(_fade);
                 if (_fade >= 1f && _previous != null) { Destroy(_previous.Root.gameObject); _previous = null; ReleaseUnused(); }
             }
-            float hw = WorldLayout.HalfWidth(_cam) + 2.5f;
+            float hw = WorldLayout.HalfWidth(_cam) * Mathf.Max(1, Wide) + 2.5f;
             // Pas de tableau créé à chaque image (deux décors tournent pendant un duel).
             for (int pass = 0; pass < 2; pass++)
             {
@@ -240,7 +265,7 @@ namespace Bascule
                     layer.Clouds[i].transform.localPosition = p;
                 }
                 if (layer.Stars != null)
-                    layer.Stars.transform.localScale = Vector3.one * (WorldLayout.HalfWidth(_cam) * 2f / layer.Stars.sprite.bounds.size.x) * (1f + Mathf.Sin(Time.unscaledTime * 1.3f) * 0.01f);
+                    layer.Stars.transform.localScale = Vector3.one * (WorldLayout.HalfWidth(_cam) * Mathf.Max(1, Wide) * 2f / layer.Stars.sprite.bounds.size.x) * (1f + Mathf.Sin(Time.unscaledTime * 1.3f) * 0.01f);
             }
         }
     }

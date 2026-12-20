@@ -319,13 +319,15 @@ namespace Bascule.DuelTests
 
         public int YieldChecks;
 
-        public async Task<bool> ShouldYieldAsync()
+        public async Task<QueueCheck> CheckQueueAsync()
         {
             string mine = Code;
             YieldChecks++;
             await W.Sim.Delay(W.Net.QueryDelay);
-            if (Code != mine || string.IsNullOrEmpty(mine) || Guest != null) return false;
-            return W.RankedOpen.Exists(h => h != this && h.RelayAlive && h.Guest == null && string.CompareOrdinal(h.Code, mine) < 0);
+            if (Code != mine || string.IsNullOrEmpty(mine) || Guest != null) return QueueCheck.Alone;
+            var others = W.RankedOpen.FindAll(h => h != this && h.RelayAlive && h.Guest == null);
+            if (others.Exists(h => string.CompareOrdinal(h.Code, mine) < 0)) return QueueCheck.Yield;
+            return others.Count > 0 ? QueueCheck.OthersWaiting : QueueCheck.Alone;
         }
 
         /// <summary>Comme le SDK : cherche une partie classée ouverte (une tentative par seconde), sinon ouvre la sienne.</summary>

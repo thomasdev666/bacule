@@ -2124,7 +2124,7 @@ namespace Bascule.Core.Tests
             Loc.Language = "fr";
             try
             {
-                foreach (var key in new[] { "new_best", "best", "title_label", "chest_open", "welcome_title", "duel_leans" })
+                foreach (var key in new[] { "new_best", "best", "title_label", "chest_open", "welcome_title", "duel_will_fall", "duel_danger" })
                 {
                     string s = Loc.Get(key);
                     Assert.False(s.Contains(" !") || s.Contains(" :") || s.Contains(" »") || s.Contains("« ") || s.Contains(" %"), key + " : " + s);

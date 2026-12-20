@@ -176,7 +176,7 @@
     "joinRetries": 6
   },
   "league": {
-    "_aide": "Duel classé (Core/League.cs, docs/LIGUES.md). Points d'un duel contre un joueur (win/draw/lose) ou un fantôme (ghost*). Divisions par place dans le classement de la semaine : Légende (legendPlaces), Élite (elitePlaces suivantes), Challenger (challengerPlaces suivantes), puis Espoir. Pièces du lundi par division. searchSeconds : recherche d'un adversaire avant de proposer un fantôme.",
+    "_aide": "Duel classé (Core/League.cs, docs/LIGUES.md). Points d'un duel contre un joueur (win/draw/lose) ou un fantôme (ghost*). Divisions par place dans le classement de la semaine : Légende (legendPlaces), Élite (elitePlaces suivantes), Challenger (challengerPlaces suivantes), puis Espoir. Pièces du lundi par division. searchSeconds : recherche d'un vrai adversaire avant d'enchaîner sur un fantôme (cherché dès l'ouverture de l'écran du duel).",
     "winPoints": 30,
     "drawPoints": 15,
     "losePoints": 8,
@@ -190,10 +190,10 @@
     "legendCoins": 500,
     "eliteCoins": 250,
     "challengerCoins": 100,
-    "searchSeconds": 20,
-    "quickJoinSeconds": 3,
-    "requeueMinSeconds": 2,
-    "requeueMaxSeconds": 4,
+    "searchSeconds": 8,
+    "quickJoinSeconds": 1.5,
+    "requeueMinSeconds": 1.5,
+    "requeueMaxSeconds": 3,
     "linkSeconds": 12,
     "ghostSnapshotsPerSecond": 5,
     "ghostMinSeconds": 10,

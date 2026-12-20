@@ -137,10 +137,22 @@ namespace Bascule.Duel
         public Func<float> Rand = () => (float)_random.NextDouble();
         static readonly System.Random _random = new System.Random();
         readonly GhostRecorder _recorder = new GhostRecorder();
-        float _searchStarted, _requeueAt, _guestSince = -1f;
+        float _searchStarted, _searchDeadline, _requeueAt, _guestSince = -1f;
         /// <summary>Temps de recherche écoulé (s) et temps maximal, pour l'écran d'attente.</summary>
         public float SearchElapsed => Current == Phase.Searching ? Time.unscaledTime - _searchStarted : 0f;
-        public float SearchLimit => L.searchSeconds;
+        public float SearchLimit => Current == Phase.Searching ? Mathf.Max(1f, _searchDeadline - _searchStarted) : L.searchSeconds;
+        /// <summary>
+        /// La recherche dure searchSeconds ; elle s'allonge (SearchExtraMax au plus) seulement si ça vaut le coup : serveur
+        /// qui n'a pas répondu (le temps perdu est rendu), ou un autre joueur qui cherche aussi (il arrive).
+        /// </summary>
+        public const float SearchExtraMax = 12f, OthersExtraSeconds = 5f;
+        const float FirstQueueCheckSeconds = 0.6f;
+        /// <summary>
+        /// Un fantôme est encore en train d'arriver (GameApp) : au bout de searchSeconds, la recherche attend encore un peu
+        /// (GhostWaitSeconds au plus) pour enchaîner directement sur lui plutôt que de dire « personne ».
+        /// </summary>
+        public Func<bool> GhostLoading;
+        public const float GhostWaitSeconds = 6f;
 
         /// <summary>« Duel classé » : cherche un adversaire, sans code. Au bout de searchSeconds sans personne : NoOpponent.</summary>
         public void FindMatch(DuelHello me)
@@ -149,6 +161,7 @@ namespace Bascule.Duel
             Reset(me);
             Ranked = true;
             _searchStarted = Time.unscaledTime;
+            _searchDeadline = _searchStarted + L.searchSeconds;
             int op = ++_op;
             Current = Phase.Searching;
             Changed?.Invoke();
@@ -172,7 +185,8 @@ namespace Bascule.Duel
             if (error != null)
             {
                 if (error == "duel_unavailable") { Fail(error); return; }
-                // Serveur injoignable un instant : on réessaie tant que la recherche dure (Tick l'arrête à searchSeconds).
+                // Serveur injoignable un instant : on réessaie tant que la recherche dure ; ce temps perdu est rendu.
+                ExtendSearch(_searchDeadline + 2f);
                 await Delay(2000);
                 if (op != _op || Current != Phase.Searching) return;
                 await SearchNow(op);
@@ -182,7 +196,9 @@ namespace Bascule.Duel
             _isHost = _net.IsHost;
             if (_isHost)
             {
-                _requeueAt = Time.unscaledTime + L.requeueMinSeconds + (L.requeueMaxSeconds - L.requeueMinSeconds) * Mathf.Max(0f, Rand());
+                // Premier coup d'œil à la file presque tout de suite : un joueur arrivé en même temps que moi (chacun dans
+                // sa partie) est trouvé dès maintenant, pas au bout de plusieurs secondes.
+                _requeueAt = Time.unscaledTime + FirstQueueCheckSeconds;
                 if (_net.Linked) OnLinked();
             }
             else
@@ -201,10 +217,13 @@ namespace Bascule.Duel
         /// </summary>
         async System.Threading.Tasks.Task CheckYield(int op)
         {
-            bool yield = false;
-            try { yield = await _net.ShouldYieldAsync(); }
+            var check = QueueCheck.Alone;
+            try { check = await _net.CheckQueueAsync(); }
             catch (Exception e) { Debug.LogWarning("[Bascule] Duel classé : " + e.Message); }
             if (op != _op || Current != Phase.Searching || !_isHost) return;
+            bool yield = check == QueueCheck.Yield;
+            // Un autre joueur cherche en ce moment : on se laisse le temps de se trouver avant de passer au fantôme.
+            if (check != QueueCheck.Alone) ExtendSearch(Time.unscaledTime + OthersExtraSeconds);
             if (_net.Linked || _net.HasGuest)
             {
                 // Quelqu'un arrive : on regardera à nouveau s'il repart sans s'être relié.
@@ -214,6 +233,9 @@ namespace Bascule.Duel
             if (yield) { int next = ++_op; await SearchNow(next); }
             else _requeueAt = Time.unscaledTime + L.requeueMinSeconds + (L.requeueMaxSeconds - L.requeueMinSeconds) * Mathf.Max(0f, Rand());
         }
+
+        void ExtendSearch(float until) =>
+            _searchDeadline = Mathf.Min(Mathf.Max(_searchDeadline, until), _searchStarted + L.searchSeconds + SearchExtraMax);
 
         /// <summary>L'adversaire trouvé n'est finalement pas là (liaison jamais faite, ou perdue avant le départ) : on en cherche un autre.</summary>
         void SearchAgain()
@@ -424,7 +446,7 @@ namespace Bascule.Duel
                 // Avant le départ d'un duel classé, sortir de l'appli annule la mise en relation (OnAppPaused a déjà refermé
                 // ma partie) : on repart sur une recherche neuve, même si la liaison semblait encore là. Sinon un joueur
                 // revenu trop tard jouait seul contre un adversaire qui avait déjà gagné « par abandon ».
-                if (Current == Phase.Searching || Current == Phase.Greeting) { _searchStarted = now; SearchAgain(); }
+                if (Current == Phase.Searching || Current == Phase.Greeting) { _searchStarted = now; _searchDeadline = now + L.searchSeconds; SearchAgain(); }
                 return;
             }
             if (_net.Linked) return;
@@ -846,10 +868,11 @@ namespace Bascule.Duel
                 else if (_guestSince < 0f) _guestSince = now;
                 bool arriving = guest && now - _guestSince < L.linkSeconds;
                 // Entré dans ma partie mais jamais relié : il occupe la place pour rien, on repart sur une partie neuve.
-                if (guest && !arriving && !_net.Linked && now - _searchStarted <= L.searchSeconds) { SearchAgain(); return; }
-                if (now - _searchStarted > L.searchSeconds && !arriving)
+                if (guest && !arriving && !_net.Linked && now <= _searchDeadline) { SearchAgain(); return; }
+                bool waitGhost = GhostLoading != null && GhostLoading() && now <= _searchDeadline + GhostWaitSeconds;
+                if (now > _searchDeadline && !arriving && !waitGhost)
                 {
-                    // Personne : on arrête, GameApp propose un fantôme.
+                    // Personne : on arrête, GameApp enchaîne sur un fantôme.
                     _op++;
                     Current = Phase.None;
                     _ = _net.LeaveAsync();

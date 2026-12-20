@@ -43,17 +43,17 @@ namespace Bascule.Core
         public int legendCoins = 500;
         public int eliteCoins = 250;
         public int challengerCoins = 100;
-        /// <summary>Recherche d'un adversaire : au-delà (s), on propose un fantôme.</summary>
-        public float searchSeconds = 20f;
+        /// <summary>Recherche d'un vrai adversaire : au-delà (s), on enchaîne sur un fantôme.</summary>
+        public float searchSeconds = 8f;
         /// <summary>On cherche d'abord une partie qui attend pendant ce temps (s), puis on ouvre la sienne.</summary>
-        public float quickJoinSeconds = 3f;
+        public float quickJoinSeconds = 1.5f;
         /// <summary>
         /// J'attends dans ma partie ouverte : toutes les requeueMin à requeueMax secondes, je regarde si un autre joueur
         /// attend dans la sienne. Si elle passe avant la mienne (ordre des identifiants, même règle pour tous), je referme
         /// la mienne et je le rejoins. Sans ça, deux joueurs arrivés en même temps attendraient chacun de son côté.
         /// </summary>
-        public float requeueMinSeconds = 2f;
-        public float requeueMaxSeconds = 4f;
+        public float requeueMinSeconds = 1.5f;
+        public float requeueMaxSeconds = 3f;
         /// <summary>Temps laissé pour se relier à l'adversaire trouvé (s) ; au-delà, on cherche quelqu'un d'autre.</summary>
         public float linkSeconds = 12f;
         /// <summary>Fantômes : photos enregistrées par seconde, durée minimale de jeu (s) pour être publié, âge maximal (jours).</summary>

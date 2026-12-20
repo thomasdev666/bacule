@@ -46,11 +46,11 @@ Toujours sur le build qui sera soumis (même numéro), pas sur un autre.
 
 **Duel classé et ligue (1.5 ; deux iPhone, le classement `bascule_ligue` créé : docs/LIGUES.md)**
 - [ ] Les deux touchent « Duel classé » à quelques secondes d'écart : ils se trouvent en moins de 10 s, sans code.
-- [ ] Les deux touchent **en même temps** : ils se trouvent quand même (moins de 20 s).
+- [ ] Les deux touchent **en même temps** : ils se trouvent quand même (moins de 15 s).
 - [ ] Fin du duel : « +30 points de ligue » chez le gagnant, « +8 » chez le perdant ; pas de bouton Revanche, mais « Nouveau duel classé ».
 - [ ] Écran Duel → Classement : les deux joueurs y sont, avec leurs points et leur division.
-- [ ] Un seul téléphone cherche : au bout de 20 s, « Personne pour l'instant » et le fantôme de l'autre joueur est proposé (après un premier duel classé perdu par cet autre joueur).
-- [ ] Duel contre le fantôme : étiquette « Fantôme de … », il bouge dans la petite vue, il lâche, le résultat s'affiche avec « +10 points de ligue ».
+- [ ] Un seul téléphone cherche : au bout d'environ 8 s, le duel contre le fantôme de l'autre joueur démarre tout seul (après un premier duel classé perdu par cet autre joueur).
+- [ ] Duel contre le fantôme : pastille « FANTÔME » sur sa bande, il bouge en haut de l'écran, il lâche, le résultat s'affiche avec « +10 points de ligue ».
 - [ ] Annuler pendant la recherche, puis relancer : ça repart normalement.
 - [ ] Un duel entre amis (par code) ne donne **aucun** point de ligue.
 
@@ -90,6 +90,17 @@ Toujours sur le build qui sera soumis (même numéro), pas sur un autre.
 - [ ] Nouveau joueur (supprimer l'appli et la réinstaller, ou « Achats de test » puis effacer les données) : la 1re partie démarre toute seule, sans écran de bienvenue ni pseudo ; les premiers poids sont 2, 2, 4… et fusionnent tout de suite ; pas de bannière pendant cette partie ; l'âge est demandé après ; le pseudo après la 3e partie.
 - [ ] Réglages → Statistiques anonymes : l'interrupteur se coupe et se rallume.
 - [ ] Le lendemain (ou après 2 parties), `python Tools/stats_report.py 3` montre des chiffres (installation, parties) : le module redéployé reçoit bien les compteurs.
+
+**Duel en écran partagé (1.7 ; deux iPhone, dont un avec encoche ou Dynamic Island)**
+- [ ] Pendant le duel, l'autre joueur est en haut : son décor descend jusque sous l'encoche, sa carte, sa jauge et « EN DIRECT » ne passent jamais sous l'encoche ; sa planche, ses poids et le poids qu'il tient bougent en même temps que chez lui.
+- [ ] Départ : « MÊMES POIDS | 3 MINUTES », « VS » au chrono, la règle entre mon poids tenu et le « 3 », puis 3, 2, 1, Partez !
+- [ ] En partie : la barre dit « TU MÈNES +… » en vert quand je suis devant, « TU ES DERRIÈRE -… » en rouge sinon ; le chrono rougit et cliquette les 10 dernières secondes.
+- [ ] Ma ligne : ma carte à gauche, le niveau au milieu, « Suivant » à droite, tous les trois alignés ; mon poids tenu juste dessous, jamais caché par l'interface.
+- [ ] L'autre penche fort : sa jauge passe à « DANGER ! » en rouge, sa bande rougit, le ruban « … VA LÂCHER ! » apparaît.
+- [ ] L'autre lâche : « K.O. ! » sous sa carte (sans la recouvrir), barre dorée « DERNIER POIDS | POSE-LE ! » et anneau qui se vide.
+- [ ] Je lâche le premier : sa bande grandit (plus de la moitié de l'écran), ma moitié s'assombrit sous « Tu as lâché… » ; on le voit continuer jusqu'à la fin.
+- [ ] Rafale annoncée : la pastille bleue en bas ne touche pas le bouton ✕ ; ✕ ouvre bien « Abandonner le duel ? ».
+- [ ] iPhone tourné ou iPad : la bande reste en haut de la colonne de jeu, rien ne déborde.
 
 **Finitions graphiques (1.5)**
 - [ ] Accueil : roue crantée sans tache blanche ; lettres du logo au contour rond et régulier, aucune lettre mordue par sa voisine quand elles se balancent (regarder le A et le S de près, capture zoomée).

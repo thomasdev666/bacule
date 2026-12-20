@@ -335,7 +335,9 @@ namespace Bascule.UI
         RectTransform _hudBottom;
         // Disposition du duel : l'en-tête TOI / VS / adversaire remplace le score ; niveau et « Suivant » se resserrent.
         RectTransform _pauseRt, _scorePillRt, _tubeRt, _nextRt;
-        Text _tubeLabel;
+        Text _nextLabel;
+        float _nextSize = 150f;
+        bool _duelLayout;
         // Annonce de rafale : grande banderole animée (UI/GustBanner.cs).
         GustBanner _gust;
         // Envol d'un 128 : grande bannière dorée avec les points gagnés (UI/BalloonBanner.cs).
@@ -400,8 +402,6 @@ namespace Bascule.UI
             var tube = Ui.Image(Safe, Art.LevelTube, Color.white, "Niveau");
             Ui.Place(tube.rectTransform, 0.5f, 1, 0, -300, 600, 90);
             _tubeRt = tube.rectTransform;
-            _tubeLabel = Ui.Title(tube.transform, Loc.Get("duel_your_plank"), 50, ArtCache.Hex("#BFE0FF"), "Legende");
-            Ui.Place(_tubeLabel.rectTransform, 0.5f, 0, 0, -6, 600, 70, 0.5f, 1);
             var bubble = Ui.Image(tube.transform, Art.Bubble, Color.white, "Bulle");
             _bubble = bubble.rectTransform;
             Ui.Place(_bubble, 0.5f, 0.5f, 0, 0, 74, 74);
@@ -436,10 +436,9 @@ namespace Bascule.UI
             var box = Ui.Card(Safe, "Suivant");
             Ui.Place(box.rectTransform, 1, 1, -26, -26, 210, 250, 1, 1);
             _nextRt = box.rectTransform;
-            var lbl = Ui.Label(box.transform, Loc.Get("next"), 40, Palette.Ink);
-            Ui.Place(lbl.rectTransform, 0.5f, 1, 0, -44, 200, 56);
+            _nextLabel = Ui.Label(box.transform, Loc.Get("next"), 40, Palette.Ink);
             _nextWeight = Ui.Icon(box.transform, null, "Poids");
-            Ui.Place(_nextWeight.rectTransform, 0.5f, 0, 0, 108, 150, 150);
+            PlaceNext(false);
             _next = Ui.Label(_nextWeight.transform, "1", 44, Palette.Ink);
             _next.resizeTextForBestFit = true; _next.resizeTextMinSize = 20; _next.resizeTextMaxSize = 60;
 
@@ -596,25 +595,28 @@ namespace Bascule.UI
         }
 
         /// <summary>
-        /// Duel : plus de pause (le temps ne s'arrête pas chez l'autre), plus de score central ni de record ;
-        /// le niveau se loge entre la vue en direct et « Suivant », et le poids tenu descend sous la vue en direct.
+        /// Duel (écran partagé, 1.7) : plus de pause (le temps ne s'arrête pas chez l'autre), plus de score central ni de
+        /// record. Ma ligne, sous la barre du duel : ma carte (DuelHudScreen) à gauche, le niveau au milieu, « Suivant »
+        /// couché à droite ; le poids tenu descend sous cette ligne.
         /// </summary>
         void SetDuelLayout(bool duel)
         {
+            _duelLayout = duel;
             _pauseRt.gameObject.SetActive(!duel);
             _scorePillRt.gameObject.SetActive(!duel);
             _best.gameObject.SetActive(!duel);
-            _tubeLabel.gameObject.SetActive(duel);
+            _tubeRt.gameObject.SetActive(true);
+            _nextRt.gameObject.SetActive(true);
             if (duel)
             {
                 _mode.gameObject.SetActive(false);
                 _goal.gameObject.SetActive(false);
                 _progress.SetActive(false);
-                Ui.Place(_tubeRt, 0.5f, 1, 78, -258, 600, 90);
-                _tubeRt.localScale = Vector3.one * 0.7f;
-                Ui.Place(_nextRt, 1, 1, -26, -196, 210, 250, 1, 1);
-                _nextRt.localScale = Vector3.one * 0.9f;
-                Ui.Place(_hudBottom, 0.5f, 1, 0, DuelHudScreen.CardTop - DuelHudScreen.CardHeight - 62, 10, 2, 0.5f, 0.5f);
+                const float rowMid = DuelHudScreen.RowTop + DuelHudScreen.RowHeight * 0.5f;
+                Ui.Place(_tubeRt, 0.5f, 1, 0, -rowMid, 600, 90);
+                _tubeRt.localScale = Vector3.one * 0.6f;
+                Ui.Place(_nextRt, 1, 1, -16, -DuelHudScreen.RowTop, 320, DuelHudScreen.RowHeight, 1, 1); // comme ma carte, à gauche
+                Ui.Place(_hudBottom, 0.5f, 1, 0, -DuelHudScreen.HudBottom, 10, 2, 0.5f, 0.5f);
             }
             else
             {
@@ -622,9 +624,27 @@ namespace Bascule.UI
                 Ui.Place(_tubeRt, 0.5f, 1, 0, -300, 600, 90);
                 _tubeRt.localScale = Vector3.one;
                 Ui.Place(_nextRt, 1, 1, -26, -26, 210, 250, 1, 1);
-                _nextRt.localScale = Vector3.one;
                 Ui.Place(_hudBottom, 0.5f, 1, 0, -498, 10, 2, 0.5f, 0.5f);
             }
+            _nextRt.localScale = Vector3.one;
+            PlaceNext(duel);
+        }
+
+        /// <summary>« Suivant » : debout (titre puis poids) en partie, couché (titre à gauche, poids à droite) en duel.</summary>
+        void PlaceNext(bool row)
+        {
+            _nextSize = row ? 100f : 150f;
+            if (row)
+            {
+                Ui.Place(_nextLabel.rectTransform, 0, 0.5f, 18, 0, 170, 60, 0, 0.5f);
+                Ui.Place(_nextWeight.rectTransform, 1, 0.5f, -70, 0, _nextSize, _nextSize);
+            }
+            else
+            {
+                Ui.Place(_nextLabel.rectTransform, 0.5f, 1, 0, -44, 200, 56);
+                Ui.Place(_nextWeight.rectTransform, 0.5f, 0, 0, 108, _nextSize, _nextSize);
+            }
+            _shownNext = -1; // le chiffre se replace à la taille du poids
         }
 
         /// <summary>Barre « 32 / 60 » du défi du jour : avance en direct, verte une fois réussi, rouge si c'est raté.</summary>
@@ -681,6 +701,12 @@ namespace Bascule.UI
             var s = App.Session;
             UpdateWind(s, dt);
             _balloonBanner.Tick(dt);
+            // Duel : quand j'ai lâché (et que l'adversaire tient encore), sa bande grandit par-dessus ma ligne.
+            if (_duelLayout)
+            {
+                bool row = !(App.Duel.IFell && !App.Duel.TheyFell);
+                if (_tubeRt.gameObject.activeSelf != row) { _tubeRt.gameObject.SetActive(row); _nextRt.gameObject.SetActive(row); }
+            }
             // Canvas en superposition : les coins sont directement en pixels d'écran.
             _hudBottom.GetWorldCorners(_corners);
             WorldLayout.HudBottomScreenY = _corners[0].y;
@@ -717,9 +743,9 @@ namespace Bascule.UI
                 _shownNext = next;
                 _nextWeight.sprite = Art.Weight(next);
                 _next.text = next.ToString();
-                float plate = (WeightArtist.PlateCenterY - 0.5f) * 150f;
-                float h = WeightArtist.DigitHeight(next.ToString().Length) * 150f * 1.45f;
-                Ui.Place(_next.rectTransform, 0.5f, 0.5f, 0, plate, 100, h);
+                float plate = (WeightArtist.PlateCenterY - 0.5f) * _nextSize;
+                float h = WeightArtist.DigitHeight(next.ToString().Length) * _nextSize * 1.45f;
+                Ui.Place(_next.rectTransform, 0.5f, 0.5f, 0, plate, _nextSize * 2f / 3f, h);
                 _next.fontSize = Mathf.RoundToInt(h);
                 _nextWeight.GetComponent<RectTransform>().localScale = Vector3.one * 1.25f;
             }

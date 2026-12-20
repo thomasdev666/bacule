@@ -135,6 +135,60 @@ namespace Bascule.DuelTests
         }
 
         [Test]
+        public void SearchIsShortWhenNobodyIsThere()
+        {
+            // 1.7 : plus 20 s d'attente. Seul, on sait vite qu'il n'y a personne (GameApp enchaîne sur un fantôme).
+            var w = NewWorld();
+            var a = w.AddDevice("Max", "AAAAAA");
+            a.Search();
+            Assert.True(w.RunUntil(() => a.NoOpponent == 1, 30f), a.ToString());
+            TestContext.Progress.WriteLine($"  personne : fantôme au bout de {w.Sim.Now:0.0} s");
+            Assert.That(w.Sim.Now, Is.LessThanOrEqualTo(10f));
+        }
+
+        [Test]
+        public void SecondPlayerArrivingJustBeforeTheEndIsStillMatched()
+        {
+            var w = NewWorld();
+            var a = w.AddDevice("Max", "AAAAAA");
+            var b = w.AddDevice("Lea", "BBBBBB", 20f);
+            a.Search();
+            w.RunFor(w.Tuning.league.searchSeconds - 1.5f);
+            b.Search();
+            Assert.True(w.RunUntil(() => a.InMatch && b.InMatch, 10f), $"{a} / {b}");
+            Assert.AreEqual(0, a.NoOpponent);
+            Assert.True(w.RunUntil(() => a.Done && b.Done, 120f));
+            AssertPair(a, b);
+        }
+
+        [Test]
+        public void SearchWaitsABitForAGhostStillLoading()
+        {
+            var w = NewWorld();
+            var a = w.AddDevice("Max", "AAAAAA");
+            bool loading = true;
+            a.C.GhostLoading = () => loading;
+            a.Search();
+            w.RunFor(w.Tuning.league.searchSeconds + 2f);
+            Assert.AreEqual(Phase.Searching, a.C.Current, "le fantôme arrive : la recherche attend encore un peu au lieu de dire « personne »");
+            loading = false;
+            Assert.True(w.RunUntil(() => a.NoOpponent == 1, 2f), a.ToString());
+            w.RunFor(3f);
+            Assert.IsEmpty(w.RankedOpen);
+        }
+
+        [Test]
+        public void GhostThatNeverArrivesDoesNotBlockTheSearch()
+        {
+            var w = NewWorld();
+            var a = w.AddDevice("Max", "AAAAAA");
+            a.C.GhostLoading = () => true;
+            a.Search();
+            Assert.True(w.RunUntil(() => a.NoOpponent == 1, 40f), "bloqué sur « Recherche… » : " + a);
+            Assert.That(w.Sim.Now, Is.LessThanOrEqualTo(w.Tuning.league.searchSeconds + DuelController.GhostWaitSeconds + 1.5f));
+        }
+
+        [Test]
         public void CancelledSearchLeavesNothingBehind()
         {
             var w = NewWorld();
@@ -560,7 +614,7 @@ namespace Bascule.DuelTests
             var a = w.AddDevice("Max", "AAAAAA");
             var b = w.AddDevice("Lea", "BBBBBB");
             a.Search();
-            w.RunFor(8f);
+            w.RunFor(5f);
             Assert.AreEqual(1, w.RankedOpen.Count);
             a.Pause();
             w.RunFor(1f);

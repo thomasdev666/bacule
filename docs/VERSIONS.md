@@ -2,6 +2,14 @@
 
 Chaque zip porte son numéro (Bascule_V3.zip = version 3.0, affichée dans Réglages).
 
+## 1.7 – en préparation : le duel en écran partagé
+- **Écran partagé pendant le duel en direct** : l'adversaire est filmé en vrai dans une bande en haut de l'écran (sa caméra, son décor, sa planche, ses poids et le poids qu'il tient), à la place de la petite vue. Sur sa bande : sa carte (portrait, nom, score), sa jauge « ÉQUILIBRE » qui se remplit et rougit (« DANGER ! »), la pastille « EN DIRECT » (point rouge qui clignote), « FANTÔME » ou « CONNEXION… ».
+- **Barre du duel** sous sa bande, avec le chrono doré au milieu : « TU MÈNES +64 » en vert, « TU ES DERRIÈRE -34 » en rouge ou « ÉGALITÉ » ; au départ « MÊMES POIDS | 3 MINUTES » et « VS » ; les 10 dernières secondes en rouge.
+- **Moments forts** : quand sa planche est au bord, voile rouge et ruban « LÉA VA LÂCHER ! » ; quand il lâche, « K.O. ! » sur sa bande, barre dorée « DERNIER POIDS | POSE-LE ! » et anneau des secondes ; quand je lâche et qu'il tient encore, sa bande grandit (58 % de l'écran) et ma moitié s'assombrit sous « Tu as lâché… ».
+- **Ma ligne** sous la barre : ma carte (TOI et mon score), le niveau à bulle et « Suivant » couché ; plus de pause ni de score central en duel. Le poids tenu se place sous cette ligne.
+- **Recherche du duel classé beaucoup plus rapide** : 8 s au lieu de 20 avant le fantôme (rallongée de 5 s si un autre joueur est dans la file, 12 s de plus au maximum), premier coup d'œil à la file 0,6 s après l'ouverture, nouvelle tentative toutes les 1,5 à 3 s. Le fantôme est préparé dès l'ouverture de l'écran Duel et lancé tout seul (plus de fenêtre « Personne pour l'instant »).
+- Aperçu : `python3 Tools/screens_preview_v17.py Exports/art docs/apercu` (`docs/apercu/duel_direct_1_7.png`).
+
 ## 1.6 – en préparation (Android : première version Google Play)
 - **Cadeau du jour qui change** : 4 semaines différentes qui se suivent, chaque joueur commence à une semaine à lui. Certains jours 7 donnent une tête Trésor, d'autres un coffre et 500 pièces.
 - **10 têtes Trésor** (n° 67 à 76 : Pharaon, Sirène, Samouraï, Shérif, Ninja, Fantôme, Dragon, Lutin, Abeille, Yéti) : elles ne s'achètent pas. Cadeau du jour, coffre légendaire (une fois sur trois), événement de la semaine (une semaine sur deux).

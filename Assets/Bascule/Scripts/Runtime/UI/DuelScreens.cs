@@ -505,101 +505,175 @@ namespace Bascule.UI
     // ===================================================================== En partie
 
     /// <summary>
-    /// Au-dessus de l'interface de jeu pendant un duel : les deux joueurs et le chrono en haut, la partie de l'adversaire
-    /// en direct (petite vue au cadre arrondi), le compte à rebours, le K.O. et la fenêtre du dernier poids.
+    /// Écran partagé (1.7), au-dessus de l'interface de jeu pendant un duel. En haut, la bande de l'adversaire : sa vraie
+    /// partie, filmée en direct à la pleine résolution de l'écran (OpponentView.Frame), avec sa carte (portrait, nom,
+    /// score), sa jauge d'équilibre, la pastille « en direct » ou « fantôme », le ruban « … va lâcher ! » et le K.O.
+    /// Au milieu, la barre du duel : qui mène, l'écart, et le chrono doré (3, 2, 1 du départ ; anneau du dernier poids).
+    /// Dessous, ma ligne : ma carte, mon niveau et « Suivant » (posés par HudScreen.SetDuelLayout aux mêmes hauteurs).
+    /// Quand j'ai lâché et que l'adversaire tient encore, sa bande grandit : on le regarde en grand.
     /// Rien ici ne capte le doigt (sauf le petit bouton pour abandonner) : on vise et on lâche à travers.
     /// </summary>
     public sealed class DuelHudScreen : UiScreen
     {
-        public const float CardTop = -196f, CardWidth = 330f, CardHeight = 392f;
-        const float Inset = 10f, Strip = 62f, InnerRadius = 38f;
+        /// <summary>Hauteurs depuis le haut de la zone sûre (sous l'encoche), en unités d'interface.</summary>
+        public const float BandHeight = 380f, SepHeight = 84f, RowTop = 472f, RowHeight = 120f;
+        /// <summary>Bas de l'interface du haut en duel : le poids tenu se place dessous.</summary>
+        public const float HudBottom = RowTop + RowHeight + 8f;
+        const float Pad = 16f, ChronoWidth = 216f, ChronoHeight = 118f, FocusShare = 0.58f;
+        static readonly Color SepColor = new Color(0.11f, 0.08f, 0.2f, 0.94f);
+        static readonly Color Lead = ArtCache.Hex("#7CF29A"), Behind = ArtCache.Hex("#FF8A8E"), Hurry = ArtCache.Hex("#FF4D57");
 
-        Text _myScore, _theirScore, _theirName, _timer, _status, _lean, _same, _count, _banner, _bannerSub, _lastNum, _gust;
-        Image _myFace, _theirFace, _frame, _danger, _dot, _lastRing;
-        RectTransform _card, _bannerRt, _countRt, _lastRt, _gustRt, _vs;
-        CanvasGroup _bannerGroup, _gustGroup;
-        Vector2 _cardHome;
-        float _countPop, _bannerPop, _bannerTimer, _cardZoom, _shownScoreMine = -1, _shownScoreTheirs = -1, _punchMine, _punchTheirs;
-        int _shownCount = -99;
+        RectTransform _band, _bandUi, _sep, _mine, _myVeilRt, _chronoRt, _ringRt, _ribbonRt, _stampRt, _countRt, _rulesRt, _bannerRt, _gustRt, _statusRt;
+        Image _glow, _veil, _myVeil, _sepBack, _chrono, _gaugeFill, _ringFill, _statusDot, _statusBack, _ribbon;
+        Text _theirName, _theirScore, _myScore, _gaugeLabel, _left, _right, _clock, _ringNum, _status, _ribbonText, _stamp, _stampSub, _count, _rules, _banner, _bannerSub, _gust;
+        Image _theirFace, _myFace;
+        CanvasGroup _mineGroup, _bannerGroup, _gustGroup, _stampGroup;
+        RectTransform _theirScoreRt, _myScoreRt;
+        readonly Vector3[] _corners = new Vector3[4], _safeCorners = new Vector3[4];
+        float _focus, _shownBand = -1f, _shownNotch = -1f, _countPop, _bannerPop, _bannerTimer, _stampPop, _timerPunch, _punchMine, _punchTheirs, _ribbonPop;
+        int _shownCount = -99, _shownScoreMine = -1, _shownScoreTheirs = -1, _shownLead = int.MinValue, _shownState = -1, _shownGauge = -1;
         DuelController.Phase _shownPhase;
-        bool _timeUpShown;
-        float _timerPunch;
+        bool _timeUpShown, _ribbonOn;
+        string _nameSource, _name = "";
 
         protected override void Build()
         {
-            // ---- En-tête : TOI | VS chrono | adversaire
-            var left = Ui.Glass(Safe, "Moi");
-            Ui.Place(left.rectTransform, 0, 1, 24, -24, 380, 150, 0, 1);
-            _myFace = DuelUi.Portrait(left.transform, Palette.Secondary, 118);
-            Ui.Place((RectTransform)_myFace.transform.parent, 0, 0.5f, 72, 0, 118, 118);
-            var me = Ui.Title(left.transform, Loc.Get("duel_you"), 38, ArtCache.Hex("#7CC4FF"), "Nom");
-            Ui.Place(me.rectTransform, 0, 1, 142, -14, 220, 50, 0, 1);
-            me.alignment = TextAnchor.MiddleLeft;
-            _myScore = Ui.Title(left.transform, "0", 70, Color.white, "Score");
-            Ui.Place(_myScore.rectTransform, 0, 0, 142, 10, 228, 84, 0, 0);
-            _myScore.alignment = TextAnchor.MiddleLeft;
+            // ---- Bande de l'adversaire : sa caméra y dessine (encoche comprise) ; ces voiles passent par-dessus.
+            _band = Ui.Rect("BandeAdversaire", Root);
+            _band.anchorMin = new Vector2(0, 1); _band.anchorMax = new Vector2(1, 1); _band.pivot = new Vector2(0.5f, 1);
+            _band.anchoredPosition = Vector2.zero;
+            _band.sizeDelta = new Vector2(0, BandHeight);
+            _band.SetAsFirstSibling(); // sous la zone sûre et tout ce qu'elle contient
+            _veil = Ui.Image(_band, null, new Color(0.08f, 0.05f, 0.18f, 0f), "Voile");
+            Ui.Stretch(_veil.rectTransform);
+            _veil.enabled = false;
+            _glow = Ui.Image(_band, Art.Vignette, new Color(1f, 0.2f, 0.2f, 0f), "Danger");
+            Ui.Stretch(_glow.rectTransform);
+            _glow.enabled = false;
+            Ui.Isolate(_band.gameObject);
 
-            var right = Ui.Glass(Safe, "Adversaire");
-            Ui.Place(right.rectTransform, 1, 1, -24, -24, 380, 150, 1, 1);
-            _theirFace = DuelUi.Portrait(right.transform, Palette.Primary, 118);
-            Ui.Place((RectTransform)_theirFace.transform.parent, 1, 0.5f, -72, 0, 118, 118);
-            _theirName = Ui.Title(right.transform, "", 38, ArtCache.Hex("#FF8A8E"), "Nom");
-            Ui.Place(_theirName.rectTransform, 1, 1, -142, -14, 220, 50, 1, 1);
-            _theirName.alignment = TextAnchor.MiddleRight;
-            _theirScore = Ui.Title(right.transform, "0", 70, Color.white, "Score");
-            Ui.Place(_theirScore.rectTransform, 1, 0, -142, 10, 228, 84, 1, 0);
-            _theirScore.alignment = TextAnchor.MiddleRight;
+            // Voile sur ma moitié quand j'ai lâché (sa bande grandit) : « Tu as lâché… » se lit par-dessus mon Basile.
+            _myVeil = Ui.Image(Root, null, new Color(0.08f, 0.05f, 0.18f, 0f), "VoileMoi");
+            _myVeilRt = _myVeil.rectTransform;
+            Ui.Stretch(_myVeilRt);
+            _myVeilRt.SetSiblingIndex(1); // juste après sa bande, sous la zone sûre (le bouton Abandonner reste dessus)
+            _myVeil.enabled = false;
 
-            var vs = Ui.Image(Safe, Art.Button, Palette.Accent, "VS", true);
-            _vs = vs.rectTransform;
-            Ui.Place(_vs, 0.5f, 1, 0, -20, 196, 158, 0.5f, 1);
-            var vsText = Ui.Title(vs.transform, "VS", 40);
-            Ui.Place(vsText.rectTransform, 0.5f, 1, 0, -30, 180, 50);
-            _timer = Ui.Title(vs.transform, "0:00", 68);
-            Ui.Place(_timer.rectTransform, 0.5f, 0, 0, 34, 186, 80, 0.5f, 0);
+            _bandUi = TopStrip("Adversaire", 0f, BandHeight);
 
-            // ---- Vue en direct : cadre arrondi, image de la seconde caméra découpée aux mêmes coins.
-            _frame = DuelUi.Rounded(Safe, Palette.Outline, InnerRadius + Inset, "EnDirect");
-            _card = _frame.rectTransform;
-            _cardHome = new Vector2(24 + CardWidth * 0.5f, CardTop - CardHeight * 0.5f);
-            Ui.Place(_card, 0, 1, _cardHome.x, _cardHome.y, CardWidth, CardHeight);
-            var mask = DuelUi.Rounded(_frame.transform, Color.white, InnerRadius, "Decoupe");
-            Ui.Stretch(mask.rectTransform, Inset, Inset, Inset, Strip);
-            mask.gameObject.AddComponent<Mask>().showMaskGraphic = false;
-            var feedGo = Ui.Rect("Image", mask.transform);
-            Ui.Stretch(feedGo);
-            var raw = feedGo.gameObject.AddComponent<RawImage>();
-            raw.raycastTarget = false;
-            raw.texture = App.Duel.View != null ? App.Duel.View.Texture : null;
-            // Voile rouge du danger de l'adversaire : dans la découpe, il suit exactement les coins arrondis.
-            _danger = Ui.Image(mask.transform, Art.Vignette, new Color(1, 0.2f, 0.2f, 0), "Danger");
-            Ui.Stretch(_danger.rectTransform);
-            _dot = Ui.Image(_frame.transform, Art.Circle, Palette.Primary, "Point");
-            Ui.Place(_dot.rectTransform, 0, 0, 40, Strip * 0.5f + 2, 24, 24);
-            _status = Ui.Title(_frame.transform, "", 34, Color.white, "Statut");
-            Ui.Place(_status.rectTransform, 0, 0, 62, 4, CardWidth - 76, Strip - 4, 0, 0);
-            _status.alignment = TextAnchor.MiddleLeft;
-            _lean = Ui.Title(Safe, "", 38, ArtCache.Hex("#FF8A8E"), "Penche");
-            Ui.Place(_lean.rectTransform, 0, 1, 24, CardTop - CardHeight - 8, 520, 54, 0, 1);
-            _lean.alignment = TextAnchor.MiddleLeft;
+            // Sa carte : portrait dans le bout rond, nom, score.
+            var card = Ui.Glass(_bandUi, "Carte");
+            Ui.Place(card.rectTransform, 0, 1, Pad, -Pad, 400, 130, 0, 1);
+            _theirFace = DuelUi.Portrait(card.transform, Palette.Primary, 104);
+            Ui.Place((RectTransform)_theirFace.transform.parent, 0, 0.5f, 65, 0, 104, 104);
+            _theirName = Ui.Title(card.transform, "", 44, Behind, "Nom");
+            Ui.Place(_theirName.rectTransform, 0, 1, 124, -6, 264, 56, 0, 1);
+            _theirScore = Ui.Title(card.transform, "0", 60, Color.white, "Score");
+            _theirScoreRt = _theirScore.rectTransform;
+            Ui.Place(_theirScoreRt, 0, 0, 124, 4, 264, 76, 0, 0);
+            Ui.Isolate(card.gameObject);
 
-            _same = Ui.Title(Safe, "", 36, ArtCache.Hex("#BFE0FF"), "Meme");
-            Ui.Place(_same.rectTransform, 1, 1, -26, -470, 520, 50, 1, 1);
-            _same.alignment = TextAnchor.MiddleRight;
+            // Sa jauge d'équilibre : se remplit et rougit quand sa planche penche.
+            var gauge = Ui.Glass(_bandUi, "Jauge");
+            Ui.Place(gauge.rectTransform, 1, 1, -Pad, -Pad, 320, 130, 1, 1);
+            _gaugeLabel = Ui.Title(gauge.transform, Loc.Get("duel_balance"), 44, Color.white, "Titre");
+            Ui.Place(_gaugeLabel.rectTransform, 0.5f, 1, 0, -8, 280, 58, 0.5f, 1);
+            var rail = Ui.Image(gauge.transform, Art.Pill, new Color(0.06f, 0.04f, 0.14f, 0.75f), "Rail", true);
+            Ui.Place(rail.rectTransform, 0.5f, 0, 0, 22, 260, 40, 0.5f, 0);
+            _gaugeFill = Ui.Image(rail.transform, Art.Pill, Palette.Play, "Remplissage", true);
+            var fr = _gaugeFill.rectTransform;
+            fr.anchorMin = new Vector2(0, 0); fr.anchorMax = new Vector2(0, 1); fr.pivot = new Vector2(0, 0.5f);
+            fr.anchoredPosition = new Vector2(5, 0); fr.sizeDelta = new Vector2(30, -10);
+            Ui.Isolate(gauge.gameObject);
 
-            // ---- Rafale commune bientôt (en bas, sur l'herbe)
-            _gustRt = Ui.Rect("RafaleBientot", Safe);
-            Ui.Place(_gustRt, 0.5f, 0, 0, 110, 820, 96, 0.5f, 0);
-            _gustGroup = _gustRt.gameObject.AddComponent<CanvasGroup>();
-            _gustGroup.blocksRaycasts = false;
-            var gp = Ui.Image(_gustRt, Art.Pill, ArtCache.Hex("#2F7BEA"), "Fond", true);
-            Ui.Stretch(gp.rectTransform);
-            _gust = Ui.Title(_gustRt, "", 42);
-            Ui.Stretch(_gust.rectTransform, 30, 0, 30, 4);
+            // Pastille « en direct » (point rouge qui clignote), « fantôme » ou « connexion… », en bas à gauche de sa bande.
+            _statusBack = Ui.Image(_bandUi, Art.Pill, new Color(0.1f, 0.08f, 0.22f, 0.78f), "EnDirect", true);
+            _statusRt = _statusBack.rectTransform;
+            Ui.Place(_statusRt, 0, 0, Pad, Pad, 370, 66, 0, 0);
+            _statusDot = Ui.Image(_statusRt, Art.Circle, Palette.Primary, "Point");
+            Ui.Place(_statusDot.rectTransform, 0, 0.5f, 34, 0, 24, 24);
+            _status = Ui.Title(_statusRt, Loc.Get("duel_live_wait"), 44, Color.white, "Texte");
+            Ui.Stretch(_status.rectTransform, 52, 0, 16, 0);
+            Ui.Isolate(_statusRt.gameObject);
 
-            // ---- Compte à rebours
+            // Ruban « LÉA VA LÂCHER ! » au bas de sa bande (sur ses jambes : sa planche et ses poids restent visibles).
+            _ribbon = Ui.Image(_bandUi, Art.Pill, ArtCache.Hex("#E8323C"), "VaLacher", true);
+            _ribbonRt = _ribbon.rectTransform;
+            Ui.Place(_ribbonRt, 0.5f, 0, 0, 22, 900, 88, 0.5f, 0);
+            Ui.Ring(_ribbon, Palette.Outline, 5f);
+            _ribbonText = Ui.Title(_ribbonRt, "", 52, Color.white, "Texte");
+            Ui.Stretch(_ribbonText.rectTransform, 30, 0, 30, 4);
+            Ui.Isolate(_ribbonRt.gameObject);
+
+            // K.O. : tampon dans le bas de sa bande (sous sa carte et sa jauge), sur un voile sombre.
+            _stampRt = Ui.Rect("KO", _bandUi);
+            Ui.Place(_stampRt, 0.5f, 0, 0, 140, 1000, 220);
+            _stampGroup = _stampRt.gameObject.AddComponent<CanvasGroup>();
+            _stampGroup.blocksRaycasts = false;
+            _stamp = Ui.Title(_stampRt, Loc.Get("duel_ko"), 130, Palette.Accent, "Titre");
+            Ui.Place(_stamp.rectTransform, 0.5f, 1, 0, 0, 1000, 140, 0.5f, 1);
+            _stampSub = Ui.Title(_stampRt, "", 52, Color.white, "Sous");
+            Ui.Place(_stampSub.rectTransform, 0.5f, 0, 0, 0, 1000, 72, 0.5f, 0);
+            Ui.Isolate(_stampRt.gameObject);
+
+            // ---- Barre du duel : qui mène, l'écart, le chrono doré au milieu.
+            _sep = TopStrip("BarreDuel", BandHeight, SepHeight);
+            _sepBack = Ui.Image(_sep, null, SepColor, "Fond");
+            Ui.Stretch(_sepBack.rectTransform);
+            var lineTop = Ui.Image(_sep, null, Palette.Accent, "LigneHaut");
+            Ui.Place(lineTop.rectTransform, 0.5f, 1, 0, 0, 0, 5, 0.5f, 1);
+            lineTop.rectTransform.anchorMin = new Vector2(0, 1); lineTop.rectTransform.anchorMax = new Vector2(1, 1);
+            var lineBottom = Ui.Image(_sep, null, Palette.Accent, "LigneBas");
+            Ui.Place(lineBottom.rectTransform, 0.5f, 0, 0, 0, 0, 5, 0.5f, 0);
+            lineBottom.rectTransform.anchorMin = new Vector2(0, 0); lineBottom.rectTransform.anchorMax = new Vector2(1, 0);
+            _left = SideText(-1);
+            _right = SideText(1);
+
+            var chrono = Ui.Image(_sep, Art.Button, Palette.Accent, "Chrono", true);
+            _chrono = chrono;
+            _chronoRt = chrono.rectTransform;
+            Ui.Place(_chronoRt, 0.5f, 0.5f, 0, 0, ChronoWidth, ChronoHeight);
+            _clock = Ui.Title(_chronoRt, "3:00", 60, Color.white, "Temps");
+            Ui.Stretch(_clock.rectTransform, 10, 6, 10, 14);
+            Ui.Isolate(_chronoRt.gameObject);
+
+            // Dernier poids : un anneau qui se vide remplace le chrono.
+            _ringRt = Ui.Rect("DernierPoids", _sep);
+            Ui.Place(_ringRt, 0.5f, 0.5f, 0, 0, 150, 150);
+            var disc = Ui.Image(_ringRt, Art.Circle, ArtCache.Hex("#2A1E3D"), "Fond");
+            Ui.Stretch(disc.rectTransform, 12, 12, 12, 12);
+            _ringFill = Ui.Image(_ringRt, Art.Ring, Palette.Accent, "Anneau");
+            Ui.Stretch(_ringFill.rectTransform);
+            _ringFill.type = Image.Type.Filled; _ringFill.fillMethod = Image.FillMethod.Radial360;
+            _ringFill.fillOrigin = (int)Image.Origin360.Top; _ringFill.fillClockwise = false;
+            _ringNum = Ui.Title(_ringRt, "3", 80, Color.white, "Secondes");
+            Ui.Stretch(_ringNum.rectTransform, 20, 20, 20, 26);
+            Ui.Isolate(_ringRt.gameObject);
+
+            // ---- Ma carte (à gauche de ma ligne ; le niveau et « Suivant » sont ceux de l'interface de jeu).
+            _mine = Ui.Glass(Safe, "Moi").rectTransform;
+            Ui.Place(_mine, 0, 1, Pad, -RowTop, 320, RowHeight, 0, 1);
+            _mineGroup = _mine.gameObject.AddComponent<CanvasGroup>();
+            _mineGroup.blocksRaycasts = false;
+            _myFace = DuelUi.Portrait(_mine, Palette.Secondary, 96);
+            Ui.Place((RectTransform)_myFace.transform.parent, 0, 0.5f, 60, 0, 96, 96);
+            var me = Ui.Title(_mine, Loc.Get("duel_you"), 44, ArtCache.Hex("#7CC4FF"), "Nom");
+            Ui.Place(me.rectTransform, 0, 1, 116, -4, 192, 56, 0, 1);
+            _myScore = Ui.Title(_mine, "0", 60, Color.white, "Score");
+            _myScoreRt = _myScore.rectTransform;
+            Ui.Place(_myScoreRt, 0, 0, 116, 2, 192, 76, 0, 0);
+            Ui.Isolate(_mine.gameObject);
+
+            // ---- Départ : « 3, 2, 1, Partez ! » au milieu de mon écran, la règle entre le poids tenu et le chiffre.
+            _rulesRt = Ui.Rect("Regle", Safe);
+            Ui.Place(_rulesRt, 0.5f, 0.5f, 0, 165, 740, 90);
+            var rulesBack = Ui.Image(_rulesRt, Art.Pill, new Color(0.1f, 0.08f, 0.22f, 0.78f), "Fond", true);
+            Ui.Stretch(rulesBack.rectTransform);
+            _rules = Ui.Title(_rulesRt, Loc.Get("duel_first_falls"), 48, Color.white, "Texte");
+            Ui.Stretch(_rules.rectTransform, 30, 0, 30, 4);
+
             _countRt = Ui.Rect("Compte", Safe);
-            Ui.Place(_countRt, 0.5f, 0.5f, 0, 10, 900, 360); // sous la phrase d'aide (« Glisse pour viser… »), sans la toucher
+            Ui.Place(_countRt, 0.5f, 0.5f, 0, -40, 900, 360);
             _count = Ui.Title(_countRt, "3", 300, Palette.Accent);
             Ui.Stretch(_count.rectTransform);
             _count.horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -608,34 +682,53 @@ namespace Bascule.UI
             Ui.Outlined(_count, 6f);
             Ui.Isolate(_countRt.gameObject);
 
-            // ---- Bandeau K.O. / attente
+            // ---- Bandeau (temps écoulé, j'ai lâché) : sur mon écran, sous la barre du duel.
             _bannerRt = Ui.Rect("Bandeau", Safe);
-            Ui.Place(_bannerRt, 0.5f, 0.5f, 0, 300, 1000, 300);
+            Ui.Place(_bannerRt, 0.5f, 0.5f, 0, 0, 1000, 280);
             _bannerGroup = _bannerRt.gameObject.AddComponent<CanvasGroup>();
             _bannerGroup.blocksRaycasts = false;
-            _banner = Ui.Title(_bannerRt, "", 150, Palette.Accent);
-            Ui.Place(_banner.rectTransform, 0.5f, 1, 0, -90, 1000, 180);
-            _banner.horizontalOverflow = HorizontalWrapMode.Overflow;
-            _bannerSub = Ui.Title(_bannerRt, "", 52);
-            Ui.Place(_bannerSub.rectTransform, 0.5f, 0, 0, 30, 1000, 80, 0.5f, 0);
+            _banner = Ui.Title(_bannerRt, "", 120, Palette.Accent, "Titre");
+            Ui.Place(_banner.rectTransform, 0.5f, 1, 0, 0, 1000, 160, 0.5f, 1);
+            _bannerSub = Ui.Title(_bannerRt, "", 52, Color.white, "Sous");
+            Ui.Place(_bannerSub.rectTransform, 0.5f, 0, 0, 20, 1000, 80, 0.5f, 0);
             Ui.Isolate(_bannerRt.gameObject);
 
-            // ---- Dernier poids : anneau qui se vide
-            _lastRt = Ui.Rect("DernierPoids", Safe);
-            Ui.Place(_lastRt, 0.5f, 0.5f, 0, 40, 200, 200);
-            var back = Ui.Image(_lastRt, Art.Circle, new Color(0.1f, 0.08f, 0.22f, 0.55f), "Fond");
-            Ui.Stretch(back.rectTransform, 14, 14, 14, 14);
-            _lastRing = Ui.Image(_lastRt, Art.Ring, Palette.Accent, "Anneau");
-            Ui.Stretch(_lastRing.rectTransform);
-            _lastRing.type = Image.Type.Filled; _lastRing.fillMethod = Image.FillMethod.Radial360;
-            _lastRing.fillOrigin = (int)Image.Origin360.Top; _lastRing.fillClockwise = false;
-            _lastNum = Ui.Title(_lastRt, "3", 100);
-            Ui.Stretch(_lastNum.rectTransform);
-            Ui.Isolate(_lastRt.gameObject);
+            // ---- Rafale commune bientôt (en bas, sur l'herbe, sans toucher le bouton Abandonner)
+            _gustRt = Ui.Rect("RafaleBientot", Safe);
+            Ui.Place(_gustRt, 0.5f, 0, 0, 110, 760, 96, 0.5f, 0);
+            _gustGroup = _gustRt.gameObject.AddComponent<CanvasGroup>();
+            _gustGroup.blocksRaycasts = false;
+            var gp = Ui.Image(_gustRt, Art.Pill, ArtCache.Hex("#2F7BEA"), "Fond", true);
+            Ui.Stretch(gp.rectTransform);
+            _gust = Ui.Title(_gustRt, "", 44);
+            Ui.Stretch(_gust.rectTransform, 30, 0, 30, 4);
 
             // ---- Abandonner (seul élément touchable, petit, en bas à gauche)
             var quit = Ui.IconButton(Safe, Icon.Close, Palette.Dark, App.DuelAskQuit, "Abandonner");
             Ui.Place((RectTransform)quit.transform, 0, 0, 24, 24, 110, 116, 0, 0);
+        }
+
+        /// <summary>Bande pleine largeur, accrochée en haut de la zone sûre (y vers le bas).</summary>
+        RectTransform TopStrip(string name, float top, float height)
+        {
+            var rt = Ui.Rect(name, Safe);
+            rt.anchorMin = new Vector2(0, 1); rt.anchorMax = new Vector2(1, 1); rt.pivot = new Vector2(0.5f, 1);
+            rt.anchoredPosition = new Vector2(0, -top);
+            rt.sizeDelta = new Vector2(0, height);
+            return rt;
+        }
+
+        /// <summary>Texte d'un côté de la barre du duel, centré dans sa moitié (le chrono occupe le milieu).</summary>
+        Text SideText(int side)
+        {
+            var t = Ui.Title(_sep, "", 48, Color.white, side < 0 ? "Gauche" : "Droite");
+            var rt = t.rectTransform;
+            float inner = ChronoWidth * 0.5f + 16f;
+            rt.anchorMin = new Vector2(side < 0 ? 0f : 0.5f, 0f);
+            rt.anchorMax = new Vector2(side < 0 ? 0.5f : 1f, 1f);
+            rt.offsetMin = new Vector2(side < 0 ? 20f : inner, 4f);
+            rt.offsetMax = new Vector2(side < 0 ? -inner : -20f, -4f);
+            return t;
         }
 
         public override void Show()
@@ -649,19 +742,35 @@ namespace Bascule.UI
             var d = App.Duel;
             _myFace.sprite = Art.Portrait(HeadCatalog.Get(App.Profile.selectedHead));
             _theirFace.sprite = Art.Portrait(HeadCatalog.Get(d.Them != null ? d.Them.Head : 0));
-            _theirName.text = d.TheirName.ToUpperInvariant();
-            _same.text = Loc.Format("duel_same", d.TheirName);
+            _nameSource = d.TheirName;
+            _name = (d.TheirName ?? "").ToUpperInvariant();
+            _theirName.text = _name;
             _shownPhase = (DuelController.Phase)(-1);
             _shownCount = -99;
             _shownScoreMine = _shownScoreTheirs = -1;
+            _shownLead = int.MinValue;
+            _shownState = -1;
+            _shownGauge = -1;
             _timeUpShown = false;
             _timerPunch = 0f;
-            _cardZoom = 0f;
+            _focus = 0f;
+            _shownBand = -1f;
             _bannerTimer = 0f;
+            _stampPop = 0f;
+            _ribbonOn = false;
             _bannerRt.gameObject.SetActive(false);
-            _lastRt.gameObject.SetActive(false);
+            _stampRt.gameObject.SetActive(false);
+            _ribbonRt.gameObject.SetActive(false);
+            _ringRt.gameObject.SetActive(false);
             _countRt.gameObject.SetActive(false);
+            _rulesRt.gameObject.SetActive(false);
             _gustRt.gameObject.SetActive(false);
+            _veil.enabled = false;
+            _myVeil.enabled = false;
+            _sepBack.color = SepColor;
+            _stampSub.text = "";
+            _gaugeLabel.text = Loc.Get("duel_balance");
+            _gaugeLabel.color = Color.white;
         }
 
         void ShowBanner(string title, string sub, Color color, float seconds)
@@ -679,40 +788,33 @@ namespace Bascule.UI
             var d = App.Duel;
             var s = App.Session;
             var phase = d.Current;
+            bool playing = phase == DuelController.Phase.Playing;
+            bool counting = phase == DuelController.Phase.Countdown;
+            bool last = phase == DuelController.Phase.LastWeight;
+            // Son nom en capitales, recalculé seulement s'il change (pas de texte créé à chaque image).
+            if (!ReferenceEquals(d.TheirName, _nameSource)) { _nameSource = d.TheirName; _name = (d.TheirName ?? "").ToUpperInvariant(); _theirName.text = _name; }
+            string name = _name;
             if (phase != _shownPhase)
             {
-                if (phase == DuelController.Phase.LastWeight)
+                if (last)
                 {
-                    ShowBanner(Loc.Get("duel_ko"), Loc.Format("duel_they_fell", d.TheirName), Palette.Accent, 99f);
+                    // K.O. : le tampon claque sur sa bande, la barre du duel devient dorée.
+                    _stampSub.text = Loc.Format("duel_they_fell", name);
+                    _stampPop = 1f;
+                    _stampRt.gameObject.SetActive(true);
                     App.PlaySfx(Sfx.Lift);
                     App.HapticMedium();
                 }
                 else if (phase == DuelController.Phase.Waiting && d.IFell && !d.TheyFell)
                     ShowBanner(Loc.Get("duel_you_fell"), Loc.Format("duel_wait_them", d.TheirName), Color.white, 99f);
-                else if (phase == DuelController.Phase.Playing && _shownPhase == DuelController.Phase.Countdown)
+                else if (playing && _shownPhase == DuelController.Phase.Countdown)
                     _countPop = 1f;
                 _shownPhase = phase;
             }
 
-            // Chrono à rebours (3:00 -> 0:00) ; les 10 dernières secondes en rouge, qui battent et cliquettent.
-            float time = d.Elapsed;
-            if (d.HasTimeLimit)
-            {
-                float left = d.TimeLeft;
-                int sec = Mathf.CeilToInt(left);
-                string clock = DuelUi.Clock(sec);
-                if (_timer.text != clock)
-                {
-                    _timer.text = clock;
-                    bool playing = phase == DuelController.Phase.Playing && !d.IFell;
-                    if (playing && sec <= 10 && sec > 0) { _timerPunch = 1f; App.PlaySfx(Sfx.Click, 10 - sec, sec <= 5 ? 0.8f : 0.5f); }
-                }
-                bool hurry = left <= 10.5f && phase == DuelController.Phase.Playing;
-                _timer.color = hurry ? ArtCache.Hex("#FF4D57") : Color.white;
-                _timerPunch = Mathf.MoveTowards(_timerPunch, 0f, dt * 3f);
-                _timer.rectTransform.localScale = Vector3.one * (1f + 0.22f * _timerPunch);
-            }
-            else _timer.text = DuelUi.Clock(time);
+            UpdateBand(d, dt);
+            UpdateClock(d, phase, dt);
+
             // Temps écoulé : les deux parties s'arrêtent, le meilleur score gagne.
             if (d.TimeUp && !_timeUpShown)
             {
@@ -721,48 +823,27 @@ namespace Bascule.UI
                 App.PlaySfx(Sfx.Chime, 4);
                 App.HapticMedium();
             }
+
+            // Scores : ils bondissent quand ils montent.
             int mine = s.Score;
             if (mine != _shownScoreMine) { if (_shownScoreMine >= 0 && mine > _shownScoreMine) _punchMine = 1f; _shownScoreMine = mine; _myScore.text = Loc.FormatScore(mine); }
             int theirs = d.Opponent != null ? d.Opponent.Score : 0;
             if (theirs != _shownScoreTheirs) { if (_shownScoreTheirs >= 0 && theirs > _shownScoreTheirs) _punchTheirs = 1f; _shownScoreTheirs = theirs; _theirScore.text = Loc.FormatScore(theirs); }
             _punchMine = Mathf.MoveTowards(_punchMine, 0f, dt * 4f);
             _punchTheirs = Mathf.MoveTowards(_punchTheirs, 0f, dt * 4f);
-            _myScore.rectTransform.localScale = Vector3.one * (1f + 0.18f * _punchMine);
-            _theirScore.rectTransform.localScale = Vector3.one * (1f + 0.18f * _punchTheirs);
-            // Le chrono bat doucement quand la pression monte (la planche devient plus sensible).
-            float pressure = Mathf.Clamp01((time - App.Tuning.duel.pressureFromSeconds) / 60f);
-            _vs.localScale = Vector3.one * (1f + pressure * 0.04f * Mathf.Sin(Time.unscaledTime * 6f));
+            _myScoreRt.localScale = Vector3.one * (1f + 0.18f * _punchMine);
+            _theirScoreRt.localScale = Vector3.one * (1f + 0.18f * _punchTheirs);
 
-            // Vue en direct : cadre qui rougit avec le danger de l'adversaire, pastille qui clignote.
-            float danger = d.Opponent != null && !d.TheyFell ? Mathf.Clamp01((d.Opponent.Danger - 0.55f) / 0.45f) : 0f;
-            float beat = danger > 0.6f ? 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 10f) : 1f;
-            _frame.color = Color.Lerp(Palette.Outline, ArtCache.Hex("#FF3B47"), danger * beat);
-            _danger.color = new Color(1f, 0.25f, 0.25f, danger * 0.8f * beat);
-            _danger.enabled = danger > 0.01f;
-            bool live = d.Live;
-            _status.text = d.VsGhost ? Loc.Format("ghost_of", d.TheirName).ToUpperInvariant()
-                : live ? Loc.Format("duel_live", d.TheirName.ToUpperInvariant()) : Loc.Get("duel_live_wait");
-            _dot.color = live ? new Color(1f, 0.3f, 0.3f, Mathf.PingPong(Time.unscaledTime * 1.6f, 1f) > 0.35f ? 1f : 0.25f) : Palette.Muted;
-            bool leanOn = danger > 0.35f && phase == DuelController.Phase.Playing;
-            _lean.gameObject.SetActive(leanOn);
-            if (leanOn) _lean.text = Loc.Format("duel_leans", d.TheirName, Mathf.RoundToInt(Mathf.Clamp01(d.Opponent.Danger) * 100f));
+            UpdateSides(d, phase, mine, theirs);
+            UpdateOpponent(d, phase, name, dt);
 
-            // Quand j'ai lâché, la vue de l'adversaire grandit au centre : on regarde s'il tient.
-            float zoomTarget = d.IFell && !d.TheyFell && (phase == DuelController.Phase.Waiting || phase == DuelController.Phase.LastWeight || phase == DuelController.Phase.Playing) ? 1f : 0f;
-            _cardZoom = Mathf.MoveTowards(_cardZoom, zoomTarget, dt * 2.2f);
-            float z = Mathf.SmoothStep(0f, 1f, _cardZoom);
-            var parent = (RectTransform)_card.parent;
-            var center = new Vector2(parent.rect.width * 0.5f, -parent.rect.height * 0.5f + 60f);
-            _card.anchoredPosition = Vector2.Lerp(_cardHome, center, z);
-            _card.localScale = Vector3.one * Mathf.Lerp(1f, 2.3f, z);
-            _same.gameObject.SetActive(z < 0.05f);
-
-            // Compte à rebours : 3, 2, 1, Partez !
-            bool counting = phase == DuelController.Phase.Countdown || _countPop > 0f;
-            if (_countRt.gameObject.activeSelf != counting) _countRt.gameObject.SetActive(counting);
-            if (counting)
+            // Compte à rebours : 3, 2, 1, Partez ! (la règle du duel au-dessus).
+            bool count = counting || _countPop > 0f;
+            if (_countRt.gameObject.activeSelf != count) _countRt.gameObject.SetActive(count);
+            if (_rulesRt.gameObject.activeSelf != counting) _rulesRt.gameObject.SetActive(counting);
+            if (count)
             {
-                int n = phase == DuelController.Phase.Countdown ? Mathf.CeilToInt(d.Countdown) : 0;
+                int n = counting ? Mathf.CeilToInt(d.Countdown) : 0;
                 if (n != _shownCount)
                 {
                     _shownCount = n;
@@ -774,47 +855,228 @@ namespace Bascule.UI
                     if (n <= 0) { _countPop = 0.9f; App.HapticMedium(); }
                 }
                 _countRt.localScale = Vector3.Lerp(_countRt.localScale, Vector3.one, 1f - Mathf.Exp(-dt * 10f));
-                if (phase != DuelController.Phase.Countdown)
+                if (!counting)
                 {
                     _countPop = Mathf.MoveTowards(_countPop, 0f, dt);
                     var c = _count.color; c.a = Mathf.Clamp01(_countPop / 0.4f); _count.color = c;
                 }
             }
 
-            // Bandeau
+            // Bandeau : sous la barre du duel (qui descend quand sa bande grandit).
             if (_bannerRt.gameObject.activeSelf)
             {
-                if (phase == DuelController.Phase.Results || phase == DuelController.Phase.Countdown) _bannerTimer = 0f;
+                if (phase == DuelController.Phase.Results || counting) _bannerTimer = 0f;
                 _bannerTimer -= dt;
                 _bannerPop = Mathf.MoveTowards(_bannerPop, 0f, dt * 3f);
                 _bannerRt.localScale = Vector3.one * (1f + 0.5f * _bannerPop * _bannerPop);
                 _bannerGroup.alpha = Mathf.Clamp01(_bannerTimer / 0.3f);
+                float below = _shownBand + SepHeight;
+                float rest = Safe.rect.height - below;
+                _bannerRt.anchoredPosition = new Vector2(0, Safe.rect.height * 0.5f - below - rest * 0.42f);
                 if (_bannerTimer <= 0f) _bannerRt.gameObject.SetActive(false);
-            }
-
-            // Dernier poids : l'anneau se vide, chaque seconde tape.
-            bool last = phase == DuelController.Phase.LastWeight;
-            if (_lastRt.gameObject.activeSelf != last) _lastRt.gameObject.SetActive(last);
-            if (last)
-            {
-                float left = d.LastWeightLeft, total = Mathf.Max(0.1f, d.LastWeightTotal);
-                _lastRing.fillAmount = left / total;
-                int sec = Mathf.CeilToInt(left);
-                string txt = sec.ToString();
-                if (_lastNum.text != txt) { _lastNum.text = txt; _lastRt.localScale = Vector3.one * 1.25f; }
-                _lastRt.localScale = Vector3.Lerp(_lastRt.localScale, Vector3.one, 1f - Mathf.Exp(-dt * 9f));
-                _bannerSub.text = Loc.Get("duel_last_weight");
             }
 
             // Rafale commune bientôt
             float next = s.NextGustIn;
-            bool gust = phase == DuelController.Phase.Playing && next > 0f && next <= 8f && s.WindPhase == WindPhase.None;
+            bool gust = playing && next > 0f && next <= 8f && s.WindPhase == WindPhase.None;
             if (_gustRt.gameObject.activeSelf != gust) _gustRt.gameObject.SetActive(gust);
             if (gust)
             {
                 _gust.text = Loc.Format("duel_gust_soon", DuelUi.Clock(Mathf.Ceil(next)));
                 _gustGroup.alpha = Mathf.Clamp01((8f - next) / 0.4f);
             }
+        }
+
+        /// <summary>
+        /// Taille de sa bande (elle grandit quand j'ai lâché et qu'il tient encore) et cadrage de sa caméra, à chaque image.
+        /// </summary>
+        void UpdateBand(DuelController d, float dt)
+        {
+            var phase = d.Current;
+            bool focus = d.IFell && !d.TheyFell && (phase == DuelController.Phase.Waiting || phase == DuelController.Phase.Playing || phase == DuelController.Phase.LastWeight);
+            _focus = Mathf.MoveTowards(_focus, focus ? 1f : 0f, dt * 1.8f);
+            float f = Mathf.SmoothStep(0f, 1f, _focus);
+            float safeH = Safe.rect.height;
+            float visible = Mathf.Lerp(BandHeight, Mathf.Max(BandHeight, safeH * FocusShare), f);
+            float notch = Mathf.Max(0f, Root.rect.height * (1f - Safe.anchorMax.y));
+            if (Mathf.Abs(visible - _shownBand) > 0.5f || Mathf.Abs(notch - _shownNotch) > 0.5f)
+            {
+                _shownBand = visible;
+                _shownNotch = notch;
+                _band.sizeDelta = new Vector2(0, notch + visible);
+                _bandUi.sizeDelta = new Vector2(0, visible);
+                _sep.anchoredPosition = new Vector2(0, -visible);
+                _myVeilRt.offsetMax = new Vector2(0, -(notch + visible + SepHeight));
+            }
+            _mineGroup.alpha = 1f - f;
+            bool veil = f > 0.01f;
+            if (_myVeil.enabled != veil) _myVeil.enabled = veil;
+            if (veil) _myVeil.color = new Color(0.08f, 0.05f, 0.18f, 0.45f * f);
+
+            if (d.View == null) return;
+            _band.GetWorldCorners(_corners);
+            Safe.GetWorldCorners(_safeCorners);
+            // Canvas en superposition : les coins sont directement en pixels d'écran.
+            var rect = new Rect(_corners[0].x, _corners[0].y, _corners[2].x - _corners[0].x, _corners[2].y - _corners[0].y);
+            d.View.Frame(rect, _safeCorners[1].y);
+        }
+
+        /// <summary>Chrono à rebours (3:00 → 0:00), « VS » pendant le départ, anneau qui se vide au dernier poids.</summary>
+        void UpdateClock(DuelController d, DuelController.Phase phase, float dt)
+        {
+            bool last = phase == DuelController.Phase.LastWeight;
+            if (_ringRt.gameObject.activeSelf != last) _ringRt.gameObject.SetActive(last);
+            if (_chronoRt.gameObject.activeSelf == last) _chronoRt.gameObject.SetActive(!last);
+            if (last)
+            {
+                float left = d.LastWeightLeft, total = Mathf.Max(0.1f, d.LastWeightTotal);
+                _ringFill.fillAmount = left / total;
+                string txt = Mathf.CeilToInt(left).ToString();
+                if (_ringNum.text != txt) { _ringNum.text = txt; _ringRt.localScale = Vector3.one * 1.25f; }
+                _ringRt.localScale = Vector3.Lerp(_ringRt.localScale, Vector3.one, 1f - Mathf.Exp(-dt * 9f));
+                return;
+            }
+            if (phase == DuelController.Phase.Countdown)
+            {
+                string vs = Loc.Get("duel_vs");
+                if (_clock.text != vs) _clock.text = vs;
+                _clock.color = Color.white;
+                _chronoRt.localScale = Vector3.one;
+                return;
+            }
+            float time = d.Elapsed;
+            if (d.HasTimeLimit)
+            {
+                float left = d.TimeLeft;
+                int sec = Mathf.CeilToInt(left);
+                string clock = DuelUi.Clock(sec);
+                if (_clock.text != clock)
+                {
+                    _clock.text = clock;
+                    // Les 10 dernières secondes en rouge, qui battent et cliquettent.
+                    bool playing = phase == DuelController.Phase.Playing && !d.IFell;
+                    if (playing && sec <= 10 && sec > 0) { _timerPunch = 1f; App.PlaySfx(Sfx.Click, 10 - sec, sec <= 5 ? 0.8f : 0.5f); }
+                }
+                bool hurry = left <= 10.5f && phase == DuelController.Phase.Playing;
+                _clock.color = hurry ? Hurry : Color.white;
+            }
+            else
+            {
+                string clock = DuelUi.Clock(time);
+                if (_clock.text != clock) _clock.text = clock;
+            }
+            _timerPunch = Mathf.MoveTowards(_timerPunch, 0f, dt * 3f);
+            // Le chrono bat doucement quand la pression monte (la planche devient plus sensible).
+            float pressure = Mathf.Clamp01((time - App.Tuning.duel.pressureFromSeconds) / 60f);
+            _chronoRt.localScale = Vector3.one * (1f + 0.22f * _timerPunch + pressure * 0.05f * Mathf.Sin(Time.unscaledTime * 6f));
+        }
+
+        /// <summary>Barre du duel : départ (mêmes poids, durée), partie (qui mène, écart), dernier poids (doré).</summary>
+        void UpdateSides(DuelController d, DuelController.Phase phase, int mine, int theirs)
+        {
+            int state = phase == DuelController.Phase.Countdown ? 0
+                : phase == DuelController.Phase.LastWeight ? 1
+                : d.IFell && !d.TheyFell ? 2
+                : 3;
+            int lead = state == 3 ? mine - theirs : 0;
+            if (state == _shownState && (state != 3 || lead == _shownLead)) return;
+            _shownState = state;
+            _shownLead = lead;
+            _sepBack.color = state == 1 ? Palette.Accent : SepColor;
+            switch (state)
+            {
+                case 0:
+                    SetSide(_left, Loc.Get("duel_same_weights"), Color.white);
+                    SetSide(_right, d.HasTimeLimit ? Loc.Format("duel_minutes", Mathf.RoundToInt(App.Tuning.duel.timeLimitSeconds / 60f)) : Loc.Get("duel_no_limit"), Color.white);
+                    break;
+                case 1:
+                    SetSide(_left, Loc.Get("duel_last_weight_short"), Color.white);
+                    SetSide(_right, Loc.Get("duel_drop_it"), Color.white);
+                    break;
+                case 2:
+                    SetSide(_left, Loc.Get("duel_you_fell_short"), Behind);
+                    SetSide(_right, Loc.FormatScore(mine), Color.white);
+                    break;
+                default:
+                    if (lead > 0) { SetSide(_left, Loc.Get("duel_lead_me"), Lead); SetSide(_right, "+" + Loc.FormatScore(lead), Lead); }
+                    else if (lead < 0) { SetSide(_left, Loc.Get("duel_lead_them"), Behind); SetSide(_right, "-" + Loc.FormatScore(-lead), Behind); }
+                    else { SetSide(_left, Loc.Get("duel_lead_tie"), Color.white); SetSide(_right, "0", Color.white); }
+                    break;
+            }
+        }
+
+        static void SetSide(Text t, string text, Color color)
+        {
+            t.text = text;
+            t.color = color;
+        }
+
+        /// <summary>Sa bande : jauge d'équilibre, voile rouge du danger, pastille en direct, ruban « va lâcher », K.O.</summary>
+        void UpdateOpponent(DuelController d, DuelController.Phase phase, string name, float dt)
+        {
+            bool fell = d.TheyFell;
+            float raw = d.Opponent != null && !fell ? Mathf.Clamp01(d.Opponent.Danger) : 0f;
+            float danger = Mathf.Clamp01((raw - 0.55f) / 0.45f);
+            float beat = danger > 0.6f ? 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 10f) : 1f;
+            _glow.color = new Color(1f, 0.22f, 0.22f, danger * 0.85f * beat);
+            bool glowOn = danger > 0.01f;
+            if (_glow.enabled != glowOn) _glow.enabled = glowOn;
+
+            // Jauge : remplie de son danger, du vert au rouge ; le titre passe à « DANGER ! ».
+            int gauge = Mathf.RoundToInt(raw * 100f);
+            if (gauge != _shownGauge)
+            {
+                bool wasDanger = _shownGauge >= 70;
+                _shownGauge = gauge;
+                float w = Mathf.Max(30f, (260f - 10f) * raw);
+                _gaugeFill.rectTransform.sizeDelta = new Vector2(w, -10f);
+                _gaugeFill.color = raw < 0.5f ? Color.Lerp(Palette.Play, Palette.Accent, raw / 0.5f) : Color.Lerp(Palette.Accent, Hurry, (raw - 0.5f) / 0.5f);
+                bool isDanger = gauge >= 70;
+                if (isDanger != wasDanger || _gaugeLabel.text.Length == 0)
+                {
+                    _gaugeLabel.text = Loc.Get(isDanger ? "duel_danger" : "duel_balance");
+                    _gaugeLabel.color = isDanger ? ArtCache.Hex("#FF6B73") : Color.white;
+                }
+            }
+
+            // Ruban « … VA LÂCHER ! » quand sa planche est au bord ; il remplace la pastille le temps du danger.
+            bool ribbon = phase == DuelController.Phase.Playing && !fell && raw >= 0.8f;
+            if (ribbon != _ribbonOn)
+            {
+                _ribbonOn = ribbon;
+                _ribbonRt.gameObject.SetActive(ribbon);
+                if (ribbon) { _ribbonText.text = Loc.Format("duel_will_fall", name); _ribbonPop = 1f; }
+            }
+            if (ribbon)
+            {
+                _ribbonPop = Mathf.MoveTowards(_ribbonPop, 0f, dt * 4f);
+                _ribbonRt.localScale = Vector3.one * (1f + 0.25f * _ribbonPop + 0.03f * Mathf.Sin(Time.unscaledTime * 12f));
+            }
+            bool status = !ribbon && !fell;
+            if (_statusRt.gameObject.activeSelf != status) _statusRt.gameObject.SetActive(status);
+            if (status)
+            {
+                bool live = d.Live;
+                string text = d.VsGhost ? Loc.Get("duel_ghost_tag") : live ? Loc.Get("duel_live_tag") : Loc.Get("duel_live_wait");
+                if (_status.text != text) _status.text = text;
+                _statusBack.color = d.VsGhost ? new Color(0.4f, 0.24f, 0.7f, 0.85f) : new Color(0.1f, 0.08f, 0.22f, 0.78f);
+                _statusDot.color = d.VsGhost ? Color.white
+                    : live ? new Color(1f, 0.3f, 0.3f, Mathf.PingPong(Time.unscaledTime * 1.6f, 1f) > 0.35f ? 1f : 0.25f) : Palette.Muted;
+            }
+
+            // K.O. : voile sombre et tampon qui claque, puis reste.
+            bool ko = phase == DuelController.Phase.LastWeight || (fell && phase == DuelController.Phase.Waiting);
+            if (_stampRt.gameObject.activeSelf != ko) _stampRt.gameObject.SetActive(ko);
+            if (_veil.enabled != ko) _veil.enabled = ko;
+            if (ko)
+            {
+                if (string.IsNullOrEmpty(_stampSub.text)) _stampSub.text = Loc.Format("duel_they_fell", name);
+                _stampPop = Mathf.MoveTowards(_stampPop, 0f, dt * 3f);
+                _stampRt.localScale = Vector3.one * (1f + 0.6f * _stampPop * _stampPop);
+                _stampGroup.alpha = 1f - 0.5f * _stampPop;
+                var v = _veil.color; v.a = Mathf.MoveTowards(v.a, 0.5f, dt * 2f); _veil.color = v;
+            }
+            else if (_veil.color.a > 0f) { var v = _veil.color; v.a = 0f; _veil.color = v; }
         }
     }
 

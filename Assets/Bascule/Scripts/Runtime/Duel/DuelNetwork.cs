@@ -35,16 +35,20 @@ namespace Bascule.Duel
         /// </summary>
         Task<string> QuickMatchAsync(float joinSeconds);
         /// <summary>
-        /// J'attends dans ma partie classée ouverte : une AUTRE partie ouverte passe-t-elle avant la mienne ? Si oui, je
-        /// referme la mienne et je la rejoins. La règle est la même pour tous (ordre des identifiants) : de deux joueurs
-        /// qui attendent chacun dans sa partie, un seul cède, et ils se trouvent.
+        /// J'attends dans ma partie classée ouverte : d'autres parties ouvertes attendent-elles ? Si l'une passe avant la
+        /// mienne (Yield), je referme la mienne et je la rejoins. La règle est la même pour tous (ordre des identifiants) :
+        /// de deux joueurs qui attendent chacun dans sa partie, un seul cède, et ils se trouvent. OthersWaiting : quelqu'un
+        /// d'autre cherche aussi (il viendra chez moi) : la recherche dure un peu plus avant le fantôme.
         /// </summary>
-        Task<bool> ShouldYieldAsync();
+        Task<QueueCheck> CheckQueueAsync();
         void Send(byte[] data, bool reliable);
         /// <summary>À appeler à chaque image (réception, connexions).</summary>
         void Tick();
         Task LeaveAsync();
     }
+
+    /// <summary>Ce que voit un joueur qui attend dans sa partie classée ouverte (IDuelNetwork.CheckQueueAsync).</summary>
+    public enum QueueCheck { Alone, OthersWaiting, Yield }
 
     /// <summary>Sans le paquet Multiplayer Services : le duel en temps réel n'est pas disponible.</summary>
     public sealed class OfflineDuelNetwork : IDuelNetwork
@@ -61,7 +65,7 @@ namespace Bascule.Duel
         public Task<string> HostAsync() => Task.FromResult("duel_unavailable");
         public Task<string> JoinAsync(string code) => Task.FromResult("duel_unavailable");
         public Task<string> QuickMatchAsync(float joinSeconds) => Task.FromResult("duel_unavailable");
-        public Task<bool> ShouldYieldAsync() => Task.FromResult(false);
+        public Task<QueueCheck> CheckQueueAsync() => Task.FromResult(QueueCheck.Alone);
         public void Send(byte[] data, bool reliable) { }
         public void Tick() { }
         public Task LeaveAsync() => Task.CompletedTask;
@@ -121,7 +125,7 @@ namespace Bascule.Duel
         public Task<string> HostAsync() { _ghost = null; return _real.HostAsync(); }
         public Task<string> JoinAsync(string code) { _ghost = null; return _real.JoinAsync(code); }
         public Task<string> QuickMatchAsync(float joinSeconds) { _ghost = null; return _real.QuickMatchAsync(joinSeconds); }
-        public Task<bool> ShouldYieldAsync() => _ghost != null ? Task.FromResult(false) : _real.ShouldYieldAsync();
+        public Task<QueueCheck> CheckQueueAsync() => _ghost != null ? Task.FromResult(QueueCheck.Alone) : _real.CheckQueueAsync();
 
         public void Send(byte[] data, bool reliable)
         {
@@ -397,10 +401,10 @@ namespace Bascule.Duel
             }
         }
 
-        public async Task<bool> ShouldYieldAsync()
+        public async Task<QueueCheck> CheckQueueAsync()
         {
             var mine = _session;
-            if (mine == null || !mine.IsHost || mine.PlayerCount > 1) return false;
+            if (mine == null || !mine.IsHost || mine.PlayerCount > 1) return QueueCheck.Alone;
             try
             {
                 var query = new Unity.Services.Multiplayer.QuerySessionsOptions
@@ -413,12 +417,18 @@ namespace Bascule.Duel
                     },
                 };
                 var found = await Unity.Services.Multiplayer.MultiplayerService.Instance.QuerySessionsAsync(query);
-                if (_session != mine || found == null || found.Sessions == null) return false;
+                if (_session != mine || found == null || found.Sessions == null) return QueueCheck.Alone;
+                var result = QueueCheck.Alone;
                 foreach (var other in found.Sessions)
-                    if (other != null && !string.IsNullOrEmpty(other.Id) && other.Id != mine.Id && string.CompareOrdinal(other.Id, mine.Id) < 0) return true;
+                {
+                    if (other == null || string.IsNullOrEmpty(other.Id) || other.Id == mine.Id) continue;
+                    if (string.CompareOrdinal(other.Id, mine.Id) < 0) return QueueCheck.Yield;
+                    result = QueueCheck.OthersWaiting;
+                }
+                return result;
             }
             catch (Exception e) { Debug.LogWarning("[Bascule] Duel classé : liste des parties : " + e.Message); }
-            return false;
+            return QueueCheck.Alone;
         }
 
         void Watch(Unity.Services.Multiplayer.ISession session)

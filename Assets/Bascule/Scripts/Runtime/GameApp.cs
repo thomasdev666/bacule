@@ -823,6 +823,8 @@ namespace Bascule
             Duel.Notice += key => _toast?.Say(Loc.Get(key));
             Duel.ResultReady += OnDuelResult;
             Duel.NoOpponent += OnNoOpponent;
+            // Fantôme encore en route : la recherche attend un peu pour enchaîner directement dessus.
+            Duel.GhostLoading = () => _ghostLoading;
             Duel.Recorded += PublishGhost;
 
             // Invitation : bascule://duel/CODE ouvre le jeu et rejoint le duel (au lancement ou application déjà ouverte).
@@ -963,9 +965,9 @@ namespace Bascule
 
         async void PrepareGhost()
         {
-            if (_ghostLoading) return;
+            // Déjà prêt (cherché à l'ouverture de l'écran du duel) ou en route : rien à refaire.
+            if (_ghostLoading || _ghostReady != null) return;
             _ghostLoading = true;
-            _ghostReady = null;
             try
             {
                 var g = await Leaderboard.Service.FindGhostAsync(Profile.league.recentGhosts, Tuning.league.ghostMaxAgeDays);
@@ -975,7 +977,10 @@ namespace Bascule
             finally { _ghostLoading = false; }
         }
 
-        /// <summary>Personne dans la file : on propose le fantôme d'un joueur, clairement annoncé ; sinon on le dit simplement.</summary>
+        /// <summary>
+        /// Personne dans la file : on enchaîne tout de suite sur le fantôme d'un joueur (1.7 : plus de question à valider).
+        /// Il reste clairement annoncé : « Fantôme de … » sur l'écran du duel et pendant toute la partie. Sinon on le dit.
+        /// </summary>
         void OnNoOpponent()
         {
             var g = _ghostReady;
@@ -983,10 +988,7 @@ namespace Bascule
             if (!_duelLobby.Visible) return; // le joueur est parti ailleurs entre-temps
             _duelLobby.Refresh();
             if (g == null) { _toast.Say(Loc.Get("ranked_none_toast"), 3.5f); return; }
-            string name = DuelRules.CleanName(g.Who.Name, Loc.Get("lb_player"));
-            // Le portrait du joueur dont on rejoue la partie.
-            _confirm.Ask(Loc.Get("ranked_none_title"), Loc.Format("ranked_none_body", name), Art.Portrait(HeadCatalog.Get(g.Who.Head)),
-                Loc.Get("ranked_none_yes"), () => StartGhostDuel(g), Loc.Get("ranked_none_no"), null);
+            StartGhostDuel(g);
         }
 
         void StartGhostDuel(GhostRecording g)
@@ -1100,6 +1102,8 @@ namespace Bascule
             FinalizeRun();
             Stats.Event("duel_open", ("wins", Profile.duelWins));
             Show(_duelLobby);
+            // Le fantôme est cherché dès l'ouverture : si personne n'est en ligne, le duel classé démarre sans attendre.
+            if (Leaderboard.Service.IsOnline) PrepareGhost();
         }
 
         public void DuelHost()
