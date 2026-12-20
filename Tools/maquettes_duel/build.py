@@ -162,9 +162,10 @@ def rayons(cx, cy, s, opacity=0.5, color=None):
     return f'<img src="{UI}/rays.png" style="left:{cx - s / 2}px;top:{cy - s / 2}px;width:{s}px;height:{s}px;{f}">'
 
 
-def rafale(text="Rafale dans 0:03", y=1700):
-    return (f'<div class="pil" style="left:150px;top:{y}px;width:780px;height:96px;background:linear-gradient(#5AA6FF,#2F7BEA)">'
-            + T(text, 0, 22, 46, "#fff", 770, "c") + "</div>")
+def rafale(text="Rafale dans 0:03", y=1700, x=150, w=780):
+    size = 46 if w > 600 else 40
+    return (f'<div class="pil" style="left:{x}px;top:{y}px;width:{w}px;height:96px;background:linear-gradient(#5AA6FF,#2F7BEA)">'
+            + T(text, 0, (86 - size) // 2 + 2, size, "#fff", w - 10, "c") + "</div>")
 
 
 def anneau(cx, cy, s, n, frac=0.7):
@@ -464,8 +465,270 @@ def partage_ko():
     page("3_partage_4_ko", b)
 
 
+# ================================================================== 2e tour : variantes des styles 2 et 3
+# Deux moments par variante : en pleine partie, puis quand l'adversaire va lâcher.
+
+def _ciel():
+    from PIL import Image
+    r, g, b = Image.open(os.path.join(ROOT, "Exports/maquettes_duel/img/monde.png")).convert("RGB").getpixel((540, 2))
+    return f"#{r:02x}{g:02x}{b:02x}"
+
+
+SKY = _ciel()
+
+
+def vue(x, y, w, h, sprites, zs, px, py, ax, ay, extra="", style="", inner_style=""):
+    """Fenêtre sur la scène de l'adversaire : le point (px, py) de sa scène arrive en (ax, ay) dans la fenêtre."""
+    tx, ty = ax - px * zs, ay - py * zs
+    imgs = "".join(f'<img src="{IMG}/monde.png" style="left:{dx}px;top:0;width:1080px;height:1920px;{"transform:scaleX(-1)" if dx % 2160 else ""}">' for dx in (-2160, -1080, 1080, 2160, 0))
+    for sp in sprites:
+        name, st = sp if isinstance(sp, tuple) else (sp, "")
+        imgs += f'<img src="{IMG}/{name}.png" style="left:0;top:0;width:1080px;height:1920px;{st}">'
+    return (f'<div style="left:{x}px;top:{y}px;width:{w}px;height:{h}px;overflow:hidden;background:{SKY};{style}">'
+            f'<div style="left:0;top:0;width:1080px;height:1920px;transform-origin:0 0;transform:translate({tx:.0f}px,{ty:.0f}px) scale({zs});{inner_style}">{imgs}</div>{extra}</div>')
+
+
+def alerte(x, y, w, text, size=40, h=74):
+    return (f'<div class="pil" style="left:{x}px;top:{y}px;width:{w}px;height:{h}px;background:{RED};box-shadow:0 0 30px 12px rgba(255,60,70,.8)">'
+            + T(text, 0, (h - 10 - size) // 2, size, "#fff", w - 10, "c") + "</div>")
+
+
+def ecart(x=246, y=124, text="+440"):
+    return f'<div class="pil" style="left:{x}px;top:{y}px;width:178px;height:52px;background:{GREEN}">' + T(text, 0, 7, 34, "#fff", 168, "c") + "</div>"
+
+
+def halo(cx, gy, w=300):
+    return (f'<div style="left:{cx - w / 2:.0f}px;top:{gy - w * 0.12:.0f}px;width:{w}px;height:{w * 0.25:.0f}px;border-radius:50%;'
+            'box-shadow:0 0 0 8px rgba(255,70,80,.9),0 0 0 26px rgba(255,70,80,.4),0 0 0 48px rgba(255,70,80,.16)"></div>')
+
+
+def sep(by, gauche, droite, temps, cg="#fff", cd="#fff", fond=OUTL, urgent=False):
+    b = f'<div style="left:0;top:{by}px;width:1080px;height:80px;background:{fond};box-shadow:0 -6px 0 rgba(255,255,255,.18) inset,0 8px 0 rgba(42,30,61,.35)"></div>'
+    b += T(gauche, 30, by + 18, 44, cg) + T(droite, 0, by + 18, 44, cd, 1050, "r")
+    return b + chrono(455, by - 46, 170, temps, 60, "#FF4A52" if urgent else "#fff")
+
+
+# ------------------------------------------------------------------ 2A. VOISINS : sur la même ligne, elle en plus grand
+
+MOI_G = "transform:translate(-150px,0)"
+ADV_V = "transform-origin:540px 1710px;transform:translate(348px,-26px) scale(.5);filter:drop-shadow(0 0 7px rgba(255,70,80,.95))"
+
+
+def voisins_partie():
+    b = scene(["monde", ("adv_partie", ADV_V), ("moi_partie", MOI_G), ("tenu_haut_4", MOI_G)])
+    b += barre_duel("6 420", "5 980", "2:14", 0.518) + ecart()
+    b += tube(30, 226, 400, 6) + suivant(844, 216, 2)
+    b += etiquette(783, 1262, "LÉA", 0.52, "moy") + bulle(916, 1126, "Tongue")
+    b += abandon() + reaction_bouton()
+    page("2a_voisins_1_partie", b)
+
+
+def voisins_tension():
+    b = scene(["monde", ("adv_danger", ADV_V), ("moi_tension", MOI_G), ("tenu_haut_8", MOI_G)]) + vent(4, 20)
+    b += barre_duel("14 860", "14 210", "0:42", 0.511, "Effort", "Grimace", urgent=True)
+    b += tube(30, 226, 400, -5) + suivant(844, 216, 4)
+    b += halo(888, 1684, 310) + etiquette(783, 1226, "LÉA", 0.16, "bas")
+    b += alerte(656, 126, 408, "LÉA VA LÂCHER !")
+    b += rafale(x=150, w=560)
+    b += abandon() + reaction_bouton()
+    page("2a_voisins_2_tension", b)
+
+
+# ------------------------------------------------------------------ 2B. SUR UN NUAGE : elle flotte dans ton ciel
+
+ADV_N = "transform-origin:540px 1710px;transform:translate(-335px,-1195px) scale(.4)"
+
+
+def nuage(x, y, w, sombre=False):
+    """Petit nuage sur lequel se tient l'adversaire (gris et rouge quand elle va lâcher)."""
+    h = w * 0.3
+    fill = "linear-gradient(#8E8AB5,#5E5A86)" if sombre else "linear-gradient(#fff,#E4F1FF)"
+    formes = [(0, h * .36, w, h * .64, h * .32), (w * .10, h * .05, w * .30, h * .8, 999), (w * .36, -h * .16, w * .34, h, 999), (w * .64, h * .12, w * .28, h * .7, 999)]
+    out = ""
+    for grossit, col in ((7, OUTL), (0, fill)):
+        for fx, fy, fw, fh, r in formes:
+            out += (f'<i style="left:{x + fx - grossit:.0f}px;top:{y + fy - grossit:.0f}px;width:{fw + 2 * grossit:.0f}px;height:{fh + 2 * grossit:.0f}px;'
+                    f'border-radius:{r + grossit:.0f}px;background:{col}"></i>')
+    return out
+
+
+def nuage_partie():
+    b = scene(["monde", ("adv_partie", ADV_N), "moi_partie", "tenu_haut_4"])
+    b += nuage(40, 500, 330) + P("LÉA", 40, 546, 42, INK, 330, "c")
+    b += barre_duel("6 420", "5 980", "2:14", 0.518) + ecart()
+    b += tube(430, 236, 380, 6) + suivant(844, 216, 2)
+    b += bulle(350, 296, "Tongue")
+    b += abandon() + reaction_bouton()
+    page("2b_nuage_1_partie", b)
+
+
+def nuage_tension():
+    b = scene(["monde", ("adv_danger", ADV_N + ";filter:drop-shadow(0 0 10px rgba(255,60,70,.95))"), "moi_tension", "tenu_haut_8"]) + vent(4, 20)
+    b += '<div style="left:-30px;top:430px;width:470px;height:230px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,50,60,.75),rgba(255,50,60,0))"></div>'
+    b += nuage(40, 500, 330, sombre=True) + T("LÉA", 40, 546, 42, "#fff", 330, "c")
+    b += barre_duel("14 860", "14 210", "0:42", 0.511, "Effort", "Grimace", urgent=True)
+    b += tube(430, 236, 380, -5) + suivant(844, 216, 4)
+    b += alerte(384, 330, 430, "LÉA VA LÂCHER !")
+    b += rafale()
+    b += abandon() + reaction_bouton()
+    page("2b_nuage_2_tension", b)
+
+
+# ------------------------------------------------------------------ 2C. À ÉGALITÉ : la caméra recule, vous faites la même taille
+
+ZE = 0.78
+
+
+def _xf(cx):
+    return f"transform-origin:0 0;transform:translate({cx - 540 * ZE:.0f}px,{1920 - 1920 * ZE:.0f}px) scale({ZE})"
+
+
+def egalite(moi, adv, tenu):
+    fond = vue(0, 0, 1080, 1920, [], ZE, 540, 1920, 540, 1920)
+    couches = ((adv, _xf(814) + ";filter:drop-shadow(0 0 8px rgba(255,70,80,.9))"), (tenu, _xf(814)), (moi, _xf(266)), (tenu, _xf(266)))
+    return fond + "".join(f'<img src="{IMG}/{n}.png" style="left:0;top:0;width:1080px;height:1920px;{st}">' for n, st in couches)
+
+
+def noms_egalite():
+    return (f'<div class="pil" style="left:176px;top:1824px;width:180px;height:62px;background:{BLUE}">' + T("TOI", 0, 9, 36, "#fff", 170, "c") + "</div>"
+            + f'<div class="pil" style="left:724px;top:1824px;width:180px;height:62px;background:{RED}">' + T("LÉA", 0, 9, 36, "#fff", 170, "c") + "</div>")
+
+
+def egalite_partie():
+    b = egalite("moi_partie", "adv_partie", "tenu_haut_4")
+    b += barre_duel("6 420", "5 980", "2:14", 0.518) + ecart()
+    b += tube(30, 240, 330, 6) + tube(720, 240, 330, -9) + suivant(425, 226, 2)
+    b += T("Le même poids pour vous deux", 0, 462, 30, "#DCEBFF", 1080, "c")
+    b += noms_egalite() + abandon() + reaction_bouton()
+    page("2c_egalite_1_partie", b)
+
+
+def egalite_tension():
+    b = egalite("moi_tension", "adv_danger", "tenu_haut_8")
+    b += '<div style="left:540px;top:0;width:540px;height:1920px;background:linear-gradient(90deg,rgba(255,60,70,0),rgba(255,60,70,.32))"></div>'
+    b += vent(4, 20)
+    b += barre_duel("14 860", "14 210", "0:42", 0.511, "Effort", "Grimace", urgent=True)
+    b += tube(30, 240, 330, -5) + tube(720, 240, 330, -24) + suivant(425, 226, 4)
+    b += halo(814, 1756, 360) + alerte(624, 1034, 380, "ELLE VA LÂCHER !", 36, 70)
+    b += rafale()
+    b += noms_egalite() + abandon() + reaction_bouton()
+    page("2c_egalite_2_tension", b)
+
+
+# ------------------------------------------------------------------ 3A. BANDEAU FIN : zoom sur sa planche, toute la place pour jouer
+
+BF = 300
+
+
+def bandeau_partie():
+    b = scene(["monde", "moi_partie", "tenu_haut_4"])
+    b += vue(0, 0, 1080, BF, ["adv_partie"], 0.46, 540, 1214, 770, 150)
+    b += fiche(16, 12, "adv", "LÉA", "5 980", "Tense", RED, "#FF9EA1", direct=True)
+    b += jauge(392, 26, 230, 50, 0.52, "moy") + T("ÉQUILIBRE", 392, 36, 26, "#fff", 230, "c")
+    b += sep(BF, "TU MÈNES", "+440", "2:14", GREEN, GREEN)
+    b += fiche(16, BF + 96, "moi", "TOI", "6 420", "Tense", BLUE, "#9CCBFF")
+    b += tube(396, BF + 124, 380, 6) + suivant(844, BF + 96, 2, 0.74)
+    b += abandon()
+    page("3a_bandeau_1_partie", b)
+
+
+def bandeau_tension():
+    b = scene(["monde", "moi_tension", "tenu_haut_8"]) + vent(4, 14, 700, 1500)
+    extra = '<div style="inset:0;box-shadow:inset 0 0 70px 30px rgba(255,40,50,.85)"></div>'
+    b += vue(0, 0, 1080, BF, ["adv_danger"], 0.5, 540, 1214, 770, 142, extra)
+    b += fiche(16, 12, "adv", "LÉA", "14 210", "Grimace", RED, "#FF9EA1", direct=True)
+    b += jauge(392, 26, 230, 50, 0.16, "bas", style="box-shadow:0 0 0 6px #FF5A5F,0 0 34px 16px rgba(255,60,70,.85)") + T("DANGER !", 392, 36, 28, "#fff", 230, "c")
+    b += sep(BF, "LÉA VA LÂCHER !", "84 %", "0:42", fond="linear-gradient(#FF6B70,#E8323C)", urgent=True)
+    b += fiche(16, BF + 96, "moi", "TOI", "14 860", "Effort", BLUE, "#9CCBFF")
+    b += tube(396, BF + 124, 380, -5) + suivant(844, BF + 96, 4, 0.74)
+    b += rafale() + abandon()
+    page("3a_bandeau_2_tension", b)
+
+
+# ------------------------------------------------------------------ 3B. DIAGONALE : la coupe en biais, les scores sur la bande
+
+ANG = 11.5
+
+
+def diagonale(sprite, moi, adv, ec, temps, frac, cls, e_adv, tension=False):
+    lueur = '<div style="inset:0;box-shadow:inset 0 0 110px 50px rgba(255,40,50,.8)"></div>' if tension else ""
+    b = vue(0, 0, 1080, 640, [sprite], 0.56, 540, 1710, 330, 560, lueur, "clip-path:polygon(0 0,100% 0,100% 400px,0 620px);")
+    if tension:
+        b += (f'<div style="left:540px;top:186px;width:640px;height:92px;transform:rotate(-{ANG}deg);background:{RED};border-top:8px solid {OUTL};border-bottom:8px solid {OUTL}">'
+              + T("LÉA VA LÂCHER !", 0, 10, 54, "#fff", 530, "c") + "</div>")
+    rouge = "#F0444C" if tension else "#C9363F"
+    b += (f'<div style="left:-40px;top:472px;width:1160px;height:76px;transform:rotate(-{ANG}deg);border-top:8px solid {OUTL};border-bottom:8px solid {OUTL};'
+          f'background:linear-gradient(90deg,#2F6FD6 0 44%,{OUTL} 44% 56%,{rouge} 56%);box-shadow:0 10px 0 rgba(42,30,61,.35)">'
+          + T("TOI", 64, 12, 38, "#CFE4FF") + T(moi, 150, 2, 56) + T(ec, 150 + len(moi) * 34 + 22, 12, 38, "#8CF29B")
+          + T(adv, 0, 2, 56, "#fff", 1000, "r") + T("LÉA", 0, 12, 38, "#FFD3D4", 1096, "r") + "</div>")
+    b += chrono(455, 425, 170, temps, 60, "#FF4A52" if tension else "#fff")
+    # Sa plaque en haut à droite, sa jauge en haut à gauche
+    b += box(704, 16, 360, 104, "verre", por(8, 6, 92, "adv", e_adv, RED, "border-width:5px")
+             + T("LÉA", 112, 10, 38, "#FF9EA1") + f'<i style="left:114px;top:62px;width:20px;height:20px;border-radius:50%;background:{RED}"></i>' + T("en direct", 142, 54, 30, "#FFD3D4"))
+    glow = "box-shadow:0 0 0 6px #FF5A5F,0 0 34px 16px rgba(255,60,70,.85)" if tension else ""
+    b += jauge(20, 26, 360, 56, frac, cls, style=glow)
+    b += T("DANGER !", 20, 36, 32, "#fff", 360, "c") if tension else T("ÉQUILIBRE", 100, 36, 28)
+    return b
+
+
+def diagonale_partie():
+    b = scene(["monde", "moi_partie", "tenu_bas_4"])
+    b += diagonale("adv_partie", "6 420", "5 980", "+440", "2:14", 0.52, "moy", "Tense")
+    b += tube(430, 612, 380, 6) + suivant(844, 524, 2, 0.82)
+    b += abandon()
+    page("3b_diagonale_1_partie", b)
+
+
+def diagonale_tension():
+    b = scene(["monde", "moi_tension", "tenu_bas_8"]) + vent(4, 14, 760, 1500)
+    b += diagonale("adv_danger", "14 860", "14 210", "+650", "0:42", 0.16, "bas", "Grimace", tension=True)
+    b += tube(430, 612, 380, -5) + suivant(844, 524, 4, 0.82)
+    b += rafale() + abandon()
+    page("3b_diagonale_2_tension", b)
+
+
+# ------------------------------------------------------------------ 3C. LA COLONNE : elle à droite, de la tête aux pieds
+
+MOI_C = "transform:translate(-190px,0)"
+CX, CY, CW = 700, 760, 380
+
+
+def colonne(adv, tenu, frac, cls, tension=False):
+    extra = '<div style="left:0;top:0;width:380px;height:260px;background:linear-gradient(rgba(42,30,61,.6),rgba(42,30,61,0))"></div>'
+    if tension:
+        extra += '<div style="inset:0;box-shadow:inset 0 0 90px 36px rgba(255,40,50,.85)"></div>'
+        extra += (f'<div style="left:-30px;top:214px;width:440px;height:88px;transform:rotate(-4deg);background:{RED};border-top:8px solid {OUTL};border-bottom:8px solid {OUTL}">'
+                  + T("ELLE VA LÂCHER !", 30, 16, 40, "#fff", 380, "c") + "</div>")
+    b = vue(CX, CY, CW, 1920 - CY, [adv, tenu], 0.6, 540, 1710, 190, 1040, extra,
+            f"border-left:10px solid {OUTL};border-top:10px solid {OUTL};border-top-left-radius:60px;box-shadow:-8px -6px 0 rgba(42,30,61,.3)")
+    b += T("LÉA", CX + 34, CY + 26, 42, "#FF9EA1") + f'<i style="left:{CX + 138}px;top:{CY + 38}px;width:20px;height:20px;border-radius:50%;background:{RED}"></i>' + T("en direct", CX + 166, CY + 32, 30, "#FFD3D4")
+    glow = "box-shadow:0 0 0 6px #FF5A5F,0 0 34px 16px rgba(255,60,70,.85)" if tension else ""
+    b += jauge(CX + 30, CY + 86, 326, 48, frac, cls, style=glow) + T("DANGER !" if tension else "ÉQUILIBRE", CX + 30, CY + 96, 26, "#fff", 326, "c")
+    return b
+
+
+def colonne_partie():
+    b = scene(["monde", ("moi_partie", MOI_C), ("tenu_haut_4", MOI_C)])
+    b += colonne("adv_partie", "tenu_haut_4", 0.52, "moy")
+    b += barre_duel("6 420", "5 980", "2:14", 0.518) + ecart()
+    b += tube(30, 226, 400, 6) + suivant(844, 216, 2)
+    b += abandon()
+    page("3c_colonne_1_partie", b)
+
+
+def colonne_tension():
+    b = scene(["monde", ("moi_tension", MOI_C), ("tenu_haut_8", MOI_C)]) + vent(4, 14, 700, 1500)
+    b += colonne("adv_danger", "tenu_haut_8", 0.16, "bas", tension=True)
+    b += barre_duel("14 860", "14 210", "0:42", 0.511, "Effort", "Grimace", urgent=True)
+    b += tube(30, 226, 400, -5) + suivant(844, 216, 4)
+    b += rafale(x=150, w=520) + abandon()
+    page("3c_colonne_2_tension", b)
+
+
 if __name__ == "__main__":
     for f in (actuel, combat_depart, combat_partie, combat_tension, combat_ko,
               cote_depart, cote_partie, cote_tension, cote_ko,
-              partage_depart, partage_partie, partage_tension, partage_ko):
+              partage_depart, partage_partie, partage_tension, partage_ko,
+              voisins_partie, voisins_tension, nuage_partie, nuage_tension, egalite_partie, egalite_tension,
+              bandeau_partie, bandeau_tension, diagonale_partie, diagonale_tension, colonne_partie, colonne_tension):
         f()
