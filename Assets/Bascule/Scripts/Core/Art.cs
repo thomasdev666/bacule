@@ -43,31 +43,7 @@ namespace Bascule.Core
             float sz = r * 2f;
             var cut = HairCut(h.Accessory, cx, cy, r);
 
-            switch (h.Hair)
-            {
-                case HairStyle.Cascade:
-                    CascadeBack(img, cx, cy, r, hair, cut);
-                    break;
-                case HairStyle.Long:
-                    HairPart(img, Shape.Smooth(Shape.Box(cx, cy - 0.2f * r, 1.12f * r, 0.95f * r, 0.55f * r), Shape.Circle(cx, cy + 0.2f * r, 1.12f * r), 0.2f * r), hair, sz, Line(), cut);
-                    break;
-                case HairStyle.Afro:
-                    HairPart(img, Puff(cx, cy + 0.28f * r, 1.36f * r, 14, 0.24f * r), hair, sz, Line(), cut);
-                    break;
-                case HairStyle.Bun:
-                    HairPart(img, Shape.Circle(cx, cy + 1.22f * r, 0.36f * r), hair, sz * 0.4f, Line(0.07f, 0.2f), cut);
-                    break;
-                case HairStyle.Pigtails:
-                    for (int s = -1; s <= 1; s += 2)
-                    {
-                        HairPart(img, Puff(cx + s * 1.12f * r, cy + 0.05f * r, 0.36f * r, 7, 0.1f * r), hair, sz * 0.45f, Line(0.06f, 0.22f), cut);
-                        HairPart(img, Shape.Circle(cx + s * 0.92f * r, cy + 0.3f * r, 0.1f * r), Pink, sz * 0.15f, Line(0.12f, 0.2f), cut);
-                    }
-                    break;
-                default:
-                    HairBackExtra(img, h, cx, cy, r, hair, cut);
-                    break;
-            }
+            DrawHairBack(img, h, cx, cy, r, hair, cut); // HairArt.cs
             if (cut != null) img.Erase(cut.Grow(-0.075f * r));
             if (h.Accessory == Accessory.Headphones)
                 Toon.Part(img, Shape.Arc(cx, cy + 0.08f * r, 1.12f * r, 5f, 175f, 0.16f * r), Ink.Light(1.6f), sz, Line(0.02f, 0.1f));
@@ -138,8 +114,6 @@ namespace Bascule.Core
             return s;
         }
 
-        static readonly Rgba Honey = Rgba.FromHex("#C98B4A");
-
         /// <summary>
         /// Une vague de cheveux : mèche ovale inclinée, cernée, avec un creux sombre sur le bas et un reflet brillant
         /// sur le haut. Empilées en zigzag, elles forment de grosses ondulations.
@@ -154,12 +128,15 @@ namespace Bascule.Core
             img.FillClipped(lockShape, Shape.Ellipse(hx, hy, 0.16f * rx, 0.5f * ry, rot), c.Light(1.7f).WithAlpha(0.55f), 0.12f * rx);
         }
 
-        /// <summary>Couleur d'une mèche selon sa hauteur : brun en haut, miel aux pointes (balayage).</summary>
-        static Rgba Balayage(Rgba hair, float yRel) => Rgba.Lerp(hair, Honey, (0.35f - yRel) / 1.45f);
+        /// <summary>Pointes éclaircies (balayage) : le ton des cheveux en plus clair et un peu plus doré, jamais une autre couleur.</summary>
+        static Rgba Sunlit(Rgba hair) => Rgba.Lerp(hair.Shade(1.16f), new Rgba(255, 200, 110), 0.16f);
+
+        /// <summary>Couleur d'une mèche selon sa hauteur : la couleur des cheveux en haut, éclaircie aux pointes.</summary>
+        static Rgba Balayage(Rgba hair, float yRel) => Rgba.Lerp(hair, Sunlit(hair), (0.35f - yRel) / 1.45f);
 
         /// <summary>
         /// Coiffure « cascade » (calque arrière) : tout est ramené sur le côté droit (à droite vue de face) en une grosse
-        /// tresse qui tombe sur l'épaule, du brun aux pointes miel (balayage), tenue par une bague dorée et finie par
+        /// tresse qui tombe sur l'épaule, plus claire aux pointes (balayage), tenue par une bague dorée et finie par
         /// une pointe ondulée ; à gauche, les cheveux sont lissés derrière l'oreille (la créole reste visible).
         /// </summary>
         static void CascadeBack(Raster img, float cx, float cy, float r, Rgba hair, Shape cut = null)
@@ -172,7 +149,7 @@ namespace Bascule.Core
             s = Shape.Union(s, Shape.Ellipse(cx - 0.82f * r, cy + 0.2f * r, 0.32f * r, 0.5f * r, -15f));
             if (cut != null) s = Shape.Subtract(s, cut);
             Toon.Part(img, s, hair, sz, Line());
-            img.FillClipped(s, s, Paint.Linear(Honey.WithAlpha(0f), 0, cy - 0.1f * r, Honey.WithAlpha(0.9f), 0, cy - 1.1f * r), 1f);
+            img.FillClipped(s, s, Paint.Linear(Sunlit(hair).WithAlpha(0f), 0, cy - 0.1f * r, Sunlit(hair).WithAlpha(0.9f), 0, cy - 1.1f * r), 1f);
             // Pointe ondulée sous la bague.
             float tx = cx + 0.8f * r, ty = cy - 1.3f * r;
             WaveLock(img, tx - 0.05f * r, ty - 0.1f * r, 0.08f * r, 0.09f * r, 10f, Balayage(hair, -1.4f));
@@ -616,133 +593,11 @@ namespace Bascule.Core
             var hair = Rgba.FromHex(h.HairColor);
             float sz = r * 2f;
             float ex = 0.36f * r, ey = cy + 0.12f * r;
-            var hairStyle = new Toon.Style { Outline = 0.03f, Shade = 0.14f, Soft = 0.1f, Rim = 0.05f, RimOpacity = 0.6f, Specular = true, SpecSize = 0.09f };
-
-            Shape Cap(float drop = 0f) =>
-                Shape.Smooth(Shape.Ellipse(cx, cy + (0.9f - drop) * r, 1.04f * r, 0.42f * r), Shape.Box(cx, cy + (1.02f - drop) * r, 0.88f * r, 0.24f * r, 0.22f * r), 0.2f * r);
-
             var cut = HairCut(h.Accessory, cx, cy, r);
-            void Fringe(Shape s) => HairPart(img, s, hair, sz, hairStyle, cut);
 
             if (part != 2)
             {
-            switch (h.Hair)
-            {
-                case HairStyle.Short:
-                {
-                    var s = Cap();
-                    for (int i = 0; i < 3; i++)
-                        s = Shape.Smooth(s, Shape.Tapered(cx - 0.5f * r + i * 0.36f * r, cy + 0.9f * r, 0.2f * r, cx - 0.58f * r + i * 0.4f * r, cy + 0.6f * r, 0.06f * r), 0.1f * r);
-                    s = Shape.Union(s, Shape.Tapered(cx - 0.97f * r, cy + 0.62f * r, 0.13f * r, cx - 0.97f * r, cy + 0.2f * r, 0.07f * r));
-                    s = Shape.Union(s, Shape.Tapered(cx + 0.97f * r, cy + 0.62f * r, 0.13f * r, cx + 0.97f * r, cy + 0.2f * r, 0.07f * r));
-                    Fringe(s);
-                    break;
-                }
-                case HairStyle.Long:
-                case HairStyle.Pigtails:
-                case HairStyle.Bun:
-                case HairStyle.Ponytail:
-                case HairStyle.Braids:
-                case HairStyle.SpaceBuns:
-                {
-                    var s = Shape.Smooth(Cap(0.02f), Shape.Tapered(cx + 0.15f * r, cy + 1.0f * r, 0.3f * r, cx + 0.72f * r, cy + 0.55f * r, 0.1f * r), 0.12f * r);
-                    s = Shape.Smooth(s, Shape.Tapered(cx - 0.2f * r, cy + 0.98f * r, 0.28f * r, cx - 0.78f * r, cy + 0.58f * r, 0.09f * r), 0.12f * r);
-                    Fringe(s);
-                    break;
-                }
-                case HairStyle.Swoosh:
-                {
-                    var s = Shape.Smooth(Cap(), Shape.Ellipse(cx + 0.3f * r, cy + 1.16f * r, 0.66f * r, 0.28f * r, -12f), 0.15f * r);
-                    s = Shape.Smooth(s, Shape.Circle(cx + 0.86f * r, cy + 0.9f * r, 0.22f * r), 0.1f * r);
-                    Fringe(s);
-                    break;
-                }
-                case HairStyle.Spiky:
-                {
-                    var s = Cap();
-                    for (int i = 0; i < 7; i++)
-                    {
-                        double a = (162 - i * 24) * Math.PI / 180;
-                        float bx = cx + (float)Math.Cos(a) * 0.8f * r, by = cy + 0.1f * r + (float)Math.Sin(a) * 0.8f * r;
-                        float tx = cx + (float)Math.Cos(a) * 1.42f * r, ty = cy + (float)Math.Sin(a) * 1.42f * r;
-                        s = Shape.Smooth(s, Shape.Tapered(bx, by, 0.24f * r, tx, ty, 0.02f * r), 0.08f * r);
-                    }
-                    Fringe(s);
-                    break;
-                }
-                case HairStyle.Curly:
-                    if (cut != null) { Fringe(CurlRow(cx, cy, r)); break; }
-                    Fringe(Shape.Union(Shape.Intersect(Puff(cx, cy + 0.82f * r, 0.95f * r, 11, 0.24f * r), Shape.HalfPlane(0, -1, -(cy + 0.8f * r))), CurlRow(cx, cy, r)));
-                    break;
-                case HairStyle.Curls:
-                {
-                    // Cheveux courts et bouclés : une calotte près du crâne, bordée de petites boucles serrées,
-                    // quelques boucles sur le front, côtés courts.
-                    var s = Cap(0.06f);
-                    for (int i = 0; i < 9; i++)
-                    {
-                        double a = (165 - i * 18.75) * Math.PI / 180;
-                        s = Shape.Union(s, Shape.Circle(cx + (float)Math.Cos(a) * 0.92f * r, cy + 0.78f * r + (float)Math.Sin(a) * 0.4f * r, 0.12f * r));
-                    }
-                    for (int i = 0; i < 4; i++)
-                        s = Shape.Union(s, Shape.Circle(cx - 0.36f * r + i * 0.24f * r, cy + 0.62f * r - (i == 1 || i == 2 ? 0.03f : 0f) * r, 0.1f * r));
-                    s = Shape.Union(s, Shape.Tapered(cx - 0.97f * r, cy + 0.6f * r, 0.1f * r, cx - 0.96f * r, cy + 0.34f * r, 0.05f * r));
-                    s = Shape.Union(s, Shape.Tapered(cx + 0.97f * r, cy + 0.6f * r, 0.1f * r, cx + 0.96f * r, cy + 0.34f * r, 0.05f * r));
-                    Fringe(s);
-                    // Petites boucles en reflets.
-                    var shine = hair.Light(2.2f).WithAlpha(0.5f);
-                    for (int row = 0; row < 2; row++)
-                        for (int i = 0; i < 6 - row; i++)
-                        {
-                            float x = cx - (0.6f - row * 0.12f) * r + i * 0.24f * r, y = cy + (0.82f + row * 0.17f) * r;
-                            img.FillClipped(s, Shape.Arc(x, y, 0.06f * r, 20f + row * 40f + i * 25f, 220f + row * 40f + i * 25f, 0.02f * r), shine, 1f);
-                        }
-                    break;
-                }
-                case HairStyle.Mohawk:
-                {
-                    var s = Shape.Tapered(cx, cy + 0.72f * r, 0.2f * r, cx + 0.05f * r, cy + 1.42f * r, 0.08f * r);
-                    for (int i = 0; i < 3; i++)
-                        s = Shape.Smooth(s, Shape.Tapered(cx, cy + (0.85f + i * 0.2f) * r, 0.16f * r, cx + 0.32f * r, cy + (1.02f + i * 0.2f) * r, 0.03f * r), 0.06f * r);
-                    Fringe(s);
-                    break;
-                }
-                case HairStyle.Afro:
-                    if (cut != null) { Fringe(CurlRow(cx, cy, r)); break; }
-                    Fringe(Shape.Union(Shape.Intersect(Puff(cx, cy + 0.86f * r, 0.92f * r, 10, 0.22f * r), Shape.HalfPlane(0, -1, -(cy + 0.8f * r))), CurlRow(cx, cy, r)));
-                    break;
-                case HairStyle.Cascade:
-                {
-                    // Raie profonde à gauche : une grande vague brillante balayée sur le front vers la droite, vers la
-                    // tresse ; à gauche, une mèche lisse jusqu'à l'oreille.
-                    var left = Shape.Smooth(Shape.Ellipse(cx - 0.64f * r, cy + 0.84f * r, 0.36f * r, 0.24f * r, 30f),
-                        Shape.Tapered(cx - 0.8f * r, cy + 0.66f * r, 0.15f * r, cx - 0.98f * r, cy + 0.28f * r, 0.07f * r), 0.1f * r);
-                    var sweep = Shape.Smooth(Shape.Ellipse(cx + 0.12f * r, cy + 0.94f * r, 0.84f * r, 0.32f * r, -10f),
-                        Shape.Tapered(cx + 0.45f * r, cy + 0.86f * r, 0.32f * r, cx + 0.94f * r, cy + 0.44f * r, 0.2f * r), 0.12f * r);
-                    var s = Shape.Union(left, sweep);
-                    Fringe(s);
-                    // Brillance de la vague : un large reflet qui suit le balayage, et le creux de l'ondulation.
-                    img.FillClipped(s, Shape.Arc(cx + 0.18f * r, cy + 0.42f * r, 0.74f * r, 38f, 100f, 0.09f * r), hair.Light(1.9f).WithAlpha(0.4f), 3f);
-                    img.FillClipped(s, Shape.Arc(cx + 0.1f * r, cy + 0.5f * r, 0.6f * r, 28f, 118f, 0.03f * r), hair.Shade(0.6f).WithAlpha(0.7f), 1.5f);
-                    img.FillClipped(s, Shape.Arc(cx - 0.62f * r, cy + 0.84f * r, 0.22f * r, 60f, 150f, 0.03f * r), hair.Light(1.9f).WithAlpha(0.45f), 1.5f);
-                    // Une mèche fine qui s'échappe de la tresse et encadre le visage à droite.
-                    var strand = Shape.Smooth(Shape.Tapered(cx + 0.84f * r, cy + 0.52f * r, 0.1f * r, cx + 0.99f * r, cy + 0.06f * r, 0.065f * r),
-                        Shape.Tapered(cx + 0.99f * r, cy + 0.06f * r, 0.065f * r, cx + 0.9f * r, cy - 0.32f * r, 0.025f * r), 0.04f * r);
-                    Toon.Part(img, strand, hair, sz * 0.3f, hairStyle);
-                    img.FillClipped(strand, strand, Paint.Linear(Honey.WithAlpha(0f), 0, cy + 0.2f * r, Honey.WithAlpha(0.9f), 0, cy - 0.3f * r), 1f);
-                    break;
-                }
-                default:
-                    HairFrontExtra(img, h, cx, cy, r, hair, hairStyle, cut);
-                    break;
-            }
-            // Mèches de lumière.
-            if (h.Hair != HairStyle.None && h.Hair != HairStyle.Mohawk && h.Hair != HairStyle.Buzz && h.Hair != HairStyle.FlatTop)
-            {
-                img.Fill(Shape.Arc(cx - 0.18f * r, cy + 0.72f * r, 0.48f * r, 105f, 150f, 0.07f * r), hair.Light(1.45f).WithAlpha(0.75f));
-                img.Fill(Shape.Arc(cx - 0.08f * r, cy + 0.7f * r, 0.62f * r, 92f, 118f, 0.05f * r), hair.Light(1.45f).WithAlpha(0.6f));
-            }
-
+            DrawHairFront(img, h, cx, cy, r, hair, cut); // HairArt.cs
             if (cut != null) img.Erase(cut.Grow(-0.075f * r));
 
             // Cils recourbés au coin extérieur des yeux (posés sur le bord de l'œil ouvert, et dans le prolongement
@@ -927,17 +782,6 @@ namespace Bascule.Core
             Draw(h.Eyewear);
             Draw(h.Accessory);
             return img;
-        }
-
-        /// <summary>Boucles qui dépassent d'un chapeau sur le front et les tempes (afro, cheveux bouclés).</summary>
-        static Shape CurlRow(float cx, float cy, float r)
-        {
-            Shape s = Shape.Box(cx, cy + 0.92f * r, 0.9f * r, 0.16f * r, 0.1f * r);
-            for (int i = -4; i <= 4; i++)
-                s = Shape.Union(s, Shape.Circle(cx + i * 0.235f * r, cy + (0.78f - 0.012f * i * i) * r, 0.15f * r));
-            for (int sd = -1; sd <= 1; sd += 2)
-                s = Shape.Union(s, Shape.Circle(cx + sd * 1.0f * r, cy + 0.42f * r, 0.15f * r));
-            return s;
         }
 
         /// <summary>Tête complète avec son expression propre (collection, carte de score).</summary>
