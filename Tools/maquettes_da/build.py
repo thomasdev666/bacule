@@ -349,7 +349,7 @@ def ecran_perso(onglet="Coiffure"):
     b = fond_scene(25)
     b += etincelles(((190, 262, 34, .9), (880, 232, 26, .7), (250, 640, 22, .6), (850, 590, 36, .85), (930, 470, 20, .6)))
     b += podium(616, 520)
-    b += perso_img("corps_moi_coucou_apres", 540, 640, 0.86)
+    b += perso_img("corps_moi_hanche_apres", 540, 640, 0.86)
     b += entete("Mon Basile") + collection(46, 180) + actions_perso()
     py, ph = 890, 820
     cw, ch_ = 312, 236
@@ -545,7 +545,7 @@ def ecran_recompense():
     inner += box(0, ch_ - 190, cw, 190, "background:linear-gradient(180deg,rgba(120,50,0,0),rgba(120,50,0,.4))")
     b += box(cx, cy, cw, ch_, f"border-radius:56px;transform:rotate(-2deg);box-shadow:0 0 0 5px {out},0 0 0 12px #FFF3A0,0 0 0 17px {out},0 20px 0 17px rgba(10,8,60,.5),0 0 90px 30px rgba(255,200,60,.55)",
              box(0, 0, cw, ch_, f"border-radius:56px;overflow:hidden;background:linear-gradient(180deg,{a} 0%,{b_} 100%);box-shadow:inset 0 7px 0 rgba(255,255,255,.55),inset 0 -12px 0 rgba(120,50,0,.25)", inner))
-    b += perso_img("joie_viking", 540, 1046, 1.0)
+    b += perso_img("hanche_viking", 540, 1046, 1.0)
     b += ruban(540, 1060, 470, 92, "LÉGENDAIRE", "or", 58)
     b += t("Casque de viking", 0, 1226, 1080, 84)
     b += p("Récompense de saison · niveau 10", 0, 1326, 1080, 44, "#DCE4FF")
@@ -843,7 +843,7 @@ def ecran_corps():
         b += btn(60 + col * 520 + 110, 216, 220, 64, coul, t(titre, 0, 13, 220, 40), lip=8)
     rangs = (("En partie", "corps_basile_planche_avant", "corps_basile_planche_apres"),
              ("Sans la planche", "corps_moi_repos_avant", "corps_moi_fier_apres"),
-             ("Dans la boutique", "corps_dore_repos_avant", "corps_dore_coucou_apres"))
+             ("Dans la boutique", "corps_dore_repos_avant", "corps_dore_hanche_apres"))
     for r, (nom, avant, apres) in enumerate(rangs):
         y = 312 + r * 520
         for col, src in enumerate((avant, apres)):

@@ -94,7 +94,7 @@ La proposition :
 
 - **Une carrure plus naturelle** : épaules moins larges et tombantes, buste plus étroit que les épaules, bras sans
   biceps bombé, pieds moins écartés. Hors partie, les bras sont plus courts (en partie, ils doivent atteindre la
-  planche au-dessus de la tête) et Basile ne garde pas les bras levés : poings sur les hanches, salut, poing levé.
+  planche au-dessus de la tête) et Basile ne garde pas les bras levés. Au repos (Mon Basile, récompense, fin de partie), il a une main à la hanche et l'autre bras relâché ; Basile doré, dans la boutique, a les deux poings sur les hanches. Les autres poses essayées (bras relâchés, bras croisés) sont dans `poses_repos.jpg` (script `Tools/maquettes_da/poses.py`) ; les bras croisés cachent le haut, à éviter dans l'éditeur.
 - **Un seul contour** autour de tout le personnage : plus de trait à l'épaule, au coude, au genou ni au poignet.
   Le bras sort de l'épaule ; son trait ne reprend que sous l'aisselle, là où il passe devant le buste.
 - **Une seule lumière** (en haut à gauche), calculée sur le personnage entier : la teinte ne change plus d'une pièce

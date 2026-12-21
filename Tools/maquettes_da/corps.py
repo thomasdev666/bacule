@@ -322,17 +322,26 @@ def perso_uni(c, head, corps, expr="Happy", angle=0.0, squash=0.05, pose="planch
             hand = (pivot[0] + side * along[0] * R["HandReach"] + below[0], pivot[1] + side * along[1] * R["HandReach"] + below[1])
         elif pose == "bas":
             hand = (sh_[0] + side * 0.2, sh_[1] - 1.5)
-        elif pose == "fier" or (pose == "joie" and side < 0):   # les poings sur les hanches
+        elif pose == "fier" or (pose in ("joie", "hanche") and side < 0):   # les poings sur les hanches
             hand = (x0 + side * 0.6, g + 1.98)
         elif pose == "joie":                                    # un poing levé
             hand = (sh_[0] + 0.6, sh_[1] + 1.42)
+        elif pose == "hanche":                                  # une main à la hanche, l'autre bras détendu
+            hand = (sh_[0] + 0.3, sh_[1] - 1.44)
+        elif pose == "detendu":                                 # les bras détendus, un peu écartés du corps
+            hand = (sh_[0] + side * (0.3 if side > 0 else 0.24), sh_[1] - (1.44 if side > 0 else 1.49))
+        elif pose == "croises":                                 # les bras croisés sur la poitrine
+            hand = (x0 - side * 0.34, g + 2.6 + (0.06 if side > 0 else 0.0))
         elif side > 0:                                          # coucou : une main qui salue
             hand = (sh_[0] + 0.98, sh_[1] + 0.98)
         else:
             hand = (sh_[0] - 0.2, sh_[1] - 1.5)
         l1, l2 = R["UpperArm"] * kb, R["Forearm"] * kb
         e1, e2 = (sp.two_bone(*sh_, *hand, l1, l2, bb) for bb in (-1, 1))
-        elbow = e1 if side * e1[0] >= side * e2[0] else e2
+        if pose == "croises":                                   # le coude tombe vers le bas, pas vers l'extérieur
+            elbow = e1 if e1[1] <= e2[1] else e2
+        if pose != "croises":
+            elbow = e1 if side * e1[0] >= side * e2[0] else e2
         ra, rb = sp.angle_deg(*sh_, *elbow), sp.angle_deg(*elbow, *hand)
         haut = piece("upperArm", sh_, ra, side < 0, repos)
         avant = piece("forearm", elbow, rb, False, repos)
@@ -376,7 +385,8 @@ def perso_uni(c, head, corps, expr="Happy", angle=0.0, squash=0.05, pose="planch
         c.sprite(sp.load(layer), x0, g + R["HeadY"] - squash, scale=hs, rot=tilt)
     if pose == "planche" and coussin:
         pose_(bloc(calque(lambda cv: cv.sprite(part("cushion"), *pivot, pivot=(P["cushion"][0], P["cushion"][1] - 0.08 * sp.PART_PPU), scale=s, rot=-angle))))
-    for m, av, ma, *_ in bras:
+    # Bras croisés : la main gauche reste cachée sous le bras droit, seul le bras droit repasse devant.
+    for m, av, ma, *_ in (bras[1:] if pose == "croises" else bras):
         pose_(m, av if avant_mains else np.maximum(av, ma))
     if avant_mains:
         avant_mains(c, pivot)
