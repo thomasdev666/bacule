@@ -86,6 +86,9 @@ namespace Bascule
             _upperL.flipY = true;
             _shoeL.flipX = true;
             _handL.flipX = true;
+            // Jambe gauche en miroir : l'ombre reste entre les jambes et la bande du pantalon à l'extérieur, des deux côtés.
+            _thighL.flipY = true;
+            _shinL.flipY = true;
             foreach (var (fill, key, order) in new (SpriteRenderer, string, int)[]
             {
                 (_thighL, "thigh", LegLines), (_thighR, "thigh", LegLines), (_shinL, "shin", LegLines), (_shinR, "shin", LegLines),
@@ -130,6 +133,8 @@ namespace Bascule
                 // Pantalon : la chaussure passe sous la jambe, l'ourlet du pantalon tombe dessus.
                 bool longLegs = MascotArtist.LongLegs(head.BodyKey);
                 _shoeL.sortingOrder = _shoeR.sortingOrder = longLegs ? 2 : 4;
+                // Pantalon : le bassin passe sous les cuisses (une seule pièce à l'œil) ; short : par-dessus les jambes nues.
+                _shorts.sortingOrder = longLegs ? 2 : 5;
                 _thighL.sortingOrder = _thighR.sortingOrder = longLegs ? 3 : 2;
                 _shinL.sortingOrder = _shinR.sortingOrder = longLegs ? 4 : 3;
             }
@@ -225,10 +230,11 @@ namespace Bascule
                     ankle += new Vector2(Mathf.Cos(ph) * 0.22f, Mathf.Max(0f, Mathf.Sin(ph)) * 0.28f);
                 }
                 var hip = new Vector2(side * MascotRig.HipX + shakeX, MascotRig.HipY + lift);
-                MascotRig.TwoBone(hip.x, hip.y, ankle.x, ankle.y, MascotRig.Thigh, MascotRig.Shin, side, out float kx, out float ky);
+                MascotRig.TwoBone(hip.x, hip.y, ankle.x, ankle.y, MascotRig.Thigh * LegScale, MascotRig.Shin * LegScale, side, out float kx, out float ky);
                 var knee = new Vector2(kx, ky);
                 Bone(side < 0 ? _thighL : _thighR, hip, knee);
                 Bone(side < 0 ? _shinL : _shinR, knee, ankle);
+                (side < 0 ? _thighL : _thighR).transform.localScale = (side < 0 ? _shinL : _shinR).transform.localScale = new Vector3(LegScale, 1f, 1f);
                 var shoe = side < 0 ? _shoeL : _shoeR;
                 shoe.transform.localPosition = ankle;
             }
@@ -308,6 +314,9 @@ namespace Bascule
                 transform.localRotation = Quaternion.Euler(0, 0, -_fallDir * _fallAngle);
             }
         }
+
+        /// <summary>Jambes un peu plus courtes que le squelette : sous la planche, Basile fléchit sans avoir les genoux en dehors.</summary>
+        const float LegScale = 0.94f;
 
         static void Bone(SpriteRenderer sr, Vector2 from, Vector2 to)
         {

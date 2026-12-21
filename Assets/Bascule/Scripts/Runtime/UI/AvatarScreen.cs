@@ -208,6 +208,7 @@ namespace Bascule.UI
             RefreshHeader();
             BuildColors();
             BuildCards();
+            Prewarm();
         }
 
         /// <summary>
@@ -219,6 +220,26 @@ namespace Bascule.UI
             RefreshHeader();
             BuildColors();
             UpdateCards();
+            Prewarm();
+        }
+
+        /// <summary>
+        /// Fait dessiner en arrière-plan tout ce que le joueur peut toucher dans l'onglet ouvert (chaque pièce et chaque
+        /// couleur, essayée sur sa tenue actuelle) : quand il touche, l'image est déjà là.
+        /// </summary>
+        void Prewarm()
+        {
+            if (_tab == AvatarTab.Plank || _tab == AvatarTab.Emote) return;
+            var colors = _tab == AvatarTab.Skin ? null : AvatarCatalog.Colors(_tab);
+            if (colors != null) foreach (var it in colors) Warm(it);
+            foreach (var it in AvatarCatalog.Pieces(_tab)) Warm(it);
+        }
+
+        void Warm(AvatarItem it)
+        {
+            var a = Shown.Clone();
+            AvatarCatalog.Wear(a, it);
+            if (a.Code != Shown.Code) Art.PrepareLook(AvatarCatalog.ToHead(a));
         }
 
         void RefreshHeader()
@@ -278,21 +299,15 @@ namespace Bascule.UI
         {
             var a = Shown;
             var head = AvatarCatalog.ToHead(a);
-            bool ready = Art.LookReady(head) || _clock - _waitSince > MaxWait;
-            if (!ready)
-            {
-                Art.PrepareLook(head);
-                // Petit rond seulement si l'attente se voit (la plupart du temps, c'est prêt avant).
-                _loading.gameObject.SetActive(_clock - _waitSince > 0.15f);
-                return;
-            }
+            // Changement immédiat : les choix de l'onglet sont dessinés à l'avance (Prewarm) et le corps est en trois
+            // morceaux, donc au pire un seul petit morceau reste à dessiner ici. Ni attente, ni rond qui tourne.
             _figureWaiting = false;
             _loading.gameObject.SetActive(false);
             if (_figure != null) UnityEngine.Object.Destroy(_figure.Root.gameObject);
             _figureCode = CodeOf(a);
             _figure = new MascotFigure(_figureHolder, Art, head, MascotFigure.ExpressionOf((EmotePose)a.emote), Unit, 0.3f);
             _figure.Emote((EmotePose)a.emote, _clock);
-            _figurePop = 1f;
+            _figurePop = 0f;
             if (_tabIcon.TryGetValue(AvatarTab.Skin, out var skinIcon)) skinIcon.sprite = TabIcon(AvatarTab.Skin);
         }
 

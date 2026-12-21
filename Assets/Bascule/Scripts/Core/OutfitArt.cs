@@ -29,8 +29,9 @@ namespace Bascule.Core
             var pin = o.Top == Top.Suit && o.Motif == Motif.Pinstripe ? PinLight : new Rgba(0, 0, 0, 0);
             var limbMotif = o.Motif == Motif.Stars ? Motif.None : o.Motif;
 
-            Part upper, fore;
-            if (o.Top == Top.Tank)
+            Part upper = null, fore = null;
+            if (!Wanted('U')) { }
+            else if (o.Top == Top.Tank)
             {
                 upper = Segment(MascotRig.UpperArm, 0.24f, 0.18f, skin, null, 1);
                 fore = Forearm(skin, main, accent);
@@ -72,22 +73,28 @@ namespace Bascule.Core
                 fore = LongForearm(o.Top, main, accent, limbMotif);
             }
 
-            return new Dictionary<string, Part>
+            // Un seul morceau demandé (MascotArtist.GroupKeys) : on ne dessine que lui.
+            var d = new Dictionary<string, Part>();
+            if (Wanted('U'))
             {
-                ["torso"] = OutfitTorso(skin, o, main, accent, pin),
-                ["shorts"] = o.Top == Top.Robe ? RobeSkirt(main, accent, o.Motif) : Hips(o.Bottom, bottom, accent, pin),
-                ["thigh"] = o.Bottom == Bottom.Shorts && o.Top != Top.Robe
+                d["torso"] = OutfitTorso(skin, o, main, accent, pin);
+                d["upperArm"] = upper;
+                d["forearm"] = fore;
+                d["hand"] = Hand(o.Top == Top.Space ? Glove : skin);
+                d["cushion"] = Cushion();
+            }
+            if (Wanted('L'))
+            {
+                d["shorts"] = o.Top == Top.Robe ? RobeSkirt(main, accent, o.Motif) : Hips(o.Bottom, bottom, accent, pin);
+                d["thigh"] = o.Bottom == Bottom.Shorts && o.Top != Top.Robe
                     ? Segment(MascotRig.Thigh, 0.29f, 0.22f, skin, null, 0)
-                    : LegPart(MascotRig.Thigh, 0.3f, 0.25f, o.Bottom, bottom, pin, false),
-                ["shin"] = o.Bottom == Bottom.Shorts && o.Top != Top.Robe
+                    : LegPart(MascotRig.Thigh, 0.3f, 0.25f, o.Bottom, bottom, pin, false);
+                d["shin"] = o.Bottom == Bottom.Shorts && o.Top != Top.Robe
                     ? Shin(skin, Rgba.FromHex(o.Sock), main)
-                    : LegPart(MascotRig.Shin, 0.25f, 0.21f, o.Bottom, bottom, pin, true),
-                ["upperArm"] = upper,
-                ["forearm"] = fore,
-                ["hand"] = Hand(o.Top == Top.Space ? Glove : skin),
-                ["shoe"] = ShoePart(o.Shoe, Rgba.FromHex(o.ShoeColor), skin),
-                ["cushion"] = Cushion(),
-            };
+                    : LegPart(MascotRig.Shin, 0.25f, 0.21f, o.Bottom, bottom, pin, true);
+            }
+            if (Wanted('S')) d["shoe"] = ShoePart(o.Shoe, Rgba.FromHex(o.ShoeColor), skin);
+            return d;
         }
 
         // ================================================================== Robe de fête (têtes de partenaires)
@@ -515,6 +522,33 @@ namespace Bascule.Core
             if (pin.a > 0) return SuitHips(color, pin);
             var part = Canvas(1.9f, 1.2f, out var img, out float cx, out float cy);
             float u = U;
+            if (Frame.Natural && Frame.NoLine)
+            {
+                // Pantalon d'une seule pièce : le bassin n'est qu'un bloc uni, de la taille aux hanches, posé SOUS les
+                // cuisses. Leur haut arrondi le recouvre : aucune marche, aucun ourlet entre le bassin et la jambe, et
+                // la bande du jogging (dessinée sur la jambe) court d'un seul trait de la hanche à la cheville.
+                float hw = (MascotRig.HipX + 0.325f) * u;
+                // Étroit à la taille (il ne dépasse jamais du haut porté), il ne s'évase qu'aux hanches, sous le vêtement.
+                float tw = (Frame.Waist - 0.05f) * u, mw = hw - 0.09f * u;
+                var pelvis = Shape.Poly(cx - tw, cy + 0.44f * u, cx + tw, cy + 0.44f * u, cx + mw, cy + 0.02f * u, cx + mw, cy - 0.16f * u, cx - mw, cy - 0.16f * u, cx - mw, cy + 0.02f * u);
+                img.Fill(pelvis.Grow(Frame.Line * u), color);
+                switch (kind)
+                {
+                    case Bottom.Trousers:
+                        img.FillClipped(pelvis.Grow(Frame.Line * u), Shape.Box(cx, cy + 0.36f * u, hw, 0.05f * u), Rgba.FromHex("#3A2A20"), 1f);
+                        Toon.Part(img, Shape.Subtract(Shape.Box(cx, cy + 0.36f * u, 0.07f * u, 0.06f * u, 0.015f * u), Shape.Box(cx, cy + 0.36f * u, 0.035f * u, 0.025f * u)), Metal, 0.2f * u, Limb);
+                        break;
+                    case Bottom.Jeans:
+                        img.FillClipped(pelvis, Shape.Box(cx, cy + 0.32f * u, hw, 0.006f * u), Stitch, 1f);
+                        Toon.Part(img, Shape.Circle(cx, cy + 0.38f * u, 0.04f * u), Brass, 0.12f * u, Limb);
+                        break;
+                    case Bottom.Joggers:
+                        img.FillClipped(pelvis.Grow(Frame.Line * u), Shape.Box(cx, cy + 0.37f * u, hw + u, 0.08f * u), color.Shade(0.88f), 1f);
+                        break;
+                }
+                part.PivotY = cy;
+                return part;
+            }
             var pants = TrouserShape(cx, cy);
             Toon.Part(img, pants, color, 1.4f * u, Body);
             img.FillClipped(pants, Shape.Capsule(cx, cy - 0.05f * u, cx, cy - 0.45f * u, 0.025f * u), color.Outline(), 2f);
@@ -576,7 +610,8 @@ namespace Bascule.Core
                 switch (kind)
                 {
                     case Bottom.Jeans:
-                        img.FillClipped(limb, Shape.Box(img.Width * 0.5f, mid + rb * 0.55f * u, img.Width, 0.006f * u), Stitch, 1f);
+                        if (Frame.Natural) img.FillClipped(limb, Shape.Capsule(ax - u, mid + SideAt(ax - u, ax, bx, shin) * 0.62f * u, bx + u, mid + SideAt(bx + u, ax, bx, shin) * 0.62f * u, 0.006f * u), Stitch, 1f);
+                        else img.FillClipped(limb, Shape.Box(img.Width * 0.5f, mid + rb * 0.55f * u, img.Width, 0.006f * u), Stitch, 1f);
                         if (shin)
                         {
                             var hem = Shape.Intersect(limb.Grow(0.02f * u), Shape.HalfPlane(-1, 0, -(ax + (bx - ax) * 0.88f)));
@@ -584,7 +619,10 @@ namespace Bascule.Core
                         }
                         break;
                     case Bottom.Joggers:
-                        img.FillClipped(limb, Shape.Box(img.Width * 0.5f, mid + rb * 0.7f * u, img.Width, 0.03f * u), Contrast(Rgba.White, color), 1f);
+                        // Bande latérale : elle suit le bord extérieur de la jambe, à la même distance sur la cuisse et le
+                        // tibia, pour ne pas casser au genou.
+                        if (Frame.Natural) img.FillClipped(limb, Shape.Capsule(ax - u, mid + SideAt(ax - u, ax, bx, shin) * 0.66f * u, bx + u, mid + SideAt(bx + u, ax, bx, shin) * 0.66f * u, 0.032f * u), Contrast(Rgba.White, color), 1f);
+                        else img.FillClipped(limb, Shape.Box(img.Width * 0.5f, mid + rb * 0.7f * u, img.Width, 0.03f * u), Contrast(Rgba.White, color), 1f);
                         if (shin)
                         {
                             var cuff = Shape.Intersect(limb.Grow(0.01f * u), Shape.HalfPlane(-1, 0, -(ax + (bx - ax) * 0.86f)));
@@ -614,6 +652,13 @@ namespace Bascule.Core
                         }
                 }
             }, 0);
+
+        /// <summary>Demi-largeur de la jambe du pantalon (unités) à l'abscisse x de l'image, prolongée au-delà des bouts.</summary>
+        static float SideAt(float x, float ax, float bx, bool shin)
+        {
+            float ra = shin ? 0.29f : 0.325f, rb = shin ? 0.245f : 0.29f;
+            return ra + (rb - ra) * (x - ax) / (bx - ax);
+        }
 
         /// <summary>Hauteur de l'ourlet du pantalon au-dessus de la cheville (unités).</summary>
         const float Hem = 0.055f;

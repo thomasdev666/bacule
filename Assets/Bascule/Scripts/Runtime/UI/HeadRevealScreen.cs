@@ -18,12 +18,14 @@ namespace Bascule.UI
         readonly float _u;
         readonly float _thickness;
         readonly ArtCache _art;
-        readonly Image _shadow, _shorts, _torso, _back, _face, _front, _cushion, _plank;
+        readonly Image _shadow, _torso, _back, _face, _front, _cushion, _plank;
+        Image _shorts;
         readonly Image[] _thigh = new Image[2], _shin = new Image[2], _shoe = new Image[2], _upper = new Image[2], _fore = new Image[2], _hand = new Image[2];
         // Traits du corps d'un seul tenant : chaque trait est une image sœur posée AVANT les pièces de son groupe dans la
         // hiérarchie (donc dessinée dessous), recalée sur sa pièce après chaque pose.
         readonly List<(Image fill, Image line)> _lines = new List<(Image, Image)>();
         // Hors partie (emotes) : bras raccourcis et jambes presque tendues, comme dans les maquettes.
+        const float GameLeg = 0.94f;
         const float RestArm = 0.69f, RestLeg = 0.905f, RestAnkleX = 0.36f;
 
         /// <param name="unitPixels">Pixels d'interface par unité monde (le personnage et sa planche font environ 5,4 unités de haut).</param>
@@ -47,6 +49,7 @@ namespace Bascule.UI
             {
                 // Pantalon : la chaussure dessous, la jambe du pantalon tombe dessus.
                 for (int i = 0; i < 2; i++) _shoe[i] = Part(P("shoe"), "Chaussure");
+                _shorts = Part(P("shorts"), "Bas");   // le bassin sous les cuisses : une seule pièce à l'œil
                 for (int i = 0; i < 2; i++) _thigh[i] = Part(P("thigh"), "Cuisse");
                 for (int i = 0; i < 2; i++) _shin[i] = Part(P("shin"), "Jambe");
             }
@@ -56,7 +59,7 @@ namespace Bascule.UI
                 for (int i = 0; i < 2; i++) _shin[i] = Part(P("shin"), "Jambe");
                 for (int i = 0; i < 2; i++) _shoe[i] = Part(P("shoe"), "Chaussure");
             }
-            _shorts = Part(P("shorts"), "Bas");
+            if (_shorts == null) _shorts = Part(P("shorts"), "Bas");
             var torsoL = Lines("torso", 1); var upperL = Lines("upperArm", 2);
             _torso = Part(P("torso"), "Torse");
             _back = Part(art.HeadBack(head), "TeteArriere");
@@ -84,6 +87,8 @@ namespace Bascule.UI
             _lines.Add((_shorts, shortsL[0])); _lines.Add((_torso, torsoL[0]));
             // Côté gauche : images en miroir, comme les SpriteRenderer du jeu (flipY du bras, flipX du pied et de la main).
             _upper[0].rectTransform.localScale = new Vector3(1f, -1f, 1f);
+            _thigh[0].rectTransform.localScale = new Vector3(1f, -1f, 1f);
+            _shin[0].rectTransform.localScale = new Vector3(1f, -1f, 1f);
             _shoe[0].rectTransform.localScale = new Vector3(-1f, 1f, 1f);
             _hand[0].rectTransform.localScale = new Vector3(-1f, 1f, 1f);
             Pose(0.06f, 0f);
@@ -228,10 +233,10 @@ namespace Bascule.UI
                 int side = i == 0 ? -1 : 1;
                 var hip = new Vector2(side * MascotRig.HipX, MascotRig.HipY + lift);
                 var ankle = new Vector2(side * MascotRig.AnkleX, MascotRig.AnkleY);
-                MascotRig.TwoBone(hip.x, hip.y, ankle.x, ankle.y, MascotRig.Thigh, MascotRig.Shin, side, out float kx, out float ky);
+                MascotRig.TwoBone(hip.x, hip.y, ankle.x, ankle.y, MascotRig.Thigh * GameLeg, MascotRig.Shin * GameLeg, side, out float kx, out float ky);
                 var knee = new Vector2(kx, ky);
-                Bone(_thigh[i], hip, knee);
-                Bone(_shin[i], knee, ankle);
+                Bone(_thigh[i], hip, knee, GameLeg);
+                Bone(_shin[i], knee, ankle, GameLeg);
                 At(_shoe[i], ankle, 0f);
             }
             At(_shorts, new Vector2(0, MascotRig.ShortsY + lift * 0.8f), 0f);

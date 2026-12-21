@@ -99,8 +99,12 @@ namespace Bascule.UI
 
         /// <summary>Barre de navigation du bas (hauteur dans la zone sûre), puis la pile au-dessus.</summary>
         const float NavHeight = 196f, PlayY = 228f, PlayH = 186f, BarY = 440f, BarH = 104f, ResumeY = 562f;
-        /// <summary>Tuiles des côtés : taille, marge, hauteurs depuis le haut (sous le logo, de part et d'autre de la planche).</summary>
-        const float TileSize = 156f, TileEdge = 34f, TileRow1 = -500f, TileRow2 = -770f;
+        /// <summary>
+        /// Tuiles des côtés : taille, marge, rangées (0 = en bas). Elles se posent juste au-dessus de la pile du bas, de
+        /// part et d'autre du corps de Basile, sous sa planche : rien ne le recouvre.
+        /// </summary>
+        const float TileSize = 156f, TileEdge = 34f, TileRow1 = 1f, TileRow2 = 0f, TilePitch = 236f;
+        readonly List<(RectTransform rt, float row)> _tiles = new List<(RectTransform, float)>();
 
         static readonly Color[] LogoColors = { Palette.Primary, Palette.Accent, Palette.Play, Palette.Secondary, Palette.Purple, Palette.Primary, Palette.Accent };
         static readonly Color TileBlue = ArtCache.Hex("#4F5FE0");
@@ -178,7 +182,8 @@ namespace Bascule.UI
         RectTransform Tile(string name, Sprite picture, Action onTap, float side, float y, out GameObject badge, out Text badgeText, out Image pic)
         {
             var root = Ui.Rect(name, Safe);
-            Ui.Place(root, side < 0 ? 0 : 1, 1, side < 0 ? TileEdge : -TileEdge, y, TileSize + 20, TileSize + 64, side < 0 ? 0 : 1, 1);
+            Ui.Place(root, side < 0 ? 0 : 1, 0, side < 0 ? TileEdge : -TileEdge, 0, TileSize + 20, TileSize + 64, side < 0 ? 0 : 1, 0);
+            _tiles.Add((root, y));
             var b = Ui.IconButton(root, Icon.Star, TileBlue, onTap, "Tuile");
             Ui.Place((RectTransform)b.transform, 0.5f, 1, 0, 0, TileSize, TileSize + 8, 0.5f, 1);
             pic = b.transform.Find("Contenu/Icone").GetComponent<Image>();
@@ -204,7 +209,7 @@ namespace Bascule.UI
             // Gauche : défi du jour, missions (la quête du débutant passe devant tant qu'elle dure).
             Tile("tile_daily", Art.IconSprite(Icon.Calendar), App.ShowDailyIntro, -1, TileRow1, out _dailyBadge, out _, out _);
             Tile("missions", Art.IconSprite(Icon.Target), App.ShowMissions, -1, TileRow2, out _missionBadgeGo, out _missionBadge, out _);
-            _questTile = Tile("tile_quest", Art.QuestBadge, App.ShowQuest, -1, TileRow2 - 270f, out _questBadge, out _, out _).gameObject;
+            _questTile = Tile("tile_quest", Art.QuestBadge, App.ShowQuest, -1, 2f, out _questBadge, out _, out _).gameObject;
             // Droite : roue (elle tourne doucement), événement de la semaine.
             Tile("wheel_short", Art.WheelSmall, App.ShowWheel, 1, TileRow1, out _wheelBadge, out _, out var wheelPic);
             wheelPic.gameObject.AddComponent<Spin>().Speed = -18f;
@@ -350,6 +355,9 @@ namespace Bascule.UI
             bool resume = App.HasSavedRun;
             _resume.gameObject.SetActive(resume);
             _dock = resume ? (RectTransform)_resume.transform : _levelBar;
+            float dockTop = resume ? ResumeY + 104f : BarY + BarH;
+            foreach (var (rt, row) in _tiles)
+                rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, dockTop + 26f + row * TilePitch);
 
             _name.text = string.IsNullOrEmpty(p.pseudo) ? Loc.Get("home_player") : p.pseudo;
             _levelText.text = Loc.Format("level", p.level);
@@ -407,7 +415,7 @@ namespace Bascule.UI
             {
                 _dock.GetWorldCorners(_corners); // canvas en superposition : coordonnées = pixels de l'écran
                 float need = _corners[1].y + 24f - s.FeetScreenY;
-                s.HomeLift = Mathf.Clamp(need / Mathf.Max(1f, s.PixelsPerUnit), 0f, 1.6f);
+                s.HomeLift = Mathf.Clamp(need / Mathf.Max(1f, s.PixelsPerUnit), 0f, 6f);
             }
             _widgetClock += dt;
             if (_widgetClock >= 5f) { _widgetClock = 0f; _wheelBadge.SetActive(Wheel.FreeReady(App.Profile.wheel, App.Now)); }

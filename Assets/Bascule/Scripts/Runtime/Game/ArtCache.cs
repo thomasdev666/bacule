@@ -243,6 +243,15 @@ namespace Bascule
         public Dictionary<string, Sprite> MascotParts(string skinHex)
         {
             if (_mascot.TryGetValue(skinHex, out var parts)) return parts;
+            // Avatar : le corps s'assemble de trois morceaux (haut, bas, chaussures), chacun gardé à part.
+            var groups = MascotArtist.GroupKeys(skinHex);
+            if (groups != null)
+            {
+                parts = new Dictionary<string, Sprite>();
+                foreach (var g in groups) foreach (var kv in MascotParts(g)) parts[kv.Key] = kv.Value;
+                _mascot[skinHex] = parts;
+                return parts;
+            }
             parts = new Dictionary<string, Sprite>();
             string skin = skinHex.TrimStart('#');
             // Images dessinées à l'avance, avec leurs pivots.
@@ -383,6 +392,13 @@ namespace Bascule
         /// <summary>Corps prêt à charger sans dessin (en mémoire, dans l'ArtPack ou dans le cache disque).</summary>
         public bool BodyReady(string bodyKey)
         {
+            if (_mascot.ContainsKey(bodyKey)) return true;
+            var groups = MascotArtist.GroupKeys(bodyKey);
+            if (groups != null)
+            {
+                foreach (var g in groups) if (!BodyReady(g)) return false;
+                return true;
+            }
             if (_mascot.ContainsKey(bodyKey) || InPack(ArtCatalog.MascotKey(bodyKey, "torso"))) return true;
             return System.IO.File.Exists(System.IO.Path.Combine(CacheDir, "mascot_" + bodyKey.TrimStart('#') + ".meta"));
         }
@@ -394,7 +410,6 @@ namespace Bascule
             bool head = (_headBack.ContainsKey(h.Id) || IsReady("headback" + h.Id)) && (_headFront.ContainsKey(h.Id) || IsReady("headfront" + h.Id));
             bool portrait = _portrait.ContainsKey(h.Id) || IsReady("portrait" + h.Id);
             bool body = BodyReady(h.BodyKey);
-            if (body) _bodyBusy.Remove(h.BodyKey);
             return head && portrait && body;
         }
 
@@ -409,7 +424,16 @@ namespace Bascule
                 new KeyValuePair<string, System.Func<Raster>>("headfront" + head.Id, () => HeadArtist.Front(head, HeadSize)),
                 new KeyValuePair<string, System.Func<Raster>>("portrait" + head.Id, () => HeadArtist.Portrait(head, PortraitSize)),
             }, true);
-            string key = h.BodyKey;
+            var groups = MascotArtist.GroupKeys(h.BodyKey);
+            if (groups == null) PrepareBody(h.BodyKey);
+            else foreach (var g in groups) PrepareBody(g);
+        }
+
+        // Les corps se dessinent l'un après l'autre sur un seul fil : le jeu garde les autres cœurs pour rester fluide.
+        System.Threading.Tasks.Task _bodyChain = System.Threading.Tasks.Task.CompletedTask;
+
+        void PrepareBody(string key)
+        {
             if (BodyReady(key) || !_bodyBusy.Add(key)) return;
 #if UNITY_WEBGL && !UNITY_EDITOR
             _bodyBusy.Remove(key); // pas de fils d'exécution sur le web : le corps se dessinera à la demande
@@ -417,7 +441,7 @@ namespace Bascule
             EnsureSponsorLogos(); // fonctions de Unity : sur le fil principal, avant le dessin
             string dir = CacheDir, skin = key.TrimStart('#');
             System.Threading.Interlocked.Increment(ref _pendingJobs);
-            System.Threading.Tasks.Task.Run(() =>
+            _bodyChain = _bodyChain.ContinueWith(_ =>
             {
                 try
                 {
@@ -522,7 +546,7 @@ namespace Bascule
         /// <summary>
         /// À augmenter à chaque modification des dessins (Core/*Art*.cs) : les images en cache sont alors redessinées.
         /// </summary>
-        public const int ArtVersion = 32;
+        public const int ArtVersion = 33;
 
         static string _cacheDir;
 

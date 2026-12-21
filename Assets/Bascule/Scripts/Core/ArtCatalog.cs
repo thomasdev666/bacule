@@ -150,7 +150,8 @@ namespace Bascule.Core
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var h in HeadCatalog.All) if (seen.Add(h.BodyKey)) yield return h.BodyKey;
             // Le Basile de départ de la saison : prêt dès le premier lancement.
-            if (seen.Add(AvatarStart.BodyKey)) yield return AvatarStart.BodyKey;
+            // (en trois morceaux, comme tous les avatars : MascotArtist.GroupKeys).
+            foreach (var g in MascotArtist.GroupKeys(AvatarStart.BodyKey)) if (seen.Add(g)) yield return g;
         }
 
         /// <summary>Taille des icônes d'objets (écran Mon Basile, boutique du jour).</summary>

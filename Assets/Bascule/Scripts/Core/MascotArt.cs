@@ -233,6 +233,25 @@ namespace Bascule.Core
             bool suit = bodyKey.EndsWith("_suit", StringComparison.OrdinalIgnoreCase);
             int cut = bodyKey.IndexOf('_');
             var skin = Rgba.FromHex(cut >= 0 ? bodyKey.Substring(0, cut) : bodyKey);
+            // « peau_gU1-0-… » : un seul morceau de la tenue d'un avatar (voir GroupKeys).
+            int g = bodyKey.IndexOf("_g", StringComparison.Ordinal);
+            if (g >= 0 && bodyKey.Length > g + 3)
+            {
+                var state = AvatarCatalog.Parse(bodyKey.Substring(g + 3));
+                if (state != null)
+                {
+                    char keep = _only;
+                    _only = bodyKey[g + 2];
+                    try
+                    {
+                        var all = BuildOutfit(skin, AvatarCatalog.OutfitOf(state));
+                        var mine = new Dictionary<string, Part>();
+                        foreach (var kv in all) if (kv.Value != null && GroupOf(kv.Key) == _only) mine[kv.Key] = kv.Value;
+                        return mine;
+                    }
+                    finally { _only = keep; }
+                }
+            }
             // « peau_a1-0-… » : la tenue d'un avatar (saison 1, AvatarCatalog).
             int av = bodyKey.IndexOf("_a", StringComparison.Ordinal);
             if (av >= 0)
@@ -244,6 +263,37 @@ namespace Bascule.Core
             int h = bodyKey.IndexOf("_h", StringComparison.Ordinal);
             if (h >= 0 && int.TryParse(bodyKey.Substring(h + 2), out int headId)) return BuildOutfit(skin, OutfitCatalog.For(headId));
             return suit ? BuildSuit(skin) : Build(skin);
+        }
+
+        /// <summary>Morceau en cours de dessin ('U' haut, 'L' bas, 'S' chaussures) ; '\0' = le corps entier.</summary>
+        [ThreadStatic] static char _only;
+        static bool Wanted(char group) => _only == '\0' || _only == group;
+        static char GroupOf(string part) =>
+            part == "shoe" ? 'S' : part == "shorts" || part == "thigh" || part == "shin" ? 'L' : 'U';
+
+        /// <summary>
+        /// Les trois morceaux du corps d'un avatar, chacun avec sa propre clé : le haut (buste, bras, mains), le bas (bassin,
+        /// jambes) et les chaussures. Une clé ne garde que ce dont son morceau dépend : changer de chaussures ne redessine
+        /// que les chaussures, et deux tenues qui partagent un haut partagent ses images. Null si ce n'est pas un avatar.
+        /// </summary>
+        public static string[] GroupKeys(string bodyKey)
+        {
+            if (string.IsNullOrEmpty(bodyKey)) return null;
+            int av = bodyKey.IndexOf("_a", StringComparison.Ordinal);
+            if (av < 0) return null;
+            var a = AvatarCatalog.Parse(bodyKey.Substring(av + 2));
+            if (a == null) return null;
+            string skin = bodyKey.Substring(0, av);
+            var top = AvatarCatalog.Tops[Math.Max(0, Math.Min(AvatarCatalog.Tops.Length - 1, a.top))].Top;
+            // Le bas dépend du haut seulement quand il se voit dessus : chaussettes aux couleurs du haut (short), robes, costume.
+            bool lowerNeedsTop = (Bottom)a.bottom == Bottom.Shorts || top == Top.Dress || top == Top.Robe || top == Top.Suit;
+            string Code(int t, int tc, int b, int bc, int s, int sc) => $"{a.skin}-0-0-{t}-{tc}-{b}-{bc}-{s}-{sc}-0";
+            return new[]
+            {
+                skin + "_gU" + Code(a.top, a.topColor, 0, 0, 0, 0),
+                skin + "_gL" + Code(lowerNeedsTop ? a.top : 0, lowerNeedsTop ? a.topColor : 0, a.bottom, a.bottomColor, 0, 0),
+                skin + "_gS" + Code(0, 0, 0, 0, a.shoe, a.shoeColor),
+            };
         }
 
         public static Dictionary<string, Part> Build(Rgba skin)
