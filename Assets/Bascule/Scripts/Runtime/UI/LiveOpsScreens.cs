@@ -106,6 +106,7 @@ namespace Bascule.UI
         RectTransform _wheel, _pointer, _card, _odds;
         Text _status, _cardTitle, _cardDetail;
         Image _cardIcon, _cardGlow;
+        RectTransform _cardChest;
         Button _spin;
         Text _spinLabel, _adsLeft;
         Image _spinIcon;
@@ -338,6 +339,10 @@ namespace Bascule.UI
             Ui.Place(_cardGlow.rectTransform, 0.5f, 1, 0, -300, 420, 420);
             _cardIcon = Ui.Icon(card.transform, null, "Lot");
             Ui.Place(_cardIcon.rectTransform, 0.5f, 1, 0, -300, 260, 260);
+            // Le coffre gagné est montré fermé (corps + couvercle) : il s'ouvre ensuite, sur son écran.
+            _cardChest = MetaUi.MiniChest(_cardIcon.transform, Art, 250);
+            Ui.Place(_cardChest, 0.5f, 0.5f, 0, 0, 250, 225);
+            _cardChest.gameObject.SetActive(false);
             _cardX2 = Ui.Title(_cardIcon.transform, "×2", 110);
             Ui.Place(_cardX2.rectTransform, 0.5f, 0.5f, 0, 14, 220, 130);
             _cardIcon.gameObject.AddComponent<Rock>().Angle = 5f;
@@ -544,10 +549,12 @@ namespace Bascule.UI
             _card.gameObject.SetActive(true);
             _card.SetAsLastSibling();
             _cardIcon.color = Color.white;
+            bool chest = r.Item == null && r.Head == null && r.Kind == WheelPrize.Chest;
+            _cardChest.gameObject.SetActive(chest);
             _cardX2.gameObject.SetActive(r.Kind == WheelPrize.Boost);
             if (r.Item != null) _cardIcon.sprite = Art.ItemIcon(r.Item) ?? Art.IconSprite(Icon.Star);
             else if (r.Head != null) _cardIcon.sprite = Art.Portrait(r.Head);
-            else if (r.Kind == WheelPrize.Chest) _cardIcon.sprite = Art.ChestBase;
+            else if (chest) { _cardIcon.sprite = null; _cardIcon.color = Color.clear; }
             else if (r.Kind == WheelPrize.Boost) _cardIcon.sprite = Art.CoinPile(1);
             else if (r.Coins > 0) _cardIcon.sprite = Art.CoinPile(r.Coins);
             else
