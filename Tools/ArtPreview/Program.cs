@@ -204,6 +204,7 @@ static class BasileExport
 
         Png.Save(ArtCatalog.TabHair(), Path.Combine(dir, "onglet_cheveux.png"));
         Png.Save(ArtCatalog.TabEmote(), Path.Combine(dir, "onglet_emotes.png"));
+        Png.Save(ArtCatalog.TabOutfit(), Path.Combine(dir, "onglet_tenue.png"));
         // Catalogue : ce que l'aperçu doit savoir de chaque pièce (onglet, nom, déblocage, rareté, couleur).
         var sb = new System.Text.StringBuilder("{\n\"items\": [\n");
         string Q(string t) => "\"" + (t ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";

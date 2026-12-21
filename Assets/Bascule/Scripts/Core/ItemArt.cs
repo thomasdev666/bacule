@@ -89,6 +89,13 @@ namespace Bascule.Core
             return img;
         }
 
+        /// <summary>Un haut à plat, dans sa couleur de présentation, sans lueur (icône de l'onglet Tenue, posée sur un bouton bleu).</summary>
+        public static Raster TopFlat(int top, int n)
+        {
+            var a = new AvatarState { top = top, topColor = TopShow[top % TopShow.Length] };
+            return WithUnit(() => TopOnly(a)).FitSquare(n);
+        }
+
         static Raster WithUnit(Func<Raster> draw)
         {
             float old = U;
