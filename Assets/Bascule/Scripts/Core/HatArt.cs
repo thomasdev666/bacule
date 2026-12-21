@@ -10,51 +10,170 @@ namespace Bascule.Core
     /// </summary>
     public static partial class HeadArtist
     {
-        /// <summary>Tout ce qui est au-dessus d'un bord de chapeau : droit à la hauteur k sur les côtés, creusé de d au milieu.</summary>
-        static Shape Above(float cx, float cy, float r, float k, float d)
+        /// <summary>
+        /// Crâne nu sous un chapeau (rien, tondu, crête) : les chapeaux enveloppants se resserrent sur la tête. Compte dans
+        /// la clé du calque des objets (AvatarCatalog.ToHead).
+        /// </summary>
+        public static bool BareSkull(HairStyle s) => s == HairStyle.None || s == HairStyle.Buzz || s == HairStyle.Mohawk;
+
+        /// <summary>
+        /// Tout ce qui est au-dessus d'un bord de chapeau : à la hauteur k sur les côtés (à w rayons du milieu) et k - d au
+        /// milieu. d positif : bord vu d'un peu au-dessus (chapeaux à bord) ; d négatif : bord qui descend sur les tempes
+        /// (chapeaux enveloppants).
+        /// </summary>
+        static Shape Above(float cx, float cy, float r, float k, float d, float w = 1.15f)
         {
-            float w = 1.15f * r, y0 = cy + k * r, dip = d * r;
+            float hw = w * r, y0 = cy + k * r, dip = d * r;
             return new Shape((x, y) =>
             {
-                float u = (x - cx) / w;
+                float u = (x - cx) / hw;
                 if (u <= -1f || u >= 1f) return y0 - y;
-                // Le bord descend en douceur vers le milieu du front.
-                float yc = y0 - dip * (1f - u * u), slope = dip * 2f * u / w;
+                // Le bord rejoint en douceur le milieu du front.
+                float yc = y0 - dip * (1f - u * u), slope = dip * 2f * u / hw;
                 return (yc - y) / (float)Math.Sqrt(1f + slope * slope);
-            }, -1e5f, cy + (k - d) * r - 2f, 1e5f, 1e5f);
+            }, -1e5f, Math.Min(y0, y0 - dip) - 2f, 1e5f, 1e5f);
         }
 
-        /// <summary>Hauteur dont les chapeaux couvrants sont relevés (comprise dans HatSeat).</summary>
+        /// <summary>Hauteur dont les chapeaux à bord sont relevés (comprise dans HatSeat).</summary>
         const float SeatLift = 0.08f;
 
-        /// <summary>Assise d'un chapeau couvrant : hauteur du bord sur les côtés (k) et creux au milieu (d), en rayons.</summary>
-        static bool HatSeat(Accessory hat, out float k, out float d)
+        /// <summary>
+        /// Assise d'un chapeau couvrant : hauteur du bord sur les côtés (k), creux au milieu (d) et demi-largeur (w), en
+        /// rayons. Un chapeau enveloppant (d négatif) descend sur les tempes et serre le crâne quand il n'y a pas de cheveux.
+        /// </summary>
+        static bool HatSeat(Accessory hat, bool bare, out float k, out float d, out float w)
         {
+            // Les cheveux de devant et des tempes vont jusqu'à 1,1 rayon ; le crâne nu s'arrête avant 1.
+            w = bare ? 0.97f : 1.11f;
             switch (hat)
             {
-                case Accessory.Cap: case Accessory.BackCap: case Accessory.Propeller: case Accessory.Viking: k = 0.82f; d = 0.1f; return true;
-                case Accessory.Beanie: k = 0.82f; d = 0.13f; return true;
-                case Accessory.Bandana: case Accessory.Pirate: k = 0.8f; d = 0.15f; return true;
-                case Accessory.SantaHat: k = 0.86f; d = 0.13f; return true;
-                case Accessory.Beret: k = 0.9f; d = 0.1f; return true;
-                case Accessory.BucketHat: k = 0.98f; d = 0.26f; return true;
-                case Accessory.Cowboy: k = 0.92f; d = 0.2f; return true;
-                case Accessory.StrawHat: k = 0.92f; d = 0.22f; return true;
-                case Accessory.Wizard: k = 0.92f; d = 0.19f; return true;
-                case Accessory.TopHat: k = 0.94f; d = 0.16f; return true;
-                case Accessory.GradCap: case Accessory.Chef: k = 0.92f; d = 0.09f; return true;
+                case Accessory.Cap: case Accessory.BackCap: case Accessory.Propeller: k = 0.55f; d = -0.17f; return true;
+                case Accessory.Beanie: k = 0.47f; d = -0.26f; return true;
+                case Accessory.Bandana: case Accessory.Pirate: k = 0.5f; d = -0.22f; return true;
+                case Accessory.SantaHat: k = 0.5f; d = -0.24f; return true;
+                case Accessory.Viking: k = 0.52f; d = -0.2f; return true;
+                case Accessory.Chef: k = 0.55f; d = -0.19f; return true;
+                case Accessory.GradCap: k = 0.58f; d = -0.17f; return true;
+                case Accessory.Beret: k = 0.6f; d = -0.15f; return true;
+                case Accessory.BucketHat: k = 0.98f; d = 0.26f; w = 1.3f; return true;
+                case Accessory.Cowboy: k = 0.92f; d = 0.2f; w = 1.3f; return true;
+                case Accessory.StrawHat: k = 0.92f; d = 0.22f; w = 1.36f; return true;
+                case Accessory.Wizard: k = 0.92f; d = 0.19f; w = 1.18f; return true;
+                case Accessory.TopHat: k = 0.94f; d = 0.16f; w = bare ? 1.02f : 1.12f; return true;
             }
             k = d = 0f;
             return false;
         }
 
-        /// <summary>Zone où les cheveux disparaissent sous le chapeau (null : le chapeau se pose sur les cheveux).</summary>
-        static Shape HairCut(Accessory hat, float cx, float cy, float r) =>
-            HatSeat(hat, out float k, out float d) ? Above(cx, cy, r, k + 0.05f, d) : null;
+        /// <summary>
+        /// Zone où les cheveux disparaissent sous le chapeau (null : le chapeau se pose sur les cheveux). Au-delà du bord du
+        /// chapeau, la coupe plonge en arrondi : les cheveux plus larges que lui ressortent dessous, écrasés, sans jamais
+        /// former d'épaulette à côté. Elle ne dépend que du chapeau et de la coiffure (clé HairId).
+        /// </summary>
+        static Shape HairCut(HeadDef h, float cx, float cy, float r)
+        {
+            // La crête ne se montre qu'au-dessus du bandeau : rien ne ressort dessous, sur le front.
+            if (h.Hair == HairStyle.Mohawk && h.Accessory == Accessory.Headband) return Above(cx, cy, r, 0.95f, 0.22f).Not();
+            if (!HatSeat(h.Accessory, BareSkull(h.Hair), out float k, out float d, out float w)) return null;
+            const float flare = 0.42f, fall = 0.5f;
+            bool brim = d > 0f;
+            float lift = 0.05f, cw = brim ? 1.15f : w, edge = w - 0.05f;
+            return new Shape((x, y) =>
+            {
+                float ax = Math.Abs(x - cx) / r, u = Math.Min(1f, ax / cw);
+                float yc = k + lift - d * (1f - u * u), slope = u < 1f ? 2f * d * u / cw : 0f;
+                if (ax > edge)
+                {
+                    float t = Math.Min(1f, (ax - edge) / flare);
+                    yc -= fall * t * t * (3f - 2f * t);
+                    slope -= fall * 6f * t * (1f - t) / flare;
+                }
+                return (cy + yc * r - y) / (float)Math.Sqrt(1f + slope * slope);
+            }, -1e5f, cy + (Math.Min(k, k - d) - fall) * r - 2f, 1e5f, 1e5f);
+        }
 
-        /// <summary>Pièce de cheveux, coupée sous le chapeau.</summary>
+        /// <summary>Crête rentrée tout entière sous un chapeau couvrant : rien ne doit en ressortir sur le front.</summary>
+        static bool HairHidden(HeadDef h) => h.Hair == HairStyle.Mohawk && HatSeat(h.Accessory, true, out _, out _, out _);
+
+        /// <summary>Pièce de cheveux, coupée sous le chapeau (les coins de la coupe sont arrondis).</summary>
         static void HairPart(Raster img, Shape s, Rgba c, float size, Toon.Style st, Shape cut) =>
-            Toon.Part(img, cut == null ? s : Shape.Subtract(s, cut), c, size, st);
+            Toon.Part(img, cut == null ? s : Carve(s, cut, 0.13f * img.Width * 0.29f), c, size, st);
+
+        /// <summary>Forme a privée de b, avec des coins arrondis sur une largeur k.</summary>
+        static Shape Carve(Shape a, Shape b, float k) => new Shape((x, y) =>
+        {
+            float da = a.D(x, y), db = -b.D(x, y), m = Math.Max(k - Math.Abs(da - db), 0f) / k;
+            return Math.Max(da, db) + m * m * k * 0.25f;
+        }, a.X0, a.Y0, a.X1, a.Y1);
+
+        /// <summary>Partie commune à deux formes, avec des coins arrondis sur une largeur k.</summary>
+        static Shape Round(Shape a, Shape b, float k)
+        {
+            var s = Carve(a, b.Not(), k);
+            return new Shape(s.D, Math.Max(a.X0, b.X0), Math.Max(a.Y0, b.Y0), Math.Min(a.X1, b.X1), Math.Min(a.Y1, b.Y1));
+        }
+
+        /// <summary>
+        /// Bande visible entre deux anneaux vus d'un peu au-dessus (bandeau de couronne, rayure de cône) : centre, demi-axes
+        /// de l'anneau du bas (a) et de celui du haut (b).
+        /// </summary>
+        static Shape RingBand(float ax, float ay, float arx, float ary, float bx, float by, float brx, float bry)
+        {
+            const int n = 14;
+            var v = new float[(n + 1) * 4];
+            for (int i = 0; i <= n; i++)
+            {
+                double t = (-90 + 180.0 * i / n) * Math.PI / 180;
+                float sn = (float)Math.Sin(t), cs = (float)Math.Cos(t);
+                v[i * 2] = ax + arx * sn; v[i * 2 + 1] = ay - ary * cs;
+                int j = 2 * n + 1 - i;
+                v[j * 2] = bx + brx * sn; v[j * 2 + 1] = by - bry * cs;
+            }
+            return Shape.Poly(v);
+        }
+
+        /// <summary>Trait courbe (du point a au point c, tiré vers b), d'épaisseur ra à rc.</summary>
+        static Shape Curve(float ax, float ay, float bx, float by, float ex, float ey, float ra, float re)
+        {
+            const int n = 8;
+            Shape s = null;
+            float px = ax, py = ay, pr = ra;
+            for (int i = 1; i <= n; i++)
+            {
+                float t = i / (float)n, q = 1f - t, rr = ra + (re - ra) * t;
+                float x = q * q * ax + 2f * q * t * bx + t * t * ex, y = q * q * ay + 2f * q * t * by + t * t * ey;
+                var seg = Shape.Tapered(px, py, pr, x, y, rr);
+                s = s == null ? seg : Shape.Union(s, seg);
+                px = x; py = y; pr = rr;
+            }
+            return s;
+        }
+
+        /// <summary>Petite pièce au contour choisi en rayons de tête (le trait des petites pièces reste aussi gros que celui des chapeaux).</summary>
+        static void Piece(Raster img, Shape s, Rgba c, float r, float size, float line = 0.045f, bool shine = true) =>
+            Toon.Part(img, s, c, size * r, new Toon.Style { Outline = line / size, Shade = 0.15f, Soft = 0.1f, Rim = 0.05f, RimOpacity = 0.55f, Specular = shine, SpecSize = 0.1f });
+
+        /// <summary>Ombre douce d'un objet posé sur la tête (rien dans une icône : il n'y a pas de tête dessous).</summary>
+        static void HeadShadow(Raster img, HeadDef h, float cx, float cy, float r, Shape s, float opacity = 0.3f)
+        {
+            if (HatShadowOff) return;
+            var skull = FaceOutline(cx, cy, r, h.Shape);
+            var head = BareSkull(h.Hair) ? skull : Shape.Union(skull, Shape.Oval(cx, cy + 0.86f * r, 1.0f * r, 0.42f * r));
+            img.FillClipped(head, s, Rgba.FromHex("#2A1836").WithAlpha(opacity), 0.09f * r);
+        }
+
+        /// <summary>
+        /// Serre-tête qui porte des oreilles, des cornes ou des antennes : un arceau posé sur la tête. Dans une icône, il se
+        /// montre en entier (ses branches ne sont plus cachées par les cheveux) : la pièce se comprend seule.
+        /// </summary>
+        static void Hoop(Raster img, HeadDef h, float cx, float cy, float r, Rgba c, float w = 0.085f, float span = 48f)
+        {
+            float half = HatShadowOff ? 86f : span;
+            var arc = HatShadowOff ? Shape.Intersect(Edge(Shape.Oval(cx, cy + 0.2f * r, 0.86f * r, 0.88f * r), w * 0.5f * r), Shape.HalfPlane(0, -1, -(cy + 0.3f * r)))
+                : Shape.Arc(cx, cy + 0.12f * r, 0.96f * r, 90f - half, 90f + half, w * r);
+            HeadShadow(img, h, cx, cy, r, arc.Move(0.01f * r, -0.07f * r), 0.28f);
+            Piece(img, arc, c, r, 0.5f, 0.045f, false);
+        }
 
         /// <summary>Petit détail dessiné dans une pièce (couture, pli, motif) : ne calcule que la zone du détail.</summary>
         static void Detail(Raster img, Shape clip, Shape s, Paint p, float feather = 1f, float opacity = 1f) =>
@@ -116,16 +235,23 @@ namespace Bascule.Core
             float sz = r * 2f;
             float X(float a) => cx + a * r;
             float R(float a) => a * r;
-            bool seated = HatSeat(which, out float k, out float d);
-            // Les chapeaux couvrants sont posés un peu haut, pour laisser voir les sourcils : tout leur dessin monte avec eux.
-            float up = seated ? SeatLift : 0f, k0 = k - up;
+            // Une icône montre le chapeau sur le crâne nu ; portée, la pièce s'élargit pour couvrir les cheveux.
+            bool bare = BareSkull(h.Hair);
+            bool seated = HatSeat(which, bare, out float k, out float d, out float w);
+            bool snug = seated && d < 0f;
+            // Les chapeaux à bord sont posés un peu haut, pour laisser voir les sourcils : tout leur dessin monte avec eux.
+            float up = seated && !snug ? SeatLift : 0f, k0 = k - up, sw = snug ? w : 1.15f;
             float Y(float b) => cy + (b + up) * r;
             Shape Ab(float kk, float dd) => Above(cx, cy, r, kk + up, dd);
-            Shape above = seated ? Above(cx, cy, r, k, d) : null;
-            Shape Seat(float lift) => Above(cx, cy, r, k + lift, d);
-            Shape DomeOf(float top, float w) => Shape.Intersect(Shape.Oval(cx, Y(k0), R(w), R(top - k)), above);
-            // Bande qui suit le bord du chapeau, haute de hgt, large de 2 w.
-            Shape BandOf(float hgt, float w, float from = 0f) => Shape.Intersect(Shape.Subtract(Seat(from), Seat(from + hgt)), Shape.Box(cx, Y(k0), R(w), R(1.2f)));
+            Shape Seat(float lift) => Above(cx, cy, r, k + lift, d, sw);
+            Shape above = seated ? Seat(0f) : null;
+            // Calotte d'un chapeau enveloppant : verticale sur les tempes, coins du bas arrondis.
+            Shape DomeOf(float top, float half) => Round(Shape.Oval(cx, Y(k0), R(half), R(top - k0)), above, R(0.07f));
+            // Bande qui suit le bord du chapeau, haute de hgt, large de 2 half, aux bouts arrondis.
+            Shape BandOf(float hgt, float half, float from = 0f, float round = 0.09f) =>
+                Round(Shape.Subtract(Seat(from), Seat(from + hgt)), Shape.Box(cx, Y(k0), R(half), R(1.2f)), R(round));
+            // Hauteur du bord à la distance x du milieu.
+            float RimAt(float x) { float u = Math.Min(1f, Math.Abs(x) / sw); return k0 - d * (1f - u * u); }
             if (seated && !HatShadowOff)
             {
                 // Ombre du chapeau sur le front et la frange.
@@ -142,80 +268,89 @@ namespace Bascule.Core
                 {
                     bool back = which == Accessory.BackCap;
                     var c = tint ?? (back ? Blue : Accent);
-                    var dome = DomeOf(1.36f, 1.07f);
-                    float bx = back ? 0f : 0.14f;
+                    const float top = 1.38f;
+                    var dome = DomeOf(top, w);
+                    float bx = back ? 0f : 0.12f;
+                    // Trou de réglage de la casquette à l'envers : on y voit les cheveux, ou le crâne dans l'ombre.
+                    var hole = Shape.Oval(cx, Y(k0 - d + 0.02f), R(0.3f), R(0.22f));
                     if (back)
                     {
                         // La visière dépasse derrière la tête.
-                        var bill = Shape.Oval(X(-1.02f), Y(0.63f), R(0.4f), R(0.11f), 14f);
+                        var bill = Shape.Oval(X(-w + 0.02f), Y(0.66f), R(0.42f), R(0.12f), 16f);
                         Toon.Part(img, bill, c.Shade(0.8f), sz, acc);
+                        Detail(img, bill, bill.Move(R(0.05f), R(0.07f)).Not(), c.Shadow(0.55f), R(0.03f));
+                        var under = HatShadowOff ? c.Shadow(0.4f) : bare ? Rgba.FromHex(h.Skin).Shade(0.86f) : hair.Shade(0.9f);
+                        var lid = Shape.Intersect(hole.Grow(R(0.05f)), above);
+                        img.Fill(lid, Paint.Linear(under.Shadow(0.6f), 0, Y(k0 - d + 0.24f), under, 0, Y(k0 - d + 0.02f)));
                     }
                     else
                     {
                         // Visière tournée de trois quarts, avec son dessous dans l'ombre et sa piqûre.
-                        var bill = Shape.Oval(X(0.84f), Y(0.63f), R(0.7f), R(0.155f), -7f);
+                        var bill = Shape.Oval(X(0.9f), Y(0.6f), R(0.68f), R(0.165f), -9f);
                         Toon.Part(img, bill, c.Shade(0.9f), sz, acc);
                         Detail(img, bill, bill.Move(R(-0.05f), R(0.08f)).Not(), c.Shadow(0.6f), R(0.03f));
-                        StitchArc(img, bill, X(0.84f), Y(0.675f), R(0.6f), R(0.1f), 198f, 338f, 12, R(0.009f), c.Light(1.5f).WithAlpha(0.8f));
+                        Detail(img, bill, Seat(-0.07f), c.Shadow(0.55f).WithAlpha(0.6f), R(0.08f));
                     }
-                    var body = back ? Shape.Subtract(dome, Shape.Oval(cx, Y(k0 - d + 0.02f), R(0.3f), R(0.21f))) : dome;
+                    var body = back ? Shape.Subtract(dome, hole) : dome;
                     Toon.Part(img, body, c, sz, acc);
                     // Panneaux cousus qui se rejoignent au bouton.
-                    foreach (var a in back ? new[] { -0.74f, -0.34f, 0.34f, 0.74f } : new[] { -0.7f, -0.26f, 0.36f, 0.8f })
-                        SeamArc(img, body, X(bx), Y(k0), R(Math.Abs(a)), R(1.36f - k), a > 0 ? 1 : -1, R(0.008f), c.Shadow(0.6f).WithAlpha(0.85f), c.Light(1.35f).WithAlpha(0.4f));
+                    foreach (var a in back ? new[] { -0.76f, -0.36f, 0.36f, 0.76f } : new[] { -0.72f, -0.28f, 0.38f, 0.8f })
+                        SeamArc(img, body, X(bx), Y(k0), R(Math.Abs(a) * w / 1.07f), R(top - k0), a > 0 ? 1 : -1, R(0.009f), c.Shadow(0.6f).WithAlpha(0.85f), c.Light(1.35f).WithAlpha(0.4f));
                     // Bandeau du bas et sa piqûre.
                     Detail(img, body, Seat(0.085f).Not(), c.Shade(0.82f));
-                    StitchArc(img, body, cx, Y(k0 + 0.115f), R(1.1f), R(d), 196f, 344f, 24, R(0.008f), c.Light(1.5f).WithAlpha(0.7f));
+                    Detail(img, body, Edge(Seat(0.085f), R(0.007f)), c.Shadow(0.6f).WithAlpha(0.7f));
                     // Œillets.
                     foreach (var (ox, oy) in new[] { (bx - 0.5f, 1.08f), (bx + 0.58f, 1.05f) })
                     {
-                        Detail(img, body, Shape.Circle(X(ox), Y(oy), R(0.028f)), c.Light(1.4f).WithAlpha(0.8f));
-                        Detail(img, body, Shape.Circle(X(ox), Y(oy), R(0.017f)), c.Shadow(0.45f));
+                        Detail(img, body, Shape.Circle(X(ox), Y(oy), R(0.034f)), c.Light(1.4f).WithAlpha(0.8f));
+                        Detail(img, body, Shape.Circle(X(ox), Y(oy), R(0.02f)), c.Shadow(0.45f));
                     }
-                    Toon.Part(img, Shape.Oval(X(bx), Y(1.365f), R(0.09f), R(0.055f)), c.Shade(0.86f), sz * 0.25f, acc);
+                    Toon.Part(img, Shape.Oval(X(bx), Y(top + 0.01f), R(0.1f), R(0.06f)), c.Shade(0.86f), sz * 0.4f, acc);
                     if (back)
                     {
                         // Languette de réglage et ses pressions.
-                        var strap = BandOf(0.075f, 0.34f);
-                        Toon.Part(img, strap, c.Shade(0.78f), sz * 0.3f, acc);
-                        for (int i = -2; i <= 2; i++) Detail(img, strap, Shape.Circle(X(i * 0.11f), Y(k0 - d + 0.04f), R(0.016f)), white);
+                        var strap = BandOf(0.085f, 0.36f, 0f, 0.05f);
+                        Toon.Part(img, strap, c.Shade(0.78f), sz * 0.45f, acc);
+                        for (int i = -2; i <= 2; i++) Detail(img, strap, Shape.Circle(X(i * 0.12f), Y(RimAt(i * 0.12f) + 0.042f), R(0.019f)), white);
                     }
                     else
                     {
                         // Écusson brodé.
-                        var patch = Shape.Box(X(0.2f), Y(1.0f), R(0.16f), R(0.12f), R(0.05f), -3f);
-                        Toon.Part(img, patch, white, sz * 0.22f, acc);
-                        Detail(img, patch, StarShape(X(0.2f), Y(0.995f), R(0.085f), R(0.038f), -3f), c.Shade(0.92f));
+                        var patch = Shape.Box(X(0.2f), Y(1.0f), R(0.17f), R(0.13f), R(0.05f), -3f);
+                        Toon.Part(img, patch, white, sz * 0.35f, acc);
+                        Detail(img, patch, StarShape(X(0.2f), Y(0.995f), R(0.095f), R(0.043f), -3f), c.Shade(0.92f));
                     }
                     break;
                 }
                 case Accessory.Propeller:
                 {
                     var red = Rgba.FromHex("#E63946");
-                    var dome = DomeOf(1.32f, 1.07f);
-                    var bill = Shape.Oval(X(0.8f), Y(0.635f), R(0.5f), R(0.125f), -7f);
+                    const float crownTop = 1.34f;
+                    var dome = DomeOf(crownTop, w);
+                    var bill = Shape.Oval(X(0.88f), Y(0.61f), R(0.56f), R(0.14f), -9f);
                     Toon.Part(img, bill, red.Shade(0.9f), sz, acc);
                     Detail(img, bill, bill.Move(R(-0.05f), R(0.07f)).Not(), red.Shadow(0.6f), R(0.03f));
+                    Detail(img, bill, Seat(-0.07f), red.Shadow(0.55f).WithAlpha(0.6f), R(0.08f));
                     Toon.Part(img, dome, red, sz, acc);
                     // Quartiers de couleur.
                     var left = Shape.Intersect(dome, Shape.HalfPlane(1, 0, cx));
                     var right = Shape.Intersect(dome, Shape.HalfPlane(-1, 0, -cx));
-                    float top = R(1.32f - k);
-                    img.FillClipped(left, Shape.Oval(cx, Y(k0), R(0.72f), top), Rgba.FromHex("#FFD45A"), 1f);
-                    img.FillClipped(left, Shape.Oval(cx, Y(k0), R(0.36f), top), Rgba.FromHex("#3A86FF"), 1f);
+                    float top = R(crownTop - k0), q = w / 1.07f;
+                    img.FillClipped(left, Shape.Oval(cx, Y(k0), R(0.74f * q), top), Rgba.FromHex("#FFD45A"), 1f);
+                    img.FillClipped(left, Shape.Oval(cx, Y(k0), R(0.38f * q), top), Rgba.FromHex("#3A86FF"), 1f);
                     img.FillClipped(right, Shape.Oval(cx, Y(k0), R(1.2f), top * 1.1f), Rgba.FromHex("#FFD45A"), 1f);
-                    img.FillClipped(right, Shape.Oval(cx, Y(k0), R(0.72f), top), Rgba.FromHex("#06D6A0"), 1f);
-                    img.FillClipped(right, Shape.Oval(cx, Y(k0), R(0.36f), top), red, 1f);
+                    img.FillClipped(right, Shape.Oval(cx, Y(k0), R(0.74f * q), top), Rgba.FromHex("#06D6A0"), 1f);
+                    img.FillClipped(right, Shape.Oval(cx, Y(k0), R(0.38f * q), top), red, 1f);
                     Relight(img, dome, r);
-                    foreach (var a in new[] { -0.72f, -0.36f, 0.36f, 0.72f })
-                        SeamArc(img, dome, cx, Y(k0), R(Math.Abs(a)), top, a > 0 ? 1 : -1, R(0.009f), Ink.WithAlpha(0.55f), Rgba.White.WithAlpha(0.3f));
-                    Detail(img, dome, Shape.Box(cx, Y(1.0f), R(0.009f), R(0.5f)), Ink.WithAlpha(0.55f));
+                    foreach (var a in new[] { -0.74f, -0.38f, 0.38f, 0.74f })
+                        SeamArc(img, dome, cx, Y(k0), R(Math.Abs(a) * q), top, a > 0 ? 1 : -1, R(0.01f), Ink.WithAlpha(0.55f), Rgba.White.WithAlpha(0.3f));
+                    Detail(img, dome, Shape.Box(cx, Y(1.0f), R(0.01f), R(0.5f)), Ink.WithAlpha(0.55f));
                     Detail(img, dome, Seat(0.08f).Not(), Ink.WithAlpha(0.18f));
                     // Tige et hélice.
-                    Toon.Part(img, Shape.Capsule(cx, Y(1.3f), cx, Y(1.5f), R(0.035f)), Rgba.FromHex("#AAB4C3"), sz * 0.15f, acc);
-                    Toon.Part(img, Shape.Oval(X(-0.3f), Y(1.55f), R(0.3f), R(0.085f), -9f), Gold, sz * 0.25f, acc);
-                    Toon.Part(img, Shape.Oval(X(0.3f), Y(1.55f), R(0.3f), R(0.085f), 9f), Blue, sz * 0.25f, acc);
-                    Toon.Part(img, Shape.Circle(cx, Y(1.54f), R(0.075f)), red, sz * 0.12f, acc);
+                    Toon.Part(img, Shape.Capsule(cx, Y(1.36f), cx, Y(1.56f), R(0.04f)), Rgba.FromHex("#AAB4C3"), sz * 0.35f, acc);
+                    Toon.Part(img, Shape.Oval(X(-0.31f), Y(1.6f), R(0.31f), R(0.095f), -9f), Gold, sz * 0.45f, acc);
+                    Toon.Part(img, Shape.Oval(X(0.31f), Y(1.6f), R(0.31f), R(0.095f), 9f), Blue, sz * 0.45f, acc);
+                    Toon.Part(img, Shape.Circle(cx, Y(1.59f), R(0.085f)), red, sz * 0.35f, acc);
                     break;
                 }
 
@@ -223,21 +358,27 @@ namespace Bascule.Core
                 case Accessory.Beanie:
                 {
                     var c = tint ?? Teal;
-                    var dome = Shape.Intersect(Shape.Oval(cx, Y(k0), R(1.08f), R(0.76f)), above);
+                    const float crownTop = 1.46f;
+                    var dome = DomeOf(crownTop, w);
                     Toon.Part(img, dome, c, sz, acc);
                     // Mailles : des côtes qui suivent la forme du bonnet.
-                    float top = R(0.76f);
-                    Detail(img, dome, Shape.Box(cx, Y(1.1f), R(0.007f), R(0.6f)), c.Shadow(0.7f).WithAlpha(0.5f));
-                    for (int i = 1; i <= 5; i++)
+                    float top = R(crownTop - k0);
+                    Detail(img, dome, Shape.Box(cx, Y(1.1f), R(0.009f), R(0.6f)), c.Shadow(0.7f).WithAlpha(0.5f));
+                    for (int i = 1; i <= 4; i++)
                         for (int sd = -1; sd <= 1; sd += 2)
-                            SeamArc(img, dome, cx, Y(k0), R(0.19f * i), top, sd, R(0.007f), c.Shadow(0.7f).WithAlpha(0.5f), c.Light(1.3f).WithAlpha(0.22f));
-                    // Revers côtelé.
-                    var cuff = BandOf(0.2f, 1.12f, -0.01f).Grow(R(0.02f));
-                    Toon.Part(img, cuff, c.Shade(0.9f), sz, acc);
-                    for (int i = -9; i <= 9; i++)
-                        Detail(img, cuff, Shape.Box(X(i * 0.115f), Y(k0), R(0.011f), R(0.5f)), c.Shadow(0.66f).WithAlpha(0.6f));
-                    Detail(img, cuff, Seat(0.15f), c.Light(1.3f).WithAlpha(0.3f), R(0.02f));
-                    Fluff(img, cx, Y(1.54f), R(0.21f), white, sz * 0.32f, acc, 3);
+                            SeamArc(img, dome, cx, Y(k0), R(w * (float)Math.Sin(i * 0.33f)), top, sd, R(0.009f), c.Shadow(0.7f).WithAlpha(0.5f), c.Light(1.3f).WithAlpha(0.22f));
+                    // Ombre du revers sur les mailles.
+                    Detail(img, dome, Seat(0.32f).Not(), c.Shadow(0.6f).WithAlpha(0.4f), R(0.08f));
+                    // Revers côtelé, roulé sur le front et les tempes : ses bouts arrondis rejoignent la tête.
+                    var cuff = BandOf(0.26f, w + 0.04f, -0.02f, 0.13f);
+                    Toon.Part(img, cuff, c.Shade(0.92f), sz, acc);
+                    for (int i = -7; i <= 7; i++)
+                    {
+                        float a = i * 0.205f, fx = (w + 0.04f) * (float)Math.Sin(a), y0 = RimAt(fx);
+                        Detail(img, cuff, Shape.Capsule(X(fx), Y(y0 + 0.02f), X(fx * 0.985f), Y(y0 + 0.2f), R(0.011f)), c.Shadow(0.62f).WithAlpha(0.65f));
+                    }
+                    Detail(img, cuff, Shape.Subtract(Seat(0.16f), Seat(0.21f)), c.Light(1.35f).WithAlpha(0.35f), R(0.03f));
+                    Fluff(img, cx, Y(1.56f), R(0.23f), white, sz * 0.55f, acc, 3);
                     break;
                 }
                 case Accessory.Bandana:
@@ -246,17 +387,18 @@ namespace Bascule.Core
                     // Foulard noué : il enveloppe tout le dessus de la tête (les cheveux sont dessous, il garde leur
                     // volume) et se noue sur le côté. Jamais un couvercle plat posé sur le crâne.
                     var c = tint ?? Rgba.FromHex("#D7263D");
-                    const float domeW = 1.07f, domeH = 0.56f;
-                    var dome = Shape.Intersect(Shape.Oval(cx, Y(k0), R(domeW), R(domeH)), above);
+                    float domeW = w, domeH = 0.82f;
+                    var dome = DomeOf(k0 + domeH, w);
                     // Nœud et pans du foulard, derrière l'oreille.
-                    float kx = 1.03f, ky = k0 + 0.03f;
+                    float kx = w - 0.03f, ky = k0 + 0.09f;
                     Toon.Part(img, Shape.Smooth(Shape.Tapered(X(kx), Y(ky), R(0.07f), X(kx + 0.36f), Y(ky - 0.36f), R(0.13f)),
                         Shape.Circle(X(kx + 0.4f), Y(ky - 0.44f), R(0.07f)), R(0.05f)), c.Shade(0.82f), sz * 0.4f, acc);
                     Toon.Part(img, Shape.Tapered(X(kx), Y(ky + 0.02f), R(0.07f), X(kx + 0.4f), Y(ky + 0.1f), R(0.12f)), c.Shade(0.92f), sz * 0.4f, acc);
                     Toon.Part(img, dome, c, sz, acc);
                     // Pois : resserrés et aplatis vers les bords, comme sur une boule (c'est ce qui donne le volume).
-                    float Seam(float x) { float u = x / 1.15f; return k0 - d * Math.Max(0f, 1f - u * u); }
-                    float Crown(float x) { float u = x / domeW; return k0 + domeH * (float)Math.Sqrt(Math.Max(0f, 1f - u * u)); }
+                    float Seam(float x) => RimAt(x);
+                    float Crown(float x) { float u = x / domeW; // haut du foulard à la distance x
+                        return k0 + domeH * (float)Math.Sqrt(Math.Max(0f, 1f - u * u)); }
                     for (int row = 0; row < 4; row++)
                     {
                         float t = 0.2f + row * 0.215f;
@@ -271,20 +413,28 @@ namespace Bascule.Core
                     Relight(img, dome, r, 0.75f);
                     // Plis du tissu, tirés vers le nœud.
                     for (int i = 0; i < 3; i++)
-                        Detail(img, dome, Shape.Tapered(X(kx - 0.08f), Y(ky + 0.08f), R(0.014f), X(0.35f - i * 0.3f), Y(k0 + 0.2f + i * 0.13f), R(0.003f)),
+                        Detail(img, dome, Shape.Tapered(X(kx - 0.08f), Y(ky + 0.08f), R(0.014f), X(0.3f - i * 0.28f), Y(k0 + 0.42f + i * 0.13f), R(0.003f)),
                             c.Shadow(0.62f).WithAlpha(0.5f), R(0.012f));
                     // Bord roulé sur le front.
-                    var roll = BandOf(0.12f, domeW + 0.03f, -0.005f);
+                    var roll = Shape.Subtract(Seat(-0.05f), Seat(0.12f));
                     Detail(img, dome, roll, c.Shade(0.86f));
                     Detail(img, dome, Edge(Seat(0.12f), R(0.008f)), c.Shadow(0.6f).WithAlpha(0.8f));
                     Detail(img, dome, Seat(0.03f).Not(), c.Light(1.3f).WithAlpha(0.35f), R(0.02f));
                     Toon.Part(img, Shape.Oval(X(kx), Y(ky + 0.01f), R(0.1f), R(0.125f), 10f), c.Shade(0.8f), sz * 0.25f, acc);
-                    if (which == Accessory.Pirate)
+                    // Cache-œil : seulement si l'œil est libre (jamais par-dessus une paire de lunettes).
+                    if (which == Accessory.Pirate && h.Eyewear == Accessory.None)
                     {
-                        // Bandeau sur l'œil.
-                        float ex = 0.36f * r, ey = cy + 0.12f * r;
-                        img.Fill(Shape.Capsule(X(-0.95f), cy + 0.5f * r, X(0.92f), cy + 0.05f * r, R(0.035f)), Ink);
-                        Toon.Part(img, Shape.Oval(cx + ex, ey - 0.01f * r, R(0.27f), R(0.23f)), Ink.Light(1.2f), sz * 0.3f, acc);
+                        // Le cordon sort de sous le foulard, suit la rondeur du front et disparaît derrière l'oreille.
+                        float px = cx + 0.37f * r, py = cy + 0.12f * r;
+                        var skin = HatShadowOff ? above.Not() : Shape.Intersect(FaceOutline(cx, cy, r, h.Shape).Grow(0.03f * r), above.Not());
+                        var cord = Shape.Union(Curve(X(-0.98f), Y(0.6f), X(-0.3f), Y(0.62f), px, py + 0.12f * r, R(0.034f), R(0.034f)),
+                            Curve(px, py + 0.12f * r, X(0.72f), Y(0.12f), X(1.02f), Y(-0.08f), R(0.034f), R(0.034f)));
+                        img.FillClipped(skin, cord.Move(0, -0.03f * r), Rgba.FromHex("#2A1836").WithAlpha(0.25f), 0.03f * r);
+                        img.FillClipped(skin, cord, Ink, 1f);
+                        var patch = Shape.Smooth(Shape.Oval(px, py, R(0.29f), R(0.26f)), Shape.Box(px, py + 0.1f * r, R(0.23f), R(0.1f), R(0.08f), -8f), R(0.1f));
+                        var dark = Rgba.FromHex("#3A3D57");
+                        Toon.Part(img, patch, dark, sz * 0.6f, acc);
+                        Detail(img, patch, Edge(patch.Grow(R(-0.055f)), R(0.009f)), dark.Light(1.7f).WithAlpha(0.7f));
                     }
                     break;
                 }
@@ -313,41 +463,48 @@ namespace Bascule.Core
                 case Accessory.SantaHat:
                 {
                     var red = Rgba.FromHex("#D7263D");
-                    var cone = Shape.Smooth(Shape.Poly(X(-1.0f), Y(0.9f), X(1.0f), Y(0.9f), X(0.26f), Y(1.62f)),
-                        Shape.Tapered(X(0.26f), Y(1.55f), R(0.23f), X(1.14f), Y(1.2f), R(0.1f)), R(0.15f));
+                    // Le bonnet part de la fourrure, monte en cône mou et retombe sur le côté.
+                    var cone = Shape.Smooth(DomeOf(1.3f, w - 0.02f), Shape.Tapered(X(0.18f), Y(1.2f), R(0.42f), X(0.42f), Y(1.5f), R(0.17f)), R(0.3f));
+                    cone = Shape.Smooth(cone, Shape.Tapered(X(0.42f), Y(1.49f), R(0.18f), X(1.16f), Y(1.1f), R(0.09f)), R(0.12f));
                     Toon.Part(img, cone, red, sz, acc);
-                    // Pli du bonnet qui retombe.
-                    Detail(img, cone, Shape.Tapered(X(0.2f), Y(1.3f), R(0.14f), X(0.95f), Y(1.05f), R(0.05f)), red.Shadow(0.66f).WithAlpha(0.55f), R(0.07f));
-                    Fluff(img, X(1.2f), Y(1.1f), R(0.2f), white, sz * 0.3f, acc, 5);
-                    // Bord de fourrure.
-                    var fur = BandOf(0.2f, 1.08f, -0.02f);
+                    // Plis du bonnet qui retombe.
+                    Detail(img, cone, Curve(X(0.0f), Y(1.05f), X(0.45f), Y(1.3f), X(1.0f), Y(1.03f), R(0.05f), R(0.02f)), red.Shadow(0.6f).WithAlpha(0.55f), R(0.06f));
+                    Detail(img, cone, Curve(X(0.1f), Y(1.5f), X(0.3f), Y(1.36f), X(0.62f), Y(1.32f), R(0.016f), R(0.006f)), red.Shadow(0.55f).WithAlpha(0.6f), R(0.02f));
+                    Fluff(img, X(1.24f), Y(1.0f), R(0.21f), white, sz * 0.55f, acc, 5);
+                    // Bord de fourrure : des boules qui suivent le bord jusque sur les tempes.
+                    Shape fur = BandOf(0.2f, w + 0.02f, 0f, 0.1f);
                     for (int i = -5; i <= 5; i++)
                     {
-                        float fx = i * 0.21f, dip = d * (float)Math.Sqrt(Math.Max(0f, 1f - fx * fx / 1.21f));
-                        fur = Shape.Union(fur, Shape.Circle(X(fx), Y(k0 - dip + 0.19f), R(0.115f)), Shape.Circle(X(fx + 0.1f), Y(k0 - dip - 0.01f), R(0.105f)));
+                        float a = i * 0.29f, fx = (w - 0.01f) * (float)Math.Sin(a);
+                        fur = Shape.Smooth(fur, Shape.Circle(X(fx), Y(RimAt(fx) + 0.17f), R(0.125f)), R(0.03f));
+                        if (i < 5)
+                        {
+                            fx = (w - 0.01f) * (float)Math.Sin(a + 0.145f);
+                            fur = Shape.Smooth(fur, Shape.Circle(X(fx), Y(RimAt(fx) + 0.04f), R(0.11f)), R(0.03f));
+                        }
                     }
-                    Toon.Part(img, fur, white, sz, acc);
+                    Toon.Part(img, fur, white, sz, new Toon.Style { Outline = acc.Outline, Shade = 0.05f, Soft = 0.05f, ShadeStrength = 0.92f, Rim = 0f, Specular = false });
                     var rng = new GameRng(9);
-                    for (int i = 0; i < 40; i++)
+                    for (int i = 0; i < 26; i++)
                     {
-                        float px = X(rng.NextFloat() * 2.2f - 1.1f), py = Y(k0 - d + rng.NextFloat() * 0.4f);
-                        Detail(img, fur, Shape.Tapered(px, py, R(0.013f), px + R(0.02f), py - R(0.06f), R(0.004f)), white.Shadow(0.78f).WithAlpha(0.6f));
+                        float fx = (rng.NextFloat() * 2f - 1f) * w, px = X(fx), py = Y(RimAt(fx) + 0.02f + rng.NextFloat() * 0.2f);
+                        Detail(img, fur, Curve(px - R(0.035f), py, px, py - R(0.035f), px + R(0.035f), py, R(0.009f), R(0.009f)), Rgba.FromHex("#AEB9D6").WithAlpha(0.8f));
                     }
                     break;
                 }
                 case Accessory.Beret:
                 {
                     var c = tint ?? Rgba.FromHex("#D7263D");
-                    // Galette de feutre qui retombe d'un côté.
-                    var body = Shape.Smooth(DomeOf(1.2f, 1.03f), Shape.Oval(X(-0.3f), Y(1.04f), R(1.0f), R(0.36f), 10f), R(0.1f));
-                    body = Shape.Smooth(body, Shape.Oval(X(-0.86f), Y(0.9f), R(0.36f), R(0.24f), 25f), R(0.1f));
-                    Toon.Part(img, Shape.Capsule(X(0.04f), Y(1.36f), X(0.1f), Y(1.5f), R(0.035f)), c.Shade(0.75f), sz * 0.2f, acc);
-                    Toon.Part(img, body, c, sz, new Toon.Style { Outline = acc.Outline, Shade = 0.2f, Soft = 0.2f, Rim = 0.05f, RimOpacity = 0.45f, Specular = false });
-                    // Pli du feutre et bandeau.
-                    Detail(img, body, Shape.Arc(X(-0.45f), Y(1.5f), R(0.62f), 232f, 300f, R(0.018f)), c.Shadow(0.62f).WithAlpha(0.6f), R(0.02f));
-                    Detail(img, body, Shape.Arc(X(0.3f), Y(1.62f), R(0.62f), 250f, 300f, R(0.014f)), c.Shadow(0.62f).WithAlpha(0.45f), R(0.02f));
-                    Detail(img, body, BandOf(0.075f, 1.04f), c.Shade(0.7f));
-                    Detail(img, body, Shape.Oval(X(-0.4f), Y(1.2f), R(0.34f), R(0.09f), 12f), Rgba.White.WithAlpha(0.2f), R(0.06f));
+                    // Bandeau serré sur la tête, puis la galette de feutre, bombée, qui déborde et retombe d'un côté.
+                    Toon.Part(img, Curve(X(0.0f), Y(1.34f), X(0.02f), Y(1.46f), X(0.1f), Y(1.52f), R(0.045f), R(0.035f)), c.Shade(0.75f), sz * 0.45f, acc);
+                    var band = DomeOf(1.1f, w - 0.02f);
+                    Toon.Part(img, band, c.Shade(0.62f), sz, acc);
+                    var body = Shape.Smooth(Shape.Oval(X(-0.08f), Y(1.03f), R(w + 0.13f), R(0.36f), 9f), Shape.Oval(X(-w + 0.12f), Y(0.86f), R(0.42f), R(0.25f), 28f), R(0.16f));
+                    Toon.Part(img, body, c, sz, new Toon.Style { Outline = acc.Outline, Shade = 0.17f, Soft = 0.16f, Rim = 0.05f, RimOpacity = 0.45f, Specular = false });
+                    // Plis du feutre, tirés vers la queue du béret, et reflet doux.
+                    Detail(img, body, Curve(X(-0.95f), Y(0.86f), X(-0.62f), Y(1.12f), X(-0.12f), Y(1.24f), R(0.022f), R(0.006f)), c.Shadow(0.62f).WithAlpha(0.6f), R(0.025f));
+                    Detail(img, body, Curve(X(0.9f), Y(1.02f), X(0.6f), Y(1.16f), X(0.24f), Y(1.27f), R(0.02f), R(0.006f)), c.Shadow(0.62f).WithAlpha(0.5f), R(0.025f));
+                    Detail(img, body, Shape.Oval(X(-0.42f), Y(1.2f), R(0.3f), R(0.075f), 14f), Rgba.White.WithAlpha(0.26f), R(0.06f));
                     break;
                 }
 
@@ -434,9 +591,12 @@ namespace Bascule.Core
                 case Accessory.TopHat:
                 {
                     var felt = Rgba.FromHex("#34364F");
-                    var brim = Shape.Smooth(Shape.Oval(cx, Y(0.86f), R(1.02f), R(0.16f)),
-                        Shape.Union(Shape.Circle(X(-0.94f), Y(0.93f), R(0.1f)), Shape.Circle(X(0.94f), Y(0.93f), R(0.1f))), R(0.1f));
-                    var tube = Shape.Union(Shape.Poly(X(-0.56f), Y(0.86f), X(0.56f), Y(0.86f), X(0.66f), Y(1.62f), X(-0.66f), Y(1.62f)), Shape.Oval(cx, Y(1.62f), R(0.66f), R(0.1f)));
+                    // Bord roulé, plus large que les cheveux quand il y en a.
+                    float bw = bare ? 1.04f : 1.17f;
+                    var brim = Shape.Smooth(Shape.Oval(cx, Y(0.86f), R(bw), R(0.17f)),
+                        Shape.Union(Shape.Circle(X(-bw + 0.08f), Y(0.93f), R(0.1f)), Shape.Circle(X(bw - 0.08f), Y(0.93f), R(0.1f))), R(0.1f));
+                    // Tube évasé : ses bords rejoignent exactement les deux bouts de l'ovale du dessus (pas de cran aux coins).
+                    var tube = Shape.Union(RingBand(cx, Y(0.92f), R(0.57f), R(0.08f), cx, Y(1.62f), R(0.67f), R(0.1f)), Shape.Oval(cx, Y(1.62f), R(0.67f), R(0.1f)));
                     tube = Shape.Intersect(tube, Ab(0.92f, 0.08f));
                     Toon.Part(img, brim, felt.Shade(0.9f), sz, acc);
                     Detail(img, brim, Shape.Oval(cx, Y(0.92f), R(0.7f), R(0.07f)), Ink.WithAlpha(0.5f), R(0.05f));
