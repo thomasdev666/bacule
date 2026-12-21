@@ -18,7 +18,8 @@ namespace Bascule.UI
         readonly float _u;
         readonly float _thickness;
         readonly ArtCache _art;
-        readonly Image _shadow, _torso, _back, _face, _front, _cushion, _plank;
+        readonly Image _shadow, _torso, _back, _face, _front, _brow, _acc, _cushion, _plank;
+        readonly HeadDef _head;
         Image _shorts;
         readonly Image[] _thigh = new Image[2], _shin = new Image[2], _shoe = new Image[2], _upper = new Image[2], _fore = new Image[2], _hand = new Image[2];
         // Traits du corps d'un seul tenant : chaque trait est une image sœur posée AVANT les pièces de son groupe dans la
@@ -37,6 +38,7 @@ namespace Bascule.UI
             _u = unitPixels;
             _thickness = plankThickness;
             _art = art;
+            _head = head;
             var parts = art.MascotParts(head.BodyKey);
             Sprite P(string k) => parts.TryGetValue(k, out var s) ? s : null;
 
@@ -65,8 +67,11 @@ namespace Bascule.UI
             var torsoL = Lines("torso", 1); var upperL = Lines("upperArm", 2);
             _torso = Part(P("torso"), "Torse");
             _back = Part(art.HeadBack(head), "TeteArriere");
-            _face = Part(art.Face(expression), "Visage");
+            _face = Part(art.Face(expression, head), "Visage");
             _front = Part(art.HeadFront(head), "TeteAvant");
+            // Tête de Mon Basile : sourcils sur les cheveux, puis moustache, lunettes et chapeau (rien pour une ancienne tête).
+            _brow = Part(art.Brows(expression, head), "Sourcils");
+            _acc = Part(art.HeadAcc(head), "TeteObjets");
             var foreL = Lines("forearm", 2);
             for (int i = 0; i < 2; i++) _upper[i] = Part(P("upperArm"), "Bras");
             for (int i = 0; i < 2; i++) _fore[i] = Part(P("forearm"), "AvantBras");
@@ -138,7 +143,13 @@ namespace Bascule.UI
         }
 
         /// <summary>Change l'expression du visage.</summary>
-        public void SetExpression(Expression e) { var s = _art.Face(e); if (s != null) _face.sprite = s; }
+        public void SetExpression(Expression e)
+        {
+            var s = _art.Face(e, _head);
+            if (s != null) _face.sprite = s;
+            var b = _art.Brows(e, _head);
+            if (b != null) { _brow.sprite = b; _brow.enabled = true; }
+        }
 
         /// <summary>Visage de chaque emote (celui des maquettes).</summary>
         public static Expression ExpressionOf(EmotePose e)
@@ -184,7 +195,7 @@ namespace Bascule.UI
             At(_torso, new Vector2(0, MascotRig.TorsoY + lift), 0f);
             float tilt = e == EmotePose.Shrug ? 6f * Mathf.Sin(time * 1.5f) : e == EmotePose.Relaxed ? -4f : 0f;
             var headPos = new Vector2(0, MascotRig.HeadY + lift + shrug * 0.5f);
-            At(_back, headPos, tilt); At(_face, headPos, tilt); At(_front, headPos, tilt);
+            At(_back, headPos, tilt); At(_face, headPos, tilt); At(_front, headPos, tilt); At(_brow, headPos, tilt); At(_acc, headPos, tilt);
             for (int i = 0; i < 2; i++)
             {
                 int side = i == 0 ? -1 : 1;
@@ -246,7 +257,7 @@ namespace Bascule.UI
             At(_torso, new Vector2(0, MascotRig.TorsoY + lift), 0f);
             float tilt = Mathf.Clamp(plankAngle * 0.15f, -6f, 6f);
             var headPos = new Vector2(0, MascotRig.HeadY + lift);
-            At(_back, headPos, tilt); At(_face, headPos, tilt); At(_front, headPos, tilt);
+            At(_back, headPos, tilt); At(_face, headPos, tilt); At(_front, headPos, tilt); At(_brow, headPos, tilt); At(_acc, headPos, tilt);
 
             float rad = -plankAngle * Mathf.Deg2Rad;
             var along = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));

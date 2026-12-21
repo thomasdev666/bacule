@@ -110,12 +110,32 @@ Règles à garder :
 - **Emotes** : seule Victoire est gratuite ; les autres se gagnent ou s'achètent avec des pièces. Jamais en euros.
 - **Coffres légendaires et machine à surprises** : une pièce d'avatar à la place d'une tête, sans doublon. Les chances restent affichées.
 - **Duel** : le message d'accueil envoie le code d'avatar à la fin. Les anciennes versions l'ignorent et voient Basile ou Basile doré (`AvatarCatalog.LegacyHead`).
-- **Dessin** : l'avatar devient une tête « synthétique » (`AvatarCatalog.ToHead`). La tête ne dépend que de la peau, de la coiffure et de l'accessoire, donc elle est partagée par toutes les tenues. Le corps a sa clé (`_a` + code) et se dessine au besoin. Les icônes « objet seul » sont dans l'ArtPack (`Core/ItemArt.cs`).
-- **Écrans** : `UI/AvatarScreen.cs` (Mon Basile, 8 onglets) et `UI/SeasonScreen.cs` (parcours). La boutique a une section « Boutique du jour ».
+- **Dessin** : l'avatar devient une tête « synthétique » (`AvatarCatalog.ToHead`). Le corps a sa clé (`_a` + code) et se dessine au besoin. Les icônes « objet seul » sont dans l'ArtPack (`Core/ItemArt.cs`).
+- **Écrans** : `UI/AvatarScreen.cs` (Mon Basile) et `UI/SeasonScreen.cs` (parcours). La boutique a une section « Boutique du jour ».
+
+### Mon Basile détaillé (comme un Bitmoji)
+
+Le joueur règle maintenant le visage pièce par pièce, puis les vêtements.
+
+| Onglet | Rubriques |
+|---|---|
+| Visage | peau, forme du visage, yeux (forme et couleur), sourcils (forme et couleur), nez, bouche (forme et rouge à lèvres) |
+| Cheveux | coiffure et couleur, barbe et moustache |
+| Tenue | haut, bas, chaussures (chacun avec sa couleur) |
+| Accessoires | chapeau (couleur réglable pour certains), lunettes, détails (rousseur, peintures, cicatrice…) |
+| Planche | la planche de jeu |
+| Emotes | la pose de Basile hors partie |
+
+- **Toujours gratuit** : toutes les couleurs de peau, toutes les formes de visage et tous les nez. On ne vend jamais un trait du visage qui tient à l'apparence d'une personne.
+- **Un emplacement par famille** : chapeau, lunettes, barbe et détail se portent ensemble (avant : un seul accessoire). Un ancien code d'avatar se relit : son accessoire retrouve son emplacement (`AvatarCatalog.Migrate`).
+- **Récompenses** : le parcours de saison et les coffres légendaires donnent des pièces de personnalisation (`SeasonPath`, `AvatarCatalog.RandomChestItem`). Certaines pièces ne se trouvent que dans les coffres (`ItemUnlock.Chest`). Les chances affichées des coffres n'ont pas changé.
+- **Calques de la tête** (pour que changer une pièce soit immédiat) : fond → visage (yeux, bouche) → cheveux → sourcils → objets (barbe, lunettes, chapeau). Chaque calque a sa clé (`HeadDef.LayerKey`, `HairKey`, `AccKey`, `FaceLook.Key`, `BrowKey`) : changer de lunettes ne redessine qu'une image.
+- **Dessins** : `Core/FaceArt.cs` (yeux, sourcils, nez, bouches), `Core/HatArt.cs` (chapeaux : ils épousent le crâne, les cheveux sont coupés dessous), `Core/BeardArt.cs`, `Core/EyewearArt.cs`, `Core/FigureArt.cs` (Basile debout dans une pose, pour les icônes d'emote).
+- **Le short et les chaussettes** : la jambe du short est dessinée sur la cuisse (`ShortsThigh`), elle plie avec la jambe et ne fait qu'une pièce avec le bassin. La chaussette est ajustée à la jambe, avec deux bandes de la couleur du haut (`NatSock`).
+- **Aperçu sans Unity** : `dotnet run --project Tools/ArtPreview -c Release -- Exports/art basile`, puis `python3 Tools/screens_preview_basile.py Exports/art docs/apercu`. Le script reprend les positions d'`AvatarScreen.cs` avec les vrais dessins et doit finir par « 0 élément(s) trop serré(s) ». Un nom de pièce doit tenir sur une ligne dans sa carte (228 × 38) : préférer un nom court.
 - **Tests** : `Tests/Bascule.Core.Tests/AvatarTests.cs`.
 
 **Pas encore fait** :
-- le corps d'un seul tenant (pantalon, poses) dans le jeu ;
 - l'emote affichée en duel ;
 - l'avatar des autres joueurs au classement (ils gardent leur tête) ;
 - les codes promo, qui donnent encore des têtes.

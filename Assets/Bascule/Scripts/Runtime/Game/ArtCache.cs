@@ -155,8 +155,14 @@ namespace Bascule
 
         float HeadPpu => HeadSize / MascotRig.HeadSize;
 
-        public Sprite HeadBack(HeadDef h) => Get(_headBack, "headback", h.Id, () => HeadArtist.Back(h, HeadSize), HeadPpu);
-        public Sprite HeadFront(HeadDef h) => Get(_headFront, "headfront", h.Id, () => HeadArtist.Front(h, HeadSize), HeadPpu);
+        // Calques d'une tête, du fond vers l'avant. Ancienne tête : fond, visage commun, devant. Tête de Mon Basile :
+        // fond (peau, nez, détails, barbe du menton), visage choisi, cheveux, sourcils, puis moustache-lunettes-chapeau.
+        // Chaque calque a son propre nom : changer de coiffure ne redessine ni le chapeau ni les lunettes.
+        public Sprite HeadBack(HeadDef h) => Get(_headBack, "headback", h.LayerKey, () => HeadArtist.Back(h, HeadSize), HeadPpu);
+        public Sprite HeadFront(HeadDef h) => Get(_headFront, "headfront", h.HairKey, () => HeadArtist.Front(h, HeadSize, h.Look != null ? 1 : 0), HeadPpu);
+        /// <summary>Moustache, lunettes et chapeau d'une tête de Mon Basile ; null s'il n'y en a pas (ou ancienne tête).</summary>
+        public Sprite HeadAcc(HeadDef h) => h == null || !h.HasAccLayer ? null : Get(_headAcc, "headacc", h.AccKey, () => HeadArtist.Front(h, HeadSize, 2), HeadPpu);
+        readonly Dictionary<int, Sprite> _headAcc = new Dictionary<int, Sprite>();
         /// <summary>Portrait déjà en mémoire, ou null (la collection l'affichera dès qu'il sera prêt, sans bloquer).</summary>
         public Sprite PortraitIfLoaded(HeadDef h, bool locked) => (locked ? _locked : _portrait).TryGetValue(h.Id, out var s) ? s : null;
 
@@ -166,6 +172,12 @@ namespace Bascule
         readonly Dictionary<string, Sprite> _items = new Dictionary<string, Sprite>();
 
         /// <summary>Icône d'une pièce de l'avatar (objet seul), prête dans l'ArtPack. Null pour les couleurs, planches et emotes.</summary>
+        Sprite _tabHair, _tabEmote;
+        /// <summary>Icône de l'onglet Cheveux de Mon Basile : une coiffure seule.</summary>
+        public Sprite TabHair => _tabHair != null ? _tabHair : _tabHair = Cached(ArtCatalog.TabHairKey, ArtCatalog.TabHair, 100f, Vector4.zero);
+        /// <summary>Icône de l'onglet Emotes : un Basile qui lève les poings.</summary>
+        public Sprite TabEmote => _tabEmote != null ? _tabEmote : _tabEmote = Cached(ArtCatalog.TabEmoteKey, ArtCatalog.TabEmote, 100f, Vector4.zero);
+
         public Sprite ItemIcon(AvatarItem it)
         {
             if (it == null || it.IsColor || it.Tab == AvatarTab.Plank || it.Tab == AvatarTab.Emote) return null;
@@ -179,14 +191,51 @@ namespace Bascule
         public Sprite Portrait(HeadDef h) => Get(_portrait, "portrait", h.Id, () => HeadArtist.Portrait(h, PortraitSize), 100 * PortraitSize / 256f);
         public Sprite Locked(HeadDef h) => Get(_locked, "locked", h.Id, () => HeadArtist.Portrait(h, PortraitSize).Silhouette(Rgba.FromHex("#2B2D42", 80)), 100 * PortraitSize / 256f);
 
-        public Sprite Flush => _flush ?? (_flush = Cached("flush", () => HeadArtist.Flush(HeadSize), HeadPpu, Vector4.zero));
-        Sprite _flush;
+        public Sprite Flush => FlushOf(null);
+
+        /// <summary>Rougeur de l'effort, à la forme du visage de cette tête.</summary>
+        public Sprite FlushOf(HeadDef h)
+        {
+            var shape = h != null ? h.Shape : FaceShape.Round;
+            string key = ArtCatalog.FlushKey(shape);
+            if (_looks.TryGetValue(key, out var s)) return s;
+            s = Cached(key, () => HeadArtist.Flush(HeadSize, shape), HeadPpu, Vector4.zero);
+            _looks[key] = s;
+            return s;
+        }
 
         public Sprite Face(Expression e)
         {
             if (_faces.TryGetValue(e, out var s)) return s;
             s = Cached("face_" + e, () => HeadArtist.Face(e, HeadSize), HeadPpu, Vector4.zero);
             _faces[e] = s;
+            return s;
+        }
+
+        // Visages et sourcils choisis dans Mon Basile, par nom d'image (« face_Grin_3_2_0_0_0 », « brow_Grin_d »).
+        readonly Dictionary<string, Sprite> _looks = new Dictionary<string, Sprite>();
+
+        /// <summary>Visage de cette tête pour une expression : le visage de toujours, ou celui choisi dans Mon Basile.</summary>
+        public Sprite Face(Expression e, HeadDef h)
+        {
+            if (h == null || h.Look == null) return Face(e);
+            var look = h.Look;
+            string key = ArtCatalog.FaceKey(e, look);
+            if (_looks.TryGetValue(key, out var s)) return s;
+            s = Cached(key, () => HeadArtist.Face(e, HeadSize, look), HeadPpu, Vector4.zero);
+            _looks[key] = s;
+            return s;
+        }
+
+        /// <summary>Sourcils d'une tête de Mon Basile (par-dessus les cheveux) ; null pour une ancienne tête.</summary>
+        public Sprite Brows(Expression e, HeadDef h)
+        {
+            if (h == null || h.Look == null) return null;
+            var look = h.Look;
+            string key = ArtCatalog.BrowKey(e, look);
+            if (_looks.TryGetValue(key, out var s)) return s;
+            s = Cached(key, () => HeadArtist.Brows(e, HeadSize, look), HeadPpu, Vector4.zero);
+            _looks[key] = s;
             return s;
         }
 
@@ -443,26 +492,66 @@ namespace Bascule
         }
 
         /// <summary>Tête (deux calques), portrait et corps de cette tête : tout se charge sans rien dessiner.</summary>
-        public bool LookReady(HeadDef h)
+        /// <param name="only">Une seule expression suffit (le podium de Mon Basile) ; sinon toutes (la partie).</param>
+        /// <param name="portrait">Faux : le portrait n'est pas demandé (pièce seulement essayée).</param>
+        public bool LookReady(HeadDef h, Expression? only = null, bool portrait = true)
         {
             if (h == null) return true;
-            bool head = (_headBack.ContainsKey(h.Id) || IsReady("headback" + h.Id)) && (_headFront.ContainsKey(h.Id) || IsReady("headfront" + h.Id));
-            bool portrait = _portrait.ContainsKey(h.Id) || IsReady("portrait" + h.Id);
-            bool body = BodyReady(h.BodyKey);
-            return head && portrait && body;
+            if (!Stored(ArtCatalog.HeadBackKey(h)) || !Stored(ArtCatalog.HeadFrontKey(h))) return false;
+            if (h.HasAccLayer && !Stored(ArtCatalog.HeadAccKey(h))) return false;
+            if (h.Look != null)
+            {
+                if (!Stored(ArtCatalog.FlushKey(h.Shape))) return false;
+                if (only.HasValue) { if (!FaceStored(only.Value, h.Look)) return false; }
+                else foreach (var e in AllExpressions) if (!FaceStored(e, h.Look)) return false;
+            }
+            if (portrait && !_portrait.ContainsKey(h.Id) && !Stored("portrait" + h.Id)) return false;
+            return BodyReady(h.BodyKey);
         }
 
-        /// <summary>Dessine en arrière-plan ce qui manque pour afficher cette tête et sa tenue (voir <see cref="LookReady"/>).</summary>
-        public void PrepareLook(HeadDef h, bool urgent = false)
+        static readonly Expression[] AllExpressions = (Expression[])System.Enum.GetValues(typeof(Expression));
+        // Images déjà vues prêtes (ArtPack ou cache disque) : on ne retourne pas voir le disque à chaque image affichée.
+        readonly HashSet<string> _stored = new HashSet<string>();
+
+        bool Stored(string key)
         {
-            if (h == null || LookReady(h)) return;
+            if (_stored.Contains(key)) return true;
+            if (!IsReady(key)) return false;
+            _stored.Add(key);
+            return true;
+        }
+
+        bool FaceStored(Expression e, FaceLook look) => Stored(ArtCatalog.FaceKey(e, look)) && Stored(ArtCatalog.BrowKey(e, look));
+
+        /// <summary>Dessine en arrière-plan ce qui manque pour afficher cette tête et sa tenue (voir <see cref="LookReady"/>).</summary>
+        /// <param name="only">Expression à dessiner (les autres ne le sont pas) ; null = toutes, la demandée d'abord.</param>
+        public void PrepareLook(HeadDef h, bool urgent = false, Expression? only = null, bool portrait = true)
+        {
+            if (h == null || LookReady(h, only, portrait)) return;
             var head = h;
-            PrepareInBackground(new[]
+            var jobs = new List<KeyValuePair<string, System.Func<Raster>>>
             {
-                new KeyValuePair<string, System.Func<Raster>>("headback" + head.Id, () => HeadArtist.Back(head, HeadSize)),
-                new KeyValuePair<string, System.Func<Raster>>("headfront" + head.Id, () => HeadArtist.Front(head, HeadSize)),
-                new KeyValuePair<string, System.Func<Raster>>("portrait" + head.Id, () => HeadArtist.Portrait(head, PortraitSize)),
-            }, true);
+                new KeyValuePair<string, System.Func<Raster>>(ArtCatalog.HeadBackKey(head), () => HeadArtist.Back(head, HeadSize)),
+                new KeyValuePair<string, System.Func<Raster>>(ArtCatalog.HeadFrontKey(head), () => HeadArtist.Front(head, HeadSize, head.Look != null ? 1 : 0)),
+            };
+            if (head.HasAccLayer) jobs.Add(new KeyValuePair<string, System.Func<Raster>>(ArtCatalog.HeadAccKey(head), () => HeadArtist.Front(head, HeadSize, 2)));
+            if (head.Look != null)
+            {
+                var look = head.Look;
+                var shape = head.Shape;
+                // L'expression affichée d'abord : le podium n'attend qu'elle.
+                var first = only ?? head.Expression;
+                void Add(Expression e)
+                {
+                    jobs.Add(new KeyValuePair<string, System.Func<Raster>>(ArtCatalog.FaceKey(e, look), () => HeadArtist.Face(e, HeadSize, look)));
+                    jobs.Add(new KeyValuePair<string, System.Func<Raster>>(ArtCatalog.BrowKey(e, look), () => HeadArtist.Brows(e, HeadSize, look)));
+                }
+                Add(first);
+                jobs.Add(new KeyValuePair<string, System.Func<Raster>>(ArtCatalog.FlushKey(shape), () => HeadArtist.Flush(HeadSize, shape)));
+                if (!only.HasValue) foreach (var e in AllExpressions) if (e != first) Add(e);
+            }
+            if (portrait) jobs.Add(new KeyValuePair<string, System.Func<Raster>>("portrait" + head.Id, () => HeadArtist.Portrait(head, PortraitSize)));
+            PrepareInBackground(jobs, true);
             var groups = MascotArtist.GroupKeys(h.BodyKey);
             if (groups == null) PrepareBody(h.BodyKey, urgent);
             else foreach (var g in groups) PrepareBody(g, urgent);
@@ -550,7 +639,11 @@ namespace Bascule
                 var ex = e;
                 yield return new KeyValuePair<string, System.Func<Raster>>("face_" + ex, () => HeadArtist.Face(ex, HeadSize));
             }
-            yield return new KeyValuePair<string, System.Func<Raster>>("flush", () => HeadArtist.Flush(HeadSize));
+            foreach (FaceShape f in System.Enum.GetValues(typeof(FaceShape)))
+            {
+                var shape = f;
+                yield return new KeyValuePair<string, System.Func<Raster>>(ArtCatalog.FlushKey(shape), () => HeadArtist.Flush(HeadSize, shape));
+            }
         }
 
         public static KeyValuePair<string, System.Func<Raster>> PortraitJob(HeadDef head, bool locked) => locked
@@ -615,7 +708,7 @@ namespace Bascule
         /// <summary>
         /// À augmenter à chaque modification des dessins (Core/*Art*.cs) : les images en cache sont alors redessinées.
         /// </summary>
-        public const int ArtVersion = 37;
+        public const int ArtVersion = 38;
 
         static string _cacheDir;
 

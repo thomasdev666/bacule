@@ -7,7 +7,44 @@ namespace Bascule.Core
         // Raie profonde, grande vague balayée sur le front, grosse tresse sur une seule épaule tenue par une bague dorée,
         // pointes couleur miel ; l'autre côté lissé derrière l'oreille. Dessinée pour une tête de partenaire (aucune tête ne
         // la porte depuis la 1.4.1) : réutilisable pour un prochain partenaire.
-        Cascade }
+        Cascade,
+        // Saison 1 (Mon Basile détaillé) : carré, queue de cheval, tondu, raie sur le côté, deux tresses, macarons, frange,
+        // ondulés, banane, locks, brosse, mèche sur l'œil.
+        Bob, Ponytail, Buzz, SidePart, Braids, SpaceBuns, Bangs, Wavy, Quiff, Dreads, FlatTop, Emo }
+
+    /// <summary>Forme du visage (Mon Basile). Round = le visage de toujours.</summary>
+    public enum FaceShape { Round, Oval, Square, Heart, Chubby }
+    /// <summary>Forme des yeux (Mon Basile). Round = les yeux de toujours.</summary>
+    public enum EyeShape { Round, Big, Almond, Lashes, Soft, Dot, Sparkle, Fox }
+    /// <summary>Sourcils (Mon Basile).</summary>
+    public enum BrowShape { Normal, Thick, Thin, Arched, Straight, Bushy, Short, Slit }
+    /// <summary>Nez (Mon Basile).</summary>
+    public enum NoseShape { Round, Small, Button, Wide, Pointed, Long, Line }
+    /// <summary>Bouche (Mon Basile) : taille et dents. La couleur des lèvres est à part.</summary>
+    public enum MouthShape { Normal, Small, Big, Gap, Braces, Fangs, GoldTooth }
+
+    /// <summary>Emplacement d'un accessoire sur la tête : on peut en porter un par emplacement.</summary>
+    public enum AccessorySlot { Hat, Eyewear, Beard, Mark }
+
+    /// <summary>
+    /// Le visage choisi dans Mon Basile (yeux, sourcils, bouche) : il change le calque du visage, pour chaque expression.
+    /// Null sur une tête = le visage de toujours (images communes à toutes les têtes).
+    /// </summary>
+    public sealed class FaceLook
+    {
+        public EyeShape Eyes;
+        public string EyeColor;    // null = marron de toujours
+        public BrowShape Brows;
+        public string BrowColor;   // null = brun de toujours
+        public MouthShape Mouth;
+        public string LipColor;    // null = pas de rouge à lèvres
+        /// <summary>Barbe complète : le rose des joues ne déborde pas sur la barbe.</summary>
+        public bool Bearded;
+        /// <summary>Nom court et stable de ce visage (nom de fichier des images en cache).</summary>
+        public string Key;
+        /// <summary>Nom court et stable des sourcils (forme, couleur, hauteur).</summary>
+        public string BrowKey;
+    }
 
     /// <summary>Tenue du corps : le débardeur de Basile, ou le costume croisé (tête Challenger).</summary>
     public enum Outfit { Tank, Suit }
@@ -23,6 +60,56 @@ namespace Bascule.Core
         StarGlasses,
         // Trèfle à quatre feuilles de la tête « Chanceux » (roue de la chance)
         Clover,
+        // Saison 1 (Mon Basile détaillé). Toujours ajouter à la fin : les valeurs sont sauvegardées.
+        // Barbes et moustaches
+        Handlebar, Goatee, FullBeard, Stubble, ChinStrap, Sideburns, SoulPatch,
+        // Lunettes
+        RoundGlasses, HeartGlasses, Aviators, Glasses3D, Monocle, EyePatch, SkiGoggles, Visor,
+        // Détails du visage
+        RosyCheeks, Mole, Bandage, StarPaint, HeartPaint, WarPaint, Scar, RedNose, Glitter, Whiskers,
+        // Chapeaux
+        Beret, Cowboy, BucketHat, Bandana, FlowerCrown, Tiara, GradCap, BackCap, BunnyEars, Propeller, StrawHat, BearEars, SantaHat,
+        // Ajouts : longue barbe, lunettes carrées et papillon
+        LongBeard, SquareGlasses, CatEyeGlasses,
+    }
+
+    public static class Accessories
+    {
+        /// <summary>Où se porte un accessoire : chapeau (par défaut), lunettes, barbe ou détail du visage.</summary>
+        public static AccessorySlot SlotOf(Accessory a)
+        {
+            switch (a)
+            {
+                case Accessory.Glasses: case Accessory.Sunglasses: case Accessory.StarGlasses: case Accessory.RoundGlasses:
+                case Accessory.HeartGlasses: case Accessory.Aviators: case Accessory.Glasses3D: case Accessory.Monocle:
+                case Accessory.EyePatch: case Accessory.SkiGoggles: case Accessory.Visor: case Accessory.SquareGlasses:
+                case Accessory.CatEyeGlasses:
+                    return AccessorySlot.Eyewear;
+                case Accessory.Mustache: case Accessory.ThinMustache: case Accessory.Handlebar: case Accessory.Goatee:
+                case Accessory.FullBeard: case Accessory.Stubble: case Accessory.ChinStrap: case Accessory.Sideburns:
+                case Accessory.SoulPatch: case Accessory.LongBeard:
+                    return AccessorySlot.Beard;
+                case Accessory.Freckles: case Accessory.RosyCheeks: case Accessory.Mole: case Accessory.Bandage:
+                case Accessory.StarPaint: case Accessory.HeartPaint: case Accessory.WarPaint: case Accessory.Scar:
+                case Accessory.RedNose: case Accessory.Glitter: case Accessory.Whiskers:
+                    return AccessorySlot.Mark;
+                default: return AccessorySlot.Hat;
+            }
+        }
+
+        /// <summary>Chapeaux dont la couleur principale se choisit (ligne de couleurs de l'onglet Chapeau).</summary>
+        public static bool Tintable(Accessory a)
+        {
+            switch (a)
+            {
+                case Accessory.Cap: case Accessory.Beanie: case Accessory.Headband: case Accessory.Bow: case Accessory.PartyHat:
+                case Accessory.Pirate: case Accessory.Wizard: case Accessory.Headphones: case Accessory.TopHat:
+                case Accessory.Beret: case Accessory.Cowboy: case Accessory.BucketHat: case Accessory.Bandana:
+                case Accessory.BackCap: case Accessory.StrawHat: case Accessory.Tiara:
+                    return true;
+                default: return false;
+            }
+        }
     }
 
     public enum UnlockKind
@@ -65,10 +152,31 @@ namespace Bascule.Core
         public Outfit Outfit;
         /// <summary>Cils recourbés au coin des yeux (calque avant).</summary>
         public bool Lashes;
+        // ---- Mon Basile détaillé (saison 1) : un accessoire par emplacement, en plus du chapeau (Accessory).
+        public Accessory Eyewear, Beard, Mark;
+        /// <summary>Couleur choisie du chapeau (null = ses couleurs d'origine).</summary>
+        public string HatColor;
+        public FaceShape Shape;
+        public NoseShape Nose;
+        /// <summary>Yeux, sourcils et bouche choisis (null = le visage de toujours).</summary>
+        public FaceLook Look;
+        /// <summary>Identifiant des images de la tête (calques arrière et avant) : ne dépend pas du visage (Look).</summary>
+        public int LayerId;
+        public int LayerKey => LayerId != 0 ? LayerId : Id;
+        /// <summary>Image des cheveux de devant : ne dépend que de la coiffure, de sa couleur et du chapeau.</summary>
+        public int HairId;
+        public int HairKey => HairId != 0 ? HairId : Id;
+        /// <summary>Image de la barbe, des lunettes et du chapeau : ne dépend pas de la coiffure.</summary>
+        public int AccId;
+        public int AccKey => AccId != 0 ? AccId : Id;
+        /// <summary>Tête de Mon Basile qui porte quelque chose par-dessus les sourcils (moustache, lunettes, chapeau).</summary>
+        public bool HasAccLayer => Look != null && (Accessory != Accessory.None || Eyewear != Accessory.None || Beard != Accessory.None);
+        /// <summary>Corps d'un avatar : code de sa tenue seule (peau, haut, bas, chaussures).</summary>
+        public string AvatarBody;
         /// <summary>Clé des images du corps : la peau et la tenue de cette tête (« #E8B48C_h12 », Core/Outfits.cs).</summary>
         /// <summary>Tête d'avatar (saison 1) : code de l'avatar ; son corps est dessiné d'après ce code (AvatarCatalog).</summary>
         public string AvatarCode;
-        public string BodyKey => AvatarCode != null ? Skin + "_a" + AvatarCode : Skin + "_h" + Id;
+        public string BodyKey => AvatarCode != null ? Skin + "_a" + (AvatarBody ?? AvatarCode) : Skin + "_h" + Id;
 
         /// <summary>Tête de luxe : achetée avec beaucoup de pièces (10 000 et plus), jamais donnée par un coffre, la machine ou l'événement.</summary>
         public bool IsLuxury => Unlock == UnlockKind.Shop && UnlockValue >= HeadCatalog.LuxuryPrice;

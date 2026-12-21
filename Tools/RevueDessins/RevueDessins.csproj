@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Planches de contrôle des dessins de Mon Basile : chaque pièce portée (chapeaux sur trois têtes, lunettes, barbes,
+    coiffures, vêtements sur le corps, poses de jeu) et chaque icône, une image par pièce.
+    Lancer : dotnet run -c Release, avec en arguments le dossier de sortie, puis (facultatifs) la taille (256) et le préfixe des images à dessiner.
+    puis : python3 Tools/RevueDessins/planches.py <dossier de sortie> <dossier des planches>
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/Bascule/Scripts/Core/**/*.cs" Link="Core/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

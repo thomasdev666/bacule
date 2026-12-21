@@ -73,14 +73,25 @@ namespace Bascule.Core
             var loot = new Loot { Tier = tier };
             if (tier == Rarity.Legendary && p.avatarSeason >= 1)
             {
-                // Saison : une pièce d'avatar de la boutique que le joueur n'a pas (tirage à part, comme la tête Trésor).
-                var pick = AvatarCatalog.RandomCoinItem(p, GameRng.HashSeed(seed + "|objet|" + p.chestsOpened));
+                // Saison : un objet pour Basile que le joueur n'a pas, une fois sur deux réservé aux coffres (tirage à part,
+                // comme la tête Trésor).
+                var pick = AvatarCatalog.RandomChestItem(p, GameRng.HashSeed(seed + "|objet|" + p.chestsOpened));
                 if (pick != null)
                 {
                     AvatarCatalog.Grant(p, pick.Key);
                     loot.Item = pick;
                 }
                 else loot.Tier = Rarity.Epic;
+            }
+            else if (tier == Rarity.Epic && p.avatarSeason >= 1)
+            {
+                // Coffre épique : en plus des pièces, un petit objet de la boutique que le joueur n'a pas (s'il en reste).
+                var pick = AvatarCatalog.RandomCoinItem(p, GameRng.HashSeed(seed + "|objet|" + p.chestsOpened), AvatarCatalog.EpicChestMaxPrice);
+                if (pick != null)
+                {
+                    AvatarCatalog.Grant(p, pick.Key);
+                    loot.Item = pick;
+                }
             }
             else if (tier == Rarity.Legendary)
             {

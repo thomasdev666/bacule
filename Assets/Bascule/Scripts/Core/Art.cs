@@ -8,7 +8,7 @@ namespace Bascule.Core
     /// visage (yeux, sourcils, bouche : commun à toutes les têtes, change selon l'humeur),
     /// avant (cheveux de devant, chapeaux, lunettes…).
     /// </summary>
-    public static class HeadArtist
+    public static partial class HeadArtist
     {
         public static readonly Rgba Ink = Rgba.FromHex("#2B2D42");
         static readonly Rgba Brow = Rgba.FromHex("#3B2A2A");
@@ -41,29 +41,34 @@ namespace Bascule.Core
             var hair = Rgba.FromHex(h.HairColor);
             var skin = Rgba.FromHex(h.Skin);
             float sz = r * 2f;
+            var cut = HairCut(h.Accessory, cx, cy, r);
 
             switch (h.Hair)
             {
                 case HairStyle.Cascade:
-                    CascadeBack(img, cx, cy, r, hair);
+                    CascadeBack(img, cx, cy, r, hair, cut);
                     break;
                 case HairStyle.Long:
-                    Toon.Part(img, Shape.Smooth(Shape.Box(cx, cy - 0.2f * r, 1.12f * r, 0.95f * r, 0.55f * r), Shape.Circle(cx, cy + 0.2f * r, 1.12f * r), 0.2f * r), hair, sz, Line());
+                    HairPart(img, Shape.Smooth(Shape.Box(cx, cy - 0.2f * r, 1.12f * r, 0.95f * r, 0.55f * r), Shape.Circle(cx, cy + 0.2f * r, 1.12f * r), 0.2f * r), hair, sz, Line(), cut);
                     break;
                 case HairStyle.Afro:
-                    Toon.Part(img, Puff(cx, cy + 0.28f * r, 1.36f * r, 14, 0.24f * r), hair, sz, Line());
+                    HairPart(img, Puff(cx, cy + 0.28f * r, 1.36f * r, 14, 0.24f * r), hair, sz, Line(), cut);
                     break;
                 case HairStyle.Bun:
-                    Toon.Part(img, Shape.Circle(cx, cy + 1.22f * r, 0.36f * r), hair, sz * 0.4f, Line(0.07f, 0.2f));
+                    HairPart(img, Shape.Circle(cx, cy + 1.22f * r, 0.36f * r), hair, sz * 0.4f, Line(0.07f, 0.2f), cut);
                     break;
                 case HairStyle.Pigtails:
                     for (int s = -1; s <= 1; s += 2)
                     {
-                        Toon.Part(img, Puff(cx + s * 1.12f * r, cy + 0.05f * r, 0.36f * r, 7, 0.1f * r), hair, sz * 0.45f, Line(0.06f, 0.22f));
-                        Toon.Part(img, Shape.Circle(cx + s * 0.92f * r, cy + 0.3f * r, 0.1f * r), Pink, sz * 0.15f, Line(0.12f, 0.2f));
+                        HairPart(img, Puff(cx + s * 1.12f * r, cy + 0.05f * r, 0.36f * r, 7, 0.1f * r), hair, sz * 0.45f, Line(0.06f, 0.22f), cut);
+                        HairPart(img, Shape.Circle(cx + s * 0.92f * r, cy + 0.3f * r, 0.1f * r), Pink, sz * 0.15f, Line(0.12f, 0.2f), cut);
                     }
                     break;
+                default:
+                    HairBackExtra(img, h, cx, cy, r, hair, cut);
+                    break;
             }
+            if (cut != null) img.Erase(cut.Grow(-0.075f * r));
             if (h.Accessory == Accessory.Headphones)
                 Toon.Part(img, Shape.Arc(cx, cy + 0.08f * r, 1.12f * r, 5f, 175f, 0.16f * r), Ink.Light(1.6f), sz, Line(0.02f, 0.1f));
 
@@ -76,20 +81,19 @@ namespace Bascule.Core
             }
 
             // Visage : un peu plus large en bas (joues), pour un air sympathique.
-            var face = FaceShape(cx, cy, r);
+            var face = FaceOutline(cx, cy, r, h.Shape);
             Toon.Part(img, face, skin, sz, new Toon.Style { Outline = 0.032f, Shade = 0.2f, Soft = 0.16f, ShadeStrength = 0.82f, Rim = 0.04f, RimOpacity = 0.4f, Specular = false });
             // Ombre portée des cheveux sur le front.
-            if (h.Hair != HairStyle.None && h.Hair != HairStyle.Mohawk)
+            if (h.Hair != HairStyle.None && h.Hair != HairStyle.Mohawk && h.Hair != HairStyle.Buzz)
                 img.FillClipped(face, Shape.Ellipse(cx, cy + 1.08f * r, 1.05f * r, 0.42f * r), skin.Shadow(0.78f), r * 0.12f, 0.7f);
 
-            // Nez.
-            var nose = Shape.Ellipse(cx + 0.03f * r, cy - 0.13f * r, 0.15f * r, 0.12f * r);
-            img.Fill(Shape.Ellipse(cx + 0.06f * r, cy - 0.2f * r, 0.13f * r, 0.06f * r), skin.Shadow(0.7f).WithAlpha(0.6f), r * 0.06f);
-            Toon.Part(img, nose, skin.Shade(1.03f), sz * 0.3f, new Toon.Style { Outline = 0f, Shade = 0.35f, Soft = 0.3f, ShadeStrength = 0.82f, Rim = 0f, SpecSize = 0.12f });
+            DrawNose(img, cx, cy, r, sz, skin, h.Nose);
 
-            if (h.Accessory == Accessory.Freckles)
-                foreach (var (fx, fy) in new[] { (-0.6f, -0.12f), (-0.48f, -0.24f), (-0.7f, -0.28f), (0.6f, -0.12f), (0.48f, -0.24f), (0.7f, -0.28f) })
-                    img.Fill(Shape.Circle(cx + fx * r, cy + fy * r, 0.035f * r), Rgba.FromHex("#B5653A").WithAlpha(0.8f));
+            // Détails de peau : celui de Mon Basile, ou les taches de rousseur d'une ancienne tête.
+            if (h.Mark != Accessory.None) DrawMark(img, face, cx, cy, r, sz, h.Mark, skin);
+            if (h.Accessory == Accessory.Freckles) DrawMark(img, face, cx, cy, r, sz, Accessory.Freckles, skin);
+            // Barbe des joues et du menton : sous la bouche, qui change avec chaque expression.
+            if (h.Beard != Accessory.None) DrawBeard(img, h, h.Beard, cx, cy, r, hair, true);
             return img;
         }
 
@@ -97,20 +101,17 @@ namespace Bascule.Core
         /// Rougeur de l'effort : le visage entier en rouge, plus dense sur les joues et le front.
         /// Posée sur la tête avec une opacité qui monte avec le score et la charge.
         /// </summary>
-        public static Raster Flush(int n)
+        public static Raster Flush(int n, FaceShape shape = FaceShape.Round)
         {
             var img = new Raster(n, n);
             Geometry(n, out float cx, out float cy, out float r);
-            var face = FaceShape(cx, cy, r);
+            var face = FaceOutline(cx, cy, r, shape);
             var red = Rgba.FromHex("#FF2E2E");
             img.Fill(face, Paint.Radial(red.WithAlpha(0.75f), cx, cy - 0.15f * r, red.WithAlpha(0.95f), r * 1.1f));
             img.FillClipped(face, Shape.Ellipse(cx - 0.6f * r, cy - 0.22f * r, 0.3f * r, 0.2f * r), Rgba.FromHex("#E0102A"), r * 0.25f, 0.6f);
             img.FillClipped(face, Shape.Ellipse(cx + 0.6f * r, cy - 0.22f * r, 0.3f * r, 0.2f * r), Rgba.FromHex("#E0102A"), r * 0.25f, 0.6f);
             return img;
         }
-
-        static Shape FaceShape(float cx, float cy, float r) =>
-            Shape.Smooth(Shape.Circle(cx, cy + 0.04f * r, r * 0.98f), Shape.Ellipse(cx, cy - 0.36f * r, 0.84f * r, 0.62f * r), 0.25f * r);
 
         /// <summary>Forme « nuage » (afro, boucles) : cercle bordé de petits cercles.</summary>
 
@@ -161,7 +162,7 @@ namespace Bascule.Core
         /// tresse qui tombe sur l'épaule, du brun aux pointes miel (balayage), tenue par une bague dorée et finie par
         /// une pointe ondulée ; à gauche, les cheveux sont lissés derrière l'oreille (la créole reste visible).
         /// </summary>
-        static void CascadeBack(Raster img, float cx, float cy, float r, Rgba hair)
+        static void CascadeBack(Raster img, float cx, float cy, float r, Rgba hair, Shape cut = null)
         {
             float sz = r * 2f;
             // La tresse part derrière l'oreille droite et retombe vers l'avant, sur l'épaule (elle reste visible quand
@@ -169,6 +170,7 @@ namespace Bascule.Core
             var flow = Shape.Tapered(cx + 1.0f * r, cy + 0.35f * r, 0.26f * r, cx + 0.86f * r, cy - 1.0f * r, 0.12f * r);
             var s = Shape.Smooth(Shape.Circle(cx + 0.04f * r, cy + 0.2f * r, 1.08f * r), flow, 0.2f * r);
             s = Shape.Union(s, Shape.Ellipse(cx - 0.82f * r, cy + 0.2f * r, 0.32f * r, 0.5f * r, -15f));
+            if (cut != null) s = Shape.Subtract(s, cut);
             Toon.Part(img, s, hair, sz, Line());
             img.FillClipped(s, s, Paint.Linear(Honey.WithAlpha(0f), 0, cy - 0.1f * r, Honey.WithAlpha(0.9f), 0, cy - 1.1f * r), 1f);
             // Pointe ondulée sous la bague.
@@ -195,62 +197,87 @@ namespace Bascule.Core
 
         enum EyeKind { Open, Wide, Half, Worried, HappyArc, Closed, Squeeze }
 
-        public static Raster Face(Expression e, int n)
+        /// <summary>
+        /// Yeux, sourcils et bouche d'une expression. <paramref name="look"/> = le visage choisi dans Mon Basile
+        /// (forme et couleur des yeux, sourcils, bouche) ; null = le visage classique, commun à toutes les têtes.
+        /// </summary>
+        public static Raster Face(Expression e, int n, FaceLook look = null)
         {
             var img = new Raster(n, n);
             Geometry(n, out float cx, out float cy, out float r);
             float ex = 0.36f * r, ey = cy + 0.12f * r, my = cy - 0.43f * r;
+            var mouth = look?.Mouth ?? MouthShape.Normal;
+            float ms = mouth == MouthShape.Small ? 0.8f : mouth == MouthShape.Big ? 1.17f : 1f;
+            Rgba? lip = look?.LipColor != null ? Rgba.FromHex(look.LipColor) : (Rgba?)null;
 
             void Eyes(EyeKind left, EyeKind right, float lookX = 0f, float lookY = 0.035f)
             {
-                Eye(img, cx - ex, ey, r, left, lookX, lookY, -1);
-                Eye(img, cx + ex, ey, r, right, lookX, lookY, 1);
+                Eye(img, cx - ex, ey, r, left, lookX, lookY, -1, look);
+                Eye(img, cx + ex, ey, r, right, lookX, lookY, 1, look);
             }
             void Brows(float lift, float tilt, float tiltR = float.NaN)
             {
+                // Mon Basile : les sourcils sont un calque à part, posé par-dessus les cheveux (Brows).
+                if (look != null) return;
                 // tilt > 0 : intérieur relevé (inquiet) ; tilt < 0 : froncé.
                 if (float.IsNaN(tiltR)) tiltR = tilt;
-                BrowAt(img, cx - ex, ey + (0.38f + lift) * r, r, tilt, -1);
-                BrowAt(img, cx + ex, ey + (0.38f + lift) * r, r, tiltR, 1);
+                BrowAt(img, cx - ex, ey + (0.38f + lift) * r, r, tilt, -1, look);
+                BrowAt(img, cx + ex, ey + (0.38f + lift) * r, r, tiltR, 1, look);
             }
             void Cheeks(float strength = 0.4f)
             {
-                img.Fill(Shape.Ellipse(cx - 0.6f * r, cy - 0.22f * r, 0.17f * r, 0.11f * r), Blush.WithAlpha(strength), r * 0.14f);
-                img.Fill(Shape.Ellipse(cx + 0.6f * r, cy - 0.22f * r, 0.17f * r, 0.11f * r), Blush.WithAlpha(strength), r * 0.14f);
+                for (int sd = -1; sd <= 1; sd += 2)
+                {
+                    var blush = Shape.Ellipse(cx + sd * 0.6f * r, cy - 0.22f * r, 0.17f * r, 0.11f * r);
+                    // Sous une barbe complète, le rose reste sur la peau des joues.
+                    if (look != null && look.Bearded) img.FillClipped(BeardCheeks(cx, cy, r).Grow(-0.05f * r), blush, Blush.WithAlpha(strength), r * 0.14f);
+                    else img.Fill(blush, Blush.WithAlpha(strength), r * 0.14f);
+                }
+            }
+            void Open(float x, float y, float w, float h, bool tongue) => OpenMouth(img, x, y, w * ms, h * ms, r, tongue, true, mouth, lip);
+            // Bouche fermée : un trait, doublé de la couleur des lèvres.
+            void Lips(Shape s)
+            {
+                if (lip != null) img.Fill(s.Grow(0.03f * r), lip.Value);
+                img.Fill(s, Ink);
             }
 
             switch (e)
             {
                 case Expression.Calm:
                     Eyes(EyeKind.Open, EyeKind.Open); Brows(0.02f, 0.1f); Cheeks(0.35f);
-                    OpenMouth(img, cx, my + 0.04f * r, 0.26f * r, 0.17f * r, r, false, true);
+                    Open(cx, my + 0.04f * r, 0.26f * r, 0.17f * r, false);
                     break;
                 case Expression.Grin:
                     Eyes(EyeKind.Open, EyeKind.Open); Brows(0.08f, 0.15f); Cheeks(0.45f);
-                    OpenMouth(img, cx, my, 0.4f * r, 0.27f * r, r, true, true);
+                    Open(cx, my, 0.4f * r, 0.27f * r, true);
                     break;
                 case Expression.Wink:
                     Eyes(EyeKind.Open, EyeKind.HappyArc); Brows(0.04f, 0.05f, -0.1f); Cheeks(0.45f);
-                    OpenMouth(img, cx + 0.04f * r, my + 0.03f * r, 0.3f * r, 0.19f * r, r, true, true);
+                    Open(cx + 0.04f * r, my + 0.03f * r, 0.3f * r, 0.19f * r, true);
                     break;
                 case Expression.Surprised:
+                {
                     Eyes(EyeKind.Wide, EyeKind.Wide, 0, 0.04f); Brows(0.2f, 0.35f);
-                    Toon.Part(img, Shape.Ellipse(cx, my - 0.02f * r, 0.13f * r, 0.17f * r), MouthIn, r * 0.6f, new Toon.Style { Outline = 0.05f, OutlineColor = Ink, Shade = 0.1f, Rim = 0, Specular = false });
+                    var o = Shape.Ellipse(cx, my - 0.02f * r, 0.13f * r * ms, 0.17f * r * ms);
+                    if (lip != null) { img.Fill(o.Grow(0.075f * r), Ink); img.Fill(o.Grow(0.05f * r), lip.Value); }
+                    Toon.Part(img, o, MouthIn, r * 0.6f, new Toon.Style { Outline = 0.05f, OutlineColor = Ink, Shade = 0.1f, Rim = 0, Specular = false });
                     break;
+                }
                 case Expression.Tense:
                     Eyes(EyeKind.Worried, EyeKind.Worried, 0, 0.07f); Brows(0.04f, 0.55f);
-                    WavyMouth(img, cx, my + 0.06f * r, r);
+                    WavyMouth(img, cx, my + 0.06f * r, r, lip);
                     Drop(img, cx + 0.86f * r, cy + 0.55f * r, r, 1f);
                     break;
                 case Expression.Grimace:
                     Eyes(EyeKind.Squeeze, EyeKind.Squeeze); Brows(-0.04f, -0.5f); Cheeks(0.55f);
-                    Teeth(img, cx, my + 0.02f * r, 0.36f * r, 0.17f * r, r);
+                    Teeth(img, cx, my + 0.02f * r, 0.36f * r * ms, 0.17f * r * ms, r, mouth, lip);
                     Drop(img, cx + 0.88f * r, cy + 0.5f * r, r, 1.1f);
                     Drop(img, cx - 0.9f * r, cy + 0.3f * r, r, 0.8f);
                     break;
                 case Expression.Effort:
                     Eyes(EyeKind.Closed, EyeKind.Closed); Brows(-0.06f, -0.7f); Cheeks(0.75f);
-                    Teeth(img, cx, my + 0.02f * r, 0.3f * r, 0.14f * r, r);
+                    Teeth(img, cx, my + 0.02f * r, 0.3f * r * ms, 0.14f * r * ms, r, mouth, lip);
                     Drop(img, cx + 0.9f * r, cy + 0.58f * r, r, 1.2f);
                     Drop(img, cx - 0.86f * r, cy + 0.45f * r, r, 0.9f);
                     // Veine de l'effort sur le front.
@@ -259,40 +286,81 @@ namespace Bascule.Core
                     break;
                 case Expression.Happy:
                     Eyes(EyeKind.HappyArc, EyeKind.HappyArc); Brows(0.1f, 0.2f); Cheeks(0.6f);
-                    OpenMouth(img, cx, my, 0.4f * r, 0.28f * r, r, true, true);
+                    Open(cx, my, 0.4f * r, 0.28f * r, true);
                     break;
                 case Expression.Sleepy:
                     Eyes(EyeKind.Half, EyeKind.Half, 0, -0.03f); Brows(-0.02f, 0.05f); Cheeks(0.3f);
-                    img.Fill(Shape.Arc(cx, my + 0.2f * r, 0.18f * r, 215f, 325f, 0.06f * r), Ink);
+                    Lips(Shape.Arc(cx, my + 0.2f * r, 0.18f * r, 215f, 325f, 0.06f * r));
                     break;
                 case Expression.Tongue:
                     Eyes(EyeKind.Open, EyeKind.HappyArc); Brows(0.06f, 0.1f); Cheeks(0.45f);
-                    img.Fill(Shape.Arc(cx, my + 0.22f * r, 0.3f * r, 210f, 330f, 0.07f * r), Ink);
+                    Lips(Shape.Arc(cx, my + 0.22f * r, 0.3f * r, 210f, 330f, 0.07f * r));
                     var tongue = Shape.Ellipse(cx + 0.07f * r, my - 0.06f * r, 0.13f * r, 0.17f * r);
                     Toon.Part(img, Shape.Subtract(tongue, Shape.HalfPlane(0, -1, -(my + 0.08f * r))), Tongue, r * 0.5f, new Toon.Style { Outline = 0.06f, OutlineColor = Ink, Shade = 0.2f, Rim = 0, Specular = true, SpecSize = 0.1f });
                     img.Fill(Shape.Capsule(cx + 0.07f * r, my - 0.12f * r, cx + 0.07f * r, my, 0.012f * r), MouthIn.WithAlpha(0.5f));
                     break;
                 case Expression.Smirk:
                     Eyes(EyeKind.Half, EyeKind.Open); Brows(0.02f, -0.15f, 0.35f);
-                    img.Fill(Shape.Arc(cx + 0.12f * r, my + 0.24f * r, 0.28f * r, 245f, 330f, 0.065f * r), Ink);
-                    img.Fill(Shape.Capsule(cx - 0.2f * r, my + 0.02f * r, cx + 0.05f * r, my - 0.04f * r, 0.032f * r), Ink);
+                    Lips(Shape.Union(Shape.Arc(cx + 0.12f * r, my + 0.24f * r, 0.28f * r, 245f, 330f, 0.065f * r),
+                        Shape.Capsule(cx - 0.2f * r, my + 0.02f * r, cx + 0.05f * r, my - 0.04f * r, 0.032f * r)));
                     break;
                 case Expression.Sad:
                     Eyes(EyeKind.Worried, EyeKind.Worried, 0, -0.04f); Brows(0.02f, 0.7f);
-                    img.Fill(Shape.Arc(cx, my - 0.2f * r, 0.24f * r, 35f, 145f, 0.07f * r), Ink);
+                    Lips(Shape.Arc(cx, my - 0.2f * r, 0.24f * r, 35f, 145f, 0.07f * r));
                     Drop(img, cx - 0.42f * r, cy - 0.12f * r, r, 0.7f);
                     break;
             }
             return img;
         }
 
-        static void Eye(Raster img, float x, float y, float r, EyeKind kind, float lookX, float lookY, int side)
+        /// <summary>Hauteur et inclinaison des sourcils de chaque expression (les mêmes valeurs que dans Face).</summary>
+        static void BrowPose(Expression e, out float lift, out float tilt, out float tiltR)
         {
+            switch (e)
+            {
+                case Expression.Calm: lift = 0.02f; tilt = 0.1f; break;
+                case Expression.Grin: lift = 0.08f; tilt = 0.15f; break;
+                case Expression.Wink: lift = 0.04f; tilt = 0.05f; tiltR = -0.1f; return;
+                case Expression.Surprised: lift = 0.2f; tilt = 0.35f; break;
+                case Expression.Tense: lift = 0.04f; tilt = 0.55f; break;
+                case Expression.Grimace: lift = -0.04f; tilt = -0.5f; break;
+                case Expression.Effort: lift = -0.06f; tilt = -0.7f; break;
+                case Expression.Happy: lift = 0.1f; tilt = 0.2f; break;
+                case Expression.Sleepy: lift = -0.02f; tilt = 0.05f; break;
+                case Expression.Tongue: lift = 0.06f; tilt = 0.1f; break;
+                case Expression.Smirk: lift = 0.02f; tilt = -0.15f; tiltR = 0.35f; return;
+                default: lift = 0.02f; tilt = 0.7f; break; // Sad
+            }
+            tiltR = tilt;
+        }
+
+        /// <summary>
+        /// Sourcils seuls (Mon Basile) : un calque posé entre les cheveux et les accessoires, pour qu'on les voie sous
+        /// une frange, comme dans un dessin animé.
+        /// </summary>
+        public static Raster Brows(Expression e, int n, FaceLook look)
+        {
+            var img = new Raster(n, n);
+            Geometry(n, out float cx, out float cy, out float r);
+            float ex = 0.36f * r, ey = cy + 0.12f * r;
+            BrowPose(e, out float lift, out float tilt, out float tiltR);
+            // De grands yeux poussent les sourcils un peu plus haut.
+            if (look != null && (look.Eyes == EyeShape.Big || look.Eyes == EyeShape.Sparkle)) lift += 0.05f;
+            BrowAt(img, cx - ex, ey + (0.38f + lift) * r, r, tilt, -1, look);
+            BrowAt(img, cx + ex, ey + (0.38f + lift) * r, r, tiltR, 1, look);
+            return img;
+        }
+
+        static void Eye(Raster img, float x, float y, float r, EyeKind kind, float lookX, float lookY, int side, FaceLook look = null)
+        {
+            var es = look?.Eyes ?? EyeShape.Round;
+            var irisColor = look?.EyeColor != null ? Rgba.FromHex(look.EyeColor) : Iris;
             float line = 0.045f * r;
             switch (kind)
             {
                 case EyeKind.HappyArc:
                     img.Fill(Shape.Arc(x, y - 0.07f * r, 0.15f * r, 20f, 160f, line * 1.5f), Ink);
+                    if (es == EyeShape.Lashes) Lashes(img, x, y + 0.02f * r, 0.17f * r, 0.1f * r, r, side);
                     return;
                 case EyeKind.Closed:
                     img.Fill(Shape.Arc(x, y + 0.08f * r, 0.15f * r, 205f, 335f, line * 1.5f), Ink);
@@ -307,46 +375,139 @@ namespace Bascule.Core
                 }
             }
 
-            float rx = 0.2f * r, ry = 0.26f * r;
+            if (es == EyeShape.Dot)
+            {
+                // Yeux « points » : une pupille noire, sans blanc.
+                float drx = (kind == EyeKind.Wide ? 0.115f : 0.095f) * r, dry = (kind == EyeKind.Wide ? 0.15f : 0.125f) * r;
+                var dot = Shape.Ellipse(x + lookX * r * 0.5f, y + lookY * r * 0.5f, drx, dry);
+                if (kind == EyeKind.Half) dot = Shape.Intersect(dot, Shape.HalfPlane(0, 1, y + 0.03f * r));
+                if (kind == EyeKind.Worried) dot = Shape.Intersect(dot, Shape.HalfPlane(side * 0.45f, 1, (side * 0.45f) * x + y + 0.07f * r));
+                img.Fill(dot, Ink);
+                img.FillClipped(dot, Shape.Circle(x + 0.03f * r, y + 0.045f * r - (kind == EyeKind.Half ? 0.05f * r : 0f), 0.036f * r), Rgba.White, 1f);
+                if (kind == EyeKind.Half) img.Fill(Shape.Capsule(x - 0.14f * r, y + 0.03f * r, x + 0.14f * r, y + 0.03f * r, line * 0.6f), Ink);
+                if (kind == EyeKind.Worried)
+                    img.Fill(Shape.Capsule(x - 0.14f * r, y + 0.07f * r + side * 0.45f * 0.14f * r, x + 0.14f * r, y + 0.07f * r - side * 0.45f * 0.14f * r, line * 0.6f), Ink);
+                return;
+            }
+
+            bool big = es == EyeShape.Big || es == EyeShape.Sparkle;
+            float rx = (big ? 0.235f : 0.2f) * r, ry = (big ? 0.3f : 0.26f) * r;
+            float wide = kind == EyeKind.Wide ? 1.15f : 1f;
             if (kind == EyeKind.Wide) { rx *= 1.18f; ry *= 1.15f; }
             Shape sclera = Shape.Ellipse(x, y, rx, ry);
+            if (es == EyeShape.Almond || es == EyeShape.Fox)
+            {
+                // Amande : l'intersection de deux cercles ; « renard » = la même, coin extérieur relevé.
+                float t = es == EyeShape.Fox ? side * 0.045f * r : 0f, o = 0.07f * r, rad = 0.27f * r * wide;
+                sclera = Shape.Intersect(Shape.Circle(x + t, y - o, rad), Shape.Circle(x - t, y + o, rad));
+                rx = 0.26f * r * wide; ry = 0.2f * r * wide;
+            }
+            bool lid = kind == EyeKind.Half || kind == EyeKind.Worried || es == EyeShape.Soft;
             if (kind == EyeKind.Half) sclera = Shape.Intersect(sclera, Shape.HalfPlane(0, 1, y + 0.02f * r));
-            if (kind == EyeKind.Worried) sclera = Shape.Intersect(sclera, Shape.HalfPlane(side * 0.45f, 1, (side * 0.45f) * x + y + 0.1f * r));
+            else if (kind == EyeKind.Worried) sclera = Shape.Intersect(sclera, Shape.HalfPlane(side * 0.45f, 1, (side * 0.45f) * x + y + 0.1f * r));
+            else if (es == EyeShape.Soft) sclera = Shape.Intersect(sclera, Shape.HalfPlane(0, 1, y + 0.13f * r * wide));
 
             img.Fill(sclera.Grow(line), Ink);
             img.Fill(sclera, Paint.Linear(Rgba.FromHex("#E4E7F2"), 0, y + ry, Rgba.White, 0, y - ry * 0.2f));
             float ix = x + lookX * r, iy = y + lookY * r - (kind == EyeKind.Half ? 0.06f * r : 0f);
-            float ir = (kind == EyeKind.Wide ? 0.1f : 0.14f) * r;
+            float ir = (kind == EyeKind.Wide ? (big ? 0.12f : 0.1f) : big ? 0.17f : 0.14f) * r;
             var iris = Shape.Circle(ix, iy, ir);
-            img.FillClipped(sclera, iris, Paint.Radial(Iris.Light(1.4f), ix, iy - ir * 0.5f, Iris, ir * 1.2f), 1f);
+            img.FillClipped(sclera, iris, Paint.Radial(irisColor.Light(1.4f), ix, iy - ir * 0.5f, irisColor, ir * 1.2f), 1f);
             img.FillClipped(sclera, Shape.Circle(ix, iy, ir * 0.55f), Ink, 1f);
             // Ombre de la paupière en haut de l'œil.
             img.FillClipped(sclera, sclera.Move(0, -0.045f * r).Not(), Rgba.FromHex("#9AA0C0").WithAlpha(0.35f), 0.05f * r);
-            img.FillClipped(sclera, Shape.Circle(ix + ir * 0.35f, iy + ir * 0.4f, ir * 0.32f), Rgba.White, 1f);
-            img.FillClipped(sclera, Shape.Circle(ix - ir * 0.35f, iy - ir * 0.4f, ir * 0.14f), Rgba.White.WithAlpha(0.85f), 1f);
-            if (kind == EyeKind.Half || kind == EyeKind.Worried)
+            if (es == EyeShape.Sparkle)
+            {
+                // Yeux brillants : un gros reflet, un éclat et un croissant clair en bas de l'iris.
+                img.FillClipped(sclera, Shape.Circle(ix + ir * 0.36f, iy + ir * 0.4f, ir * 0.42f), Rgba.White, 1f);
+                img.FillClipped(sclera, Sparkle(ix - ir * 0.42f, iy - ir * 0.3f, ir * 0.36f), Rgba.White, 1f);
+                img.FillClipped(Shape.Intersect(sclera, iris), Shape.Subtract(iris, Shape.Circle(ix, iy + ir * 0.3f, ir)), irisColor.Light(1.9f).WithAlpha(0.6f), 1f);
+            }
+            else
+            {
+                img.FillClipped(sclera, Shape.Circle(ix + ir * 0.35f, iy + ir * 0.4f, ir * 0.32f), Rgba.White, 1f);
+                img.FillClipped(sclera, Shape.Circle(ix - ir * 0.35f, iy - ir * 0.4f, ir * 0.14f), Rgba.White.WithAlpha(0.85f), 1f);
+            }
+            if (lid)
             {
                 // Trait de paupière épais.
                 var lidLine = Shape.Subtract(sclera.Grow(line * 1.6f), sclera.Move(0, -line * 1.4f).Grow(line * 0.2f));
                 img.Fill(Shape.Intersect(lidLine, Shape.HalfPlane(0, -1, -(y - 0.04f * r))), Ink);
             }
+            if (es == EyeShape.Lashes && kind != EyeKind.Half && kind != EyeKind.Worried) Lashes(img, x, y, rx, ry, r, side);
+            if (es == EyeShape.Fox)
+                img.Fill(Shape.Tapered(x + side * 0.22f * r * wide, y + 0.06f * r, 0.035f * r, x + side * 0.4f * r * wide, y + 0.17f * r, 0.006f * r), Ink);
         }
 
-        static void BrowAt(Raster img, float x, float y, float r, float tilt, int side)
+        /// <summary>Trois cils recourbés au coin extérieur d'un œil de demi-axes (rx, ry).</summary>
+        static void Lashes(Raster img, float x, float y, float rx, float ry, float r, int side)
         {
-            // L'extrémité intérieure (vers le nez) monte si tilt > 0.
-            float inner = x - side * 0.15f * r, outer = x + side * 0.15f * r;
-            var brow = Shape.Tapered(inner, y + tilt * 0.1f * r, 0.055f * r, outer, y - tilt * 0.1f * r + 0.02f * r, 0.04f * r);
-            img.Fill(brow, Brow);
+            foreach (var (a, len, tilt) in new[] { (12f, 0.12f, 28f), (36f, 0.11f, 48f), (60f, 0.09f, 68f) })
+            {
+                double ar = a * Math.PI / 180, tr = tilt * Math.PI / 180;
+                float px = x + side * (float)Math.Cos(ar) * rx, py = y + (float)Math.Sin(ar) * ry;
+                float qx = px + side * (float)Math.Cos(tr) * len * r, qy = py + (float)Math.Sin(tr) * len * r;
+                img.Fill(Shape.Tapered(px, py, 0.026f * r, qx, qy, 0.008f * r), Ink);
+            }
         }
 
-        static void OpenMouth(Raster img, float cx, float cy, float w, float h, float r, bool tongue, bool teeth)
+        static void BrowAt(Raster img, float x, float y, float r, float tilt, int side, FaceLook look = null)
+        {
+            var bs = look?.Brows ?? BrowShape.Normal;
+            var color = look?.BrowColor != null ? Rgba.FromHex(look.BrowColor) : Brow;
+            float half = 0.15f, wi = 0.055f, wo = 0.04f;
+            switch (bs)
+            {
+                case BrowShape.Thick: half = 0.17f; wi = 0.085f; wo = 0.06f; break;
+                case BrowShape.Thin: half = 0.16f; wi = 0.03f; wo = 0.02f; break;
+                case BrowShape.Straight: half = 0.16f; wi = 0.047f; wo = 0.047f; tilt *= 0.45f; break;
+                case BrowShape.Bushy: half = 0.17f; wi = 0.075f; wo = 0.06f; break;
+                case BrowShape.Short: half = 0.08f; wi = 0.062f; wo = 0.055f; break;
+            }
+            // L'extrémité intérieure (vers le nez) monte si tilt > 0.
+            float inner = x - side * half * r, outer = x + side * half * r;
+            float yi = y + tilt * 0.1f * r, yo = y - tilt * 0.1f * r + 0.02f * r;
+            Shape brow;
+            if (bs == BrowShape.Arched)
+            {
+                float px = x + side * 0.04f * r, py = (yi + yo) * 0.5f + 0.085f * r;
+                brow = Shape.Smooth(Shape.Tapered(inner, yi, 0.05f * r, px, py, 0.05f * r), Shape.Tapered(px, py, 0.05f * r, outer + side * 0.02f * r, yo - 0.03f * r, 0.024f * r), 0.02f * r);
+            }
+            else brow = Shape.Tapered(inner, yi, wi * r, outer, yo, wo * r);
+            if (bs == BrowShape.Bushy)
+                for (int i = 0; i < 4; i++)
+                {
+                    float t = 0.1f + i * 0.27f;
+                    brow = Shape.Union(brow, Shape.Circle(inner + (outer - inner) * t, yi + (yo - yi) * t + 0.05f * r, 0.048f * r));
+                }
+            if (bs == BrowShape.Slit)
+            {
+                float px = inner + (outer - inner) * 0.7f, py = yi + (yo - yi) * 0.7f;
+                brow = Shape.Subtract(brow, Shape.Box(px, py, 0.017f * r, 0.12f * r, 0f, -side * 22f));
+            }
+            img.Fill(brow, color);
+        }
+
+        static void OpenMouth(Raster img, float cx, float cy, float w, float h, float r, bool tongue, bool teeth, MouthShape kind = MouthShape.Normal, Rgba? lip = null)
         {
             var mouth = Shape.Intersect(Shape.Ellipse(cx, cy, w, h), Shape.HalfPlane(0, 1, cy + h * 0.25f));
             mouth = Shape.Smooth(mouth, Shape.Box(cx, cy + h * 0.2f, w * 0.96f, h * 0.06f, h * 0.06f), h * 0.2f);
-            img.Fill(mouth.Grow(0.045f * r), Ink);
+            if (lip != null)
+            {
+                img.Fill(mouth.Grow(0.085f * r), Ink);
+                img.Fill(mouth.Grow(0.058f * r), lip.Value);
+                img.Fill(mouth.Grow(0.014f * r), Ink.WithAlpha(0.75f));
+            }
+            else img.Fill(mouth.Grow(0.045f * r), Ink);
             img.Fill(mouth, Paint.Linear(MouthIn.Shade(0.8f), 0, cy + h, MouthIn, 0, cy - h));
-            if (teeth) img.FillClipped(mouth, Shape.Box(cx, cy + h * 0.28f, w * 0.7f, h * 0.17f, h * 0.06f), Rgba.White, 1f);
+            if (teeth)
+            {
+                bool detail = kind == MouthShape.Gap || kind == MouthShape.Braces || kind == MouthShape.GoldTooth;
+                float bh = h * (detail ? 0.27f : 0.17f), by = cy + h * 0.28f - (bh - h * 0.17f);
+                var band = Shape.Box(cx, by, w * (detail ? 0.78f : 0.7f), bh, h * 0.06f);
+                img.FillClipped(mouth, band, Rgba.White, 1f);
+                TeethDetail(img, mouth, Shape.Intersect(mouth, band), cx, by, w * (detail ? 0.78f : 0.7f), bh, r, kind);
+            }
             if (tongue)
             {
                 var t = Shape.Ellipse(cx + w * 0.1f, cy - h * 0.75f, w * 0.55f, h * 0.5f);
@@ -354,26 +515,87 @@ namespace Bascule.Core
             }
         }
 
-        static void Teeth(Raster img, float cx, float cy, float w, float h, float r)
+        /// <summary>Particularité des dents du haut : écart, bagues, canines pointues ou dent en or.</summary>
+        static void TeethDetail(Raster img, Shape mouth, Shape teeth, float tx, float ty, float tw, float th, float r, MouthShape kind)
+        {
+            switch (kind)
+            {
+                case MouthShape.Gap:
+                    img.FillClipped(mouth, Shape.Box(tx, ty, 0.024f * r, th * 1.2f), MouthIn, 1f);
+                    break;
+                case MouthShape.Braces:
+                    img.FillClipped(teeth, Shape.Box(tx, ty, tw, 0.011f * r), Rgba.FromHex("#7E889E"), 1f);
+                    for (int i = -2; i <= 2; i++)
+                        img.FillClipped(teeth, Shape.Box(tx + i * tw * 0.36f, ty, 0.024f * r, 0.024f * r, 0.006f * r), Rgba.FromHex("#AEB7C8"), 1f);
+                    break;
+                case MouthShape.Fangs:
+                    for (int s = -1; s <= 1; s += 2)
+                    {
+                        float px = tx + s * tw * 0.52f;
+                        img.FillClipped(mouth, Shape.Poly(px - 0.055f * r, ty - th * 0.6f, px + 0.055f * r, ty - th * 0.6f, px, ty - th - 0.13f * r), Rgba.White, 1f);
+                    }
+                    break;
+                case MouthShape.GoldTooth:
+                    img.FillClipped(teeth, Shape.Box(tx + tw * 0.34f, ty, tw * 0.17f, th * 1.2f), Paint.Linear(Gold.Light(1.25f), 0, ty + th, Gold.Shade(0.85f), 0, ty - th), 1f);
+                    img.FillClipped(teeth, Shape.Box(tx + tw * 0.34f - tw * 0.17f, ty, 0.008f * r, th * 1.2f), Rgba.FromHex("#A9AEC6"), 1f);
+                    break;
+            }
+        }
+
+        static void Teeth(Raster img, float cx, float cy, float w, float h, float r, MouthShape kind = MouthShape.Normal, Rgba? lip = null)
         {
             var box = Shape.Box(cx, cy, w, h, h * 0.55f);
-            img.Fill(box.Grow(0.045f * r), Ink);
+            if (kind == MouthShape.Fangs)
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    // Deux canines qui dépassent sous les dents serrées.
+                    var fang = Shape.Poly(cx + s * w * 0.5f - 0.05f * r, cy - h * 0.7f, cx + s * w * 0.5f + 0.05f * r, cy - h * 0.7f, cx + s * w * 0.5f, cy - h - 0.12f * r);
+                    img.Fill(fang.Grow(0.035f * r), Ink);
+                    img.Fill(fang, Rgba.White);
+                }
+            if (lip != null)
+            {
+                img.Fill(box.Grow(0.085f * r), Ink);
+                img.Fill(box.Grow(0.058f * r), lip.Value);
+                img.Fill(box.Grow(0.014f * r), Ink.WithAlpha(0.75f));
+            }
+            else img.Fill(box.Grow(0.045f * r), Ink);
             img.Fill(box, Paint.Linear(Rgba.White, 0, cy + h, Rgba.FromHex("#DDE1EE"), 0, cy - h));
             img.FillClipped(box, Shape.Box(cx, cy, w, h * 0.06f), MouthIn, 1f);
             for (int i = -2; i <= 2; i++)
                 img.FillClipped(box, Shape.Box(cx + i * w * 0.36f, cy, 0.012f * r, h), Rgba.FromHex("#A9AEC6"), 1f);
-        }
-
-        static void WavyMouth(Raster img, float cx, float cy, float r)
-        {
-            float w = 0.24f * r;
-            for (int i = 0; i < 4; i++)
+            switch (kind)
             {
-                float x0 = cx - w + i * w * 0.5f, x1 = x0 + w * 0.5f;
-                float y0 = cy + (i % 2 == 0 ? 0.03f : -0.03f) * r, y1 = cy + (i % 2 == 0 ? -0.03f : 0.03f) * r;
-                img.Fill(Shape.Capsule(x0, y0, x1, y1, 0.035f * r), Ink);
+                case MouthShape.Gap:
+                    img.FillClipped(box, Shape.Box(cx, cy, 0.03f * r, h), MouthIn, 1f);
+                    break;
+                case MouthShape.Braces:
+                    for (int row = -1; row <= 1; row += 2)
+                    {
+                        img.FillClipped(box, Shape.Box(cx, cy + row * h * 0.5f, w, 0.011f * r), Rgba.FromHex("#7E889E"), 1f);
+                        for (int i = -2; i <= 3; i++)
+                            img.FillClipped(box, Shape.Box(cx + (i - 0.5f) * w * 0.36f, cy + row * h * 0.5f, 0.024f * r, 0.024f * r, 0.006f * r), Rgba.FromHex("#AEB7C8"), 1f);
+                    }
+                    break;
+                case MouthShape.GoldTooth:
+                    img.FillClipped(box, Shape.Box(cx + w * 0.54f, cy + h * 0.53f, w * 0.17f, h * 0.47f), Gold, 1f);
+                    break;
             }
         }
+
+        static void WavyMouth(Raster img, float cx, float cy, float r, Rgba? lip = null)
+        {
+            float w = 0.24f * r;
+            for (int pass = lip != null ? 0 : 1; pass < 2; pass++)
+                for (int i = 0; i < 4; i++)
+                {
+                    float x0 = cx - w + i * w * 0.5f, x1 = x0 + w * 0.5f;
+                    float y0 = cy + (i % 2 == 0 ? 0.03f : -0.03f) * r, y1 = cy + (i % 2 == 0 ? -0.03f : 0.03f) * r;
+                    if (pass == 0) img.Fill(Shape.Capsule(x0, y0, x1, y1, 0.065f * r), lip.Value);
+                    else img.Fill(Shape.Capsule(x0, y0, x1, y1, 0.035f * r), Ink);
+                }
+        }
+
 
         static void Drop(Raster img, float x, float y, float r, float s)
         {
@@ -383,7 +605,11 @@ namespace Bascule.Core
 
         // ================================================================== Calque avant
 
-        public static Raster Front(HeadDef h, int n)
+        /// <summary>
+        /// Calque avant. <paramref name="part"/> : 0 = tout (anciennes têtes), 1 = les cheveux seuls, 2 = barbe, lunettes
+        /// et chapeau seuls. Mon Basile empile cheveux, sourcils puis accessoires.
+        /// </summary>
+        public static Raster Front(HeadDef h, int n, int part = 0)
         {
             var img = new Raster(n, n);
             Geometry(n, out float cx, out float cy, out float r);
@@ -395,8 +621,11 @@ namespace Bascule.Core
             Shape Cap(float drop = 0f) =>
                 Shape.Smooth(Shape.Ellipse(cx, cy + (0.9f - drop) * r, 1.04f * r, 0.42f * r), Shape.Box(cx, cy + (1.02f - drop) * r, 0.88f * r, 0.24f * r, 0.22f * r), 0.2f * r);
 
-            void Fringe(Shape s) => Toon.Part(img, s, hair, sz, hairStyle);
+            var cut = HairCut(h.Accessory, cx, cy, r);
+            void Fringe(Shape s) => HairPart(img, s, hair, sz, hairStyle, cut);
 
+            if (part != 2)
+            {
             switch (h.Hair)
             {
                 case HairStyle.Short:
@@ -412,6 +641,9 @@ namespace Bascule.Core
                 case HairStyle.Long:
                 case HairStyle.Pigtails:
                 case HairStyle.Bun:
+                case HairStyle.Ponytail:
+                case HairStyle.Braids:
+                case HairStyle.SpaceBuns:
                 {
                     var s = Shape.Smooth(Cap(0.02f), Shape.Tapered(cx + 0.15f * r, cy + 1.0f * r, 0.3f * r, cx + 0.72f * r, cy + 0.55f * r, 0.1f * r), 0.12f * r);
                     s = Shape.Smooth(s, Shape.Tapered(cx - 0.2f * r, cy + 0.98f * r, 0.28f * r, cx - 0.78f * r, cy + 0.58f * r, 0.09f * r), 0.12f * r);
@@ -439,7 +671,8 @@ namespace Bascule.Core
                     break;
                 }
                 case HairStyle.Curly:
-                    Fringe(Shape.Union(Puff(cx, cy + 0.82f * r, 0.95f * r, 11, 0.24f * r), Shape.Ellipse(cx, cy + 0.8f * r, 0.95f * r, 0.36f * r)));
+                    if (cut != null) { Fringe(CurlRow(cx, cy, r)); break; }
+                    Fringe(Shape.Union(Shape.Intersect(Puff(cx, cy + 0.82f * r, 0.95f * r, 11, 0.24f * r), Shape.HalfPlane(0, -1, -(cy + 0.8f * r))), CurlRow(cx, cy, r)));
                     break;
                 case HairStyle.Curls:
                 {
@@ -475,7 +708,8 @@ namespace Bascule.Core
                     break;
                 }
                 case HairStyle.Afro:
-                    Fringe(Shape.Union(Puff(cx, cy + 0.86f * r, 0.92f * r, 10, 0.22f * r), Shape.Ellipse(cx, cy + 0.85f * r, 0.9f * r, 0.32f * r)));
+                    if (cut != null) { Fringe(CurlRow(cx, cy, r)); break; }
+                    Fringe(Shape.Union(Shape.Intersect(Puff(cx, cy + 0.86f * r, 0.92f * r, 10, 0.22f * r), Shape.HalfPlane(0, -1, -(cy + 0.8f * r))), CurlRow(cx, cy, r)));
                     break;
                 case HairStyle.Cascade:
                 {
@@ -498,13 +732,18 @@ namespace Bascule.Core
                     img.FillClipped(strand, strand, Paint.Linear(Honey.WithAlpha(0f), 0, cy + 0.2f * r, Honey.WithAlpha(0.9f), 0, cy - 0.3f * r), 1f);
                     break;
                 }
+                default:
+                    HairFrontExtra(img, h, cx, cy, r, hair, hairStyle, cut);
+                    break;
             }
             // Mèches de lumière.
-            if (h.Hair != HairStyle.None && h.Hair != HairStyle.Mohawk)
+            if (h.Hair != HairStyle.None && h.Hair != HairStyle.Mohawk && h.Hair != HairStyle.Buzz && h.Hair != HairStyle.FlatTop)
             {
                 img.Fill(Shape.Arc(cx - 0.18f * r, cy + 0.72f * r, 0.48f * r, 105f, 150f, 0.07f * r), hair.Light(1.45f).WithAlpha(0.75f));
                 img.Fill(Shape.Arc(cx - 0.08f * r, cy + 0.7f * r, 0.62f * r, 92f, 118f, 0.05f * r), hair.Light(1.45f).WithAlpha(0.6f));
             }
+
+            if (cut != null) img.Erase(cut.Grow(-0.075f * r));
 
             // Cils recourbés au coin extérieur des yeux (posés sur le bord de l'œil ouvert, et dans le prolongement
             // d'un œil fermé en sourire).
@@ -521,19 +760,19 @@ namespace Bascule.Core
                     }
                 }
 
+            }
+            if (part == 1) return img;
+
             var acc = new Toon.Style { Outline = 0.03f, Shade = 0.15f, Soft = 0.1f, Rim = 0.04f, RimOpacity = 0.5f, Specular = true, SpecSize = 0.08f };
-            switch (h.Accessory)
+            void Draw(Accessory which)
             {
-                case Accessory.Glasses:
-                    for (int s = -1; s <= 1; s += 2)
-                    {
-                        var lens = Shape.Circle(cx + s * ex, ey, 0.25f * r);
-                        img.Fill(lens, Rgba.FromHex("#CFE8FF").WithAlpha(0.25f));
-                        img.Fill(Shape.Subtract(lens.Grow(0.06f * r), lens), Ink);
-                        img.FillClipped(lens, Shape.Capsule(cx + s * ex - 0.12f * r, ey + 0.02f * r, cx + s * ex - 0.02f * r, ey + 0.14f * r, 0.03f * r), Rgba.White.WithAlpha(0.7f), 1f);
-                    }
-                    img.Fill(Shape.Arc(cx, ey + 0.02f * r, 0.12f * r, 30f, 150f, 0.05f * r), Ink);
-                    break;
+            if (which == Accessory.None) return;
+            Rgba? tint = h.HatColor != null && Accessories.Tintable(which) ? Rgba.FromHex(h.HatColor) : (Rgba?)null;
+            if (DrawHat(img, h, which, cx, cy, r, hair, tint, acc)) return;
+            if (DrawBeard(img, h, which, cx, cy, r, hair, false)) return;
+            if (DrawEyewear(img, which, cx, cy, r)) return;
+            switch (which)
+            {
                 case Accessory.Clover:
                 {
                     // Chanceux : un trèfle à quatre feuilles piqué dans les cheveux, au-dessus de l'oreille gauche.
@@ -571,35 +810,6 @@ namespace Bascule.Core
                         Shape.Poly(sx - k, sy, sx, sy + k * 0.24f, sx + k, sy, sx, sy - k * 0.24f)), Rgba.FromHex("#FFD60A"), 1f);
                     break;
                 }
-                case Accessory.Sunglasses:
-                    for (int s = -1; s <= 1; s += 2)
-                    {
-                        var lens = Shape.Box(cx + s * ex, ey - 0.01f * r, 0.27f * r, 0.18f * r, 0.13f * r);
-                        img.Fill(lens.Grow(0.04f * r), Ink);
-                        img.Fill(lens, Paint.Linear(Rgba.FromHex("#4B4F7A"), 0, ey + 0.18f * r, Rgba.FromHex("#14152A"), 0, ey - 0.18f * r));
-                        img.FillClipped(lens, Shape.Capsule(cx + s * ex - 0.16f * r, ey + 0.05f * r, cx + s * ex + 0.02f * r, ey + 0.11f * r, 0.035f * r), Rgba.White.WithAlpha(0.55f), 1f);
-                    }
-                    img.Fill(Shape.Box(cx, ey + 0.08f * r, 0.12f * r, 0.03f * r), Ink);
-                    break;
-                case Accessory.Cap:
-                {
-                    var dome = Shape.Intersect(Shape.Ellipse(cx, cy + 0.6f * r, 1.06f * r, 0.75f * r), Shape.HalfPlane(0, -1, -(cy + 0.52f * r)));
-                    Toon.Part(img, Shape.Ellipse(cx + 0.72f * r, cy + 0.54f * r, 0.62f * r, 0.13f * r, -5f), Accent.Shade(0.85f), sz, acc);
-                    Toon.Part(img, dome, Accent, sz, acc);
-                    img.FillClipped(dome, Shape.Box(cx, cy + 1.0f * r, 0.08f * r, 0.5f * r), Rgba.White.WithAlpha(0.9f), 1f);
-                    Toon.Part(img, Shape.Circle(cx, cy + 1.35f * r, 0.08f * r), Accent.Shade(0.8f), sz * 0.2f, acc);
-                    break;
-                }
-                case Accessory.Beanie:
-                {
-                    var hat = Shape.Smooth(Shape.Intersect(Shape.Ellipse(cx, cy + 0.55f * r, 1.06f * r, 0.95f * r), Shape.HalfPlane(0, -1, -(cy + 0.52f * r))), Shape.Box(cx, cy + 0.62f * r, 1.08f * r, 0.12f * r, 0.08f * r), 0.05f * r);
-                    Toon.Part(img, hat, Teal, sz, acc);
-                    for (int i = -4; i <= 4; i++)
-                        img.FillClipped(hat, Shape.Box(cx + i * 0.22f * r, cy + 0.9f * r, 0.025f * r, 0.6f * r), Teal.Shadow(0.82f).WithAlpha(0.6f), 2f);
-                    Toon.Part(img, Shape.Box(cx, cy + 0.62f * r, 1.1f * r, 0.15f * r, 0.12f * r), Teal.Shade(0.85f), sz, acc);
-                    Toon.Part(img, Puff(cx, cy + 1.52f * r, 0.2f * r, 8, 0.06f * r), Rgba.FromHex("#FFF6E5"), sz * 0.3f, acc);
-                    break;
-                }
                 case Accessory.Crown:
                 {
                     var crown = Shape.Poly(cx - 0.62f * r, cy + 0.8f * r, cx + 0.62f * r, cy + 0.8f * r, cx + 0.7f * r, cy + 1.42f * r, cx + 0.35f * r, cy + 1.12f * r,
@@ -610,31 +820,13 @@ namespace Bascule.Core
                     Toon.Part(img, Shape.Circle(cx + 0.4f * r, cy + 0.95f * r, 0.07f * r), Blue, sz * 0.15f, acc);
                     break;
                 }
-                case Accessory.Headband:
-                    Toon.Part(img, Shape.Box(cx, cy + 0.66f * r, 1.0f * r, 0.12f * r, 0.1f * r), Accent, sz, acc);
-                    Toon.Part(img, Shape.Ellipse(cx + 1.02f * r, cy + 0.5f * r, 0.1f * r, 0.24f * r, 15f), Accent.Shade(0.85f), sz * 0.3f, acc);
-                    img.Fill(Shape.Box(cx, cy + 0.66f * r, 0.98f * r, 0.025f * r), Rgba.White.WithAlpha(0.9f));
-                    break;
-                case Accessory.Mustache:
-                {
-                    var m = Shape.Smooth(Shape.Ellipse(cx - 0.18f * r, cy - 0.24f * r, 0.22f * r, 0.1f * r, 12f), Shape.Ellipse(cx + 0.18f * r, cy - 0.24f * r, 0.22f * r, 0.1f * r, -12f), 0.05f * r);
-                    Toon.Part(img, m, hair.Shade(0.85f), sz * 0.5f, acc);
-                    break;
-                }
-                case Accessory.ThinMustache:
-                {
-                    // Fine moustache bien taillée.
-                    var m = Shape.Smooth(Shape.Ellipse(cx - 0.14f * r, cy - 0.235f * r, 0.16f * r, 0.042f * r, 10f), Shape.Ellipse(cx + 0.14f * r, cy - 0.235f * r, 0.16f * r, 0.042f * r, -10f), 0.04f * r);
-                    img.Fill(m, hair.WithAlpha(0.9f), 0.012f * r);
-                    break;
-                }
                 case Accessory.Bow:
                 {
                     float bx = cx + 0.62f * r, by = cy + 0.95f * r;
                     var bow = Shape.Union(Shape.Poly(bx, by, bx - 0.38f * r, by + 0.22f * r, bx - 0.38f * r, by - 0.22f * r).Grow(0.04f * r),
                         Shape.Poly(bx, by, bx + 0.38f * r, by + 0.22f * r, bx + 0.38f * r, by - 0.22f * r).Grow(0.04f * r));
-                    Toon.Part(img, bow, Pink, sz * 0.6f, acc);
-                    Toon.Part(img, Shape.Circle(bx, by, 0.1f * r), Pink.Shade(0.85f), sz * 0.2f, acc);
+                    Toon.Part(img, bow, (tint ?? Pink), sz * 0.6f, acc);
+                    Toon.Part(img, Shape.Circle(bx, by, 0.1f * r), (tint ?? Pink).Shade(0.85f), sz * 0.2f, acc);
                     break;
                 }
                 case Accessory.Halo:
@@ -651,7 +843,7 @@ namespace Bascule.Core
                     for (int s = -1; s <= 1; s += 2)
                     {
                         Toon.Part(img, Shape.Box(cx + s * 1.04f * r, cy, 0.18f * r, 0.3f * r, 0.16f * r), Ink.Light(1.6f), sz * 0.5f, acc);
-                        Toon.Part(img, Shape.Box(cx + s * 1.0f * r, cy, 0.09f * r, 0.2f * r, 0.08f * r), Accent, sz * 0.2f, acc);
+                        Toon.Part(img, Shape.Box(cx + s * 1.0f * r, cy, 0.09f * r, 0.2f * r, 0.08f * r), (tint ?? Accent), sz * 0.2f, acc);
                     }
                     break;
                 case Accessory.Antennas:
@@ -661,52 +853,6 @@ namespace Bascule.Core
                         Toon.Part(img, Shape.Circle(cx + s * 0.62f * r, cy + 1.48f * r, 0.13f * r), Gold, sz * 0.3f, acc);
                     }
                     break;
-                case Accessory.TopHat:
-                {
-                    var brim = Shape.Ellipse(cx, cy + 0.82f * r, 0.95f * r, 0.16f * r, -4f);
-                    var tube = Shape.Box(cx + 0.03f * r, cy + 1.28f * r, 0.56f * r, 0.46f * r, 0.08f * r, -4f);
-                    Toon.Part(img, brim, Ink.Light(1.25f), sz, acc);
-                    Toon.Part(img, tube, Ink.Light(1.25f), sz, acc);
-                    img.FillClipped(tube, Shape.Box(cx + 0.01f * r, cy + 0.98f * r, 0.6f * r, 0.1f * r, 0f, -4f), Accent, 1f);
-                    break;
-                }
-                case Accessory.Pirate:
-                {
-                    var red = Rgba.FromHex("#D7263D");
-                    var scarf = Shape.Smooth(Shape.Intersect(Shape.Ellipse(cx, cy + 0.62f * r, 1.05f * r, 0.78f * r), Shape.HalfPlane(0, -1, -(cy + 0.5f * r))),
-                        Shape.Tapered(cx + 0.9f * r, cy + 0.72f * r, 0.16f * r, cx + 1.32f * r, cy + 0.3f * r, 0.06f * r), 0.08f * r);
-                    Toon.Part(img, scarf, red, sz, acc);
-                    for (int i = -3; i <= 3; i++)
-                        img.FillClipped(scarf, Shape.Circle(cx + i * 0.3f * r, cy + (i % 2 == 0 ? 0.95f : 0.72f) * r, 0.06f * r), Rgba.White.WithAlpha(0.85f), 1f);
-                    // Bandeau sur l'œil.
-                    img.Fill(Shape.Capsule(cx - 0.95f * r, cy + 0.5f * r, cx + 0.92f * r, cy + 0.05f * r, 0.035f * r), Ink);
-                    Toon.Part(img, Shape.Ellipse(cx + ex, ey - 0.01f * r, 0.27f * r, 0.23f * r), Ink.Light(1.2f), sz * 0.3f, acc);
-                    break;
-                }
-                case Accessory.Viking:
-                {
-                    var steel = Rgba.FromHex("#AAB4C3");
-                    var horn = Rgba.FromHex("#FFF1D6");
-                    for (int sd = -1; sd <= 1; sd += 2)
-                        Toon.Part(img, Shape.Tapered(cx + sd * 0.82f * r, cy + 0.85f * r, 0.2f * r, cx + sd * 1.32f * r, cy + 1.55f * r, 0.03f * r), horn, sz * 0.5f, acc);
-                    var helmet = Shape.Intersect(Shape.Ellipse(cx, cy + 0.6f * r, 1.04f * r, 0.88f * r), Shape.HalfPlane(0, -1, -(cy + 0.55f * r)));
-                    Toon.Part(img, helmet, steel, sz, acc);
-                    Toon.Part(img, Shape.Box(cx, cy + 0.6f * r, 1.08f * r, 0.11f * r, 0.08f * r), Gold.Shade(0.9f), sz, acc);
-                    Toon.Part(img, Shape.Box(cx, cy + 1.05f * r, 0.08f * r, 0.42f * r, 0.06f * r), Gold.Shade(0.9f), sz * 0.3f, acc);
-                    for (int i = -3; i <= 3; i++)
-                        img.Fill(Shape.Circle(cx + i * 0.28f * r, cy + 0.6f * r, 0.035f * r), Gold.Light(1.2f));
-                    break;
-                }
-                case Accessory.Chef:
-                {
-                    var white = Rgba.FromHex("#FFFDF7");
-                    var toque = Shape.Union(Puff(cx, cy + 1.3f * r, 0.5f * r, 7, 0.13f * r), Shape.Box(cx, cy + 0.95f * r, 0.6f * r, 0.26f * r, 0.08f * r));
-                    Toon.Part(img, toque, white, sz, acc);
-                    img.Fill(Shape.Box(cx, cy + 0.78f * r, 0.62f * r, 0.03f * r), Rgba.FromHex("#D9D3C4"));
-                    for (int i = -1; i <= 1; i++)
-                        img.FillClipped(toque, Shape.Capsule(cx + i * 0.3f * r, cy + 0.82f * r, cx + i * 0.32f * r, cy + 1.5f * r, 0.02f * r), Rgba.FromHex("#E4DECF"), 1.5f);
-                    break;
-                }
                 case Accessory.CatEars:
                 {
                     var fur = h.Hair == HairStyle.None ? Rgba.FromHex("#3B3B4F") : hair;
@@ -740,22 +886,10 @@ namespace Bascule.Core
                 {
                     float tx = cx + 0.12f * r, ty = cy + 1.66f * r;
                     var cone = Shape.Poly(cx - 0.42f * r, cy + 0.82f * r, cx + 0.5f * r, cy + 0.86f * r, tx, ty).Grow(0.03f * r);
-                    Toon.Part(img, cone, Blue, sz, acc);
+                    Toon.Part(img, cone, (tint ?? Blue), sz, acc);
                     for (int i = 0; i < 3; i++)
                         img.FillClipped(cone, Shape.Capsule(cx - 0.6f * r, cy + (0.9f + i * 0.3f) * r, cx + 0.7f * r, cy + (1.12f + i * 0.3f) * r, 0.06f * r), Gold, 1f);
                     Toon.Part(img, Puff(tx, ty, 0.12f * r, 7, 0.04f * r), Accent, sz * 0.2f, acc);
-                    break;
-                }
-                case Accessory.Wizard:
-                {
-                    var robe = Rgba.FromHex("#5B3FD9");
-                    var brim = Shape.Ellipse(cx, cy + 0.82f * r, 1.12f * r, 0.18f * r);
-                    var cone = Shape.Smooth(Shape.Poly(cx - 0.66f * r, cy + 0.84f * r, cx + 0.66f * r, cy + 0.84f * r, cx + 0.12f * r, cy + 1.7f * r),
-                        Shape.Tapered(cx + 0.12f * r, cy + 1.62f * r, 0.08f * r, cx + 0.62f * r, cy + 1.78f * r, 0.03f * r), 0.06f * r);
-                    Toon.Part(img, brim, robe.Shade(0.85f), sz, acc);
-                    Toon.Part(img, cone, robe, sz, acc);
-                    foreach (var (sx, sy, sr) in new[] { (-0.2f, 1.1f, 0.09f), (0.22f, 1.3f, 0.07f), (0.02f, 1.5f, 0.05f) })
-                        Toon.Part(img, Shape.Poly(cx + sx * r, cy + (sy + sr * 1.6f) * r, cx + (sx + sr) * r, cy + sy * r, cx + sx * r, cy + (sy - sr * 1.6f) * r, cx + (sx - sr) * r, cy + sy * r), Gold, sz * 0.1f, acc);
                     break;
                 }
                 case Accessory.Astronaut:
@@ -783,16 +917,38 @@ namespace Bascule.Core
                         Toon.Part(img, Shape.Smooth(Shape.Tapered(cx + sd * 0.52f * r, cy + 0.82f * r, 0.17f * r, cx + sd * 0.8f * r, cy + 1.25f * r, 0.08f * r),
                             Shape.Tapered(cx + sd * 0.8f * r, cy + 1.25f * r, 0.08f * r, cx + sd * 0.66f * r, cy + 1.55f * r, 0.015f * r), 0.04f * r), Rgba.FromHex("#C1121F"), sz * 0.4f, acc);
                     break;
+                default:
+                    DrawAccessoryExtra(img, h, which, cx, cy, r, hair, tint, acc);
+                    break;
             }
+            }
+            // La barbe passe sous les lunettes, le chapeau par-dessus tout. Une ancienne tête n'a que h.Accessory.
+            Draw(h.Beard);
+            Draw(h.Eyewear);
+            Draw(h.Accessory);
             return img;
+        }
+
+        /// <summary>Boucles qui dépassent d'un chapeau sur le front et les tempes (afro, cheveux bouclés).</summary>
+        static Shape CurlRow(float cx, float cy, float r)
+        {
+            Shape s = Shape.Box(cx, cy + 0.92f * r, 0.9f * r, 0.16f * r, 0.1f * r);
+            for (int i = -4; i <= 4; i++)
+                s = Shape.Union(s, Shape.Circle(cx + i * 0.235f * r, cy + (0.78f - 0.012f * i * i) * r, 0.15f * r));
+            for (int sd = -1; sd <= 1; sd += 2)
+                s = Shape.Union(s, Shape.Circle(cx + sd * 1.0f * r, cy + 0.42f * r, 0.15f * r));
+            return s;
         }
 
         /// <summary>Tête complète avec son expression propre (collection, carte de score).</summary>
         public static Raster Portrait(HeadDef h, int n, Expression? expression = null)
         {
             var img = Back(h, n);
-            img.Composite(Face(expression ?? h.Expression, n));
-            img.Composite(Front(h, n));
+            img.Composite(Face(expression ?? h.Expression, n, h.Look));
+            if (h.Look == null) { img.Composite(Front(h, n)); return img; }
+            img.Composite(Front(h, n, 1));
+            img.Composite(Brows(expression ?? h.Expression, n, h.Look));
+            img.Composite(Front(h, n, 2));
             return img;
         }
     }

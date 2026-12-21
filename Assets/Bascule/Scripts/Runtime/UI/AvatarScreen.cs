@@ -8,27 +8,47 @@ using UnityEngine.UI;
 namespace Bascule.UI
 {
     /// <summary>
-    /// « Mon Basile » (saison 1) : le personnage en grand sur son podium, huit onglets (peau, coiffure, haut, bas,
-    /// chaussures, accessoire, planche, emotes), une ligne de couleurs et les pièces en cartes par rareté. Toucher une
+    /// « Mon Basile » (saison 1) : le personnage en grand sur son podium, six grands onglets (visage, cheveux, tenue,
+    /// accessoires, planche, emotes) et leurs sous-onglets (visage : peau, forme, yeux, sourcils, nez, bouche…), une
+    /// ligne de couleurs et les pièces en cartes par rareté. Toucher une
     /// pièce possédée la porte ; une pièce verrouillée s'essaie sur le podium (« Aperçu ») et s'achète ou dit comment
     /// la gagner. Tout se paie en pièces de jeu, rien ne change le score.
     /// </summary>
     public sealed class AvatarScreen : UiScreen
     {
-        const float Unit = 104f;          // pixels d'interface par unité du squelette (Basile fait environ 600 px)
-        const float StageFeetY = -872f;   // pieds de Basile, depuis le haut de l'écran
-        const float TabsY = -912f, TabSize = 122f, TabStep = 128f;
-        const float ColorsY = -1122f, GridTop = 1210f, GridTopNoColors = 1128f;
+        const float Unit = 100f;          // pixels d'interface par unité du squelette (Basile fait environ 580 px)
+        const float StageFeetY = -836f;   // pieds de Basile, depuis le haut de l'écran
+        const float TabsY = -866f, TabW = 158f, TabH = 112f, TabStep = 170f;
+        const float ChipsY = -990f, ChipH = 68f, ChipsWidth = 1032f;
+        const float ColorsY = -1070f, GridTop = 1154f, GridTopNoColors = 1070f, GridTopAlone = 990f;
         const int Columns = 4;
-        const float CardW = 240f, CardH = 272f, CardGap = 16f;
+        const float CardW = 240f, CardH = 284f, CardGap = 16f;
+        // Cartes des emotes : plus hautes, le mini Basile y tient debout au-dessus de son nom.
+        const float EmoteCardH = 330f, EmoteUnit = 38f;
 
-        static readonly AvatarTab[] TabOrder =
+        // Les grands onglets et leurs sous-onglets, du visage vers les vêtements (comme un créateur d'avatar).
+        static readonly AvatarTab[][] Groups =
         {
-            AvatarTab.Skin, AvatarTab.Hair, AvatarTab.Top, AvatarTab.Bottom, AvatarTab.Shoes, AvatarTab.Accessory, AvatarTab.Plank, AvatarTab.Emote,
+            new[] { AvatarTab.Skin, AvatarTab.Face, AvatarTab.Eyes, AvatarTab.Brows, AvatarTab.Nose, AvatarTab.Mouth },
+            new[] { AvatarTab.Hair, AvatarTab.Beard },
+            new[] { AvatarTab.Top, AvatarTab.Bottom, AvatarTab.Shoes },
+            new[] { AvatarTab.Accessory, AvatarTab.Eyewear, AvatarTab.Mark },
+            new[] { AvatarTab.Plank },
+            new[] { AvatarTab.Emote },
         };
+        static readonly string[] GroupNames = { "av_group_face", "av_group_hair", "av_group_outfit", "av_group_extras", "av_tab_plank", "av_tab_emote" };
 
-        AvatarTab _tab = AvatarTab.Hair;
-        RectTransform _stage, _figureHolder, _colors, _grid, _previewPill;
+        static int GroupOf(AvatarTab tab)
+        {
+            for (int g = 0; g < Groups.Length; g++) if (Array.IndexOf(Groups[g], tab) >= 0) return g;
+            return 0;
+        }
+
+        AvatarTab _tab = AvatarTab.Skin;
+        // Dernier sous-onglet ouvert de chaque grand onglet : on y revient en retouchant le grand onglet.
+        readonly AvatarTab[] _lastSub = { AvatarTab.Skin, AvatarTab.Hair, AvatarTab.Top, AvatarTab.Accessory, AvatarTab.Plank, AvatarTab.Emote };
+        RectTransform _stage, _figureHolder, _colors, _chips, _grid, _previewPill;
+        GridLayoutGroup _gridLayout;
         Text _tabTitle, _tabCount, _coins, _seasonTier;
         RectTransform _seasonFill;
         MascotFigure _figure;
@@ -43,9 +63,9 @@ namespace Bascule.UI
         const float MaxWait = 4f;
         AvatarState _preview;           // pièce essayée (verrouillée), ou null
         float _clock;
-        readonly Dictionary<AvatarTab, Image> _tabBg = new Dictionary<AvatarTab, Image>();
-        readonly Dictionary<AvatarTab, Image> _tabIcon = new Dictionary<AvatarTab, Image>();
-        readonly Dictionary<AvatarTab, GameObject> _tabNew = new Dictionary<AvatarTab, GameObject>();
+        readonly Image[] _tabBg = new Image[Groups.Length];
+        readonly Image[] _tabIcon = new Image[Groups.Length];
+        readonly GameObject[] _tabNew = new GameObject[Groups.Length];
         readonly List<(MascotFigure fig, EmotePose pose)> _emoteCards = new List<(MascotFigure, EmotePose)>();
 
         public static string TabKey(AvatarTab t) => "av_tab_" + t.ToString().ToLowerInvariant();
@@ -77,7 +97,8 @@ namespace Bascule.UI
             var podium = Ui.Image(_stage, Art.SoftDisc, new Color(0.04f, 0.02f, 0.12f, 0.7f), "Socle");
             Ui.Place(podium.rectTransform, 0.5f, 0.5f, 0, -6, 520, 120);
             var top = Ui.Image(_stage, Art.Circle, ArtCache.Hex("#3B2E8F"), "Disque");
-            Ui.Place(top.rectTransform, 0.5f, 0.5f, 0, 8, 430, 92);
+            // Le disque s'arrête juste au-dessus des onglets (866) : son anneau n'est jamais coupé.
+            Ui.Place(top.rectTransform, 0.5f, 0.5f, 0, 14, 430, 80);
             Ui.Ring(top, ArtCache.Hex("#FFC93C"), 4f);
             _figureHolder = Ui.Rect("Basile", _stage);
             Ui.Place(_figureHolder, 0.5f, 0.5f, 0, 20, 10, 10);
@@ -116,35 +137,40 @@ namespace Bascule.UI
             var shopLabel = Ui.Label(Safe, Loc.Get("av_shop"), 30, Palette.Soft);
             Ui.Place(shopLabel.rectTransform, 1, 1, -40, -488, 150, 44, 1, 1);
 
-            // Onglets : huit icônes.
-            float x0 = -(TabOrder.Length - 1) * TabStep * 0.5f;
-            for (int i = 0; i < TabOrder.Length; i++)
+            // Grands onglets : six icônes.
+            float x0 = -(Groups.Length - 1) * TabStep * 0.5f;
+            for (int i = 0; i < Groups.Length; i++)
             {
-                var tab = TabOrder[i];
-                var b = Ui.Image(Safe, Art.Deep, Color.white, "Onglet_" + tab, true);
-                Ui.Place(b.rectTransform, 0.5f, 1, x0 + i * TabStep, TabsY, TabSize, TabSize, 0.5f, 1);
+                int g = i;
+                var b = Ui.Image(Safe, Art.Deep, Color.white, "Onglet_" + g, true);
+                Ui.Place(b.rectTransform, 0.5f, 1, x0 + i * TabStep, TabsY, TabW, TabH, 0.5f, 1);
                 b.raycastTarget = true;
-                b.gameObject.AddComponent<Button>().onClick.AddListener(() => { Ui.Click?.Invoke(); SelectTab(tab); });
-                _tabBg[tab] = b;
+                b.gameObject.AddComponent<Button>().onClick.AddListener(() => { Ui.Click?.Invoke(); SelectTab(_lastSub[g]); });
+                _tabBg[g] = b;
                 var ic = Ui.Icon(b.transform, null, "Icone");
                 ic.preserveAspect = true;
-                Ui.Stretch(ic.rectTransform, 14, 14, 14, 14);
-                _tabIcon[tab] = ic;
+                Ui.Stretch(ic.rectTransform, 12, 10, 12, 10);
+                _tabIcon[g] = ic;
                 MetaUi.Badge(b.transform, Art, out var nb);
                 Ui.Place((RectTransform)nb.transform, 1, 1, 10, 10, 34, 34, 1, 1);
                 var t = nb.GetComponentInChildren<Text>();
                 if (t != null) t.text = "";
                 nb.SetActive(false);
-                _tabNew[tab] = nb;
+                _tabNew[g] = nb;
             }
+            // Au pied du podium : le nom du grand onglet à gauche, le compte des pièces du sous-onglet à droite.
             _tabTitle = Ui.Title(Safe, "", 50, Palette.Ink, "NomOnglet");
-            Ui.Place(_tabTitle.rectTransform, 0, 1, 44, TabsY - TabSize - 14, 600, 64, 0, 1);
+            Ui.Place(_tabTitle.rectTransform, 0, 1, 44, StageFeetY + 96, 260, 64, 0, 1);
             _tabTitle.alignment = TextAnchor.MiddleLeft;
-            _tabCount = Ui.Label(Safe, "", 36, Palette.Soft, TextAnchor.MiddleRight, "Compte");
-            Ui.Place(_tabCount.rectTransform, 1, 1, -44, TabsY - TabSize - 14, 320, 64, 1, 1);
+            _tabCount = Ui.Label(Safe, "", 44, Palette.Soft, TextAnchor.MiddleRight, "Compte");
+            Ui.Place(_tabCount.rectTransform, 1, 1, -44, StageFeetY + 96, 260, 64, 1, 1);
+
+            // Sous-onglets du grand onglet ouvert (visage : peau, forme, yeux, sourcils, nez, bouche).
+            _chips = Ui.Rect("SousOnglets", Safe);
+            Ui.Place(_chips, 0.5f, 1, 0, ChipsY, ChipsWidth, ChipH, 0.5f, 1);
 
             _colors = Ui.Rect("Couleurs", Safe);
-            Ui.Place(_colors, 0.5f, 1, 0, ColorsY, 1032, 76, 0.5f, 1);
+            Ui.Place(_colors, 0.5f, 1, 0, ColorsY, 1032, 72, 0.5f, 1);
 
             var area = Ui.Rect("Zone", Safe);
             Ui.Stretch(area, 24, GridTop, 24, 20);
@@ -156,6 +182,7 @@ namespace Bascule.UI
             grid.constraintCount = Columns;
             grid.childAlignment = TextAnchor.UpperCenter;
             grid.padding = new RectOffset(0, 0, 4, 60);
+            _gridLayout = grid;
             var fit = _grid.gameObject.GetComponent<ContentSizeFitter>() ?? _grid.gameObject.AddComponent<ContentSizeFitter>();
             fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             // Les mini Basile des emotes bougent : la liste a son propre sous-canvas.
@@ -179,8 +206,25 @@ namespace Bascule.UI
         {
             MarkSeen(_tab);
             _tab = tab;
+            _lastSub[GroupOf(tab)] = tab;
             _preview = null;
             Refresh();
+        }
+
+        /// <summary>Ouvre l'écran sur l'onglet d'une pièce (objet gagné dans un coffre ou au parcours de saison).</summary>
+        public void Open(AvatarTab tab)
+        {
+            _tab = tab;
+            _lastSub[GroupOf(tab)] = tab;
+        }
+
+        /// <summary>Couleurs proposées dans le sous-onglet ouvert (la barbe prend la couleur des cheveux).</summary>
+        List<AvatarItem> TabColors()
+        {
+            if (_tab == AvatarTab.Beard) return Shown.beard != 0 ? AvatarCatalog.Colors(AvatarTab.Hair) : null;
+            if (_tab == AvatarTab.Accessory && !AvatarCatalog.HatTintable(Shown)) return null;
+            var l = AvatarCatalog.Colors(_tab);
+            return l.Count > 0 ? l : null;
         }
 
         void MarkSeen(AvatarTab tab)
@@ -207,6 +251,7 @@ namespace Bascule.UI
         public override void Refresh()
         {
             RefreshHeader();
+            BuildChips();
             BuildColors();
             BuildCards();
             Prewarm();
@@ -231,16 +276,19 @@ namespace Bascule.UI
         void Prewarm()
         {
             if (_tab == AvatarTab.Plank || _tab == AvatarTab.Emote) return;
-            var colors = _tab == AvatarTab.Skin ? null : AvatarCatalog.Colors(_tab);
+            var colors = TabColors();
             if (colors != null) foreach (var it in colors) Warm(it);
             foreach (var it in AvatarCatalog.Pieces(_tab)) Warm(it);
         }
+
+        /// <summary>Expression du podium : seule cette expression est dessinée pour une pièce essayée.</summary>
+        static Expression StageExpression(AvatarState a) => MascotFigure.ExpressionOf((EmotePose)a.emote);
 
         void Warm(AvatarItem it)
         {
             var a = Shown.Clone();
             AvatarCatalog.Wear(a, it);
-            if (a.Code != Shown.Code) Art.PrepareLook(AvatarCatalog.ToHead(a));
+            if (a.Code != Shown.Code) Art.PrepareLook(AvatarCatalog.ToHead(a), false, StageExpression(a), false);
         }
 
         void RefreshHeader()
@@ -249,34 +297,73 @@ namespace Bascule.UI
             _coins.text = Loc.FormatScore(p.coins);
             _seasonTier.text = Loc.Format("season_tier", SeasonPath.Tier(p));
             MetaUi.FillTo(_seasonFill, SeasonPath.TierFraction(p));
-            foreach (var tab in TabOrder)
+            int open = GroupOf(_tab);
+            for (int g = 0; g < Groups.Length; g++)
             {
-                bool on = tab == _tab;
-                _tabBg[tab].sprite = on ? Art.Panel : Art.Deep;
-                _tabBg[tab].color = on ? Palette.Highlight : Color.white;
-                _tabIcon[tab].sprite = TabIcon(tab);
-                _tabNew[tab].SetActive(NewCount(p, tab) > 0 && !on);
+                bool on = g == open;
+                _tabBg[g].sprite = on ? Art.Panel : Art.Deep;
+                _tabBg[g].color = on ? Palette.Highlight : Color.white;
+                _tabIcon[g].sprite = TabIcon(g);
+                int fresh = 0;
+                foreach (var sub in Groups[g]) fresh += NewCount(p, sub);
+                _tabNew[g].SetActive(fresh > 0 && !on);
             }
-            _tabTitle.text = Loc.Get(TabKey(_tab));
+            _tabTitle.text = Loc.Get(GroupNames[open]);
             RefreshFigure();
         }
 
-        Sprite TabIcon(AvatarTab tab)
+        Sprite TabIcon(int group)
         {
-            switch (tab)
+            switch (group)
             {
-                case AvatarTab.Skin:
+                case 0:
                 {
                     var mine = AvatarCatalog.MyHead(App.Profile);
-                    return Art.PortraitIfLoaded(mine, false) ?? (Art.PortraitReady(mine, false) ? Art.Portrait(mine) : _tabIcon[tab].sprite);
+                    return Art.PortraitIfLoaded(mine, false) ?? (Art.PortraitReady(mine, false) ? Art.Portrait(mine) : _tabIcon[group].sprite ?? Art.ItemIcon(AvatarCatalog.Get("face.0")));
                 }
-                case AvatarTab.Hair: return Art.ItemIcon(AvatarCatalog.Get("hair.Spiky"));
-                case AvatarTab.Top: return Art.ItemIcon(AvatarCatalog.Get("top.1"));
-                case AvatarTab.Bottom: return Art.ItemIcon(AvatarCatalog.Get("bottom.Jeans"));
-                case AvatarTab.Shoes: return Art.ItemIcon(AvatarCatalog.Get("shoe.HighTops"));
-                case AvatarTab.Accessory: return Art.ItemIcon(AvatarCatalog.Get("acc.Cap"));
-                case AvatarTab.Plank: return MetaUi.PlankPreview(Art, PlankCatalog.Get(App.Profile.selectedPlank));
-                default: return Art.IconSprite(Icon.Star);
+                case 1: return Art.TabHair;
+                case 2: return Art.ItemIcon(AvatarCatalog.Get("top.1"));
+                case 3: return Art.ItemIcon(AvatarCatalog.Get("acc.Cap"));
+                case 4: return MetaUi.PlankPreview(Art, PlankCatalog.Get(App.Profile.selectedPlank));
+                default: return Art.TabEmote;
+            }
+        }
+
+        // ------------------------------------------------------------------ Sous-onglets
+
+        void BuildChips()
+        {
+            Ui.Clear(_chips);
+            var subs = Groups[GroupOf(_tab)];
+            _chips.gameObject.SetActive(subs.Length > 1);
+            if (subs.Length <= 1) return;
+            var p = App.Profile;
+            // Largeur de chaque pastille selon la longueur de son nom ; l'ensemble est centré.
+            const float gap = 10f, pad = 44f, perChar = 25f;
+            var w = new float[subs.Length];
+            float total = gap * (subs.Length - 1);
+            for (int i = 0; i < subs.Length; i++) { w[i] = pad + perChar * Loc.Get(TabKey(subs[i])).Length; total += w[i]; }
+            float k = Mathf.Min(1f, ChipsWidth / total);
+            float x = -total * k * 0.5f;
+            for (int i = 0; i < subs.Length; i++)
+            {
+                var sub = subs[i];
+                bool on = sub == _tab;
+                float cw = w[i] * k;
+                var chip = Ui.Image(_chips, Art.Pill, on ? Palette.Highlight : new Color(0.05f, 0.03f, 0.15f, 0.6f), "Sous_" + sub, true);
+                Ui.Place(chip.rectTransform, 0.5f, 0.5f, x + cw * 0.5f, 0, cw, ChipH);
+                chip.raycastTarget = true;
+                chip.gameObject.AddComponent<Button>().onClick.AddListener(() => { Ui.Click?.Invoke(); SelectTab(sub); });
+                var t = Ui.Label(chip.transform, Loc.Get(TabKey(sub)), 44, on ? Color.white : Palette.Soft);
+                t.fontStyle = FontStyle.Bold;
+                t.horizontalOverflow = HorizontalWrapMode.Overflow;
+                Ui.Stretch(t.rectTransform, 14, 4, 14, 6);
+                if (!on && NewCount(p, sub) > 0)
+                {
+                    var dot = Ui.Image(chip.transform, Art.Circle, Palette.Primary, "Nouveau");
+                    Ui.Place(dot.rectTransform, 1, 1, 4, 4, 24, 24, 1, 1);
+                }
+                x += (w[i] + gap) * k;
             }
         }
 
@@ -305,9 +392,10 @@ namespace Bascule.UI
             _loading.gameObject.SetActive(false);
             // Pas encore dessinée (pièce touchée juste après l'ouverture de l'onglet) : elle passe en tête de file, et
             // la tenue d'avant reste à l'écran jusque-là. Le jeu ne se fige jamais pour dessiner.
-            if (_figure != null && !Art.LookReady(head) && _clock - _waitSince <= MaxWait)
+            var expression = StageExpression(a);
+            if (_figure != null && !Art.LookReady(head, expression, false) && _clock - _waitSince <= MaxWait)
             {
-                Art.PrepareLook(head, true);
+                Art.PrepareLook(head, true, expression, false);
                 _figureWaiting = true;
                 return;
             }
@@ -315,12 +403,12 @@ namespace Bascule.UI
             bool swap = _figure != null;
             if (_figure != null) UnityEngine.Object.Destroy(_figure.Root.gameObject);
             _figureCode = CodeOf(a);
-            _figure = new MascotFigure(_figureHolder, Art, head, MascotFigure.ExpressionOf((EmotePose)a.emote), Unit, 0.3f);
+            _figure = new MascotFigure(_figureHolder, Art, head, expression, Unit, 0.3f);
             _figure.Emote((EmotePose)a.emote, _clock);
             // Nouvelle tenue : Basile rebondit et quelques éclats partent du podium.
             _figurePop = swap && !Juice.Calm ? 1f : 0f;
             if (swap) Juice.Burst(_stage, new Vector2(0, 250), 10, new Color(1f, 0.93f, 0.6f, 1f), 560f, 44f);
-            if (_tabIcon.TryGetValue(AvatarTab.Skin, out var skinIcon)) skinIcon.sprite = TabIcon(AvatarTab.Skin);
+            _tabIcon[0].sprite = TabIcon(0);
         }
 
         public override void Tick(float dt)
@@ -344,9 +432,9 @@ namespace Bascule.UI
         void BuildColors()
         {
             Ui.Clear(_colors);
-            var list = _tab == AvatarTab.Skin ? null : AvatarCatalog.Colors(_tab);
+            var list = TabColors();
             _colors.gameObject.SetActive(list != null && list.Count > 0);
-            float gridTop = list != null && list.Count > 0 ? GridTop : GridTopNoColors;
+            float gridTop = list != null && list.Count > 0 ? GridTop : Groups[GroupOf(_tab)].Length > 1 ? GridTopNoColors : GridTopAlone;
             ((RectTransform)_grid.parent.parent).offsetMax = new Vector2(-24, -gridTop);
             if (list == null || list.Count == 0) return;
             var p = App.Profile;
@@ -357,6 +445,13 @@ namespace Bascule.UI
                 var it = list[i];
                 bool owned = AvatarCatalog.Owns(p, it), worn = AvatarCatalog.Worn(Shown, it);
                 var dot = Ui.Image(_colors, Art.Circle, ArtCache.Hex(AvatarCatalog.ColorHex(it)), "Couleur");
+                if (it.Key == "col.hat.0")
+                {
+                    // Le chapeau dans ses couleurs d'origine : pastille blanche barrée d'une petite croix.
+                    var orig = Ui.Icon(dot.transform, Art.IconSprite(Icon.Close), "Origine");
+                    Ui.Stretch(orig.rectTransform, 16, 16, 16, 16);
+                    orig.color = new Color(0.17f, 0.18f, 0.26f, 0.7f);
+                }
                 Ui.Place(dot.rectTransform, 0.5f, 0.5f, x0 + i * step, 0, worn ? size + 8 : size, worn ? size + 8 : size);
                 Ui.Ring(dot, worn ? Color.white : new Color(0, 0, 0, 0.35f), worn ? 6f : 2.5f);
                 dot.raycastTarget = true;
@@ -385,6 +480,7 @@ namespace Bascule.UI
                 Art.PrepareLook(AvatarCatalog.MyHead(p));
                 _emotesWaiting = true;
             }
+            _gridLayout.cellSize = new Vector2(CardW, _tab == AvatarTab.Emote ? EmoteCardH : CardH);
             int owned = 0, total = 0;
             if (_tab == AvatarTab.Plank)
             {
@@ -512,35 +608,37 @@ namespace Bascule.UI
             {
                 // Tenue en cours de dessin : la carte se reconstruit dès qu'elle est prête.
                 var wait = Ui.Icon(card, Art.IconSprite(Icon.Star), "Attente");
-                Ui.Place(wait.rectTransform, 0.5f, 1, 0, -100, 80, 80);
+                Ui.Place(wait.rectTransform, 0.5f, 1, 0, -110, 80, 80);
                 wait.color = new Color(1, 1, 1, 0.35f);
             }
             else if (it.Tab == AvatarTab.Emote)
             {
                 // Mini Basile qui fait l'emote (mêmes images que le grand).
                 var holder = Ui.Rect("Mini", card);
-                Ui.Place(holder, 0.5f, 0, 0, 84, 10, 10);
-                var fig = new MascotFigure(holder, Art, AvatarCatalog.MyHead(p), MascotFigure.ExpressionOf((EmotePose)it.Value), 28f, 0.3f);
+                Ui.Place(holder, 0.5f, 0, 0, 114, 10, 10);
+                var fig = new MascotFigure(holder, Art, AvatarCatalog.MyHead(p), MascotFigure.ExpressionOf((EmotePose)it.Value), EmoteUnit, 0.3f);
                 fig.Emote((EmotePose)it.Value, 0f);
                 _emoteCards.Add((fig, (EmotePose)it.Value));
             }
-            else if (it.Tab == AvatarTab.Accessory && it.Value == (int)Accessory.None)
+            else if (it.Key.EndsWith(".None", StringComparison.Ordinal) && it.Tab != AvatarTab.Hair)
             {
                 var none = Ui.Icon(card, Art.IconSprite(Icon.Close), "Aucun");
-                Ui.Place(none.rectTransform, 0.5f, 1, 0, -100, 96, 96);
+                Ui.Place(none.rectTransform, 0.5f, 1, 0, -88, 96, 96);
                 none.color = new Color(1, 1, 1, 0.6f);
             }
             else
             {
                 var ic = Ui.Icon(card, Art.ItemIcon(it), "Objet");
                 ic.preserveAspect = true;
-                Ui.Place(ic.rectTransform, 0.5f, 1, 0, -104, 178, 178);
+                // L'image s'arrête au-dessus du nom. Les lunettes, toujours larges et basses, prennent toute la largeur.
+                float box = it.Tab == AvatarTab.Eyewear ? 176f : 156f;
+                Ui.Place(ic.rectTransform, 0.5f, 1, 0, -88, box, box);
                 if (!owned) ic.color = new Color(1, 1, 1, 0.92f);
             }
 
             var name = Ui.Label(card, it.Name(Loc.Language), 30, Palette.Ink);
             name.horizontalOverflow = HorizontalWrapMode.Overflow;
-            Ui.Place(name.rectTransform, 0.5f, 0, 0, 76, 222, 40, 0.5f, 0);
+            Ui.Place(name.rectTransform, 0.5f, 0, 0, 74, 228, 38, 0.5f, 0);
             ItemFooter(cref);
 
             if (owned && it.Unlock != ItemUnlock.Free && !p.seenItems.Contains(it.Key))
@@ -561,11 +659,11 @@ namespace Bascule.UI
             bg.gameObject.AddComponent<Button>().onClick.AddListener(() => { Ui.Click?.Invoke(); App.TapPlank(s); RefreshLight(); });
             var ic = Ui.Icon(card, MetaUi.PlankPreview(Art, s), "Planche");
             ic.preserveAspect = true;
-            Ui.Place(ic.rectTransform, 0.5f, 1, 0, -104, 210, 150);
+            Ui.Place(ic.rectTransform, 0.5f, 1, 0, -90, 210, 140);
             ic.rectTransform.localRotation = Quaternion.Euler(0, 0, 6f);
             var name = Ui.Label(card, s.Name(Loc.Language), 30, Palette.Ink);
             name.horizontalOverflow = HorizontalWrapMode.Overflow;
-            Ui.Place(name.rectTransform, 0.5f, 0, 0, 76, 222, 40, 0.5f, 0);
+            Ui.Place(name.rectTransform, 0.5f, 0, 0, 74, 228, 38, 0.5f, 0);
             ItemFooter(cref);
         }
 
@@ -581,6 +679,7 @@ namespace Bascule.UI
                 case ItemUnlock.Season: k = "av_cond_season"; break;
                 case ItemUnlock.Golden: k = "av_cond_golden"; break;
                 case ItemUnlock.Legends: k = "av_cond_legends"; break;
+                case ItemUnlock.Chest: k = "av_cond_chest"; break;
                 default: return "";
             }
             if (!shortText) k += "_long";

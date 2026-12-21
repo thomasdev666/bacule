@@ -16,12 +16,13 @@ namespace Bascule
         ArtCache _art;
         SpriteRenderer _shadow, _thighL, _thighR, _shinL, _shinR, _shoeL, _shoeR, _shorts, _torso;
         SpriteRenderer _flush;
+        SpriteRenderer _brows, _headAcc;
         SpriteRenderer _headBack, _face, _headFront, _upperL, _upperR, _foreL, _foreR, _handL, _handR, _cushion;
         HeadDef _head;
         string _skin;
         // Traits du corps d'un seul tenant : une image par pièce, posée sous les pièces de son groupe (voir BuildGame).
         readonly List<(SpriteRenderer fill, SpriteRenderer line, string key)> _lines = new List<(SpriteRenderer, SpriteRenderer, string)>();
-        const int LegLines = 1, LegTrim = 5, TorsoLines = 6, ForeLines = 12;
+        const int LegLines = 1, LegTrim = 5, TorsoLines = 6, ForeLines = 14;
 
         float _time, _squash, _squashVel, _jump, _happyTimer, _cheerTimer, _defeatBlend;
         Mood _mood = Mood.Relaxed;
@@ -79,8 +80,11 @@ namespace Bascule
             _flush.color = new Color(1, 1, 1, 0);
             _face = R("Visage", 10);
             _headFront = R("TeteAvant", 11);
-            _upperL = R("BrasG", 13); _upperR = R("BrasD", 13);
-            _foreL = R("AvantBrasG", 14); _foreR = R("AvantBrasD", 14);
+            // Tête de Mon Basile : les sourcils passent sur les cheveux, puis moustache, lunettes et chapeau.
+            _brows = R("Sourcils", 12);
+            _headAcc = R("TeteObjets", 13);
+            _upperL = R("BrasG", 15); _upperR = R("BrasD", 15);
+            _foreL = R("AvantBrasG", 16); _foreR = R("AvantBrasD", 16);
             _cushion = R("Serviette", Layers.Plank - 1);
             _handL = R("MainG", Layers.Hands); _handR = R("MainD", Layers.Hands);
             _upperL.flipY = true;
@@ -125,6 +129,9 @@ namespace Bascule
             _head = head;
             _headBack.sprite = _art.HeadBack(head);
             _headFront.sprite = _art.HeadFront(head);
+            _headAcc.sprite = _art.HeadAcc(head);
+            _headAcc.enabled = _headAcc.sprite != null;
+            _flush.sprite = _art.FlushOf(head);
             if (_skin != head.BodyKey)
             {
                 var p = _art.UseMascot(head.BodyKey, _skin); // peau + tenue de cette tête
@@ -261,6 +268,8 @@ namespace Bascule
             _headBack.transform.localPosition = headPos; _headBack.transform.localRotation = rot;
             _face.transform.localPosition = headPos; _face.transform.localRotation = rot;
             _headFront.transform.localPosition = headPos; _headFront.transform.localRotation = rot;
+            _brows.transform.localPosition = headPos; _brows.transform.localRotation = rot;
+            _headAcc.transform.localPosition = headPos; _headAcc.transform.localRotation = rot;
 
             // Serviette et bras : les mains tiennent la planche (ou retombent à la défaite).
             _defeatBlend = Mathf.MoveTowards(_defeatBlend, _defeated ? 1f : 0f, dt * 3f);
@@ -340,7 +349,9 @@ namespace Bascule
             var e = MascotRules.ExpressionFor(_mood, _head.Expression);
             if (e == _shownExpression) return;
             _shownExpression = e;
-            _face.sprite = _art.Face(e);
+            _face.sprite = _art.Face(e, _head);
+            _brows.sprite = _art.Brows(e, _head);
+            _brows.enabled = _brows.sprite != null;
         }
     }
 }

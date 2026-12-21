@@ -7,6 +7,8 @@ using Bascule.Core;
 var outDir = args.Length > 0 ? args[0] : "Exports";
 // Logos des partenaires (écusson ou broche sur la tenue) : à donner au dessin avant toute tenue.
 SponsorLogos.Register(SponsorLogos.Root());
+// « basile » en deuxième argument : seulement les images de l'écran Mon Basile (Tools/screens_preview_basile.py).
+if (args.Length > 1 && args[1] == "basile") { BasileExport.Run(outDir); return; }
 Directory.CreateDirectory(Path.Combine(outDir, "heads"));
 Directory.CreateDirectory(Path.Combine(outDir, "layers"));
 Directory.CreateDirectory(Path.Combine(outDir, "faces"));
@@ -164,7 +166,101 @@ Png.Save(ShapeArtist.Balloon(1024, WeightCatalog.Color(128)), Path.Combine(outDi
 using (var w = new StreamWriter(Path.Combine(outDir, "heads.tsv")))
     foreach (var h in HeadCatalog.All)
         w.WriteLine($"{h.Id}\t{h.NameFr}\t{h.Unlock}\t{h.UnlockValue}\t{h.Expression}");
+BasileExport.Run(outDir);
 Console.WriteLine($"Exporté dans {Path.GetFullPath(outDir)}");
+
+/// <summary>
+/// Images de l'écran Mon Basile pour son aperçu (Tools/screens_preview_basile.py) : l'icône de chaque pièce, des Basile
+/// d'exemple debout (MascotArtist.Standing, le personnage des menus) et la liste des pièces (catalogue.json).
+/// </summary>
+static class BasileExport
+{
+    // Basile d'exemple : chacun montre un sous-onglet (les noms servent à l'aperçu).
+    static readonly (string name, Action<AvatarState> edit)[] Looks =
+    {
+        ("depart", a => { }),
+        ("yeux", a => { a.skin = 1; a.hair = (int)HairStyle.Wavy; a.hairColor = 3; a.face = (int)FaceShape.Heart; a.eyes = (int)EyeShape.Lashes; a.eyeColor = 2;
+            a.brows = (int)BrowShape.Arched; a.browColor = 3; a.nose = (int)NoseShape.Button; a.mouth = (int)MouthShape.Small; a.lipColor = 2; a.mark = (int)Accessory.Freckles;
+            a.top = 20; a.topColor = 12; a.bottom = (int)Bottom.Jeans; a.bottomColor = 10; a.shoe = (int)Shoe.Sneakers; a.shoeColor = 5; a.emote = (int)EmotePose.Wave; }),
+        ("barbe", a => { a.skin = 3; a.hair = (int)HairStyle.Quiff; a.hairColor = 1; a.beard = (int)Accessory.FullBeard; a.eyewear = (int)Accessory.Aviators; a.face = (int)FaceShape.Square;
+            a.brows = (int)BrowShape.Bushy; a.browColor = 1; a.nose = (int)NoseShape.Wide; a.top = 7; a.topColor = 4; a.bottom = (int)Bottom.Trousers; a.bottomColor = 6;
+            a.shoe = (int)Shoe.Boots; a.shoeColor = 9; a.emote = (int)EmotePose.Crossed; }),
+        ("chapeau", a => { a.skin = 4; a.hair = (int)HairStyle.Dreads; a.hairColor = 1; a.accessory = (int)Accessory.BucketHat; a.hatColor = 4; a.eyes = (int)EyeShape.Almond; a.eyeColor = 1;
+            a.brows = (int)BrowShape.Thick; a.browColor = 1; a.beard = (int)Accessory.Goatee; a.top = 2; a.topColor = 3; a.bottom = (int)Bottom.Joggers; a.bottomColor = 4;
+            a.shoe = (int)Shoe.HighTops; a.shoeColor = 0; a.emote = (int)EmotePose.Relaxed; }),
+        ("tenue", a => { a.skin = 5; a.hair = (int)HairStyle.SpaceBuns; a.hairColor = 6; a.eyes = (int)EyeShape.Sparkle; a.eyeColor = 7; a.brows = (int)BrowShape.Thin; a.browColor = 6;
+            a.mark = (int)Accessory.Glitter; a.eyewear = (int)Accessory.HeartGlasses; a.top = 16; a.topColor = 7; a.bottom = (int)Bottom.Shorts; a.bottomColor = 8;
+            a.shoe = (int)Shoe.Flats; a.shoeColor = 12; a.emote = (int)EmotePose.Victory; }),
+    };
+
+    public static void Run(string outDir)
+    {
+        string dir = Path.Combine(outDir, "basile");
+        Directory.CreateDirectory(Path.Combine(dir, "items"));
+        var items = new System.Collections.Generic.List<AvatarItem>();
+        foreach (var it in AvatarCatalog.All) if (!it.IsColor && it.Tab != AvatarTab.Plank && it.Tab != AvatarTab.Emote) items.Add(it);
+        System.Threading.Tasks.Parallel.ForEach(items, it =>
+            Png.Save(MascotArtist.ItemIcon(it, ArtCatalog.ItemShowcase, ArtCatalog.ItemIconSize), Path.Combine(dir, "items", it.Key.Replace('.', '_') + ".png")));
+
+        Png.Save(ArtCatalog.TabHair(), Path.Combine(dir, "onglet_cheveux.png"));
+        Png.Save(ArtCatalog.TabEmote(), Path.Combine(dir, "onglet_emotes.png"));
+        // Catalogue : ce que l'aperçu doit savoir de chaque pièce (onglet, nom, déblocage, rareté, couleur).
+        var sb = new System.Text.StringBuilder("{\n\"items\": [\n");
+        string Q(string t) => "\"" + (t ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+        bool first = true;
+        foreach (var it in AvatarCatalog.All)
+        {
+            if (!first) sb.Append(",\n");
+            first = false;
+            sb.Append($"  {{\"key\": {Q(it.Key)}, \"tab\": {Q(it.Tab.ToString())}, \"value\": {it.Value}, \"name\": {Q(it.NameFr)}, \"unlock\": {Q(it.Unlock.ToString())}, " +
+                $"\"unlockValue\": {it.UnlockValue}, \"rarity\": {Q(it.Rarity.ToString())}, \"color\": {(it.IsColor ? Q(AvatarCatalog.ColorHex(it)) : "null")}}}");
+        }
+        sb.Append("\n],\n\"looks\": {\n");
+        for (int i = 0; i < Looks.Length; i++)
+        {
+            var a = new AvatarState();
+            Looks[i].edit(a);
+            var f = new System.Text.StringBuilder();
+            foreach (var field in typeof(AvatarState).GetFields()) if (field.FieldType == typeof(int)) f.Append($"{(f.Length > 0 ? ", " : "")}\"{field.Name}\": {field.GetValue(a)}");
+            sb.Append($"  {Q(Looks[i].name)}: {{{f}, \"hatTintable\": {(AvatarCatalog.HatTintable(a) ? "true" : "false")}}}{(i < Looks.Length - 1 ? "," : "")}\n");
+        }
+        sb.Append($"}},\n\"standing\": [{MascotArtist.StandingWidth.ToString(System.Globalization.CultureInfo.InvariantCulture)}, " +
+            $"{MascotArtist.StandingHeight.ToString(System.Globalization.CultureInfo.InvariantCulture)}, {MascotArtist.StandingGround.ToString(System.Globalization.CultureInfo.InvariantCulture)}]\n}}\n");
+        File.WriteAllText(Path.Combine(dir, "catalogue.json"), sb.ToString());
+
+        // Les Basile d'exemple, debout dans leur emote (200 pixels par unité : deux fois la taille de l'écran).
+        System.Threading.Tasks.Parallel.ForEach(Looks, look =>
+        {
+            var a = new AvatarState();
+            look.edit(a);
+            var head = AvatarCatalog.ToHead(a);
+            var pose = (EmotePose)a.emote;
+            Png.Save(MascotArtist.Standing(head, pose, 200f, Expr(pose)), Path.Combine(dir, "debout_" + look.name + ".png"));
+            Png.Save(HeadArtist.Portrait(head, 256), Path.Combine(dir, "portrait_" + look.name + ".png"));
+        });
+        // Les emotes, portées par le premier Basile d'exemple habillé (cartes de l'onglet Emotes).
+        var mine = new AvatarState();
+        Looks[1].edit(mine);
+        System.Threading.Tasks.Parallel.ForEach((EmotePose[])Enum.GetValues(typeof(EmotePose)), pose =>
+            Png.Save(MascotArtist.Standing(AvatarCatalog.ToHead(mine), pose, 120f, Expr(pose)), Path.Combine(dir, "emote_" + pose + ".png")));
+    }
+
+    // Visage de chaque emote : comme MascotFigure.ExpressionOf (Runtime/UI/HeadRevealScreen.cs).
+    static Expression Expr(EmotePose e)
+    {
+        switch (e)
+        {
+            case EmotePose.Victory: return Expression.Happy;
+            case EmotePose.Standing: return Expression.Calm;
+            case EmotePose.Relaxed: return Expression.Smirk;
+            case EmotePose.Wave: return Expression.Grin;
+            case EmotePose.Strong: return Expression.Effort;
+            case EmotePose.Crossed: return Expression.Smirk;
+            case EmotePose.Shrug: return Expression.Tongue;
+            default: return Expression.Grin;
+        }
+    }
+}
 
 static class Png
 {

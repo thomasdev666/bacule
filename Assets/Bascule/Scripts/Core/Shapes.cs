@@ -33,6 +33,23 @@ namespace Bascule.Core
             }, cx - ext, cy - ext, cx + ext, cy + ext);
         }
 
+        /// <summary>
+        /// Ellipse à distance juste : contrairement à Ellipse, le contour et les décalages gardent la même épaisseur
+        /// tout autour, même pour une ellipse très aplatie (bord de chapeau, visière, verre de lunettes).
+        /// </summary>
+        public static Shape Oval(float cx, float cy, float rx, float ry, float rotDeg = 0f)
+        {
+            float ext = Math.Max(rx, ry), m = Math.Min(rx, ry);
+            float c = (float)Math.Cos(-rotDeg * Math.PI / 180), s = (float)Math.Sin(-rotDeg * Math.PI / 180);
+            return new Shape((x, y) =>
+            {
+                float px = x - cx, py = y - cy;
+                float lx = px * c - py * s, ly = px * s + py * c;
+                float k0 = Len(lx / rx, ly / ry), k1 = Len(lx / (rx * rx), ly / (ry * ry));
+                return k1 < 1e-6f ? -m : k0 * (k0 - 1f) / k1;
+            }, cx - ext, cy - ext, cx + ext, cy + ext);
+        }
+
         /// <summary>Rectangle centré à coins arrondis, éventuellement tourné.</summary>
         public static Shape Box(float cx, float cy, float hw, float hh, float r = 0f, float rotDeg = 0f)
         {

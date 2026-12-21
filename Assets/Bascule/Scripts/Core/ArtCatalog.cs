@@ -111,8 +111,24 @@ namespace Bascule.Core
                 var ex = e;
                 yield return new Job("face_" + ex, () => HeadArtist.Face(ex, HeadSize));
             }
-            yield return new Job("flush", () => HeadArtist.Flush(HeadSize));
+            foreach (FaceShape f in Enum.GetValues(typeof(FaceShape)))
+            {
+                var shape = f;
+                yield return new Job(FlushKey(shape), () => HeadArtist.Flush(HeadSize, shape));
+            }
         }
+
+        // ------------------------------------------------------------------ Noms des calques d'une tête
+        // Ancienne tête : fond, visage commun (face_<expression>), devant. Tête de Mon Basile (Look non nul) : fond, visage
+        // choisi, cheveux, sourcils, puis barbe-lunettes-chapeau.
+        public static string FaceKey(Expression e, FaceLook look) => look == null ? "face_" + e : "face_" + e + "_" + look.Key;
+        public static string BrowKey(Expression e, FaceLook look) => "brow_" + e + "_" + look.BrowKey;
+        public static string FlushKey(FaceShape shape) => shape == FaceShape.Round ? "flush" : "flush_" + shape;
+        public static string HeadBackKey(HeadDef h) => "headback" + h.LayerKey;
+        /// <summary>Devant d'une ancienne tête, ou cheveux de devant d'une tête de Mon Basile.</summary>
+        public static string HeadFrontKey(HeadDef h) => "headfront" + h.HairKey;
+        /// <summary>Barbe, lunettes et chapeau d'une tête de Mon Basile (par-dessus les sourcils).</summary>
+        public static string HeadAccKey(HeadDef h) => "headacc" + h.AccKey;
 
         public static IEnumerable<Job> Heads()
         {
@@ -162,6 +178,11 @@ namespace Bascule.Core
 
         public static string ItemIconKey(AvatarItem it) => "item_" + it.Key.Replace('.', '_');
 
+        /// <summary>Icônes des grands onglets de Mon Basile qui ne sont pas une pièce : une coiffure seule, un Basile qui pose.</summary>
+        public const string TabHairKey = "tab_hair", TabEmoteKey = "tab_emote";
+        public static Raster TabHair() => MascotArtist.HairOnly(HairStyle.Wavy, 3, ItemIconSize);
+        public static Raster TabEmote() => MascotArtist.Standing(AvatarStart, EmotePose.Victory, 96f, Expression.Happy).FitSquare(ItemIconSize, 0.02f);
+
         public static HeadDef AvatarStart => AvatarCatalog.ToHead(AvatarCatalog.Default);
 
         /// <summary>Icônes des pièces de l'avatar (sauf couleurs, planches et emotes, dessinées autrement) et tête de départ.</summary>
@@ -173,10 +194,20 @@ namespace Bascule.Core
                 var it = item;
                 yield return new Job(ItemIconKey(it), () => MascotArtist.ItemIcon(it, ItemShowcase, ItemIconSize));
             }
+            yield return new Job(TabHairKey, TabHair);
+            yield return new Job(TabEmoteKey, TabEmote);
             var start = AvatarStart;
-            yield return new Job("headback" + start.Id, () => HeadArtist.Back(start, HeadSize));
-            yield return new Job("headfront" + start.Id, () => HeadArtist.Front(start, HeadSize));
+            yield return new Job(HeadBackKey(start), () => HeadArtist.Back(start, HeadSize));
+            yield return new Job(HeadFrontKey(start), () => HeadArtist.Front(start, HeadSize, 1));
+            if (start.HasAccLayer) yield return new Job(HeadAccKey(start), () => HeadArtist.Front(start, HeadSize, 2));
             yield return new Job("portrait" + start.Id, () => HeadArtist.Portrait(start, PortraitSize));
+            // Le visage de départ, pour chaque expression : prêt dès le premier lancement.
+            foreach (Expression e in Enum.GetValues(typeof(Expression)))
+            {
+                var ex = e;
+                yield return new Job(FaceKey(ex, start.Look), () => HeadArtist.Face(ex, HeadSize, start.Look));
+                yield return new Job(BrowKey(ex, start.Look), () => HeadArtist.Brows(ex, HeadSize, start.Look));
+            }
         }
 
         public static string MascotKey(string skinHex, string part) => "mascot_" + skinHex.TrimStart('#') + "_" + part;

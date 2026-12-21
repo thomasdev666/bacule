@@ -335,9 +335,21 @@ namespace Bascule
 
             // 1. Ce qui sert en partie : poids, expressions, rougeur.
             foreach (var v in WeightCatalog.Values) { yield return WaitFile("weight" + v); Art.Weight(v); yield return null; }
-            foreach (Expression e in Enum.GetValues(typeof(Expression))) { yield return WaitFile("face_" + e); Art.Face(e); yield return null; }
-            yield return WaitFile("flush");
-            _ = Art.Flush;
+            // Saison : le visage choisi dans Mon Basile (yeux, bouche, sourcils) ; sinon le visage de toujours.
+            var mine = AvatarCatalog.MyHead(Profile);
+            foreach (Expression e in Enum.GetValues(typeof(Expression)))
+            {
+                if (mine.Look != null)
+                {
+                    yield return WaitFile(ArtCatalog.FaceKey(e, mine.Look));
+                    yield return WaitFile(ArtCatalog.BrowKey(e, mine.Look));
+                    Art.Face(e, mine); Art.Brows(e, mine);
+                }
+                else { yield return WaitFile("face_" + e); Art.Face(e); }
+                yield return null;
+            }
+            yield return WaitFile(ArtCatalog.FlushKey(mine.Shape));
+            _ = Art.FlushOf(mine);
 
             // Portraits affichés pendant ou juste après une partie (prochaine tête), et ceux de la boutique.
             var soon = new List<HeadDef>();
@@ -780,7 +792,7 @@ namespace Bascule
         void TickPendingLook()
         {
             if (_pendingLook == null) return;
-            if (!Art.LookReady(_pendingLook) && Time.unscaledTime - _pendingLookSince < 4f) return;
+            if (!Art.LookReady(_pendingLook) && Time.unscaledTime - _pendingLookSince < 8f) return;
             var head = _pendingLook;
             _pendingLook = null;
             Session.SetHead(head);

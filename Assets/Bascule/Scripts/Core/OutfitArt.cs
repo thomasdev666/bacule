@@ -87,7 +87,7 @@ namespace Bascule.Core
             {
                 d["shorts"] = o.Top == Top.Robe ? RobeSkirt(main, accent, o.Motif) : Hips(o.Bottom, bottom, accent, pin);
                 d["thigh"] = o.Bottom == Bottom.Shorts && o.Top != Top.Robe
-                    ? Segment(MascotRig.Thigh, 0.29f, 0.22f, skin, null, 0)
+                    ? ShortsThigh(skin, bottom)
                     : LegPart(MascotRig.Thigh, 0.3f, 0.25f, o.Bottom, bottom, pin, false);
                 d["shin"] = o.Bottom == Bottom.Shorts && o.Top != Top.Robe
                     ? Shin(skin, Rgba.FromHex(o.Sock), main)
@@ -138,7 +138,7 @@ namespace Bascule.Core
             var part = Canvas(2.3f, 2.2f, out var img, out float cx, out float cy);
             float u = U;
             Toon.Part(img, Shape.Tapered(cx, cy + 0.5f * u, 0.21f * u, cx, cy + 0.95f * u, 0.19f * u), skin, u, Body);
-            img.Fill(Shape.Ellipse(cx, cy + 0.82f * u, 0.25f * u, 0.1f * u), skin.Shadow(0.7f).WithAlpha(0.6f), 0.08f * u);
+            if (skin.a > 0) img.Fill(Shape.Ellipse(cx, cy + 0.82f * u, 0.25f * u, 0.1f * u), skin.Shadow(0.7f).WithAlpha(0.6f), 0.08f * u);
             var shoulders = Shape.Smooth(Shape.Circle(cx - 0.76f * u, cy + 0.54f * u, 0.27f * u), Shape.Circle(cx + 0.76f * u, cy + 0.54f * u, 0.27f * u), 0.2f * u);
             var bodice = Shape.Poly(cx - 0.6f * u, cy + 0.5f * u, cx + 0.6f * u, cy + 0.5f * u, cx + 0.52f * u, cy + 0.0f * u, cx + 0.36f * u, cy - 0.5f * u,
                 cx + 0.42f * u, cy - 0.72f * u, cx - 0.42f * u, cy - 0.72f * u, cx - 0.36f * u, cy - 0.5f * u, cx - 0.52f * u, cy + 0.0f * u).Grow(0.05f * u);
@@ -275,8 +275,12 @@ namespace Bascule.Core
             float u = U, cx = cx0, cy = cy0;
 
             // Cou (peau) et ombre du menton.
-            Toon.Part(img, Shape.Tapered(cx, cy + 0.5f * u, 0.26f * u, cx, cy + 0.95f * u, 0.24f * u), skin, u, Body);
-            img.Fill(Shape.Ellipse(cx, cy + 0.82f * u, 0.3f * u, 0.12f * u), skin.Shadow(0.7f).WithAlpha(0.6f), 0.08f * u);
+            // (peau invisible = icône du vêtement seul : ni cou ni ombre)
+            if (skin.a > 0)
+            {
+                Toon.Part(img, Shape.Tapered(cx, cy + 0.5f * u, 0.26f * u, cx, cy + 0.95f * u, 0.24f * u), skin, u, Body);
+                if (skin.a > 0) img.Fill(Shape.Ellipse(cx, cy + 0.82f * u, 0.3f * u, 0.12f * u), skin.Shadow(0.7f).WithAlpha(0.6f), 0.08f * u);
+            }
 
             // Silhouette commune : épaules couvertes, buste jusqu'à la taille (la robe descend un peu plus bas).
             float hemY = o.Top == Top.Robe ? -1.0f : -0.92f;
@@ -518,7 +522,7 @@ namespace Bascule.Core
         /// <summary>Haut du bas (à la place du short) : short, pantalon, jean ou jogging.</summary>
         static Part Hips(Bottom kind, Rgba color, Rgba accent, Rgba pin)
         {
-            if (kind == Bottom.Shorts) return Shorts(color);
+            if (kind == Bottom.Shorts && !(Frame.Natural && Frame.NoLine)) return Shorts(color);
             if (pin.a > 0) return SuitHips(color, pin);
             var part = Canvas(1.9f, 1.2f, out var img, out float cx, out float cy);
             float u = U;
@@ -544,6 +548,13 @@ namespace Bascule.Core
                         break;
                     case Bottom.Joggers:
                         img.FillClipped(pelvis.Grow(Frame.Line * u), Shape.Box(cx, cy + 0.37f * u, hw + u, 0.08f * u), color.Shade(0.88f), 1f);
+                        break;
+                    case Bottom.Shorts:
+                        // Ceinture élastique, son cordon, et la couture de l'entrejambe.
+                        img.FillClipped(pelvis.Grow(Frame.Line * u), Shape.Box(cx, cy + 0.37f * u, hw + u, 0.075f * u), color.Shade(0.86f), 1f);
+                        for (int s = -1; s <= 1; s += 2)
+                            img.FillClipped(pelvis, Shape.Capsule(cx + s * 0.03f * u, cy + 0.33f * u, cx + s * 0.07f * u, cy + 0.16f * u, 0.014f * u), Contrast(Rgba.White, color), 1f);
+                        img.FillClipped(pelvis, Shape.Capsule(cx, cy - 0.02f * u, cx, cy - 0.3f * u, 0.012f * u), color.Shade(0.72f), 1.5f);
                         break;
                 }
                 part.PivotY = cy;
@@ -600,6 +611,45 @@ namespace Bascule.Core
         }
 
         /// <summary>Cuisse ou tibia couvert par le pantalon (dessiné à l'horizontale, pivot à l'articulation de départ).</summary>
+        /// <summary>Part de la cuisse couverte par le short (le reste est la jambe nue).</summary>
+        const float ShortsLength = 0.74f;
+
+        /// <summary>
+        /// Cuisse sous un short. Corps du jeu : la jambe du short est dessinée SUR la cuisse, avec le gabarit du pantalon
+        /// (même largeur à la hanche que le bassin), jusqu'à un ourlet au-dessus du genou. Elle plie donc avec la jambe :
+        /// le short est une seule pièce avec le bassin, quel que soit le geste, et il s'ouvre un peu autour de la cuisse.
+        /// L'ourlet est arrondi (plus bas au milieu) : on voit que le tissu fait le tour de la jambe.
+        /// </summary>
+        static Part ShortsThigh(Rgba skin, Rgba color) =>
+            Segment(MascotRig.Thigh, 0.29f, 0.22f, skin, (img, limb, ax, bx) =>
+            {
+                if (!(Frame.Natural && Frame.NoLine)) return;
+                float u = U, mid = img.Height * 0.5f, line = Frame.Line * u;
+                float cut = ax + (bx - ax) * ShortsLength, round = 0.05f * u;
+                // Le tube du pantalon (rayons 0,325 → 0,29, trait compris), gardé jusqu'à l'ourlet arrondi.
+                var leg = Shape.Tapered(ax, mid, 0.325f * u + line, bx, mid, 0.29f * u + line);
+                var tube = Shape.Intersect(leg, Shape.Union(Shape.HalfPlane(1, 0, cut - round), Shape.Ellipse(cut - round, mid, round, 0.42f * u)));
+                // Ombre portée du short sur la cuisse, juste sous l'ourlet.
+                if (skin.a > 0)
+                    img.FillClipped(limb.Grow(line), Shape.Box(cut + 0.05f * u, mid, 0.06f * u, 10 * u), skin.Shadow(0.72f), 0.08f * u, 0.5f);
+                img.Fill(tube, color);
+                // Bord un peu plus sombre le long des deux côtés (un tube de tissu), effacé vers la hanche.
+                float ext = 2f * u, slope = (0.29f - 0.325f) * u / (bx - ax);
+                float r0 = 0.325f * u + line - 0.07f * u;
+                var core = Shape.Poly(ax - ext, mid + (r0 - slope * ext), bx + ext, mid + (r0 + slope * (bx - ax + ext)), bx + ext, mid - (r0 + slope * (bx - ax + ext)), ax - ext, mid - (r0 - slope * ext));
+                img.FillClipped(tube, Shape.Intersect(core.Not(), Shape.HalfPlane(-1, 0, -(ax + 0.22f * u))), color.Shade(0.8f), 0.16f * u, 0.75f);
+                // Ourlet : un revers plus sombre qui suit l'arrondi, puis le bord net du tissu.
+                var inner = Shape.Intersect(leg, Shape.Union(Shape.HalfPlane(1, 0, cut - round - 0.07f * u), Shape.Ellipse(cut - round - 0.07f * u, mid, round, 0.42f * u)));
+                img.FillClipped(tube, inner.Not(), color.Shade(0.84f), 1f);
+                img.FillClipped(tube, Shape.Subtract(inner.Grow(0.012f * u), inner), color.Shade(0.68f).WithAlpha(0.7f), 1f);
+                img.FillClipped(leg, Shape.Subtract(tube.Grow(0.7f * line), tube), color.Outline(), 1f);
+                // Bande claire sur le côté : une image à part (TrimSuffix), posée au-dessus du bassin, de la taille au revers.
+                var trim = _trimThigh ??= new Raster(img.Width, img.Height);
+                float x0 = ax - u;
+                var band = Shape.Capsule(x0, mid + SideAt(x0, ax, bx, false) * 0.66f * u, bx, mid + SideAt(bx, ax, bx, false) * 0.66f * u, 0.03f * u);
+                trim.FillClipped(Shape.Intersect(tube, inner), band, Contrast(Rgba.White, color), 1f);
+            }, 0);
+
         static Part LegPart(float length, float ra, float rb, Bottom kind, Rgba color, Rgba pin, bool shin) =>
             // Corps naturel : même gabarit pour tous les pantalons (Tools/maquettes_da/corps.py, PANTALON), une jambe de
             // pantalon qui a de la carrure, plus large à la cheville que la tige d'une chaussure montante.

@@ -320,8 +320,9 @@ namespace Bascule.Core
             return new Dictionary<string, Part>
             {
                 ["torso"] = Torso(skin),
-                ["shorts"] = Shorts(),
-                ["thigh"] = Segment(MascotRig.Thigh, 0.29f, 0.22f, skin, null, 0),
+                // Corps du jeu : le short d'une seule pièce (bassin + jambe du short sur la cuisse), comme celui des avatars.
+                ["shorts"] = Frame.Natural && Frame.NoLine ? Hips(Bottom.Shorts, ShortsColor, Rgba.White, new Rgba(0, 0, 0, 0)) : Shorts(),
+                ["thigh"] = Frame.Natural && Frame.NoLine ? ShortsThigh(skin, ShortsColor) : Segment(MascotRig.Thigh, 0.29f, 0.22f, skin, null, 0),
                 ["shin"] = Shin(skin),
                 ["upperArm"] = Segment(MascotRig.UpperArm, 0.24f, 0.18f, skin, null, 1),
                 ["forearm"] = Forearm(skin),
@@ -355,7 +356,7 @@ namespace Bascule.Core
             if (Frame.Natural) shoulders = NatBust(cx, cy, 0f, 0.1f);
             Toon.Part(img, shoulders, skin, 2 * u, Body);
             // Ombre du menton sur le cou.
-            img.Fill(Shape.Ellipse(cx, cy + 0.82f * u, 0.3f * u, 0.12f * u), skin.Shadow(0.7f).WithAlpha(0.6f), 0.08f * u);
+            if (skin.a > 0) img.Fill(Shape.Ellipse(cx, cy + 0.82f * u, 0.3f * u, 0.12f * u), skin.Shadow(0.7f).WithAlpha(0.6f), 0.08f * u);
 
             // Débardeur.
             var tank = Shape.Smooth(
@@ -479,6 +480,7 @@ namespace Bascule.Core
             Segment(MascotRig.Shin, 0.22f, 0.16f, skin, (img, limb, ax, bx) =>
             {
                 float u = U;
+                if (Frame.Natural && Frame.NoLine) { NatSock(img, limb, ax, bx, Sock, Tank); return; }
                 var sock = Shape.Intersect(limb.Grow(0.01f * u), Shape.HalfPlane(-1, 0, -(ax + (bx - ax) * 0.45f)));
                 Toon.Part(img, Shape.Intersect(limb, Shape.HalfPlane(-1, 0, -(ax + (bx - ax) * 0.45f))), Sock, 0.4f * u, Limb);
                 for (int i = 0; i < 2; i++)
@@ -487,6 +489,35 @@ namespace Bascule.Core
                     img.FillClipped(sock, Shape.Box(x, 0, 0.025f * u, 10 * u), Tank, 1f);
                 }
             }, 0);
+
+        /// <summary>
+        /// Chaussette du corps du jeu : ajustée à la jambe (même contour : rien ne dépasse), bord du haut arrondi (plus
+        /// bas au milieu : elle fait le tour du mollet), deux bandes de la couleur du haut sur son bord côtelé et un peu
+        /// de volume sur les côtés. Elle descend dans la chaussure.
+        /// </summary>
+        static void NatSock(Raster img, Shape limb, float ax, float bx, Rgba sock, Rgba stripe)
+        {
+            float u = U, mid = img.Height * 0.5f, line = Frame.Line * u;
+            float x0 = ax + (bx - ax) * 0.4f, round = 0.04f * u;
+            var leg = limb.Grow(line);
+            // Tout ce qui est sous la ligne arrondie du haut de la chaussette.
+            Shape Below(float x) => Shape.Union(Shape.HalfPlane(1, 0, x), Shape.Ellipse(x, mid, round, 0.36f * u)).Not();
+            var tube = Shape.Intersect(leg, Below(x0));
+            img.Fill(tube, sock);
+            // Bord côtelé : les deux bandes de couleur, puis une fine ligne qui le sépare du reste.
+            var band = Contrast(stripe, sock);
+            for (int i = 0; i < 2; i++)
+            {
+                float a = x0 + (0.075f + i * 0.085f) * u;
+                img.FillClipped(tube, Shape.Subtract(Below(a), Below(a + 0.048f * u)), band, 1f);
+            }
+            float cuff = x0 + 0.23f * u;
+            img.FillClipped(tube, Shape.Subtract(Below(cuff), Below(cuff + 0.012f * u)), sock.Shade(0.74f).WithAlpha(0.7f), 1f);
+            // Volume : les deux côtés un peu plus sombres, comme un tube (par-dessus les bandes).
+            img.FillClipped(tube, NatBand.Grow(line - 0.06f * u).Not(), sock.Shade(0.62f), 0.13f * u, 0.5f);
+            // Le bord net de la chaussette sur la peau.
+            img.FillClipped(leg, Shape.Subtract(tube.Grow(0.55f * line), tube), sock.Outline(), 1f);
+        }
 
         static Part Forearm(Rgba skin) => Forearm(skin, Tank, Rgba.White);
 
@@ -690,7 +721,7 @@ namespace Bascule.Core
 
             // Cou (peau).
             Toon.Part(img, Shape.Tapered(cx, cy + 0.5f * u, 0.26f * u, cx, cy + 0.95f * u, 0.24f * u), skin, u, Body);
-            img.Fill(Shape.Ellipse(cx, cy + 0.82f * u, 0.3f * u, 0.12f * u), skin.Shadow(0.7f).WithAlpha(0.6f), 0.08f * u);
+            if (skin.a > 0) img.Fill(Shape.Ellipse(cx, cy + 0.82f * u, 0.3f * u, 0.12f * u), skin.Shadow(0.7f).WithAlpha(0.6f), 0.08f * u);
 
             // Chemise blanche, col ouvert : on voit un peu de peau en V sous le cou.
             var shirt = Shape.Poly(cx - 0.34f * u, cy + 0.7f * u, cx + 0.34f * u, cy + 0.7f * u, cx + 0.12f * u, cy - 0.3f * u, cx - 0.12f * u, cy - 0.3f * u);

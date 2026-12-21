@@ -415,6 +415,22 @@ namespace Bascule.Core
             }, p, opacity);
         }
 
+        /// <summary>Efface ce qui est dans la forme (cheveux rentrés sous un chapeau).</summary>
+        public void Erase(Shape s, float feather = 1f)
+        {
+            int x0 = (int)Math.Max(0f, Math.Min(Width, s.X0 - feather - 1)), x1 = (int)Math.Max(0f, Math.Min(Width - 1, s.X1 + feather + 1));
+            int y0 = (int)Math.Max(0f, Math.Min(Height, s.Y0 - feather - 1)), y1 = (int)Math.Max(0f, Math.Min(Height - 1, s.Y1 + feather + 1));
+            for (int y = y0; y <= y1; y++)
+            for (int x = x0; x <= x1; x++)
+            {
+                int i = y * Width + x;
+                if (Pixels[i].a == 0) continue;
+                float cov = Coverage(s.D(x + 0.5f, y + 0.5f), feather);
+                if (cov <= 0f) continue;
+                Pixels[i].a = (byte)(Pixels[i].a * (1f - cov) + 0.5f);
+            }
+        }
+
         static float Coverage(float d, float feather)
         {
             if (feather <= 1f) { float c = 0.5f - d; return c < 0 ? 0 : c > 1 ? 1 : c; }

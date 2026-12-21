@@ -348,7 +348,7 @@ namespace Bascule.Core
             var w = new ByteWriter();
             w.U8((byte)DuelMsg.Hello); w.U8(Version);
             w.Str(h.Name ?? "", 24); w.U16((ushort)Math.Max(0, Math.Min(65535, h.Head))); w.U8((byte)Math.Max(0, h.Plank));
-            if (!string.IsNullOrEmpty(h.Avatar)) w.Str(h.Avatar, 48);
+            if (!string.IsNullOrEmpty(h.Avatar)) w.Str(h.Avatar, 96);
             return w.ToArray();
         }
 

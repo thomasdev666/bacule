@@ -38,7 +38,13 @@ namespace Bascule.Core.Tests
         [Test]
         public void AvatarCodeRoundTrips()
         {
-            var a = new AvatarState { skin = 3, hair = 2, hairColor = 4, top = 5, topColor = 6, bottom = 1, bottomColor = 2, shoe = 3, shoeColor = 7, accessory = 2 };
+            var a = new AvatarState
+            {
+                skin = 3, hair = 2, hairColor = 4, top = 5, topColor = 6, bottom = 1, bottomColor = 2, shoe = 3, shoeColor = 7,
+                accessory = (int)Accessory.Cap, eyewear = (int)Accessory.RoundGlasses, beard = (int)Accessory.Goatee, mark = (int)Accessory.Freckles,
+                hatColor = 3, face = (int)FaceShape.Heart, eyes = (int)EyeShape.Almond, eyeColor = 2, brows = (int)BrowShape.Thick, browColor = 1,
+                nose = (int)NoseShape.Button, mouth = (int)MouthShape.Gap, lipColor = 2,
+            };
             var b = AvatarCatalog.Parse(a.Code);
             Assert.IsNotNull(b);
             Assert.AreEqual(a.Code, b.Code);
@@ -46,6 +52,96 @@ namespace Bascule.Core.Tests
             Assert.IsNull(AvatarCatalog.Parse(""));
             // Valeurs hors limites : ramenées dans les palettes, jamais d'exception.
             Assert.IsNotNull(AvatarCatalog.Parse("999-0-999-999-999-0-999-0-999-0"));
+        }
+
+        [Test]
+        public void OldAvatarCodesStillReadAndTheirAccessoryFindsItsSlot()
+        {
+            // Code d'avant Mon Basile détaillé : dix champs, un seul accessoire (ici des lunettes, puis une moustache).
+            var glasses = AvatarCatalog.Parse("1-2-0-3-4-0-1-2-3-" + (int)Accessory.Glasses);
+            Assert.IsNotNull(glasses);
+            Assert.AreEqual(0, glasses.accessory, "les lunettes ne sont plus un chapeau");
+            Assert.AreEqual((int)Accessory.Glasses, glasses.eyewear);
+            var mustache = AvatarCatalog.Parse("1-2-0-3-4-0-1-2-3-" + (int)Accessory.Mustache);
+            Assert.AreEqual((int)Accessory.Mustache, mustache.beard);
+            var cap = AvatarCatalog.Parse("1-2-0-3-4-0-1-2-3-" + (int)Accessory.Cap);
+            Assert.AreEqual((int)Accessory.Cap, cap.accessory, "un chapeau reste un chapeau");
+            // Valeurs inconnues (version plus récente, code abîmé) : ramenées à une valeur sûre, jamais d'exception.
+            Assert.IsNotNull(AvatarCatalog.Parse("1-999-0-3-4-0-1-2-3-999-999-999-999-999-999-999-999-999-999-999-999-999"));
+            Assert.DoesNotThrow(() => HeadArtist.Portrait(AvatarCatalog.ToHead(AvatarCatalog.Parse("1-999-0-3-4-0-1-2-3-999-999-999-999-999-999-999-999-999-999-999-999-999")), 48));
+        }
+
+        [Test]
+        public void TheFaceIsFreeAndEveryPieceHasItsTab()
+        {
+            // La forme du visage, le nez et la peau de départ ne se vendent pas : chacun peut se ressembler.
+            foreach (var it in AvatarCatalog.All)
+            {
+                if (it.Tab == AvatarTab.Face || it.Tab == AvatarTab.Nose) Assert.AreEqual(ItemUnlock.Free, it.Unlock, it.Key);
+                if (it.IsColor) continue;
+                // Une pièce se porte puis se lit comme portée, dans son onglet.
+                var a = new AvatarState();
+                AvatarCatalog.Wear(a, it);
+                Assert.IsTrue(AvatarCatalog.Worn(a, it), it.Key);
+            }
+            // Chaque emplacement a son « rien », gratuit.
+            foreach (var key in new[] { "acc.None", "eyewear.None", "beard.None", "mark.None" })
+                Assert.AreEqual(ItemUnlock.Free, AvatarCatalog.Get(key).Unlock, key);
+            // On porte un chapeau, des lunettes, une barbe et un détail en même temps.
+            var all = new AvatarState();
+            foreach (var key in new[] { "acc.Cap", "acc.RoundGlasses", "acc.Goatee", "acc.Freckles" }) AvatarCatalog.Wear(all, AvatarCatalog.Get(key));
+            var head = AvatarCatalog.ToHead(all);
+            Assert.AreEqual(Accessory.Cap, head.Accessory);
+            Assert.AreEqual(Accessory.RoundGlasses, head.Eyewear);
+            Assert.AreEqual(Accessory.Goatee, head.Beard);
+            Assert.AreEqual(Accessory.Freckles, head.Mark);
+        }
+
+        [Test]
+        public void HeadImagesAreSharedWhenOnlyOneLayerChanges()
+        {
+            var a = new AvatarState();
+            var hair = a.Clone(); hair.hair = (int)HairStyle.Afro;
+            var eyes = a.Clone(); eyes.eyes = (int)EyeShape.Almond;
+            var hat = a.Clone(); hat.accessory = (int)Accessory.Cap;
+            var ha = AvatarCatalog.ToHead(a);
+            // Changer d'yeux ne redessine que le visage ; changer de coiffure ne redessine pas le chapeau ni les lunettes.
+            Assert.AreEqual(ha.LayerKey, AvatarCatalog.ToHead(eyes).LayerKey);
+            Assert.AreEqual(ha.HairKey, AvatarCatalog.ToHead(eyes).HairKey);
+            Assert.AreNotEqual(ha.Look.Key, AvatarCatalog.ToHead(eyes).Look.Key);
+            Assert.AreEqual(ha.AccKey, AvatarCatalog.ToHead(hair).AccKey);
+            Assert.AreNotEqual(ha.HairKey, AvatarCatalog.ToHead(hair).HairKey);
+            Assert.AreNotEqual(ha.AccKey, AvatarCatalog.ToHead(hat).AccKey);
+            Assert.IsFalse(ha.HasAccLayer);
+            Assert.IsTrue(AvatarCatalog.ToHead(hat).HasAccLayer);
+        }
+
+        [Test]
+        public void ChestsAndSeasonGiveCustomisationItems()
+        {
+            // Le parcours de saison : plus d'un palier sur deux donne un objet pour Basile.
+            int items = 0;
+            foreach (var r in SeasonPath.Rewards) if (r.Item != null) items++;
+            Assert.GreaterOrEqual(items, SeasonPath.Tiers / 2);
+            // Coffre légendaire : un objet jamais possédé, et les objets réservés aux coffres finissent tous par sortir.
+            var p = InSeason();
+            var seen = new HashSet<string>();
+            for (uint i = 0; i < 400; i++)
+            {
+                var it = AvatarCatalog.RandomChestItem(p, i * 7919u + 3u);
+                if (it == null) break;
+                Assert.IsFalse(AvatarCatalog.Owns(p, it), it.Key);
+                Assert.IsTrue(it.Unlock == ItemUnlock.Chest || it.Unlock == ItemUnlock.Coins, it.Key);
+                AvatarCatalog.Grant(p, it.Key);
+                seen.Add(it.Key);
+            }
+            foreach (var it in AvatarCatalog.All)
+                if (it.Unlock == ItemUnlock.Chest) Assert.IsTrue(seen.Contains(it.Key), it.Key + " ne sort jamais des coffres");
+            // Coffre épique : seulement un petit objet de la boutique.
+            var q = InSeason();
+            var small = AvatarCatalog.RandomCoinItem(q, 12345u, AvatarCatalog.EpicChestMaxPrice);
+            Assert.IsNotNull(small);
+            Assert.LessOrEqual(small.UnlockValue, AvatarCatalog.EpicChestMaxPrice);
         }
 
         [Test]

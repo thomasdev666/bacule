@@ -40,6 +40,8 @@ namespace Bascule.Core
 
         public static void Part(Raster img, Shape s, Rgba color, float size, Style st = null)
         {
+            // Couleur invisible (la peau, quand on dessine un vêtement seul pour son icône) : rien, pas même le trait.
+            if (color.a == 0) return;
             st = st ?? Default;
             float o = st.Outline * size;
             if (o > 0.01f) img.Fill(s.Grow(o), st.OutlineColor ?? (st.LineIsFill ? color : color.Outline()));
