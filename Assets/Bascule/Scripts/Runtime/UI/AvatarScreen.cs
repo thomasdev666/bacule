@@ -301,8 +301,16 @@ namespace Bascule.UI
             var head = AvatarCatalog.ToHead(a);
             // Changement immédiat : les choix de l'onglet sont dessinés à l'avance (Prewarm) et le corps est en trois
             // morceaux, donc au pire un seul petit morceau reste à dessiner ici. Ni attente, ni rond qui tourne.
-            _figureWaiting = false;
             _loading.gameObject.SetActive(false);
+            // Pas encore dessinée (pièce touchée juste après l'ouverture de l'onglet) : elle passe en tête de file, et
+            // la tenue d'avant reste à l'écran jusque-là. Le jeu ne se fige jamais pour dessiner.
+            if (_figure != null && !Art.LookReady(head) && _clock - _waitSince <= MaxWait)
+            {
+                Art.PrepareLook(head, true);
+                _figureWaiting = true;
+                return;
+            }
+            _figureWaiting = false;
             if (_figure != null) UnityEngine.Object.Destroy(_figure.Root.gameObject);
             _figureCode = CodeOf(a);
             _figure = new MascotFigure(_figureHolder, Art, head, MascotFigure.ExpressionOf((EmotePose)a.emote), Unit, 0.3f);

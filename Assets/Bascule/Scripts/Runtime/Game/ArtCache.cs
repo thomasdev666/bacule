@@ -453,7 +453,7 @@ namespace Bascule
         }
 
         /// <summary>Dessine en arrière-plan ce qui manque pour afficher cette tête et sa tenue (voir <see cref="LookReady"/>).</summary>
-        public void PrepareLook(HeadDef h)
+        public void PrepareLook(HeadDef h, bool urgent = false)
         {
             if (h == null || LookReady(h)) return;
             var head = h;
@@ -464,47 +464,77 @@ namespace Bascule
                 new KeyValuePair<string, System.Func<Raster>>("portrait" + head.Id, () => HeadArtist.Portrait(head, PortraitSize)),
             }, true);
             var groups = MascotArtist.GroupKeys(h.BodyKey);
-            if (groups == null) PrepareBody(h.BodyKey);
-            else foreach (var g in groups) PrepareBody(g);
+            if (groups == null) PrepareBody(h.BodyKey, urgent);
+            else foreach (var g in groups) PrepareBody(g, urgent);
         }
 
-        // Les corps se dessinent l'un après l'autre sur un seul fil : le jeu garde les autres cœurs pour rester fluide.
-        System.Threading.Tasks.Task _bodyChain = System.Threading.Tasks.Task.CompletedTask;
+        // Les corps se dessinent en arrière-plan sur trois fils au plus (le jeu garde les autres cœurs pour rester
+        // fluide). Le dernier demandé « en urgence » (la pièce que le joueur vient de toucher) passe devant les autres.
+        readonly List<string> _bodyQueue = new List<string>();
+        readonly object _bodyLock = new object();
+        int _bodyWorkers;
+        const int BodyWorkers = 3;
 
-        void PrepareBody(string key)
+        void PrepareBody(string key, bool urgent = false)
         {
-            if (BodyReady(key) || !_bodyBusy.Add(key)) return;
+            if (BodyReady(key)) return;
 #if UNITY_WEBGL && !UNITY_EDITOR
-            _bodyBusy.Remove(key); // pas de fils d'exécution sur le web : le corps se dessinera à la demande
+            // pas de fils d'exécution sur le web : le corps se dessinera à la demande
 #else
             EnsureSponsorLogos(); // fonctions de Unity : sur le fil principal, avant le dessin
-            string dir = CacheDir, skin = key.TrimStart('#');
-            System.Threading.Interlocked.Increment(ref _pendingJobs);
-            _bodyChain = _bodyChain.ContinueWith(_ =>
+            string dir = CacheDir;
+            lock (_bodyLock)
             {
-                try
+                if (_bodyBusy.Add(key))
                 {
-                    var ci = System.Globalization.CultureInfo.InvariantCulture;
-                    var lines = new List<string>();
-                    foreach (var kv in MascotArtist.BuildGame(key))
-                    {
-                        var part = kv.Value;
-                        var img = part.Image;
-                        float px = part.PivotX / img.Width, py = part.PivotY / img.Height;
-                        img.BleedEdges();
-                        WriteRaw(System.IO.Path.Combine(dir, "mascot_" + skin + "_" + kv.Key + ".rgbz"), img.Width, img.Height, ToBytes(img));
-                        lines.Add(string.Format(ci, "{0} {1} {2} {3}", kv.Key, px, py, part.PixelsPerUnit));
-                    }
-                    // Le fichier des pivots en dernier : il dit que toutes les images du corps sont écrites.
-                    string meta = System.IO.Path.Combine(dir, "mascot_" + skin + ".meta");
-                    string tmp = meta + ".tmp";
-                    System.IO.File.WriteAllLines(tmp, lines);
-                    if (System.IO.File.Exists(meta)) System.IO.File.Delete(tmp); else System.IO.File.Move(tmp, meta);
+                    System.Threading.Interlocked.Increment(ref _pendingJobs);
+                    if (urgent) _bodyQueue.Add(key); else _bodyQueue.Insert(0, key);
                 }
-                catch (System.Exception) { /* le corps sera dessiné à la demande */ }
-                finally { System.Threading.Interlocked.Decrement(ref _pendingJobs); }
+                else if (urgent && _bodyQueue.Remove(key)) _bodyQueue.Add(key);
+                if (_bodyWorkers >= BodyWorkers || _bodyQueue.Count == 0) return;
+                _bodyWorkers++;
+            }
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                while (true)
+                {
+                    string next;
+                    lock (_bodyLock)
+                    {
+                        if (_bodyQueue.Count == 0) { _bodyWorkers--; return; }
+                        next = _bodyQueue[_bodyQueue.Count - 1];
+                        _bodyQueue.RemoveAt(_bodyQueue.Count - 1);
+                    }
+                    DrawBody(next, dir);
+                }
             });
 #endif
+        }
+
+        void DrawBody(string key, string dir)
+        {
+            string skin = key.TrimStart('#');
+            try
+            {
+                var ci = System.Globalization.CultureInfo.InvariantCulture;
+                var lines = new List<string>();
+                foreach (var kv in MascotArtist.BuildGame(key))
+                {
+                    var part = kv.Value;
+                    var img = part.Image;
+                    float px = part.PivotX / img.Width, py = part.PivotY / img.Height;
+                    img.BleedEdges();
+                    WriteRaw(System.IO.Path.Combine(dir, "mascot_" + skin + "_" + kv.Key + ".rgbz"), img.Width, img.Height, ToBytes(img));
+                    lines.Add(string.Format(ci, "{0} {1} {2} {3}", kv.Key, px, py, part.PixelsPerUnit));
+                }
+                // Le fichier des pivots en dernier : il dit que toutes les images du corps sont écrites.
+                string meta = System.IO.Path.Combine(dir, "mascot_" + skin + ".meta");
+                string tmp = meta + ".tmp" + System.Threading.Thread.CurrentThread.ManagedThreadId;
+                System.IO.File.WriteAllLines(tmp, lines);
+                if (System.IO.File.Exists(meta)) System.IO.File.Delete(tmp); else System.IO.File.Move(tmp, meta);
+            }
+            catch (System.Exception) { /* le corps sera dessiné à la demande */ }
+            finally { System.Threading.Interlocked.Decrement(ref _pendingJobs); }
         }
 
         /// <summary>Les images de la partie : poids, expressions, rougeur (dessins indépendants de la tête portée).</summary>
@@ -585,7 +615,7 @@ namespace Bascule
         /// <summary>
         /// À augmenter à chaque modification des dessins (Core/*Art*.cs) : les images en cache sont alors redessinées.
         /// </summary>
-        public const int ArtVersion = 36;
+        public const int ArtVersion = 37;
 
         static string _cacheDir;
 

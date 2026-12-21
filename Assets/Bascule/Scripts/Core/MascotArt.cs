@@ -162,7 +162,10 @@ namespace Bascule.Core
             if (av >= 0)
             {
                 var a = AvatarCatalog.Parse(bodyKey.Substring(av + 2));
-                return a != null && (Bottom)a.bottom != Bottom.Shorts && AvatarCatalog.Tops[Math.Max(0, Math.Min(AvatarCatalog.Tops.Length - 1, a.top))].Top != Top.Dress;
+                if (a == null || (Bottom)a.bottom == Bottom.Shorts) return false;
+                // Robe (de fête, de magicien) : sa jupe passe par-dessus les jambes, comme un short.
+                var t = AvatarCatalog.Tops[Math.Max(0, Math.Min(AvatarCatalog.Tops.Length - 1, a.top))].Top;
+                return t != Top.Dress && t != Top.Robe;
             }
             int h = bodyKey.IndexOf("_h", StringComparison.Ordinal);
             if (h >= 0 && int.TryParse(bodyKey.Substring(h + 2), out int id))
@@ -182,7 +185,7 @@ namespace Bascule.Core
         }
 
         /// <summary>Le membre en cours, prolongé au-delà de ses deux bouts (voir NatPart).</summary>
-        static Shape NatBand;
+        [ThreadStatic] static Shape NatBand;
 
         /// <summary>
         /// Dessine un membre du corps naturel (ou une manche posée dessus) : trait de l'épaisseur commune, ombre le long du

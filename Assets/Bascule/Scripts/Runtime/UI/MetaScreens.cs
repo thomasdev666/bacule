@@ -1630,7 +1630,13 @@ namespace Bascule.UI
                 TickEffects(dt);
                 _hint.color = new Color(1, 1, 1, 0.75f + 0.25f * Mathf.Sin(_t * 4f));
                 _hintRt.localScale = Vector3.one * (1f + 0.15f * _kick);
-                if (still) { _chest.localScale = Vector3.one * (1f + 0.04f * Mathf.Min(_taps, 4)); return; }
+                if (still)
+                {
+                    // Animations réduites : pas de secousses, mais le coffre frémit doucement (il y a quelque chose dedans).
+                    _chest.localScale = Vector3.one * (1f + 0.04f * Mathf.Min(_taps, 4) + 0.012f * Mathf.Sin(_t * 3.2f));
+                    _chest.localEulerAngles = new Vector3(0, 0, Mathf.Sin(_t * 9f) * 1.2f);
+                    return;
+                }
                 // Secousses de plus en plus rapprochées à chaque coup : le coffre a vraiment envie de s'ouvrir.
                 float period = Mathf.Lerp(1.05f, 0.55f, charge);
                 float c = Mathf.Repeat(_t, period);
@@ -1643,7 +1649,8 @@ namespace Bascule.UI
                     // Vibration seulement pendant les premières secousses : un téléphone posé sur cet écran ne vibre pas sans fin.
                     if (burst < 8) App.HapticLight();
                 }
-                float env = Mathf.Max(c < period * 0.55f ? Mathf.Sin(c / (period * 0.55f) * Mathf.PI) : 0f, _kick);
+                // Entre deux secousses, le coffre ne s'arrête jamais tout à fait : il tremble encore un peu.
+                float env = Mathf.Max(Mathf.Max(c < period * 0.55f ? Mathf.Sin(c / (period * 0.55f) * Mathf.PI) : 0f, _kick), 0.22f + 0.06f * Mathf.Sin(_t * 2.1f));
                 float shake = 9f + 4f * charge + 8f * _kick;
                 float breathe = 0.035f * Mathf.Sin(_t * 3.2f);
                 _chest.localEulerAngles = new Vector3(0, 0, Mathf.Sin(_t * (42f + 30f * _kick)) * shake * env);

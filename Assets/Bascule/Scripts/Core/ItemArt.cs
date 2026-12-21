@@ -139,13 +139,13 @@ namespace Bascule.Core
                 }
                 finally { _frame = keep; _only = keepOnly; _trimThigh = _trimShin = null; }
                 Part G(string k) => g.TryGetValue(k, out var p) ? p : null;
-                float len = (MascotRig.Thigh + MascotRig.Shin) * 0.995f;
+                float len = (MascotRig.Thigh + MascotRig.Shin) * 0.985f;
                 foreach (string layer in new[] { LineSuffix, "", TrimSuffix })
                 {
                     if (layer != TrimSuffix) b.Put(G("shorts" + layer), 0f, MascotRig.ShortsY);
                     for (int side = -1; side <= 1; side += 2)
                     {
-                        float hx = side * MascotRig.HipX, hy = MascotRig.HipY, ax = side * (MascotRig.HipX + 0.04f), ay = hy - len;
+                        float hx = side * MascotRig.HipX, hy = MascotRig.HipY, ax = side * (MascotRig.HipX + 0.15f), ay = hy - len;
                         MascotRig.TwoBone(hx, hy, ax, ay, MascotRig.Thigh, MascotRig.Shin, side, out float kx, out float ky);
                         b.Put(G("thigh" + layer), hx, hy, Angle(hx, hy, kx, ky), flipY: side < 0);
                         b.Put(G("shin" + layer), kx, ky, Angle(kx, ky, ax, ay), flipY: side < 0);

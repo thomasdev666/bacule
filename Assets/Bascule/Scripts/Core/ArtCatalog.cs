@@ -158,7 +158,7 @@ namespace Bascule.Core
         public const int ItemIconSize = 192;
 
         /// <summary>Couleurs de présentation des icônes : chaque pièce est montrée dans ces couleurs.</summary>
-        public static readonly AvatarState ItemShowcase = new AvatarState { topColor = 2, bottomColor = 4, shoeColor = 1 };
+        public static readonly AvatarState ItemShowcase = new AvatarState { topColor = 2, bottomColor = 1, shoeColor = 1 };
 
         public static string ItemIconKey(AvatarItem it) => "item_" + it.Key.Replace('.', '_');
 
