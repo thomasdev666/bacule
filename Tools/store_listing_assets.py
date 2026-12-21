@@ -221,7 +221,7 @@ def hero():
     import math
     for i, ch in enumerate("BASCULE"):
         layer = Image.new("RGBA", (300, 340), (0, 0, 0, 0))
-        sp.title(layer, ch, (0, 0, 300, 340), 250, color=sp.rgb(sp.COL[colors[i]]))
+        sp.title(layer, ch, (0, 0, 300, 340), 250, color=sp.rgb(sp.COL[colors[i]]), titre=False)
         layer = layer.rotate(math.sin(i * 0.6) * 6 + 2, resample=Image.BICUBIC)
         img.alpha_composite(layer, (int(w / 2 + (i - 3) * 172 - 150), int(250 - 170 + math.sin(i * 1.2) * 14)))
     # Slogan dans une pastille claire.

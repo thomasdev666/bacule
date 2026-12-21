@@ -48,7 +48,7 @@ def home_base():
     colors = ["Primary", "Accent", "Play", "Secondary", "Purple", "Primary", "Accent"]
     for i, ch in enumerate("BASCULE"):
         layer = Image.new("RGBA", (200, 240), (0, 0, 0, 0))
-        sp.title(layer, ch, (0, 0, 200, 240), 156, color=sp.rgb(sp.COL[colors[i]]))
+        sp.title(layer, ch, (0, 0, 200, 240), 156, color=sp.rgb(sp.COL[colors[i]]), titre=False)
         layer = layer.rotate(math.sin(i * 0.6) * 5 + 2, resample=Image.BICUBIC)
         b = sp.place(0.5, 1, (i - 3) * 118, -262 + math.sin(i * 1.2) * 10, 200, 240)
         img.alpha_composite(layer, (int(b[0]), int(b[1])))

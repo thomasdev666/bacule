@@ -179,6 +179,7 @@ namespace Bascule
             Art = new ArtCache();
             Art.Build();
             Ui.Font = _font;
+            Ui.TitleFont = Resources.Load<Font>("Fonts/LilitaOne-Regular"); // null : les titres restent en Fredoka
             Ui.Art = Art;
             BootCurtain.Create(_font); // même ciel et même logo que l'écran de chargement : pas de flash au démarrage
             Ui.Click = () => { _audio.Play(Sfx.Click, 1, 0.6f); _haptics.Light(); };

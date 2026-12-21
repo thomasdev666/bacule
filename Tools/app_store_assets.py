@@ -65,7 +65,7 @@ def logo(img, x, y, size):
     step, cell = int(size * 0.71), int(size * 1.5)
     for i, ch in enumerate(word):
         layer = Image.new("RGBA", (cell, int(cell * 1.15)), (0, 0, 0, 0))
-        sp.title(layer, ch, (0, 0, layer.width, layer.height), size, color=sp.rgb(sp.COL[colors[i]]))
+        sp.title(layer, ch, (0, 0, layer.width, layer.height), size, color=sp.rgb(sp.COL[colors[i]]), titre=False)
         layer = layer.rotate(math.sin(i * 0.6) * 5 + 2, resample=Image.BICUBIC)
         sh = Image.new("RGBA", layer.size, (0, 0, 0, 0))
         sh.putalpha(layer.getchannel("A").point(lambda a: int(a * 0.35)))

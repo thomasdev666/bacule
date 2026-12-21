@@ -37,6 +37,8 @@ namespace Bascule.UI
         public const int MinFont = 44;
 
         public static Font Font;
+        /// <summary>Police des titres, des nombres et des boutons (Lilita One, plus marquée). Le logo BASCULE garde Fredoka.</summary>
+        public static Font TitleFont;
         public static ArtCache Art;
         public static float TextScale = 1f;
         public static Action Click;
@@ -112,6 +114,7 @@ namespace Bascule.UI
         public static Text Title(Transform parent, string text, int size, Color? color = null, string name = "Titre")
         {
             var t = Label(parent, text, size, color ?? Color.white, TextAnchor.MiddleCenter, name);
+            if (TitleFont != null) t.font = TitleFont;
             Outlined(t, Mathf.Max(3f, size * 0.06f));
             return t;
         }
@@ -162,6 +165,7 @@ namespace Bascule.UI
             {
                 var color = colors[i % colors.Length];
                 var back = Title(backs, word[i].ToString(), size, color, "Lettre");
+                back.font = Font; // le logo garde sa police d'origine
                 var face = Label(faces, word[i].ToString(), size, color, TextAnchor.MiddleCenter, "Lettre");
                 back.horizontalOverflow = face.horizontalOverflow = HorizontalWrapMode.Overflow;
                 letters[i] = (back, face);

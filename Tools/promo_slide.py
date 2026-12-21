@@ -138,7 +138,7 @@ def slide():
     img.alpha_composite(icon, (px(110), px(78)))
     for i, ch in enumerate("BASCULE"):
         layer = Image.new("RGBA", (px(150), px(200)), (0, 0, 0, 0))
-        sp.title(layer, ch, (0, 0, px(150), px(200)), px(150), color=sp.rgb(sp.COL[LOGO[i]]))
+        sp.title(layer, ch, (0, 0, px(150), px(200)), px(150), color=sp.rgb(sp.COL[LOGO[i]]), titre=False)
         layer = layer.rotate(math.sin(i * 0.6) * 5 + 2, resample=Image.BICUBIC)
         img.alpha_composite(layer, (px(300) + i * px(103), px(62) + int(math.sin(i * 1.2) * px(8))))
     sp.title(img, "Garde Basile en équilibre !", (px(110), px(275), px(1100), px(365)), px(68), align="lm")

@@ -363,10 +363,10 @@ def ecran_perso(onglet="Coiffure"):
                 [(f"{POR}/ch_Pigtails.png", "Couettes", "r", "pieces", "800"), (f"{POR}/ch_Mohawk.png", "Iroquoise", "e", "defi", ("Flame", 3, 5)), (f"{POR}/ch_Afro.png", "Afro", "l", "event", "2 j 14 h")]]
         zoom = 1.06
     elif onglet == "Emotes":   # une par défaut (Victoire), les autres à gagner ou à acheter avec des pièces
-        g = t("Emotes", 44, 32, 400, 58, align="l") + p("4 / 16 débloquées", 520, 44, 470, 40, SOFT, "r")
+        g = t("Emotes", 44, 32, 400, 58, align="l") + p("1 / 16 débloquée", 520, 44, 470, 40, SOFT, "r")
         V = lambda n: f"{IMG}/vignette_{n}.png"
-        rows = [[(V("victoire"), "Victoire", "c", "equipe", None), (V("droit"), "Debout", "c", "possede", None), (V("hanche"), "À l'aise", "c", "possede", None)],
-                [(V("coucou"), "Coucou", "r", "pieces", "500"), (V("muscles"), "Costaud", "e", "defi", ("Flame", 3, 5)), (V("reflexion"), "Hmm…", "l", "event", "2 j 14 h")]]
+        rows = [[(V("victoire"), "Victoire", "c", "equipe", None), (V("droit"), "Debout", "c", "pieces", "300"), (V("hanche"), "À l'aise", "c", "pieces", "300")],
+                [(V("coucou"), "Coucou", "r", "pieces", "500"), (V("muscles"), "Costaud", "e", "defi", ("Flame", 3, 5)), (V("croises"), "Bras croisés", "l", "event", "2 j 14 h")]]
         zoom = 1.12
     else:   # un haut est montré seul, sans la tête
         g = t("Haut", 44, 32, 400, 58, align="l") + p("5 / 14 débloqués", 520, 44, 470, 40, SOFT, "r")
@@ -449,8 +449,9 @@ def ecran_accueil():
     b += chip(sx, sy, sw_, 76, box(6, 6, (sw_ - 12) * frac, 64, "border-radius:34px;background:linear-gradient(180deg,#FFF3A0,#FFB51F);box-shadow:inset 0 4px 0 rgba(255,255,255,.55)")
               + t("Saison 1 · niveau 7", 90, 18, 420, 42, align="l") + t("340 / 500", sw_ - 300, 20, 210, 38, align="r"))
     b += img(f"{UI}/crest_0.png", sx - 44, sy - 30, 132, 132, cls="om")
-    b += box(sx + sw_ - 78, sy - 16, 108, 108, "border-radius:30px;background:linear-gradient(180deg,#D598FF,#8842EA);box-shadow:inset 0 4px 0 rgba(255,255,255,.5),0 0 0 4px #3D1891,0 8px 0 4px rgba(8,6,50,.4)",
-             img(f"{POR}/acc_Viking.png", 6, 4, 96, 96))
+    # Prochaine récompense de la saison : l'objet seul (le casque, sans tête), aux couleurs de sa rareté (légendaire).
+    b += box(sx + sw_ - 78, sy - 16, 108, 108, "border-radius:30px;background:linear-gradient(180deg,#FFE982,#FF9D1A);box-shadow:inset 0 4px 0 rgba(255,255,255,.5),0 0 0 4px #8A4300,0 8px 0 4px rgba(8,6,50,.4)",
+             img(f"{IMG}/accessoire_Viking.png", 10, 10, 88, 88, cls="om"))
     # JOUER
     # JOUER : sous le pouce, bien au-dessus de la barre du bas (l'onglet ouvert monte jusqu'à y = 1706)
     b += btn(190, 1482, 700, 160, "vert", icon("Play", 150, 28, 104) + t("JOUER", 240, 26, 360, 112, stroke="#0B4A1E"), radius=56, lip=16)

@@ -49,6 +49,18 @@ namespace Bascule
         public Sprite WheelBoard { get; private set; }
         /// <summary>Petite roue du badge de l'accueil (dessinée à sa taille : nette, même en tournant).</summary>
         public Sprite WheelSmall { get; private set; }
+        // Refonte premium (DeepArtist) : panneau bleu nuit, puits creusé, puce, barre du bas et onglet, fondu, pastille.
+        public Sprite Deep { get; private set; }
+        public Sprite Well { get; private set; }
+        public Sprite Chip { get; private set; }
+        public Sprite NavBar { get; private set; }
+        public Sprite NavTab { get; private set; }
+        /// <summary>Fondu vertical (transparent en haut, opaque en bas), à teinter.</summary>
+        public Sprite Fade { get; private set; }
+        /// <summary>Pastille ronde bombée en gris, à teinter (niveau, badges).</summary>
+        public Sprite Orb { get; private set; }
+        public Sprite Trophy { get; private set; }
+        public Sprite Flag { get; private set; }
         public Sprite QuestBadge { get; private set; }
         public Sprite WeekBadge { get; private set; }
         readonly Sprite[] _crests = new Sprite[4];
@@ -106,6 +118,15 @@ namespace Bascule
             Rays = Cached("ui_rays", () => UiArtist.Rays(), 100, Vector4.zero);
             WheelBoard = Cached("ui_wheel", () => UiArtist.WheelBoard(720), 100, Vector4.zero);
             WheelSmall = Cached("ui_wheel_small", () => UiArtist.WheelBoard(256), 100, Vector4.zero);
+            Deep = Cached("ui_deep", () => DeepArtist.Panel(200, k), ppu, new Vector4(62, 74, 62, 62) * k);
+            Well = Cached("ui_well", () => DeepArtist.Well(160, 128, k), ppu, new Vector4(42, 42, 42, 42) * k);
+            Chip = Cached("ui_chip", () => DeepArtist.Chip(160, 96, k), ppu, new Vector4(46, 46, 46, 46) * k);
+            NavBar = Cached("ui_navbar", () => DeepArtist.NavBar(32, 200, k), ppu, Vector4.zero);
+            NavTab = Cached("ui_navtab", () => DeepArtist.NavTab(208, 220, k), ppu, new Vector4(44, 0, 44, 44) * k);
+            Fade = Cached("ui_fade", () => DeepArtist.Fade(8, 128), 100, Vector4.zero);
+            Orb = Cached("ui_orb", () => DeepArtist.Orb(128), 100, Vector4.zero);
+            Trophy = Cached("ui_trophy", () => DeepArtist.Trophy(256), 100, Vector4.zero);
+            Flag = Cached("ui_flag", () => DeepArtist.Flag(256), 100, Vector4.zero);
             QuestBadge = Cached("ui_quest", () => UiArtist.QuestBadge(256), 100, Vector4.zero);
             WeekBadge = Cached("ui_week", () => UiArtist.WeekBadge(256), 100, Vector4.zero);
             for (int d = 0; d < _crests.Length; d++) { int division = d; _crests[d] = Cached("ui_crest" + d, () => UiArtist.LeagueCrest(division, 256), 100, Vector4.zero); }
@@ -417,7 +438,7 @@ namespace Bascule
         /// <summary>
         /// À augmenter à chaque modification des dessins (Core/*Art*.cs) : les images en cache sont alors redessinées.
         /// </summary>
-        public const int ArtVersion = 29;
+        public const int ArtVersion = 30;
 
         static string _cacheDir;
 

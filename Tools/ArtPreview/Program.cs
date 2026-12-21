@@ -84,6 +84,16 @@ for (int d = 0; d < 4; d++) Png.Save(UiArtist.LeagueCrest(d, 256), Path.Combine(
 foreach (int count in ArtCatalog.CoinPiles) Png.Save(UiArtist.CoinPile(count, 256), Path.Combine(outDir, "ui", $"coins_{count}.png"));
 Png.Save(UiArtist.Panel(), Path.Combine(outDir, "ui", "panel.png"));
 Png.Save(UiArtist.Pill(), Path.Combine(outDir, "ui", "pill.png"));
+// Refonte premium (docs/DIRECTION_GRAPHIQUE.md).
+Png.Save(DeepArtist.Panel(200, 2f), Path.Combine(outDir, "ui", "deep@2x.png"));
+Png.Save(DeepArtist.Well(160, 128, 2f), Path.Combine(outDir, "ui", "well@2x.png"));
+Png.Save(DeepArtist.Chip(160, 96, 2f), Path.Combine(outDir, "ui", "chip@2x.png"));
+Png.Save(DeepArtist.NavBar(32, 200, 2f), Path.Combine(outDir, "ui", "navbar@2x.png"));
+Png.Save(DeepArtist.NavTab(208, 220, 2f), Path.Combine(outDir, "ui", "navtab@2x.png"));
+Png.Save(DeepArtist.Fade(8, 128), Path.Combine(outDir, "ui", "fade.png"));
+Png.Save(DeepArtist.Orb(128), Path.Combine(outDir, "ui", "orb.png"));
+Png.Save(DeepArtist.Trophy(256), Path.Combine(outDir, "ui", "trophy.png"));
+Png.Save(DeepArtist.Flag(256), Path.Combine(outDir, "ui", "flag.png"));
 Png.Save(UiArtist.Glass(), Path.Combine(outDir, "ui", "glass.png"));
 Png.Save(UiArtist.ButtonGloss(), Path.Combine(outDir, "ui", "gloss.png"));
 Png.Save(UiArtist.Button(iconOnly: true), Path.Combine(outDir, "ui", "button_icon.png"));

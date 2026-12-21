@@ -80,7 +80,7 @@ def logo(img, cx, cy, size):
     for i, ch in enumerate("BASCULE"):
         lw, lh = int(size * 1.3), int(size * 1.5)
         layer = Image.new("RGBA", (lw, lh), (0, 0, 0, 0))
-        sp.title(layer, ch, (0, 0, lw, lh), size, color=sp.rgb(sp.COL[colors[i]]))
+        sp.title(layer, ch, (0, 0, lw, lh), size, color=sp.rgb(sp.COL[colors[i]]), titre=False)
         layer = layer.rotate(math.sin(i * 0.6) * 6 + 2, resample=Image.BICUBIC)
         x = cx + (i - 3) * step
         y = cy + math.sin(i * 1.2) * size * 0.05

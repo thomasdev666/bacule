@@ -288,7 +288,7 @@ def logo(img, cx, y, size, t):
         if s <= 0:
             continue
         layer = Image.new("RGBA", (cell, int(cell * 1.15)), (0, 0, 0, 0))
-        sp.title(layer, ch, (0, 0, layer.width, layer.height), size, color=sp.rgb(sp.COL[LOGO_COLORS[i]]))
+        sp.title(layer, ch, (0, 0, layer.width, layer.height), size, color=sp.rgb(sp.COL[LOGO_COLORS[i]]), titre=False)
         layer = layer.rotate(math.sin(i * 0.6) * 5 + 2, resample=Image.BICUBIC)
         layer = layer.resize((max(1, int(layer.width * s)), max(1, int(layer.height * s))), Image.BICUBIC)
         lx = x + i * step + (cell - layer.width) // 2

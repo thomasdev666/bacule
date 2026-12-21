@@ -25,7 +25,8 @@ NAT = dict(ShoulderX=0.58, ShoulderY=3.12, AnkleX=0.42, HipX=0.31)
 # Longueur des bras quand il n'y a pas de planche à tenir (dans le jeu : l'échelle du sprite dans sa longueur).
 BRAS_REPOS = 0.72
 # Jambes au repos : presque tendues (en partie, Basile reste fléchi sous la planche).
-JAMBES_REPOS = 0.95
+JAMBES_REPOS = 0.905
+CHEVILLE_REPOS = 0.36       # écart des chevilles hors partie (en partie : AnkleX, plus large pour l'équilibre)
 _cache = {}
 # Épaisseur du trait du corps proposé, en pixels d'écran (MascotArtist.Frame.Line = 0,05 unité).
 TRAIT = 0.05
@@ -235,6 +236,15 @@ def _ligne(d):
     return np.clip(TRAIT * sp.PPU + 0.5 - d, 0, 1)
 
 
+def _meme_couleur(a, b, seuil=40):
+    """Deux pièces de la même couleur moyenne (le haut d'un pantalon et la jambe) ?"""
+    def moy(im):
+        x = np.asarray(im.convert("RGBA"), dtype=np.float32)
+        m = x[..., 3] > 250
+        return x[..., :3][m].mean(0) if m.any() else np.zeros(3)
+    return float(np.abs(moy(a) - moy(b)).sum()) < seuil
+
+
 def perso_uni(c, head, corps, expr="Happy", angle=0.0, squash=0.05, pose="planche", x0=0.0, ombre=True, coussin=True, avant_mains=None):
     """Le personnage d'un seul tenant, dessiné sur le Canvas c. Mêmes poses que perso().
     avant_mains(c) : ce qui passe entre les bras et les mains (la planche)."""
@@ -300,17 +310,33 @@ def perso_uni(c, head, corps, expr="Happy", angle=0.0, squash=0.05, pose="planch
         tt = np.clip((r1 * sp.PPU - np.hypot(xx - px, yy - py)) / ((r1 - r0) * sp.PPU), 0, 1)
         return tt * tt * (3 - 2 * tt)
 
-    # Jambes : cuisse et mollet d'un seul tenant.
+    # Bas du corps. Pantalon (le short a la couleur des jambes) : le short d'abord, puis les jambes qui le prolongent,
+    # sans couture à la hanche ; short sur jambes nues : les jambes d'abord, le short par-dessus (son ourlet reste).
+    short_ = bloc(image_("shorts", (x0, g + R["ShortsY"] - squash)))
+    pantalon = _meme_couleur(part("thigh_repos" if repos else "thigh"), part("shorts"))
+    if pantalon:
+        pose_(short_)
+        d_short = _dedans(short_[..., 3])
     for side in (-1, 1):
         hip = (x0 + side * R["HipX"], g + R["HipY"] - squash)
-        ankle = (x0 + side * R["AnkleX"], g + R["AnkleY"])
+        # Hors partie, debout : jambes presque droites, pieds sous les hanches (un léger écart, pas de jambes arquées).
+        ankle = (x0 + side * (R["AnkleX"] if pose == "planche" else CHEVILLE_REPOS), g + R["AnkleY"])
         knee = sp.two_bone(*hip, *ankle, R["Thigh"] * kj, R["Shin"] * kj, 1 if side > 0 else -1)
         j = _sur(piece("thigh", hip, sp.angle_deg(*hip, *knee), False, repos), piece("shin", knee, sp.angle_deg(*knee, *ankle), False, repos))
+        if pantalon:   # dans le short, la jambe s'efface (on voit le short) ; près de son bord, elle cache l'ourlet
+            j[..., 3] *= 1 - np.clip((d_short - 9) / 3, 0, 1)
         d = _dedans(j[..., 3])
         j[..., :3] = _teinte(j[..., :3], *_ombre(d))
-        pose_(_trait(j, d, _ligne(d)))
-        pose_(bloc(image_("shoe", ankle, flipx=side < 0)))
-    pose_(bloc(image_("shorts", (x0, g + R["ShortsY"] - squash))))
+        ligne = _ligne(d)
+        if pantalon:   # pas de trait sur le haut de la cuisse, à l'intérieur du short
+            ligne = ligne * (1 - np.clip(d_short - 3, 0, 1))
+        # La jambe entre dans la chaussure : l'arrière du col (et l'intérieur) sous la jambe, l'avant par-dessus.
+        if "shoe_back" in P:
+            pose_(bloc(image_("shoe_back", ankle, flipx=side < 0)))
+        pose_(_trait(j, d, ligne))
+        pose_(bloc(image_("shoe_front" if "shoe_front" in P else "shoe", ankle, flipx=side < 0)))
+    if not pantalon:
+        pose_(short_)
 
     # Bras : où va chaque main selon la pose. Le coude plie toujours vers l'extérieur.
     torse_at = (x0, g + R["TorsoY"] - squash)

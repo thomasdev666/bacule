@@ -48,7 +48,7 @@ word, colors = "BASCULE", ["Primary", "Accent", "Play", "Secondary", "Purple", "
 size, step = 104, 74
 for i, ch in enumerate(word):
     layer = Image.new("RGBA", (150, 170), (0, 0, 0, 0))
-    sp.title(layer, ch, (0, 0, 150, 170), size, color=sp.rgb(sp.COL[colors[i]]))
+    sp.title(layer, ch, (0, 0, 150, 170), size, color=sp.rgb(sp.COL[colors[i]]), titre=False)
     layer = layer.rotate(math.sin(i * 0.6) * 5 + 2, resample=Image.BICUBIC)
     sh = Image.new("RGBA", layer.size, (0, 0, 0, 0))
     sh.putalpha(layer.getchannel("A").point(lambda a: int(a * 0.35)))

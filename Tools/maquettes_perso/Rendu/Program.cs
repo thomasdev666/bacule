@@ -48,12 +48,19 @@ void Save(string key, Func<System.Collections.Generic.Dictionary<string, Part>> 
     if (MascotArtist.Frame.Natural && Toon.Aplat)
     {
         // Corps d'un seul tenant : bras et jambes existent aussi à leur longueur « hors partie » (<pièce>_repos.png).
-        MascotArtist.Frame.ArmLength = 0.72f; MascotArtist.Frame.LegLength = 0.95f;
+        MascotArtist.Frame.ArmLength = 0.72f; MascotArtist.Frame.LegLength = 0.905f;
         foreach (var kv in build())
             if (kv.Key == "upperArm" || kv.Key == "forearm" || kv.Key == "thigh" || kv.Key == "shin")
                 Png.Save(kv.Value.Image, Path.Combine(dir, kv.Key + "_repos.png"));
         MascotArtist.Frame.ArmLength = 1f; MascotArtist.Frame.LegLength = 1f;
     }
+    // La chaussure en deux pièces (arrière du col sous la jambe, avant par-dessus) : la jambe entre dans la chaussure.
+    for (int couche = 1; couche <= 2; couche++)
+    {
+        MascotArtist.ShoeLayer = couche;
+        parts[couche == 1 ? "shoe_back" : "shoe_front"] = build()["shoe"];
+    }
+    MascotArtist.ShoeLayer = 0;
     var pv = new StringBuilder("{");
     foreach (var kv in parts)
     {

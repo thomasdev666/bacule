@@ -612,59 +612,68 @@ namespace Bascule.Core
             }
         }
 
-        /// <summary>Ballerines : chaussure basse au bout rond, dessus du pied visible, petit nœud sur le devant.</summary>
+        /// <summary>Ballerines de trois quarts : grande ouverture où l'on voit le dessus du pied, petit nœud, semelle fine.</summary>
         static Part Flats(Rgba color, Rgba skin)
         {
             var part = Canvas(1.0f, 0.7f, out var img, out float cx, out float cy);
-            float u = U;
-            var st = new Toon.Style { Outline = 0.05f, Shade = 0.2f, Soft = 0.18f, Rim = 0.07f, RimOpacity = 0.55f, Specular = true, SpecSize = 0.08f };
-            var foot = Shape.Smooth(Shape.Ellipse(cx + 0.06f * u, cy - 0.06f * u, 0.3f * u, 0.12f * u), Shape.Ellipse(cx - 0.08f * u, cy + 0.04f * u, 0.14f * u, 0.14f * u), 0.08f * u);
-            Toon.Part(img, foot, skin, 0.6f * u, st);
-            // Chaussure : le bout couvre les orteils, le dessus du pied reste visible ; semelle fine.
-            var shoe = Shape.Subtract(Shape.Smooth(Shape.Ellipse(cx + 0.1f * u, cy - 0.07f * u, 0.34f * u, 0.14f * u), Shape.Box(cx - 0.12f * u, cy - 0.08f * u, 0.15f * u, 0.12f * u, 0.07f * u), 0.08f * u),
-                Shape.Ellipse(cx - 0.06f * u, cy + 0.07f * u, 0.2f * u, 0.11f * u, -8f));
-            Toon.Part(img, shoe, color, 0.8f * u, st);
-            Toon.Part(img, Shape.Box(cx + 0.06f * u, cy - 0.2f * u, 0.38f * u, 0.022f * u, 0.022f * u), color.Shade(0.65f), 0.8f * u, new Toon.Style { Outline = 0.05f, Shade = 0.1f, Soft = 0.1f, Rim = 0f, Specular = false });
-            float bx = cx + 0.2f * u, by = cy + 0.0f * u;
-            Toon.Part(img, Shape.Union(Shape.Ellipse(bx - 0.05f * u, by, 0.05f * u, 0.03f * u, 20f), Shape.Ellipse(bx + 0.05f * u, by, 0.05f * u, 0.03f * u, -20f)), color.Shade(0.85f), 0.2f * u, st);
+            float u = U, col = 0.02f;
+            var body = ShoeBody(cx, cy, u, col, 1f, 0.8f);
+            var open = Shape.Ellipse(cx - 0.03f * u, cy + col * u, 0.16f * u, 0.06f * u, -6f);
+            LayeredShoe(img, u, body, open, color, skin, ShoeStyle,
+                b => Toon.Part(img, SoleShape(cx, cy, u, 1f, -0.19f, 0.025f), color.Shade(0.6f), 0.8f * u, SoleStyle),
+                front =>
+                {
+                    float bx = cx + 0.13f * u, by = cy - 0.035f * u;
+                    Toon.Part(img, Shape.Union(Shape.Ellipse(bx - 0.045f * u, by, 0.05f * u, 0.028f * u, 20f), Shape.Ellipse(bx + 0.045f * u, by, 0.05f * u, 0.028f * u, -20f)), color.Shade(0.82f), 0.2f * u, ShoeStyle);
+                    img.Fill(Shape.Circle(bx, by, 0.018f * u), color.Shade(0.7f));
+                });
             part.PivotX = cx - 0.08f * u; part.PivotY = cy + 0.1f * u;
             return part;
         }
 
-        /// <summary>Baskets montantes : tige haute, bout blanc, pastille ronde sur la cheville.</summary>
+        /// <summary>Baskets montantes de trois quarts : tige jusqu'au-dessus de la cheville, bout en caoutchouc blanc, lacets, pastille étoilée.</summary>
         static Part HighTops(Rgba color)
         {
             var part = Canvas(1.0f, 0.7f, out var img, out float cx, out float cy);
-            float u = U;
-            var sole = Shape.Box(cx + 0.04f * u, cy - 0.17f * u, 0.4f * u, 0.07f * u, 0.06f * u);
-            var upper = Shape.Smooth(Shape.Smooth(Shape.Ellipse(cx + 0.1f * u, cy - 0.06f * u, 0.34f * u, 0.16f * u), Shape.Ellipse(cx - 0.1f * u, cy + 0.04f * u, 0.22f * u, 0.2f * u), 0.12f * u),
-                Shape.Box(cx - 0.1f * u, cy + 0.14f * u, 0.19f * u, 0.18f * u, 0.07f * u), 0.08f * u);
-            var st = new Toon.Style { Outline = 0.05f, Shade = 0.22f, Soft = 0.18f, Rim = 0.05f, RimOpacity = 0.5f, Specular = true, SpecSize = 0.06f };
-            Toon.Part(img, upper, color, 0.8f * u, st);
-            img.FillClipped(upper, Shape.Ellipse(cx + 0.36f * u, cy - 0.1f * u, 0.14f * u, 0.12f * u), Rgba.White, 1f);
-            Toon.Part(img, sole, Rgba.White, 0.8f * u, new Toon.Style { Outline = 0.05f, Shade = 0.1f, Soft = 0.1f, Rim = 0f, Specular = false });
-            img.FillClipped(sole, Shape.Box(cx + 0.04f * u, cy - 0.21f * u, u, 0.02f * u), Rgba.FromHex("#C9CCD6"), 1f);
-            for (int i = 0; i < 4; i++)
-                img.FillClipped(upper, Shape.Capsule(cx - 0.12f * u + i * 0.07f * u, cy + 0.24f * u - i * 0.07f * u, cx + 0.0f * u + i * 0.07f * u, cy + 0.26f * u - i * 0.07f * u, 0.02f * u), Rgba.White, 1f);
-            Toon.Part(img, Shape.Circle(cx - 0.18f * u, cy + 0.12f * u, 0.065f * u), Rgba.White, 0.15f * u, Limb);
-            img.Fill(Star(cx - 0.18f * u, cy + 0.12f * u, 0.045f * u, 0.02f * u), color);
+            float u = U, col = 0.255f;
+            var body = ShoeBody(cx, cy, u, col);
+            LayeredShoe(img, u, body, Opening(cx, cy, u, col), color, ShoeInside, ShoeStyle,
+                b => SneakerSole(img, cx, cy, u, b, Rgba.White, color),
+                front =>
+                {
+                    img.FillClipped(front, Shape.Ellipse(cx + 0.35f * u, cy - 0.13f * u, 0.15f * u, 0.11f * u), Rgba.White, 1f);   // bout blanc
+                    img.FillClipped(front, Shape.Arc(cx + 0.35f * u, cy - 0.13f * u, 0.15f * u, 90f, 250f, 0.012f * u), Rgba.FromHex("#C9CCD6"), 1f);
+                    Laces(img, front, cx, cy, u, -0.05f, 0.2f, 0.09f, -0.01f, 4, Rgba.White, color.Shade(0.72f));
+                    Toon.Part(img, Shape.Circle(cx - 0.17f * u, cy + 0.06f * u, 0.058f * u), Rgba.White, 0.15f * u, Limb);
+                    img.Fill(Star(cx - 0.17f * u, cy + 0.06f * u, 0.04f * u, 0.018f * u), color);
+                    Toon.Part(img, Shape.Box(cx - 0.065f * u, cy + 0.225f * u, 0.075f * u, 0.032f * u, 0.03f * u, -6f), color.Light(1.06f), 0.3f * u, ShoeStyle);
+                });
             part.PivotX = cx - 0.08f * u; part.PivotY = cy + 0.1f * u;
             return part;
         }
 
-        /// <summary>Bottes en cuir : tige haute, semelle épaisse et talon, crochets dorés.</summary>
+        /// <summary>Bottes en cuir de trois quarts : tige haute au revers plus foncé, crochets dorés, semelle crantée et talon.</summary>
         static Part Boots(Rgba color)
         {
             var part = Canvas(1.0f, 0.7f, out var img, out float cx, out float cy);
-            float u = U;
-            var sole = Shape.Union(Shape.Box(cx + 0.06f * u, cy - 0.18f * u, 0.38f * u, 0.06f * u, 0.04f * u), Shape.Box(cx - 0.22f * u, cy - 0.2f * u, 0.12f * u, 0.07f * u, 0.02f * u));
-            var upper = Shape.Smooth(Shape.Ellipse(cx + 0.12f * u, cy - 0.06f * u, 0.34f * u, 0.15f * u),
-                Shape.Box(cx - 0.12f * u, cy + 0.1f * u, 0.2f * u, 0.22f * u, 0.05f * u), 0.12f * u);
-            Toon.Part(img, upper, color, 0.8f * u, new Toon.Style { Outline = 0.05f, Shade = 0.22f, Soft = 0.18f, Rim = 0.07f, RimOpacity = 0.5f, Specular = true, SpecSize = 0.07f });
-            Toon.Part(img, sole, Rgba.FromHex("#2B1D14"), 0.8f * u, new Toon.Style { Outline = 0.05f, Shade = 0.1f, Soft = 0.1f, Rim = 0f, Specular = false });
-            img.FillClipped(upper, Shape.Box(cx - 0.12f * u, cy + 0.29f * u, 0.22f * u, 0.035f * u), color.Shade(0.75f), 1f);
-            for (int i = 0; i < 3; i++)
-                img.Fill(Shape.Circle(cx - 0.02f * u + i * 0.03f * u, cy + 0.2f * u - i * 0.09f * u, 0.022f * u), Brass);
+            float u = U, col = 0.255f;
+            var body = ShoeBody(cx, cy, u, col);
+            LayeredShoe(img, u, body, Opening(cx, cy, u, col), color, ShoeInside, new Toon.Style { Outline = 0.05f, Shade = 0.22f, Soft = 0.18f, Rim = 0.07f, RimOpacity = 0.5f, Specular = true, SpecSize = 0.06f },
+                b =>
+                {
+                    var sole = Shape.Union(SoleShape(cx, cy, u, 1f, -0.2f, 0.045f), Shape.Box(cx - 0.12f * u, cy - 0.225f * u, 0.09f * u, 0.04f * u, 0.015f * u));
+                    Toon.Part(img, sole, Rgba.FromHex("#2B1D14"), 0.8f * u, SoleStyle);
+                    for (int i = 0; i < 7; i++)
+                        img.FillClipped(sole, Shape.Box(cx + (-0.2f + i * 0.09f) * u, cy - 0.235f * u, 0.02f * u, 0.02f * u), Rgba.FromHex("#4A3528"), 1f);
+                },
+                front =>
+                {
+                    img.FillClipped(front, Shape.Box(cx - 0.08f * u, cy + 0.23f * u, 0.2f * u, 0.04f * u), color.Shade(0.72f), 1f);                    // revers
+                    img.FillClipped(front, Shape.Ellipse(cx + 0.35f * u, cy - 0.13f * u, 0.16f * u, 0.11f * u), color.Shade(0.85f), 1f);             // bout
+                    Laces(img, front, cx, cy, u, -0.05f, 0.17f, 0.07f, 0.0f, 3, color.Shade(0.45f));
+                    for (int i = 0; i < 3; i++)
+                        img.Fill(Shape.Circle(cx + (-0.005f + i * 0.04f) * u, cy + (0.18f - i * 0.07f) * u, 0.018f * u), Brass);
+                });
             part.PivotX = cx - 0.08f * u; part.PivotY = cy + 0.1f * u;
             return part;
         }

@@ -98,15 +98,32 @@ La proposition :
 
 ### Les emotes
 Comme les danses d'un jeu de combat en ligne, mais en poses fixes faciles à lire : le joueur choisit l'emote que son Basile fait sur l'accueil, dans Mon Basile, à la fin des parties et en duel (en face de l'adversaire).
-- **Victoire** (les deux poings levés) est l'emote par défaut, gratuite.
-- Debout et À l'aise sont offertes au départ ; les autres se gagnent (défi, événement, saison) ou s'achètent **avec des pièces seulement**, jamais en euros, comme le reste du style.
+- **Victoire** (les deux poings levés) est l'emote par défaut et **la seule gratuite**.
+- Toutes les autres se gagnent (défi, événement, saison) ou s'achètent **avec des pièces seulement**, jamais en euros, comme le reste du style.
 - Une emote ne change rien au score.
 - Onglet « Emotes » en dernier dans Mon Basile (`2c_mon_basile_emotes.jpg`) : toucher une emote la fait essayer sur le podium (« Aperçu »).
-- Les 8 premières : `emotes.jpg` (script `Tools/maquettes_da/poses.py`). Dans le jeu, chacune pourra s'animer (une courte boucle) ; les bras croisés cachent le haut, à proposer en boutique mais pas par défaut.
+- Les 7 premières : `emotes.jpg` (script `Tools/maquettes_da/poses.py`). Dans le jeu, chacune pourra s'animer (une courte boucle) ; les bras croisés cachent le haut, à proposer en boutique mais pas par défaut.
 - **Un seul contour** autour de tout le personnage : plus de trait à l'épaule, au coude, au genou ni au poignet.
   Le bras sort de l'épaule ; son trait ne reprend que sous l'aisselle, là où il passe devant le buste.
 - **Une seule lumière** (en haut à gauche), calculée sur le personnage entier : la teinte ne change plus d'une pièce
   à l'autre, quel que soit l'angle du membre.
+
+### Le bas du corps et les chaussures
+- **Jambes droites** hors partie (pieds sous les hanches, plus de genoux arqués). Avec un pantalon, la jambe et le
+  pantalon ne font qu'une pièce, sans couture à la hanche.
+- **Chaussures de trois quarts** (le bout vers l'avant et l'extérieur), plus de profil plaqué sous une jambe vue de face :
+  talon sous la cheville, bout arrondi, semelle d'épaisseur régulière avec le même contour que la tige, lacets en
+  barrettes sur une bande d'œillets (pas trois bandes obliques), languette qui dépasse devant la jambe.
+- **La jambe entre dans la chaussure** : le col est une vraie ouverture. La chaussure existe en deux pièces
+  (`MascotArtist.ShoeLayer`) : l'arrière du col et l'intérieur sous la jambe, l'avant par-dessus (`shoe_back`,
+  `shoe_front` dans `Exports/art/perso_uni`). Le jeu actuel pose encore la chaussure entière par-dessus la jambe
+  (`ShoeLayer = 0`) ; les deux pièces serviront au corps d'un seul tenant.
+- Gros plan : `Tools/maquettes_da/corps.py` ; tous les modèles (basket, montante, botte, ville, ballerine) viennent du
+  même dessin (`ShoeBody`, `LayeredShoe`, `SoleShape` dans `Core/MascotArt.cs`).
+
+### La police des titres
+Titres, nombres et libellés de boutons en **Lilita One** (`Ui.TitleFont`, licence OFL dans `Resources/Fonts`), plus marquée
+que Fredoka ; le logo BASCULE et les textes courants gardent Fredoka. Les aperçus (`sp.title`) suivent la même règle.
 
 Comment c'est fait dans les maquettes : `MascotArtist.Frame` (`Natural`, `NoLine`) et `Toon.Aplat` dessinent les mêmes
 pièces en aplats, membres sans trait (`Exports/art/perso_uni`) ; `Tools/maquettes_da/corps.py` (`perso_uni`) les pose,

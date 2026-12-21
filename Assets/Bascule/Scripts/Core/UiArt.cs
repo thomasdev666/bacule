@@ -383,7 +383,7 @@ namespace Bascule.Core
         /// ou un tas de pièces posé dans une pastille ou une case est au milieu (les blasons Challenger et Espoir étaient
         /// 5 % trop bas, le tas de six pièces 5 % trop haut).
         /// </summary>
-        static Raster CenterContent(Raster img)
+        internal static Raster CenterContent(Raster img)
         {
             int w = img.Width, h = img.Height, x0 = w, y0 = h, x1 = -1, y1 = -1;
             for (int y = 0; y < h; y++)
@@ -398,7 +398,7 @@ namespace Bascule.Core
         /// Amène l'alpha à zéro sur les <paramref name="band"/> pixels du bord : une ombre floue qui atteint le bord de
         /// l'image s'éteint en douceur au lieu de s'arrêter en ligne droite.
         /// </summary>
-        static void FadeBorder(Raster img, int band)
+        internal static void FadeBorder(Raster img, int band)
         {
             int w = img.Width, h = img.Height;
             for (int y = 0; y < h; y++)
@@ -464,7 +464,7 @@ namespace Bascule.Core
 
         static readonly Rgba CoinGold = Rgba.FromHex("#FFC83D"), CoinEdge = Rgba.FromHex("#E08E0B"), CoinDeep = Rgba.FromHex("#B86A00");
         static readonly Toon.Style CoinStyle = new Toon.Style { Outline = 0.045f, Shade = 0.1f, Soft = 0.06f, ShadeStrength = 0.86f, Rim = 0.06f, RimOpacity = 0.8f, SpecSize = 0.12f };
-        static readonly Toon.Style BadgeStyle = new Toon.Style { Outline = 0.03f, Shade = 0.07f, Soft = 0.045f, ShadeStrength = 0.86f, Rim = 0.04f, RimOpacity = 0.7f, SpecSize = 0.06f };
+        internal static readonly Toon.Style BadgeStyle = new Toon.Style { Outline = 0.03f, Shade = 0.07f, Soft = 0.045f, ShadeStrength = 0.86f, Rim = 0.04f, RimOpacity = 0.7f, SpecSize = 0.06f };
 
         /// <summary>Étoile à cinq branches (pointe vers le haut par défaut).</summary>
         public static Shape StarShape(float cx, float cy, float r, float inner = 0.48f, float rotDeg = 90f)

@@ -77,6 +77,16 @@ namespace Bascule.Core
             yield return new Job("ui_wheel", () => UiArtist.WheelBoard(720));
             // 1.3 : petite roue et badges des rendez-vous de l'accueil, tas de pièces de la roue.
             yield return new Job("ui_wheel_small", () => UiArtist.WheelBoard(256));
+            // Refonte premium : panneau bleu nuit, puits, puce, barre du bas et son onglet, fondu, pastille, coupe, fanion.
+            yield return new Job("ui_deep", () => DeepArtist.Panel(200, k));
+            yield return new Job("ui_well", () => DeepArtist.Well(160, 128, k));
+            yield return new Job("ui_chip", () => DeepArtist.Chip(160, 96, k));
+            yield return new Job("ui_navbar", () => DeepArtist.NavBar(32, 200, k));
+            yield return new Job("ui_navtab", () => DeepArtist.NavTab(208, 220, k));
+            yield return new Job("ui_fade", () => DeepArtist.Fade(8, 128));
+            yield return new Job("ui_orb", () => DeepArtist.Orb(128));
+            yield return new Job("ui_trophy", () => DeepArtist.Trophy(256));
+            yield return new Job("ui_flag", () => DeepArtist.Flag(256));
             yield return new Job("ui_quest", () => UiArtist.QuestBadge(256));
             yield return new Job("ui_week", () => UiArtist.WeekBadge(256));
             for (int d = 0; d < 4; d++) { int division = d; yield return new Job("ui_crest" + d, () => UiArtist.LeagueCrest(division, 256)); }

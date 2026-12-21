@@ -16,6 +16,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ART = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "Exports/art")
 OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, "docs/apercu")
 FONT = os.path.join(ROOT, "Assets/Bascule/Resources/Fonts/Fredoka-Bold.ttf")
+# Titres, nombres et boutons (Ui.TitleFont dans le jeu).
+TITLE_FONT = os.path.join(ROOT, "Assets/Bascule/Resources/Fonts/LilitaOne-Regular.ttf")
 T = json.load(open(os.path.join(ROOT, "Assets/Bascule/Resources/bascule_tuning.json"), encoding="utf-8"))
 os.makedirs(OUT, exist_ok=True)
 
@@ -34,8 +36,8 @@ BODY_CY = (BODY_BOTTOM + BODY_TOP) / 2
 GROUND_Y = -ORTHO + 2.1
 
 
-def font(size):
-    return ImageFont.truetype(FONT, int(size))
+def font(size, titre=False):
+    return ImageFont.truetype(TITLE_FONT if titre else FONT, int(size))
 
 
 def load(path):
@@ -280,12 +282,13 @@ def nine(dst, src, box, border, tint=None, alpha=1.0):
 TIGHT = []
 
 
-def title(img, text, box, size, color=(255, 255, 255), align="mm", outline=True):
+def title(img, text, box, size, color=(255, 255, 255), align="mm", outline=True, titre=None):
+    titre = outline if titre is None else titre   # Ui.Title : police des titres ; le logo garde Fredoka
     d = ImageDraw.Draw(img)
     l, t, r, b = box
     x = {"l": l, "m": (l + r) / 2, "r": r}[align[0]]
     y = (t + b) / 2
-    f = font(size)
+    f = font(size, titre)
     # FitText : un texte plus large que sa zone rétrécit (comme dans le jeu), et on le note s'il rétrécit nettement.
     width = 0 if "\n" in text else d.textlength(text, font=f)  # texte sur plusieurs lignes : pas de mesure
     if r - l > 4 and width > (r - l) + 2:
@@ -293,7 +296,7 @@ def title(img, text, box, size, color=(255, 255, 255), align="mm", outline=True)
         if fit < size:
             TIGHT.append(f"texte « {text} » : zone de {int(r - l)} px, taille {size} -> {fit}")
         size = fit
-        f = font(size)
+        f = font(size, titre)
     if outline:
         sw = max(3, int(size * 0.07))
         d.text((x, y + size * 0.11), text, font=f, fill=(40, 26, 64, 200), anchor=align[0] + "m", stroke_width=sw, stroke_fill=(40, 26, 64, 200))
@@ -466,7 +469,7 @@ def home_screen(head=0, body="mascot", expression="Calm"):
     for i, ch in enumerate(word):
         x = (i - 3) * 118
         layer = Image.new("RGBA", (200, 240), (0, 0, 0, 0))
-        title(layer, ch, (0, 0, 200, 240), 156, color=rgb(COL[colors[i]]))
+        title(layer, ch, (0, 0, 200, 240), 156, color=rgb(COL[colors[i]]), titre=False)
         layer = layer.rotate(math.sin(i * 0.6) * 5 + 2, resample=Image.BICUBIC)
         b = place(0.5, 1, x, -262 + math.sin(i * 1.2) * 10, 200, 240)
         img.alpha_composite(layer, (int(b[0]), int(b[1])))
@@ -762,7 +765,7 @@ def share_card():
     logo = [COL[k] for k in ("Primary", "Accent", "Play", "Secondary", "Purple", "Primary", "Accent")]
     for i, ch in enumerate("BASCULE"):
         layer = Image.new("RGBA", (200, 220), (0, 0, 0, 0))
-        title(layer, ch, (0, 0, 200, 220), 130, color=rgb(logo[i]))
+        title(layer, ch, (0, 0, 200, 220), 130, color=rgb(logo[i]), titre=False)
         layer = layer.rotate(math.sin(i * 1.3) * 5, resample=Image.BICUBIC)
         bx = place(0.5, 1, (i - 3) * 112, -120 + math.sin(i * 0.9) * 10, 200, 220)
         img.alpha_composite(layer, (int(bx[0]), int(bx[1])))

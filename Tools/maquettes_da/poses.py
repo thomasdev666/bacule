@@ -54,6 +54,6 @@ if __name__ == "__main__":
              ("Proposition", "white", "sweat"), ("Proposition", "white", "débardeur")],
             [["corps_dore_repos_avant", "corps_dore_hanche_apres", "corps_moi_hanche_apres", "corps_basile_hanche_apres"]],
             "corps_gros_plan.jpg")
-    grille([("victoire", "Victoire", "par défaut", OR), ("droit", "Debout", "gratuite", "white"), ("hanche", "À l'aise", "gratuite", "white"),
-            ("coucou", "Coucou", "500 pièces", "white"), ("muscles", "Costaud", "défi", "white"), ("reflexion", "Hmm…", "événement", "white"),
-            ("croises", "Bras croisés", "boutique", "white"), ("bof", "Bof", "boutique", "white")], "emotes.jpg")
+    grille([("victoire", "Victoire", "par défaut", OR), ("droit", "Debout", "300 pièces", "white"), ("hanche", "À l'aise", "300 pièces", "white"),
+            ("coucou", "Coucou", "500 pièces", "white"), ("muscles", "Costaud", "défi", "white"),
+            ("croises", "Bras croisés", "événement", "white"), ("bof", "Bof", "boutique", "white")], "emotes.jpg")
