@@ -18,7 +18,7 @@ namespace Bascule.UI
         const float Unit = 104f;          // pixels d'interface par unité du squelette (Basile fait environ 600 px)
         const float StageFeetY = -872f;   // pieds de Basile, depuis le haut de l'écran
         const float TabsY = -912f, TabSize = 122f, TabStep = 128f;
-        const float ColorsY = -1110f, GridTop = 1170f;
+        const float ColorsY = -1122f, GridTop = 1210f, GridTopNoColors = 1128f;
         const int Columns = 4;
         const float CardW = 240f, CardH = 272f, CardGap = 16f;
 
@@ -33,6 +33,14 @@ namespace Bascule.UI
         RectTransform _seasonFill;
         MascotFigure _figure;
         string _figureCode;
+        // Nouvelle tenue en cours de dessin (en arrière-plan) : l'ancienne reste affichée, un petit rond tourne.
+        bool _figureWaiting, _emotesWaiting;
+        float _waitSince, _figurePop;
+        RectTransform _loading;
+        sealed class CardRef { public AvatarItem Item; public PlankSkin Plank; public Image Bg; public RoundOutline Ring; public GameObject Footer; }
+        readonly List<CardRef> _cards = new List<CardRef>();
+        /// <summary>Au-delà, on dessine quand même tout de suite (appareil très lent, fil d'arrière-plan bloqué).</summary>
+        const float MaxWait = 4f;
         AvatarState _preview;           // pièce essayée (verrouillée), ou null
         float _clock;
         readonly Dictionary<AvatarTab, Image> _tabBg = new Dictionary<AvatarTab, Image>();
@@ -72,6 +80,15 @@ namespace Bascule.UI
             Ui.Ring(top, ArtCache.Hex("#FFC93C"), 4f);
             _figureHolder = Ui.Rect("Basile", _stage);
             Ui.Place(_figureHolder, 0.5f, 0.5f, 0, 20, 10, 10);
+            // Basile bouge à chaque image : dans son propre sous-canvas, le reste de l'écran n'est pas recalculé.
+            Ui.Isolate(_stage.gameObject);
+            var load = Ui.Image(_stage, Art.Ring, new Color(1f, 1f, 1f, 0.85f), "Chargement");
+            _loading = load.rectTransform;
+            Ui.Place(_loading, 0.5f, 0.5f, 0, 330, 84, 84);
+            var spinGap = Ui.Image(_loading, Art.Circle, ArtCache.Hex("#FFC93C"), "Point");
+            Ui.Place(spinGap.rectTransform, 0.5f, 1, 0, 0, 22, 22);
+            _loading.gameObject.AddComponent<Spin>().Speed = -360f;
+            _loading.gameObject.SetActive(false);
 
             // Étiquette « Aperçu » quand on essaie une pièce qu'on n'a pas.
             var pill = Ui.Image(Safe, Art.Pill, Palette.Highlight, "Apercu", true);
@@ -140,6 +157,8 @@ namespace Bascule.UI
             grid.padding = new RectOffset(0, 0, 4, 60);
             var fit = _grid.gameObject.GetComponent<ContentSizeFitter>() ?? _grid.gameObject.AddComponent<ContentSizeFitter>();
             fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            // Les mini Basile des emotes bougent : la liste a son propre sous-canvas.
+            Ui.Isolate(_grid.gameObject);
         }
 
         public override void Show()
@@ -186,6 +205,24 @@ namespace Bascule.UI
 
         public override void Refresh()
         {
+            RefreshHeader();
+            BuildColors();
+            BuildCards();
+        }
+
+        /// <summary>
+        /// Après avoir porté une pièce : seulement ce qui change (podium, couleurs, état des cartes), sans reconstruire la
+        /// liste. Toucher une carte reste instantané.
+        /// </summary>
+        void RefreshLight()
+        {
+            RefreshHeader();
+            BuildColors();
+            UpdateCards();
+        }
+
+        void RefreshHeader()
+        {
             var p = App.Profile;
             _coins.text = Loc.FormatScore(p.coins);
             _seasonTier.text = Loc.Format("season_tier", SeasonPath.Tier(p));
@@ -200,15 +237,17 @@ namespace Bascule.UI
             }
             _tabTitle.text = Loc.Get(TabKey(_tab));
             RefreshFigure();
-            BuildColors();
-            BuildCards();
         }
 
         Sprite TabIcon(AvatarTab tab)
         {
             switch (tab)
             {
-                case AvatarTab.Skin: return Art.Portrait(AvatarCatalog.MyHead(App.Profile));
+                case AvatarTab.Skin:
+                {
+                    var mine = AvatarCatalog.MyHead(App.Profile);
+                    return Art.PortraitIfLoaded(mine, false) ?? (Art.PortraitReady(mine, false) ? Art.Portrait(mine) : _tabIcon[tab].sprite);
+                }
                 case AvatarTab.Hair: return Art.ItemIcon(AvatarCatalog.Get("hair.Spiky"));
                 case AvatarTab.Top: return Art.ItemIcon(AvatarCatalog.Get("top.1"));
                 case AvatarTab.Bottom: return Art.ItemIcon(AvatarCatalog.Get("bottom.Jeans"));
@@ -223,22 +262,53 @@ namespace Bascule.UI
 
         AvatarState Shown => _preview ?? App.Profile.avatar;
 
+        static string CodeOf(AvatarState a) => a.Code + "|" + a.emote;
+
         void RefreshFigure()
         {
-            var a = Shown;
-            string code = a.Code + "|" + a.emote;
             _previewPill.gameObject.SetActive(_preview != null);
-            if (_figure != null && _figureCode == code) return;
+            if (_figure != null && _figureCode == CodeOf(Shown)) { _figureWaiting = false; _loading.gameObject.SetActive(false); return; }
+            if (!_figureWaiting) _waitSince = _clock;
+            _figureWaiting = true;
+            TryShowFigure();
+        }
+
+        /// <summary>Montre la tenue voulue si ses images sont prêtes ; sinon les fait dessiner en arrière-plan.</summary>
+        void TryShowFigure()
+        {
+            var a = Shown;
+            var head = AvatarCatalog.ToHead(a);
+            bool ready = Art.LookReady(head) || _clock - _waitSince > MaxWait;
+            if (!ready)
+            {
+                Art.PrepareLook(head);
+                // Petit rond seulement si l'attente se voit (la plupart du temps, c'est prêt avant).
+                _loading.gameObject.SetActive(_clock - _waitSince > 0.15f);
+                return;
+            }
+            _figureWaiting = false;
+            _loading.gameObject.SetActive(false);
             if (_figure != null) UnityEngine.Object.Destroy(_figure.Root.gameObject);
-            _figureCode = code;
-            _figure = new MascotFigure(_figureHolder, Art, AvatarCatalog.ToHead(a), MascotFigure.ExpressionOf((EmotePose)a.emote), Unit, 0.3f);
+            _figureCode = CodeOf(a);
+            _figure = new MascotFigure(_figureHolder, Art, head, MascotFigure.ExpressionOf((EmotePose)a.emote), Unit, 0.3f);
             _figure.Emote((EmotePose)a.emote, _clock);
+            _figurePop = 1f;
+            if (_tabIcon.TryGetValue(AvatarTab.Skin, out var skinIcon)) skinIcon.sprite = TabIcon(AvatarTab.Skin);
         }
 
         public override void Tick(float dt)
         {
             _clock += dt;
+            if (_figureWaiting) TryShowFigure();
+            if (_emotesWaiting && (Art.LookReady(AvatarCatalog.MyHead(App.Profile)) || _clock - _waitSince > MaxWait)) BuildCards();
             if (_figure != null) _figure.Emote((EmotePose)Shown.emote, _clock);
+            // Petit rebond quand la nouvelle tenue apparaît.
+            if (_figurePop > 0f)
+            {
+                _figurePop = Mathf.Max(0f, _figurePop - dt * 4f);
+                float k = Mathf.Sin(_figurePop * Mathf.PI) * 0.06f;
+                _figureHolder.localScale = new Vector3(1f + k, 1f - k * 0.5f, 1f);
+            }
             foreach (var (fig, pose) in _emoteCards) fig.Emote(pose, _clock);
         }
 
@@ -249,7 +319,7 @@ namespace Bascule.UI
             Ui.Clear(_colors);
             var list = _tab == AvatarTab.Skin ? null : AvatarCatalog.Colors(_tab);
             _colors.gameObject.SetActive(list != null && list.Count > 0);
-            float gridTop = list != null && list.Count > 0 ? GridTop : GridTop - 96f;
+            float gridTop = list != null && list.Count > 0 ? GridTop : GridTopNoColors;
             ((RectTransform)_grid.parent.parent).offsetMax = new Vector2(-24, -gridTop);
             if (list == null || list.Count == 0) return;
             var p = App.Profile;
@@ -279,7 +349,15 @@ namespace Bascule.UI
         {
             Ui.Clear(_grid);
             _emoteCards.Clear();
+            _cards.Clear();
             var p = App.Profile;
+            // Les mini Basile des emotes portent la tenue du joueur : on attend qu'elle soit dessinée (en arrière-plan).
+            _emotesWaiting = false;
+            if (_tab == AvatarTab.Emote && !Art.LookReady(AvatarCatalog.MyHead(p)) && _clock - _waitSince <= MaxWait)
+            {
+                Art.PrepareLook(AvatarCatalog.MyHead(p));
+                _emotesWaiting = true;
+            }
             int owned = 0, total = 0;
             if (_tab == AvatarTab.Plank)
             {
@@ -314,32 +392,81 @@ namespace Bascule.UI
             }
         }
 
-        RectTransform CardBase(Rarity rarity, bool worn, out Image bg)
+        CardRef CardBase(Rarity rarity, bool worn, out Image bg)
         {
             bg = Ui.Image(_grid, Art.Panel, RarityTint(rarity), "Carte", true);
             bg.raycastTarget = true;
             // Reflet en haut de la carte, plus clair : un relief simple.
             var shine = Ui.Image(bg.transform, Art.SoftDisc, new Color(1, 1, 1, 0.14f), "Reflet");
             Ui.Place(shine.rectTransform, 0.5f, 1, 0, -40, 220, 120);
-            if (worn) Ui.Ring(bg, Color.white, 6f);
-            return bg.rectTransform;
+            var r = new CardRef { Bg = bg };
+            if (worn) r.Ring = Ui.Ring(bg, Color.white, 6f);
+            _cards.Add(r);
+            return r;
         }
 
-        void Footer(Transform card, string text, Icon? icon, Color color)
+        /// <summary>Bandeau du bas de la carte : une seule ligne (icône à gauche, texte qui rétrécit s'il le faut).</summary>
+        GameObject Footer(Transform card, string text, Icon? icon, Color color)
         {
             var bar = Ui.Image(card, Art.Pill, new Color(0.05f, 0.03f, 0.15f, 0.55f), "Etat", true);
-            Ui.Place(bar.rectTransform, 0.5f, 0, 0, 12, 212, 58, 0.5f, 0);
-            var row = bar.gameObject.AddComponent<HorizontalLayoutGroup>();
-            row.childAlignment = TextAnchor.MiddleCenter; row.spacing = 6; row.padding = new RectOffset(10, 10, 2, 2);
-            row.childControlWidth = row.childControlHeight = true; row.childForceExpandWidth = row.childForceExpandHeight = false;
+            Ui.Place(bar.rectTransform, 0.5f, 0, 0, 12, 216, 58, 0.5f, 0);
+            float left = 14f;
             if (icon.HasValue)
             {
                 var ic = Ui.Icon(bar.transform, Art.IconSprite(icon.Value));
-                Ui.Size(ic, 38, 38);
+                Ui.Place(ic.rectTransform, 0, 0.5f, 14, 0, 36, 36, 0, 0.5f);
+                left = 54f;
             }
             var t = Ui.Label(bar.transform, text, 32, color);
             t.fontStyle = FontStyle.Bold;
-            Ui.Size(t, 50, 168 - (icon.HasValue ? 44 : 0));
+            t.horizontalOverflow = HorizontalWrapMode.Overflow; // une ligne : le texte rétrécit au lieu de passer à la ligne
+            Ui.Stretch(t.rectTransform, left, 4, 12, 4);
+            return bar.gameObject;
+        }
+
+        void ItemFooter(CardRef r)
+        {
+            var p = App.Profile;
+            var card = r.Bg.transform;
+            if (r.Footer != null) UnityEngine.Object.Destroy(r.Footer);
+            if (r.Plank != null)
+            {
+                var s = r.Plank;
+                bool own = Cosmetics.OwnsPlank(p, s.Id), on = p.selectedPlank == s.Id;
+                r.Footer = on ? Footer(card, Loc.Get("av_worn"), Icon.Check, Palette.Play)
+                    : own ? Footer(card, Loc.Get("av_wear"), null, Palette.Ink)
+                    : s.AdExclusive ? Footer(card, Loc.Get("av_videos"), Icon.Film, Palette.Soft)
+                    : Footer(card, Loc.FormatScore(s.Price), Icon.Coin, Palette.Accent);
+                SetRing(r, on);
+                return;
+            }
+            var it = r.Item;
+            bool owned = AvatarCatalog.Owns(p, it), worn = AvatarCatalog.Worn(p.avatar, it);
+            r.Footer = worn ? Footer(card, Loc.Get("av_worn"), Icon.Check, Palette.Play)
+                : owned ? Footer(card, Loc.Get("av_wear"), null, Palette.Ink)
+                : it.Unlock == ItemUnlock.Coins ? Footer(card, Loc.FormatScore(it.UnlockValue), Icon.Coin, Palette.Accent)
+                : Footer(card, Condition(it, true), Icon.Lock, Palette.Soft);
+            SetRing(r, worn);
+        }
+
+        static void SetRing(CardRef r, bool on)
+        {
+            if (on && r.Ring == null) r.Ring = Ui.Ring(r.Bg, Color.white, 6f);
+            else if (r.Ring != null) r.Ring.enabled = on;
+        }
+
+        /// <summary>Met à jour l'état de chaque carte (portée, à porter, prix) sans reconstruire la liste.</summary>
+        void UpdateCards()
+        {
+            var p = App.Profile;
+            int owned = 0;
+            foreach (var r in _cards)
+            {
+                if (r.Bg == null) continue;
+                ItemFooter(r);
+                if (r.Plank != null ? Cosmetics.OwnsPlank(p, r.Plank.Id) : AvatarCatalog.Owns(p, r.Item)) owned++;
+            }
+            _tabCount.text = Loc.Format("av_owned", owned, _cards.Count);
         }
 
         void Card(AvatarItem it)
@@ -347,15 +474,24 @@ namespace Bascule.UI
             var p = App.Profile;
             bool owned = AvatarCatalog.Owns(p, it);
             bool worn = AvatarCatalog.Worn(p.avatar, it);
-            var card = CardBase(it.Rarity, worn, out var bg);
+            var cref = CardBase(it.Rarity, worn, out var bg);
+            cref.Item = it;
+            var card = bg.rectTransform;
             bg.gameObject.AddComponent<Button>().onClick.AddListener(() => { Ui.Click?.Invoke(); Tap(it); });
 
-            if (it.Tab == AvatarTab.Emote)
+            if (it.Tab == AvatarTab.Emote && _emotesWaiting)
+            {
+                // Tenue en cours de dessin : la carte se reconstruit dès qu'elle est prête.
+                var wait = Ui.Icon(card, Art.IconSprite(Icon.Star), "Attente");
+                Ui.Place(wait.rectTransform, 0.5f, 1, 0, -100, 80, 80);
+                wait.color = new Color(1, 1, 1, 0.35f);
+            }
+            else if (it.Tab == AvatarTab.Emote)
             {
                 // Mini Basile qui fait l'emote (mêmes images que le grand).
                 var holder = Ui.Rect("Mini", card);
                 Ui.Place(holder, 0.5f, 0, 0, 84, 10, 10);
-                var fig = new MascotFigure(holder, Art, AvatarCatalog.MyHead(p), MascotFigure.ExpressionOf((EmotePose)it.Value), 30f, 0.3f);
+                var fig = new MascotFigure(holder, Art, AvatarCatalog.MyHead(p), MascotFigure.ExpressionOf((EmotePose)it.Value), 28f, 0.3f);
                 fig.Emote((EmotePose)it.Value, 0f);
                 _emoteCards.Add((fig, (EmotePose)it.Value));
             }
@@ -374,11 +510,9 @@ namespace Bascule.UI
             }
 
             var name = Ui.Label(card, it.Name(Loc.Language), 30, Palette.Ink);
-            Ui.Place(name.rectTransform, 0.5f, 0, 0, 78, 226, 40, 0.5f, 0);
-            if (worn) Footer(card, Loc.Get("av_worn"), Icon.Check, Palette.Play);
-            else if (owned) Footer(card, Loc.Get("av_wear"), null, Palette.Ink);
-            else if (it.Unlock == ItemUnlock.Coins) Footer(card, Loc.FormatScore(it.UnlockValue), Icon.Coin, Palette.Accent);
-            else Footer(card, Condition(it, true), Icon.Lock, Palette.Soft);
+            name.horizontalOverflow = HorizontalWrapMode.Overflow;
+            Ui.Place(name.rectTransform, 0.5f, 0, 0, 76, 222, 40, 0.5f, 0);
+            ItemFooter(cref);
 
             if (owned && it.Unlock != ItemUnlock.Free && !p.seenItems.Contains(it.Key))
             {
@@ -392,18 +526,18 @@ namespace Bascule.UI
         void PlankCard(PlankSkin s, bool owned, bool worn)
         {
             var rarity = s.IsLuxury ? Rarity.Legendary : s.Price >= 2000 ? Rarity.Epic : s.Price >= 600 ? Rarity.Rare : Rarity.Common;
-            var card = CardBase(rarity, worn, out var bg);
-            bg.gameObject.AddComponent<Button>().onClick.AddListener(() => { Ui.Click?.Invoke(); App.TapPlank(s); Refresh(); });
+            var cref = CardBase(rarity, worn, out var bg);
+            cref.Plank = s;
+            var card = bg.rectTransform;
+            bg.gameObject.AddComponent<Button>().onClick.AddListener(() => { Ui.Click?.Invoke(); App.TapPlank(s); RefreshLight(); });
             var ic = Ui.Icon(card, MetaUi.PlankPreview(Art, s), "Planche");
             ic.preserveAspect = true;
             Ui.Place(ic.rectTransform, 0.5f, 1, 0, -104, 210, 150);
             ic.rectTransform.localRotation = Quaternion.Euler(0, 0, 6f);
             var name = Ui.Label(card, s.Name(Loc.Language), 30, Palette.Ink);
-            Ui.Place(name.rectTransform, 0.5f, 0, 0, 78, 226, 40, 0.5f, 0);
-            if (worn) Footer(card, Loc.Get("av_worn"), Icon.Check, Palette.Play);
-            else if (owned) Footer(card, Loc.Get("av_wear"), null, Palette.Ink);
-            else if (s.AdExclusive) Footer(card, Loc.Get("av_videos"), Icon.Film, Palette.Soft);
-            else Footer(card, Loc.FormatScore(s.Price), Icon.Coin, Palette.Accent);
+            name.horizontalOverflow = HorizontalWrapMode.Overflow;
+            Ui.Place(name.rectTransform, 0.5f, 0, 0, 76, 222, 40, 0.5f, 0);
+            ItemFooter(cref);
         }
 
         /// <summary>Comment gagner une pièce (texte court pour la carte, ou complet pour le message).</summary>
@@ -433,14 +567,14 @@ namespace Bascule.UI
             {
                 _preview = null;
                 App.WearAvatarItem(it);
-                Refresh();
+                RefreshLight();
                 return;
             }
             // Pas encore à moi : je l'essaie sur le podium, puis on propose l'achat ou on dit comment la gagner.
             _preview = p.avatar.Clone();
             AvatarCatalog.Wear(_preview, it);
-            Refresh();
-            App.OfferAvatarItem(it, () => { _preview = null; Refresh(); });
+            RefreshLight();
+            App.OfferAvatarItem(it, () => { _preview = null; RefreshLight(); });
         }
     }
 }

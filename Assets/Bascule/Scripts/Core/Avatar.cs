@@ -366,6 +366,20 @@ namespace Bascule.Core
             return fresh;
         }
 
+        /// <summary>
+        /// Une pièce à vendre en pièces de jeu (pas une couleur) que le joueur n'a pas, tirée avec <paramref name="seed"/> :
+        /// le lot rare des coffres légendaires, du jackpot de la roue et du dernier palier de l'événement. Null s'il n'en
+        /// reste plus. Ne la donne pas (voir <see cref="Grant"/>).
+        /// </summary>
+        public static AvatarItem RandomCoinItem(Profile p, uint seed)
+        {
+            var pool = new List<AvatarItem>();
+            foreach (var it in _items)
+                if (it.Unlock == ItemUnlock.Coins && !it.IsColor && !Owns(p, it)) pool.Add(it);
+            if (pool.Count == 0) return null;
+            return pool[(int)(new GameRng(seed).NextFloat() * pool.Count) % pool.Count];
+        }
+
         // ------------------------------------------------------------------ Dessin
         /// <summary>Tenue complète de l'avatar (pour MascotArtist.BuildOutfit).</summary>
         public static OutfitDef OutfitOf(AvatarState a)

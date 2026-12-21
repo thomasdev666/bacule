@@ -373,6 +373,77 @@ namespace Bascule
 #endif
         }
 
+        // ------------------------------------------------------------------ Avatar : tenue préparée en arrière-plan
+        // Changer de tenue dans « Mon Basile » demande un nouveau corps (une douzaine d'images), parfois une nouvelle tête
+        // et un nouveau portrait. Les dessiner sur le fil principal bloquait l'écran plusieurs dixièmes de seconde à chaque
+        // toucher : on les dessine sur un autre cœur, et l'écran garde l'ancienne tenue jusqu'à ce que la nouvelle soit prête.
+
+        readonly HashSet<string> _bodyBusy = new HashSet<string>();
+
+        /// <summary>Corps prêt à charger sans dessin (en mémoire, dans l'ArtPack ou dans le cache disque).</summary>
+        public bool BodyReady(string bodyKey)
+        {
+            if (_mascot.ContainsKey(bodyKey) || InPack(ArtCatalog.MascotKey(bodyKey, "torso"))) return true;
+            return System.IO.File.Exists(System.IO.Path.Combine(CacheDir, "mascot_" + bodyKey.TrimStart('#') + ".meta"));
+        }
+
+        /// <summary>Tête (deux calques), portrait et corps de cette tête : tout se charge sans rien dessiner.</summary>
+        public bool LookReady(HeadDef h)
+        {
+            if (h == null) return true;
+            bool head = (_headBack.ContainsKey(h.Id) || IsReady("headback" + h.Id)) && (_headFront.ContainsKey(h.Id) || IsReady("headfront" + h.Id));
+            bool portrait = _portrait.ContainsKey(h.Id) || IsReady("portrait" + h.Id);
+            bool body = BodyReady(h.BodyKey);
+            if (body) _bodyBusy.Remove(h.BodyKey);
+            return head && portrait && body;
+        }
+
+        /// <summary>Dessine en arrière-plan ce qui manque pour afficher cette tête et sa tenue (voir <see cref="LookReady"/>).</summary>
+        public void PrepareLook(HeadDef h)
+        {
+            if (h == null || LookReady(h)) return;
+            var head = h;
+            PrepareInBackground(new[]
+            {
+                new KeyValuePair<string, System.Func<Raster>>("headback" + head.Id, () => HeadArtist.Back(head, HeadSize)),
+                new KeyValuePair<string, System.Func<Raster>>("headfront" + head.Id, () => HeadArtist.Front(head, HeadSize)),
+                new KeyValuePair<string, System.Func<Raster>>("portrait" + head.Id, () => HeadArtist.Portrait(head, PortraitSize)),
+            }, true);
+            string key = h.BodyKey;
+            if (BodyReady(key) || !_bodyBusy.Add(key)) return;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            _bodyBusy.Remove(key); // pas de fils d'exécution sur le web : le corps se dessinera à la demande
+#else
+            EnsureSponsorLogos(); // fonctions de Unity : sur le fil principal, avant le dessin
+            string dir = CacheDir, skin = key.TrimStart('#');
+            System.Threading.Interlocked.Increment(ref _pendingJobs);
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                try
+                {
+                    var ci = System.Globalization.CultureInfo.InvariantCulture;
+                    var lines = new List<string>();
+                    foreach (var kv in MascotArtist.Build(key))
+                    {
+                        var part = kv.Value;
+                        var img = part.Image;
+                        float px = part.PivotX / img.Width, py = part.PivotY / img.Height;
+                        img.BleedEdges();
+                        WriteRaw(System.IO.Path.Combine(dir, "mascot_" + skin + "_" + kv.Key + ".rgbz"), img.Width, img.Height, ToBytes(img));
+                        lines.Add(string.Format(ci, "{0} {1} {2} {3}", kv.Key, px, py, part.PixelsPerUnit));
+                    }
+                    // Le fichier des pivots en dernier : il dit que toutes les images du corps sont écrites.
+                    string meta = System.IO.Path.Combine(dir, "mascot_" + skin + ".meta");
+                    string tmp = meta + ".tmp";
+                    System.IO.File.WriteAllLines(tmp, lines);
+                    if (System.IO.File.Exists(meta)) System.IO.File.Delete(tmp); else System.IO.File.Move(tmp, meta);
+                }
+                catch (System.Exception) { /* le corps sera dessiné à la demande */ }
+                finally { System.Threading.Interlocked.Decrement(ref _pendingJobs); }
+            });
+#endif
+        }
+
         /// <summary>Les images de la partie : poids, expressions, rougeur (dessins indépendants de la tête portée).</summary>
         public IEnumerable<KeyValuePair<string, System.Func<Raster>>> GameplayJobs()
         {

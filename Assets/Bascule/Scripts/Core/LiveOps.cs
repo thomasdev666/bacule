@@ -259,6 +259,8 @@ namespace Bascule.Core
             public int Coins;
             public bool Ticket;
             public HeadDef Head;
+            /// <summary>Saison : pièce d'avatar gagnée au dernier palier (à la place de la tête).</summary>
+            public AvatarItem Item;
         }
 
         /// <summary>Une partie compte pour l'événement ; renvoie les paliers qui viennent d'être gagnés (récompenses données).</summary>
@@ -282,7 +284,13 @@ namespace Bascule.Core
                         p.surpriseTickets = Math.Min(9, p.surpriseTickets + 1);
                         break;
                     default:
-                        if (d.Head != null && p.avatarSeason < 1 && !p.unlockedHeads.Contains(d.Head.Id))
+                        var item = p.avatarSeason >= 1 ? AvatarCatalog.RandomCoinItem(p, GameRng.HashSeed("event|" + p.playerId + "|" + p.week.week + "|" + p.avatarItems.Count)) : null;
+                        if (item != null)
+                        {
+                            AvatarCatalog.Grant(p, item.Key);
+                            w.Item = item;
+                        }
+                        else if (d.Head != null && p.avatarSeason < 1 && !p.unlockedHeads.Contains(d.Head.Id))
                         {
                             p.unlockedHeads.Add(d.Head.Id);
                             w.Head = d.Head;
@@ -393,6 +401,8 @@ namespace Bascule.Core
             public WheelPrize Kind;
             public int Coins;
             public HeadDef Head;
+            /// <summary>Saison : pièce d'avatar du jackpot (à la place de la tête Chanceux).</summary>
+            public AvatarItem Item;
             public Chest.Loot Chest;
             public int BoostGames;
         }
@@ -443,7 +453,9 @@ namespace Bascule.Core
                 case WheelPrize.Jackpot:
                     s.jackpots++;
                     var head = LuckyHead;
-                    if (head != null && p.avatarSeason < 1 && !p.unlockedHeads.Contains(head.Id)) { p.unlockedHeads.Add(head.Id); res.Head = head; }
+                    var won = p.avatarSeason >= 1 ? AvatarCatalog.RandomCoinItem(p, GameRng.HashSeed("jackpot|" + p.playerId + "|" + s.jackpots)) : null;
+                    if (won != null) { AvatarCatalog.Grant(p, won.Key); res.Item = won; }
+                    else if (head != null && p.avatarSeason < 1 && !p.unlockedHeads.Contains(head.Id)) { p.unlockedHeads.Add(head.Id); res.Head = head; }
                     else { res.Coins = JackpotCoins; Wallet.Add(p, JackpotCoins); }
                     break;
             }

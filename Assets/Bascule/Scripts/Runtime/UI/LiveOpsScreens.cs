@@ -545,7 +545,8 @@ namespace Bascule.UI
             _card.SetAsLastSibling();
             _cardIcon.color = Color.white;
             _cardX2.gameObject.SetActive(r.Kind == WheelPrize.Boost);
-            if (r.Head != null) _cardIcon.sprite = Art.Portrait(r.Head);
+            if (r.Item != null) _cardIcon.sprite = Art.ItemIcon(r.Item) ?? Art.IconSprite(Icon.Star);
+            else if (r.Head != null) _cardIcon.sprite = Art.Portrait(r.Head);
             else if (r.Kind == WheelPrize.Chest) _cardIcon.sprite = Art.ChestBase;
             else if (r.Kind == WheelPrize.Boost) _cardIcon.sprite = Art.CoinPile(1);
             else if (r.Coins > 0) _cardIcon.sprite = Art.CoinPile(r.Coins);
@@ -556,7 +557,8 @@ namespace Bascule.UI
             }
             // Les pièces gagnées jaillissent du lot (le gros lot en fait pleuvoir le plus).
             if (r.Kind != WheelPrize.Boost) StartRain(r.Coins);
-            _cardTitle.text = r.Head != null ? r.Head.Name(Loc.Language)
+            _cardTitle.text = r.Item != null ? r.Item.Name(Loc.Language)
+                : r.Head != null ? r.Head.Name(Loc.Language)
                 : r.Coins > 0 && r.Kind != WheelPrize.Coins ? Loc.Format("wheel_prize_coins", Loc.FormatScore(r.Coins))
                 : PrizeName(slot);
             _cardDetail.text = Loc.Get("wheel_detail_" + r.Kind);
@@ -748,6 +750,13 @@ namespace Bascule.UI
                 icon.color = Color.white;
                 if (i == 0) { icon.sprite = Art.CoinPile(WeeklyEvent.TierCoins); icon.color = Color.white; label.text = Loc.Format("quest_reward_coins", WeeklyEvent.TierCoins); }
                 else if (i == 1) { icon.sprite = Art.IconSprite(Icon.Gift); label.text = Loc.Get("event_reward_ticket"); }
+                else if (p.avatarSeason >= 1)
+                {
+                    // Saison : un objet pour Basile qu'il n'a pas encore (tiré au moment de le gagner).
+                    icon.sprite = Art.IconSprite(Icon.Star);
+                    icon.color = Palette.Accent;
+                    label.text = Loc.Get("event_reward_item");
+                }
                 else if (d.Head != null && !p.unlockedHeads.Contains(d.Head.Id) || (done && d.Head != null))
                 {
                     icon.sprite = Art.Portrait(d.Head);

@@ -328,7 +328,9 @@ namespace Bascule
         {
             Art.PrepareInBackground(Art.GameplayJobs());
             Art.PrepareInBackground(Backdrop.AllSceneJobs());
-            Art.PrepareInBackground(Art.HeadJobs(false));
+            // Saison : plus de têtes à porter, seulement leurs portraits (classement) et la tenue du joueur.
+            if (Profile.avatarSeason >= 1) { Art.PrepareInBackground(Art.HeadJobs(true)); Art.PrepareLook(AvatarCatalog.MyHead(Profile)); }
+            else Art.PrepareInBackground(Art.HeadJobs(false));
             yield return null;
 
             // 1. Ce qui sert en partie : poids, expressions, rougeur.
@@ -756,7 +758,33 @@ namespace Bascule
             if (!AvatarCatalog.Owns(Profile, it)) return;
             AvatarCatalog.Wear(Profile.avatar, it);
             SaveProfile();
-            Session.SetHead(AvatarCatalog.MyHead(Profile));
+            ApplyMyLook();
+        }
+
+        HeadDef _pendingLook;
+        float _pendingLookSince;
+
+        /// <summary>
+        /// Basile du jeu habillé avec la tenue du joueur. Si ses images ne sont pas encore dessinées, elles le sont en
+        /// arrière-plan et Basile se change dès qu'elles sont prêtes (au lieu de bloquer l'écran pendant le dessin).
+        /// </summary>
+        void ApplyMyLook()
+        {
+            var head = AvatarCatalog.MyHead(Profile);
+            if (Art.LookReady(head)) { _pendingLook = null; Session.SetHead(head); return; }
+            Art.PrepareLook(head);
+            if (_pendingLook == null) _pendingLookSince = Time.unscaledTime;
+            _pendingLook = head;
+        }
+
+        void TickPendingLook()
+        {
+            if (_pendingLook == null) return;
+            if (!Art.LookReady(_pendingLook) && Time.unscaledTime - _pendingLookSince < 4f) return;
+            var head = _pendingLook;
+            _pendingLook = null;
+            Session.SetHead(head);
+            if (_home.Visible) _home.Refresh();
         }
 
         /// <summary>
@@ -777,7 +805,7 @@ namespace Bascule
                         Profile.seenItems.Add(it.Key);
                         AvatarCatalog.Wear(Profile.avatar, it);
                         SaveProfile();
-                        Session.SetHead(AvatarCatalog.MyHead(Profile));
+                        ApplyMyLook();
                         Stats.Event("item_buy", ("item", it.Key), ("price", it.UnlockValue));
                         _toast.Reward(Icon.Star, Palette.Purple, Loc.Format("av_bought", name), Loc.Get("av_bought_detail"), 0);
                         done?.Invoke();
@@ -1846,7 +1874,8 @@ namespace Bascule
                 {
                     string title = Loc.Format("event_tier_done", w.Tier + 1, WeeklyEvent.TierFractions.Length);
                     Stats.Event("event_tier", ("tier", w.Tier + 1));
-                    if (w.Head != null) _toast.Reward(Icon.Crown, Palette.Purple, title, Loc.Format("event_head_won", w.Head.Name(Loc.Language)), 0);
+                    if (w.Item != null) _toast.Reward(Icon.Star, Palette.Purple, title, Loc.Format("event_item_won", w.Item.Name(Loc.Language)), 0);
+                    else if (w.Head != null) _toast.Reward(Icon.Crown, Palette.Purple, title, Loc.Format("event_head_won", w.Head.Name(Loc.Language)), 0);
                     else if (w.Ticket) _toast.Reward(Icon.Gift, Palette.Primary, title, Loc.Get("event_ticket_won"), 0);
                     else _toast.Reward(Icon.Coin, Palette.Accent, title, Loc.Get("event_coins_won"), w.Coins);
                 }
@@ -2349,7 +2378,7 @@ namespace Bascule
                 {
                     var gold = AvatarCatalog.Get("skin." + AvatarCatalog.GoldenSkin);
                     if (gold != null) AvatarCatalog.Wear(Profile.avatar, gold);
-                    Session.SetHead(AvatarCatalog.MyHead(Profile));
+                    ApplyMyLook();
                 }
                 if (items.Count > 0 && _avatar.Visible) _avatar.Refresh();
             }
@@ -2400,6 +2429,7 @@ namespace Bascule
         public void AfterWheelPrize(Wheel.Result r, bool viaAd)
         {
             if (r == null) return;
+            if (r.Item != null) _toast.Reward(Icon.Star, Palette.Purple, Loc.Format("av_new_item", r.Item.Name(Loc.Language)), Loc.Get("wheel_detail_Jackpot"), 0);
             if (r.Head != null) { SelectHead(r.Head.Id); _toast.Reward(Icon.Crown, Palette.Purple, Loc.Format("new_head", r.Head.Name(Loc.Language)), Loc.Get("wheel_detail_Jackpot"), 0); }
             if (r.Chest != null) _chest.PresentLoot(r.Chest.Coins, r.Chest.Head, Loc.Get("wheel_chest_title"), () => { if (_wheelScreen.Visible) _wheelScreen.Refresh(); }, r.Chest.Tier, r.Chest.Item);
         }
@@ -3145,6 +3175,7 @@ namespace Bascule
             }
 
             Duel.Tick(Time.deltaTime);
+            TickPendingLook();
             UpdateBanner();
             if (_hud.Visible) _hud.Tick(dt);
             if (_daily.Visible) _daily.Tick(dt);

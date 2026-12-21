@@ -360,7 +360,8 @@ namespace Bascule.UI
             MetaUi.SetFill(_xpFill, Levels.Fraction(App.Tuning.economy, p));
             var head = AvatarCatalog.MyHead(p);
             string headKey = head.AvatarCode ?? head.Id.ToString();
-            if (_shownHead != headKey)
+            // Portrait pas encore dessiné (tenue qui vient de changer) : il sera mis à jour quand il sera prêt.
+            if (_shownHead != headKey && (Art.PortraitReady(head, false) || _shownHead == null))
             {
                 _shownHead = headKey;
                 _portrait.sprite = Art.Portrait(head);

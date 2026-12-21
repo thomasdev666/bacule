@@ -74,12 +74,9 @@ namespace Bascule.Core
             if (tier == Rarity.Legendary && p.avatarSeason >= 1)
             {
                 // Saison : une pièce d'avatar de la boutique que le joueur n'a pas (tirage à part, comme la tête Trésor).
-                var pool = new List<AvatarItem>();
-                foreach (var it in AvatarCatalog.All)
-                    if (it.Unlock == ItemUnlock.Coins && !it.IsColor && !AvatarCatalog.Owns(p, it)) pool.Add(it);
-                if (pool.Count > 0)
+                var pick = AvatarCatalog.RandomCoinItem(p, GameRng.HashSeed(seed + "|objet|" + p.chestsOpened));
+                if (pick != null)
                 {
-                    var pick = pool[(int)(new GameRng(GameRng.HashSeed(seed + "|objet|" + p.chestsOpened)).NextFloat() * pool.Count) % pool.Count];
                     AvatarCatalog.Grant(p, pick.Key);
                     loot.Item = pick;
                 }
