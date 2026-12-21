@@ -27,8 +27,8 @@ PPU = H / (2 * ORTHO)  # pixels écran par unité monde
 INK = (43, 45, 66)
 
 # Constantes copiées de Core (MascotRig, WeightArtist, WorldLayout)
-RIG = dict(HipX=0.34, HipY=1.62, Thigh=0.7, Shin=0.68, AnkleX=0.5, AnkleY=0.34, ShortsY=1.72, TorsoY=2.62,
-           ShoulderX=0.8, ShoulderY=3.2, UpperArm=1.16, Forearm=1.12, HeadY=4.14, HeadSize=2.3, CushionY=4.86,
+RIG = dict(HipX=0.31, HipY=1.62, Thigh=0.7, Shin=0.68, AnkleX=0.42, AnkleY=0.34, ShortsY=1.72, TorsoY=2.62,
+           ShoulderX=0.58, ShoulderY=3.12, UpperArm=1.2, Forearm=1.18, HeadY=4.14, HeadSize=2.3, CushionY=4.86,
            PivotHeight=4.96, HandReach=1.02, HandBelow=0.05)
 PART_PPU = 160.0
 BODY_BOTTOM, BODY_TOP, BOTTOM_HW, PLATE_Y = 0.07, 0.69, 0.465, 0.395

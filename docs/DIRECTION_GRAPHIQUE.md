@@ -177,3 +177,17 @@ la hanche ni au genou, quelle que soit la pose (debout, sous la planche, emotes)
 - Le pantalon tombe par-dessus la chaussure, avec un ourlet droit.
 
 Aperçu : `docs/maquettes/da/pantalons.jpg`. Le short garde pour l'instant l'ancien montage (short + jambes nues).
+
+## Le corps d'un seul tenant dans le jeu (saison 1)
+
+Le corps du jeu est maintenant celui des maquettes :
+- Chaque pièce (`MascotArtist.BuildGame`) est dessinée sans trait, et reçoit à côté une image « trait » (`_line`) : sa
+  silhouette un peu élargie, dans la couleur de son contour (`Raster.OutlineLayer`).
+- Les traits d'un groupe passent sous toutes ses pièces (jambes ; buste et haut des bras ; avant-bras ; mains) : on ne voit
+  plus ni genou, ni coude, ni épaule, seulement le bord du personnage. Même ordre dans la partie (`MascotView`) et dans les
+  écrans (`MascotFigure`).
+- Pantalon : la chaussure passe sous la jambe, et le pantalon s'arrête par un ourlet droit juste au-dessus de la cheville.
+- Squelette : épaules (0,58 ; 3,12), hanches 0,31, chevilles 0,42 ; bras 1,2 + 1,18 pour tenir la planche jusqu'à
+  l'angle de chute. Hors partie (emotes) : bras à 0,69 de leur longueur, jambes presque tendues, pieds à 0,36.
+- La densité de dessin (`MascotArtist.U`) et la carrure (`Frame`) sont propres à chaque fil : les icônes de la boutique
+  se dessinent à une autre densité pendant qu'un corps se dessine ailleurs, sans le déformer.

@@ -279,6 +279,62 @@ namespace Bascule.Core
         /// Recadre sur ce qui est dessiné et le pose au centre d'un carré de <paramref name="n"/> pixels, avec une marge
         /// (part de n) : une icône d'objet de la même taille, quel que soit l'objet.
         /// </summary>
+        /// <summary>
+        /// Trait autour d'une forme : une image agrandie de <paramref name="pad"/> pixels de chaque côté, où chaque point à
+        /// moins de <paramref name="width"/> pixels de la forme prend la couleur de son bord le plus proche, assombrie
+        /// (<see cref="Rgba.Outline"/>). La forme elle-même est remplie de la même couleur sombre : l'image se pose dessous.
+        /// Distance approchée en deux passes (rapide, sans calcul pixel par pixel sur tout le voisinage).
+        /// </summary>
+        public Raster OutlineLayer(float width, int pad)
+        {
+            int w = Width + pad * 2, h = Height + pad * 2;
+            var near = new int[w * h];          // indice (dans this) du point plein le plus proche, -1 si aucun
+            var dist = new float[w * h];
+            const float Inf = 1e9f;
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    int sx = x - pad, sy = y - pad, i = y * w + x;
+                    bool solid = sx >= 0 && sy >= 0 && sx < Width && sy < Height && Pixels[sy * Width + sx].a > 127;
+                    near[i] = solid ? sy * Width + sx : -1;
+                    dist[i] = solid ? 0f : Inf;
+                }
+            void Relax(int i, int x, int y, int j)
+            {
+                int n = near[j];
+                if (n < 0) return;
+                float dx = x - (n % Width + pad), dy = y - (n / Width + pad);
+                float d = dx * dx + dy * dy;
+                if (d < dist[i]) { dist[i] = d; near[i] = n; }
+            }
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    int i = y * w + x;
+                    if (x > 0) Relax(i, x, y, i - 1);
+                    if (y > 0) { Relax(i, x, y, i - w); if (x > 0) Relax(i, x, y, i - w - 1); if (x < w - 1) Relax(i, x, y, i - w + 1); }
+                }
+            for (int y = h - 1; y >= 0; y--)
+                for (int x = w - 1; x >= 0; x--)
+                {
+                    int i = y * w + x;
+                    if (x < w - 1) Relax(i, x, y, i + 1);
+                    if (y < h - 1) { Relax(i, x, y, i + w); if (x < w - 1) Relax(i, x, y, i + w + 1); if (x > 0) Relax(i, x, y, i + w - 1); }
+                }
+            var o = new Raster(w, h);
+            for (int i = 0; i < o.Pixels.Length; i++)
+            {
+                if (near[i] < 0) continue;
+                float d = (float)Math.Sqrt(dist[i]);
+                float k = Math.Min(1f, Math.Max(0f, width + 0.5f - d));
+                if (k <= 0f) continue;
+                var c = Pixels[near[i]].Outline();
+                c.a = (byte)(255 * k + 0.5f);
+                o.Pixels[i] = c;
+            }
+            return o;
+        }
+
         public Raster FitSquare(int n, float margin = 0.08f)
         {
             int minX = Width, minY = Height, maxX = -1, maxY = -1;

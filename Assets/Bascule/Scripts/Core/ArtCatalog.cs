@@ -185,7 +185,7 @@ namespace Bascule.Core
         {
             var jobs = new List<Job>();
             meta = new List<string>();
-            foreach (var kv in MascotArtist.Build(skinHex))
+            foreach (var kv in MascotArtist.BuildGame(skinHex))
             {
                 var p = kv.Value;
                 var img = p.Image;

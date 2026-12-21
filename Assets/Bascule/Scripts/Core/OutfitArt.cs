@@ -567,7 +567,9 @@ namespace Bascule.Core
 
         /// <summary>Cuisse ou tibia couvert par le pantalon (dessiné à l'horizontale, pivot à l'articulation de départ).</summary>
         static Part LegPart(float length, float ra, float rb, Bottom kind, Rgba color, Rgba pin, bool shin) =>
-            Segment(length, ra, rb, color, (img, limb, ax, bx) =>
+            // Corps naturel : même gabarit pour tous les pantalons (Tools/maquettes_da/corps.py, PANTALON), une jambe de
+            // pantalon qui a de la carrure, plus large à la cheville que la tige d'une chaussure montante.
+            Segment(length, Frame.Natural ? (shin ? 0.29f : 0.325f) : ra, Frame.Natural ? (shin ? 0.245f : 0.29f) : rb, color, (img, limb, ax, bx) =>
             {
                 float u = U, mid = img.Height * 0.5f;
                 Stripes(img, limb, true, pin);
@@ -596,7 +598,25 @@ namespace Bascule.Core
                         img.FillClipped(limb, Shape.Box(img.Width * 0.5f, mid + 0.02f * u, img.Width, 0.008f * u), color.Outline().WithAlpha(0.35f), 1f);
                         break;
                 }
+                if (Frame.Natural && shin)
+                {
+                    // Ourlet droit juste au-dessus de la cheville : le pantalon tombe sur la chaussure sans la cacher
+                    // (OURLET de Tools/maquettes_da/corps.py). Le trait du corps suit ensuite ce bord net.
+                    float cut = bx - Hem * u;
+                    for (int y = 0; y < img.Height; y++)
+                        for (int x = (int)cut; x < img.Width; x++)
+                        {
+                            int i = y * img.Width + x;
+                            var c = img.Pixels[i];
+                            if (c.a == 0) continue;
+                            float k = Math.Max(0f, Math.Min(1f, cut - x + 0.5f));
+                            img.Pixels[i] = c.WithAlpha(c.a / 255f * k);
+                        }
+                }
             }, 0);
+
+        /// <summary>Hauteur de l'ourlet du pantalon au-dessus de la cheville (unités).</summary>
+        const float Hem = 0.055f;
 
         // ================================================================== Chaussures
 

@@ -20,6 +20,11 @@ namespace Bascule.UI
         readonly ArtCache _art;
         readonly Image _shadow, _shorts, _torso, _back, _face, _front, _cushion, _plank;
         readonly Image[] _thigh = new Image[2], _shin = new Image[2], _shoe = new Image[2], _upper = new Image[2], _fore = new Image[2], _hand = new Image[2];
+        // Traits du corps d'un seul tenant : chaque trait est une image sœur posée AVANT les pièces de son groupe dans la
+        // hiérarchie (donc dessinée dessous), recalée sur sa pièce après chaque pose.
+        readonly List<(Image fill, Image line)> _lines = new List<(Image, Image)>();
+        // Hors partie (emotes) : bras raccourcis et jambes presque tendues, comme dans les maquettes.
+        const float RestArm = 0.69f, RestLeg = 0.905f, RestAnkleX = 0.36f;
 
         /// <param name="unitPixels">Pixels d'interface par unité monde (le personnage et sa planche font environ 5,4 unités de haut).</param>
         public MascotFigure(Transform parent, ArtCache art, HeadDef head, Expression expression, float unitPixels, float plankThickness)
@@ -33,16 +38,31 @@ namespace Bascule.UI
             var parts = art.MascotParts(head.BodyKey);
             Sprite P(string k) => parts.TryGetValue(k, out var s) ? s : null;
 
-            // Même ordre de dessin que dans la partie (MascotView) : du fond vers l'avant.
+            // Même ordre de dessin que dans la partie (MascotView) : du fond vers l'avant. Les traits d'un groupe passent
+            // sous toutes ses pièces : on ne voit ni genou, ni coude, ni épaule, seulement le bord du personnage.
             _shadow = Ui.Image(Root, art.SoftDisc, new Color(0.12f, 0.08f, 0.25f, 0.35f), "Ombre");
-            for (int i = 0; i < 2; i++) _thigh[i] = Part(P("thigh"), "Cuisse");
-            for (int i = 0; i < 2; i++) _shin[i] = Part(P("shin"), "Jambe");
-            for (int i = 0; i < 2; i++) _shoe[i] = Part(P("shoe"), "Chaussure");
+            Image[] Lines(string key, int n) { var a = new Image[n]; for (int i = 0; i < n; i++) a[i] = Part(P(key + MascotArtist.LineSuffix), "Trait"); return a; }
+            var thighL = Lines("thigh", 2); var shinL = Lines("shin", 2); var shoeL = Lines("shoe", 2); var shortsL = Lines("shorts", 1);
+            if (MascotArtist.LongLegs(head.BodyKey))
+            {
+                // Pantalon : la chaussure dessous, la jambe du pantalon tombe dessus.
+                for (int i = 0; i < 2; i++) _shoe[i] = Part(P("shoe"), "Chaussure");
+                for (int i = 0; i < 2; i++) _thigh[i] = Part(P("thigh"), "Cuisse");
+                for (int i = 0; i < 2; i++) _shin[i] = Part(P("shin"), "Jambe");
+            }
+            else
+            {
+                for (int i = 0; i < 2; i++) _thigh[i] = Part(P("thigh"), "Cuisse");
+                for (int i = 0; i < 2; i++) _shin[i] = Part(P("shin"), "Jambe");
+                for (int i = 0; i < 2; i++) _shoe[i] = Part(P("shoe"), "Chaussure");
+            }
             _shorts = Part(P("shorts"), "Bas");
+            var torsoL = Lines("torso", 1); var upperL = Lines("upperArm", 2);
             _torso = Part(P("torso"), "Torse");
             _back = Part(art.HeadBack(head), "TeteArriere");
             _face = Part(art.Face(expression), "Visage");
             _front = Part(art.HeadFront(head), "TeteAvant");
+            var foreL = Lines("forearm", 2);
             for (int i = 0; i < 2; i++) _upper[i] = Part(P("upperArm"), "Bras");
             for (int i = 0; i < 2; i++) _fore[i] = Part(P("forearm"), "AvantBras");
             _cushion = Part(P("cushion"), "Serviette");
@@ -54,7 +74,14 @@ namespace Bascule.UI
                 var r = _plank.sprite.rect;
                 _plank.rectTransform.pivot = new Vector2(0.5f, (_thickness * ArtCatalog.BootPlankPpu + 12f) * 0.5f / r.height);
             }
+            var handL = Lines("hand", 2);
             for (int i = 0; i < 2; i++) _hand[i] = Part(P("hand"), "Main");
+            for (int i = 0; i < 2; i++)
+            {
+                _lines.Add((_thigh[i], thighL[i])); _lines.Add((_shin[i], shinL[i])); _lines.Add((_shoe[i], shoeL[i]));
+                _lines.Add((_upper[i], upperL[i])); _lines.Add((_fore[i], foreL[i])); _lines.Add((_hand[i], handL[i]));
+            }
+            _lines.Add((_shorts, shortsL[0])); _lines.Add((_torso, torsoL[0]));
             // Côté gauche : images en miroir, comme les SpriteRenderer du jeu (flipY du bras, flipX du pied et de la main).
             _upper[0].rectTransform.localScale = new Vector3(1f, -1f, 1f);
             _shoe[0].rectTransform.localScale = new Vector3(-1f, 1f, 1f);
@@ -80,10 +107,26 @@ namespace Bascule.UI
             rt.localEulerAngles = new Vector3(0, 0, angle);
         }
 
-        void Bone(Image img, Vector2 from, Vector2 to)
+        /// <param name="length">Échelle dans la longueur du membre (1 en partie ; plus court hors partie).</param>
+        void Bone(Image img, Vector2 from, Vector2 to, float length = 1f)
         {
             var d = to - from;
             At(img, from, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+            var sc = img.rectTransform.localScale;
+            img.rectTransform.localScale = new Vector3(length, sc.y, 1f);
+        }
+
+        /// <summary>Recale chaque trait sur sa pièce (position, angle, miroir, longueur) ; il s'éteint avec elle.</summary>
+        void SyncLines()
+        {
+            foreach (var (fill, line) in _lines)
+            {
+                var f = fill.rectTransform; var l = line.rectTransform;
+                l.anchoredPosition = f.anchoredPosition;
+                l.localRotation = f.localRotation;
+                l.localScale = f.localScale;
+                line.enabled = fill.enabled && line.sprite != null;
+            }
         }
 
         /// <summary>Change l'expression du visage.</summary>
@@ -120,11 +163,12 @@ namespace Bascule.UI
             {
                 int side = i == 0 ? -1 : 1;
                 var hip = new Vector2(side * MascotRig.HipX, MascotRig.HipY + lift);
-                var ankle = new Vector2(side * (MascotRig.AnkleX - 0.08f), MascotRig.AnkleY);
-                MascotRig.TwoBone(hip.x, hip.y, ankle.x, ankle.y, MascotRig.Thigh, MascotRig.Shin, side, out float kx, out float ky);
+                // Debout : jambes presque tendues, pieds sous les hanches.
+                var ankle = new Vector2(side * RestAnkleX, MascotRig.AnkleY);
+                MascotRig.TwoBone(hip.x, hip.y, ankle.x, ankle.y, MascotRig.Thigh * RestLeg, MascotRig.Shin * RestLeg, side, out float kx, out float ky);
                 var knee = new Vector2(kx, ky);
-                Bone(_thigh[i], hip, knee);
-                Bone(_shin[i], knee, ankle);
+                Bone(_thigh[i], hip, knee, RestLeg);
+                Bone(_shin[i], knee, ankle, RestLeg);
                 At(_shoe[i], ankle, 0f);
             }
             float shrug = e == EmotePose.Shrug ? 0.08f + 0.04f * Mathf.Sin(time * 3f) : 0f;
@@ -138,33 +182,35 @@ namespace Bascule.UI
                 int side = i == 0 ? -1 : 1;
                 var shoulder = new Vector2(side * MascotRig.ShoulderX, MascotRig.ShoulderY + lift + shrug);
                 Vector2 hand; bool down = false;
-                var hanging = new Vector2(side * 1.08f, 1.38f + lift);
+                // Positions des mains reprises des maquettes (Tools/maquettes_da/corps.py), relatives à l'épaule.
+                var hanging = shoulder + new Vector2(side * 0.08f, -1.57f);
                 switch (e)
                 {
-                    case EmotePose.Victory: hand = new Vector2(side * (1.42f + 0.06f * Mathf.Sin(time * 7f + i)), 5.12f + lift + 0.08f * Mathf.Sin(time * 7f + i)); break;
-                    case EmotePose.Relaxed: hand = side > 0 ? new Vector2(0.8f, 1.98f + lift) : hanging; break;
-                    case EmotePose.Wave: hand = side > 0 ? new Vector2(1.5f + 0.24f * Mathf.Sin(time * 9f), 4.95f + lift) : hanging; break;
-                    case EmotePose.Strong: hand = new Vector2(side * 1.6f, 4.22f + lift + 0.05f * Mathf.Sin(time * 5f)); break;
-                    case EmotePose.Crossed: hand = new Vector2(-side * (side > 0 ? 0.28f : 0.36f), (side > 0 ? 2.6f : 2.74f) + lift); break;
-                    case EmotePose.Shrug: hand = new Vector2(side * 1.78f, 2.95f + lift + shrug); down = true; break;
+                    case EmotePose.Victory: hand = shoulder + new Vector2(side * (0.62f + 0.05f * Mathf.Sin(time * 7f + i)), 1.36f + 0.07f * Mathf.Sin(time * 7f + i)); break;
+                    case EmotePose.Relaxed: hand = side < 0 ? new Vector2(-0.6f, 1.98f + lift) : shoulder + new Vector2(0.3f, -1.44f); break;
+                    case EmotePose.Wave: hand = side > 0 ? shoulder + new Vector2(0.98f + 0.16f * Mathf.Sin(time * 9f), 0.98f) : shoulder + new Vector2(-0.2f, -1.5f); break;
+                    case EmotePose.Strong: hand = shoulder + new Vector2(side * 0.74f, 0.74f + 0.05f * Mathf.Sin(time * 5f)); break;
+                    case EmotePose.Crossed: hand = new Vector2(-side * 0.34f, 2.6f + (side > 0 ? 0.06f : 0f) + lift); down = true; break;
+                    case EmotePose.Shrug: hand = shoulder + new Vector2(side * 0.74f, -0.3f); down = true; break;
                     default: hand = hanging; break;
                 }
-                var elbow = Elbow(shoulder, hand, side, down);
-                Bone(_upper[i], shoulder, elbow);
-                Bone(_fore[i], elbow, hand);
+                var elbow = Elbow(shoulder, hand, side, down, RestArm);
+                Bone(_upper[i], shoulder, elbow, RestArm);
+                Bone(_fore[i], elbow, hand, RestArm);
                 var d = hand - elbow;
                 At(_hand[i], hand, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90f);
             }
             var sh = _shadow.rectTransform;
             sh.anchoredPosition = new Vector2(0, 0.05f * _u);
             sh.sizeDelta = new Vector2(2.4f * _u, 0.45f * _u);
+            SyncLines();
         }
 
         /// <summary>Coude vers l'extérieur du corps (ou vers le bas) : des deux pliages possibles, on garde le plus naturel.</summary>
-        static Vector2 Elbow(Vector2 shoulder, Vector2 hand, int side, bool down)
+        static Vector2 Elbow(Vector2 shoulder, Vector2 hand, int side, bool down, float k)
         {
-            MascotRig.TwoBone(shoulder.x, shoulder.y, hand.x, hand.y, MascotRig.UpperArm, MascotRig.Forearm, 1f, out float ax, out float ay);
-            MascotRig.TwoBone(shoulder.x, shoulder.y, hand.x, hand.y, MascotRig.UpperArm, MascotRig.Forearm, -1f, out float bx, out float by);
+            MascotRig.TwoBone(shoulder.x, shoulder.y, hand.x, hand.y, MascotRig.UpperArm * k, MascotRig.Forearm * k, 1f, out float ax, out float ay);
+            MascotRig.TwoBone(shoulder.x, shoulder.y, hand.x, hand.y, MascotRig.UpperArm * k, MascotRig.Forearm * k, -1f, out float bx, out float by);
             bool pickA = down ? ay < by : ax * side > bx * side;
             return pickA ? new Vector2(ax, ay) : new Vector2(bx, by);
         }
@@ -214,6 +260,7 @@ namespace Bascule.UI
             var sh = _shadow.rectTransform;
             sh.anchoredPosition = new Vector2(0, 0.05f * _u);
             sh.sizeDelta = new Vector2((2.5f + squash * 0.8f) * _u, 0.45f * _u);
+            SyncLines();
         }
     }
 

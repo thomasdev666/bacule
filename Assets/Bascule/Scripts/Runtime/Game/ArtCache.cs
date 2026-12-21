@@ -285,7 +285,7 @@ namespace Bascule
 
             var lines = new List<string>();
             EnsureSponsorLogos();
-            foreach (var kv in MascotArtist.Build(skinHex))
+            foreach (var kv in MascotArtist.BuildGame(skinHex))
             {
                 var p = kv.Value;
                 var pivot = new Vector2(p.PivotX / p.Image.Width, p.PivotY / p.Image.Height);
@@ -423,7 +423,7 @@ namespace Bascule
                 {
                     var ci = System.Globalization.CultureInfo.InvariantCulture;
                     var lines = new List<string>();
-                    foreach (var kv in MascotArtist.Build(key))
+                    foreach (var kv in MascotArtist.BuildGame(key))
                     {
                         var part = kv.Value;
                         var img = part.Image;
@@ -522,7 +522,7 @@ namespace Bascule
         /// <summary>
         /// À augmenter à chaque modification des dessins (Core/*Art*.cs) : les images en cache sont alors redessinées.
         /// </summary>
-        public const int ArtVersion = 31;
+        public const int ArtVersion = 32;
 
         static string _cacheDir;
 

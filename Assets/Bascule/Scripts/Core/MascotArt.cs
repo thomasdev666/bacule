@@ -9,13 +9,15 @@ namespace Bascule.Core
     /// </summary>
     public static class MascotRig
     {
-        public const float HipX = 0.34f, HipY = 1.62f;
+        // Saison 1 : carrure naturelle (MascotArtist.GameFrame) : épaules et hanches plus étroites, pieds moins écartés.
+        // Recopié dans Tools/scene_preview.py (RIG).
+        public const float HipX = 0.31f, HipY = 1.62f;
         public const float Thigh = 0.7f, Shin = 0.68f;
-        public const float AnkleX = 0.5f, AnkleY = 0.34f;
+        public const float AnkleX = 0.42f, AnkleY = 0.34f;
         public const float ShortsY = 1.72f;
         public const float TorsoY = 2.62f;
-        public const float ShoulderX = 0.8f, ShoulderY = 3.2f;
-        public const float UpperArm = 1.16f, Forearm = 1.12f;
+        public const float ShoulderX = 0.58f, ShoulderY = 3.12f;
+        public const float UpperArm = 1.2f, Forearm = 1.18f;
         public const float HeadY = 4.14f;
         /// <summary>Côté du sprite de tête en unités monde.</summary>
         public const float HeadSize = 2.3f;
@@ -63,7 +65,11 @@ namespace Bascule.Core
         /// Pixels par unité monde : 160 dans le jeu. Seul Tools/ArtPreview le change (le temps d'un export en haute
         /// définition pour la fiche App Store), puis le remet.
         /// </summary>
-        public static float U = 160f;
+        public static float U { get => _u > 0f ? _u : 160f; set => _u = value; }
+        // Propre à chaque fil d'exécution : les icônes de la boutique (ItemArt) se dessinent à une autre densité pendant
+        // qu'un corps se dessine sur un autre fil (ArtPack en parallèle, ArtCache.PrepareLook) ; une valeur partagée
+        // donnait des corps dessinés à 160 px par unité mais déclarés à 104, donc trop gros dans le jeu.
+        [ThreadStatic] static float _u;
 
         /// <summary>
         /// Carrure du corps. Par défaut (Natural = false) : le corps du jeu, dessiné à l'identique. Natural = true : la
@@ -94,7 +100,70 @@ namespace Bascule.Core
             public float ArmLength = 1f, LegLength = 1f;
         }
 
-        public static BodyFrame Frame = new BodyFrame();
+        // Propre à chaque fil d'exécution : un corps se dessine en arrière-plan (ArtCache.PrepareLook) pendant qu'un autre
+        // se dessine ailleurs, chacun avec sa carrure.
+        [ThreadStatic] static BodyFrame _frame;
+        public static BodyFrame Frame { get => _frame ??= new BodyFrame(); set => _frame = value; }
+
+        /// <summary>Carrure du jeu depuis la saison 1 : le corps naturel, membres sans trait (voir <see cref="BuildGame"/>).</summary>
+        public static BodyFrame GameFrame() => new BodyFrame { Natural = true, NoLine = true, Legs = 1f, Hips = 0.92f };
+
+        /// <summary>Suffixe des pièces « trait » : la silhouette de la pièce, un peu élargie, dans la couleur de son contour.</summary>
+        public const string LineSuffix = "_line";
+
+        /// <summary>Pièces qui reçoivent un trait commun (toutes sauf la serviette).</summary>
+        public static readonly string[] LinedParts = { "torso", "shorts", "thigh", "shin", "upperArm", "forearm", "hand", "shoe" };
+
+        /// <summary>
+        /// Corps du jeu (saison 1) : la carrure naturelle d'un seul tenant. Chaque membre est dessiné sans trait, et chaque
+        /// pièce a une seconde image, son trait (<see cref="LineSuffix"/>). Le jeu pose tous les traits d'un groupe (jambes,
+        /// buste et haut des bras, avant-bras) sous les pièces de ce groupe : le contour n'apparaît qu'au bord du
+        /// personnage, jamais au coude, au genou ni à l'épaule.
+        /// </summary>
+        public static Dictionary<string, Part> BuildGame(string bodyKey)
+        {
+            var keep = _frame;
+            Frame = GameFrame();
+            try
+            {
+                var parts = Build(bodyKey);
+                float line = Frame.Line * U;
+                foreach (var key in LinedParts)
+                    if (parts.TryGetValue(key, out var p)) parts[key + LineSuffix] = LinePart(p, line);
+                return parts;
+            }
+            finally { _frame = keep; }
+        }
+
+        /// <summary>
+        /// Vrai si ce corps porte un pantalon (jambe couverte jusqu'à la cheville) : la chaussure se pose alors sous la
+        /// jambe et le pantalon tombe par-dessus, avec son ourlet. Jambe nue (short, robe) : la chaussure est par-dessus.
+        /// </summary>
+        public static bool LongLegs(string bodyKey)
+        {
+            if (string.IsNullOrEmpty(bodyKey)) return false;
+            int av = bodyKey.IndexOf("_a", StringComparison.Ordinal);
+            if (av >= 0)
+            {
+                var a = AvatarCatalog.Parse(bodyKey.Substring(av + 2));
+                return a != null && (Bottom)a.bottom != Bottom.Shorts && AvatarCatalog.Tops[Math.Max(0, Math.Min(AvatarCatalog.Tops.Length - 1, a.top))].Top != Top.Dress;
+            }
+            int h = bodyKey.IndexOf("_h", StringComparison.Ordinal);
+            if (h >= 0 && int.TryParse(bodyKey.Substring(h + 2), out int id))
+            {
+                var o = OutfitCatalog.For(id);
+                return o != null && o.Bottom != Bottom.Shorts && o.Top != Top.Dress && o.Top != Top.Robe;
+            }
+            return bodyKey.EndsWith("_suit", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>Trait d'une pièce : sa silhouette élargie de <paramref name="width"/> pixels, couleur du bord le plus proche assombrie.</summary>
+        static Part LinePart(Part p, float width)
+        {
+            int pad = (int)Math.Ceiling(width) + 2;
+            var img = p.Image.OutlineLayer(width, pad);
+            return new Part { Image = img, PivotX = p.PivotX + pad, PivotY = p.PivotY + pad, PixelsPerUnit = p.PixelsPerUnit };
+        }
 
         /// <summary>Le membre en cours, prolongé au-delà de ses deux bouts (voir NatPart).</summary>
         static Shape NatBand;

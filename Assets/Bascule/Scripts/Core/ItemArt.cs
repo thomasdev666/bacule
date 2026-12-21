@@ -12,6 +12,8 @@ namespace Bascule.Core
     {
         /// <summary>Résolution des pièces dessinées pour une icône (plus petite que celle du personnage : plus rapide).</summary>
         const float IconUnit = 104f;
+        /// <summary>Squelette d'avant la saison 1 : les icônes « objet seul » sont dessinées avec les pièces de la carrure d'origine.</summary>
+        const float OldShoulderX = 0.8f, OldShoulderY = 3.2f, OldHipX = 0.34f;
 
         /// <summary>
         /// Icône de l'objet <paramref name="it"/>, aux couleurs portées par <paramref name="wearing"/> (un haut s'affiche dans
@@ -90,7 +92,7 @@ namespace Bascule.Core
             for (int side = -1; side <= 1; side += 2)
             {
                 if (!sleeves) break;
-                float sx = side * MascotRig.ShoulderX, sy = MascotRig.ShoulderY;
+                float sx = side * OldShoulderX, sy = OldShoulderY;
                 // Bras un peu écartés du buste, comme un vêtement posé à plat.
                 float ex = sx + side * 0.42f, ey = sy - MascotRig.UpperArm * 0.92f;
                 b.Put(parts["upperArm"], sx, sy, Angle(sx, sy, ex, ey), flipY: side < 0);
@@ -118,7 +120,7 @@ namespace Bascule.Core
                 var shin = LegPart(MascotRig.Shin, 0.25f, 0.21f, o.Bottom, color, pin, true);
                 for (int side = -1; side <= 1; side += 2)
                 {
-                    float hx = side * MascotRig.HipX, hy = MascotRig.HipY;
+                    float hx = side * OldHipX, hy = MascotRig.HipY;
                     float ax = side * 0.42f, ay = MascotRig.AnkleY + 0.04f;
                     MascotRig.TwoBone(hx, hy, ax, ay, MascotRig.Thigh, MascotRig.Shin, side, out float kx, out float ky);
                     b.Put(thigh, hx, hy, Angle(hx, hy, kx, ky));

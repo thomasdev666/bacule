@@ -19,6 +19,9 @@ namespace Bascule
         SpriteRenderer _headBack, _face, _headFront, _upperL, _upperR, _foreL, _foreR, _handL, _handR, _cushion;
         HeadDef _head;
         string _skin;
+        // Traits du corps d'un seul tenant : une image par pièce, posée sous les pièces de son groupe (voir BuildGame).
+        readonly List<(SpriteRenderer fill, SpriteRenderer line, string key)> _lines = new List<(SpriteRenderer, SpriteRenderer, string)>();
+        const int LegLines = 1, TorsoLines = 6, ForeLines = 12;
 
         float _time, _squash, _squashVel, _jump, _happyTimer, _cheerTimer, _defeatBlend;
         Mood _mood = Mood.Relaxed;
@@ -62,24 +65,47 @@ namespace Bascule
             _shadow = R("Ombre", Layers.Shadow);
             _shadow.sprite = _art.SoftDisc;
             _shadow.color = new Color(0.12f, 0.08f, 0.25f, 0.35f);
-            _thighL = R("CuisseG", 1); _thighR = R("CuisseD", 1);
-            _shinL = R("JambeG", 2); _shinR = R("JambeD", 2);
-            _shoeL = R("BasketG", 3); _shoeR = R("BasketD", 3);
-            _shorts = R("Short", 4);
-            _torso = R("Torse", 5);
-            _headBack = R("TeteArriere", 6);
-            _flush = R("Rougeur", 7);
+            // Ordre de dessin : traits des jambes, jambes, short ; traits du buste et du haut des bras, buste, tête ;
+            // traits des avant-bras, bras ; serviette ; traits des mains, mains. Un trait n'est donc jamais posé sur une
+            // pièce de son groupe : on ne voit ni le genou, ni le coude, ni l'épaule, seulement le bord du personnage.
+            _thighL = R("CuisseG", 2); _thighR = R("CuisseD", 2);
+            _shinL = R("JambeG", 3); _shinR = R("JambeD", 3);
+            _shoeL = R("BasketG", 4); _shoeR = R("BasketD", 4);
+            _shorts = R("Short", 5);
+            _torso = R("Torse", 7);
+            _headBack = R("TeteArriere", 8);
+            _flush = R("Rougeur", 9);
             _flush.sprite = _art.Flush;
             _flush.color = new Color(1, 1, 1, 0);
-            _face = R("Visage", 8);
-            _headFront = R("TeteAvant", 9);
-            _upperL = R("BrasG", 10); _upperR = R("BrasD", 10);
-            _foreL = R("AvantBrasG", 11); _foreR = R("AvantBrasD", 11);
+            _face = R("Visage", 10);
+            _headFront = R("TeteAvant", 11);
+            _upperL = R("BrasG", 13); _upperR = R("BrasD", 13);
+            _foreL = R("AvantBrasG", 14); _foreR = R("AvantBrasD", 14);
             _cushion = R("Serviette", Layers.Plank - 1);
             _handL = R("MainG", Layers.Hands); _handR = R("MainD", Layers.Hands);
             _upperL.flipY = true;
             _shoeL.flipX = true;
             _handL.flipX = true;
+            foreach (var (fill, key, order) in new (SpriteRenderer, string, int)[]
+            {
+                (_thighL, "thigh", LegLines), (_thighR, "thigh", LegLines), (_shinL, "shin", LegLines), (_shinR, "shin", LegLines),
+                (_shoeL, "shoe", LegLines), (_shoeR, "shoe", LegLines), (_shorts, "shorts", LegLines),
+                (_torso, "torso", TorsoLines), (_upperL, "upperArm", TorsoLines), (_upperR, "upperArm", TorsoLines),
+                (_foreL, "forearm", ForeLines), (_foreR, "forearm", ForeLines),
+                (_handL, "hand", Layers.Hands - 1), (_handR, "hand", Layers.Hands - 1),
+            })
+            {
+                var line = SpriteUtil.Make(fill.name + "Trait", fill.transform, null, Color.white, order);
+                line.flipX = fill.flipX;
+                line.flipY = fill.flipY;
+                _lines.Add((fill, line, key));
+            }
+        }
+
+        void LateUpdate()
+        {
+            // Les traits suivent leur pièce (ils sont ses enfants) ; ils s'éteignent avec elle.
+            foreach (var (fill, line, _) in _lines) line.enabled = fill.enabled && line.sprite != null;
         }
 
         public void SetHead(HeadDef head)
@@ -100,6 +126,12 @@ namespace Bascule
                 _foreL.sprite = _foreR.sprite = p["forearm"];
                 _handL.sprite = _handR.sprite = p["hand"];
                 _cushion.sprite = p["cushion"];
+                foreach (var (_, line, key) in _lines) line.sprite = p.TryGetValue(key + MascotArtist.LineSuffix, out var ls) ? ls : null;
+                // Pantalon : la chaussure passe sous la jambe, l'ourlet du pantalon tombe dessus.
+                bool longLegs = MascotArtist.LongLegs(head.BodyKey);
+                _shoeL.sortingOrder = _shoeR.sortingOrder = longLegs ? 2 : 4;
+                _thighL.sortingOrder = _thighR.sortingOrder = longLegs ? 3 : 2;
+                _shinL.sortingOrder = _shinR.sortingOrder = longLegs ? 4 : 3;
             }
             _shownExpression = (Expression)(-1);
             ApplyFace();
