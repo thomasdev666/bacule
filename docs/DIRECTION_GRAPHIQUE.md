@@ -94,7 +94,15 @@ La proposition :
 
 - **Une carrure plus naturelle** : épaules moins larges et tombantes, buste plus étroit que les épaules, bras sans
   biceps bombé, pieds moins écartés. Hors partie, les bras sont plus courts (en partie, ils doivent atteindre la
-  planche au-dessus de la tête) et Basile ne garde pas les bras levés. Au repos (Mon Basile, récompense, fin de partie), il a une main à la hanche et l'autre bras relâché ; Basile doré, dans la boutique, a les deux poings sur les hanches. Les autres poses essayées (bras relâchés, bras croisés) sont dans `poses_repos.jpg` (script `Tools/maquettes_da/poses.py`) ; les bras croisés cachent le haut, à éviter dans l'éditeur.
+  planche au-dessus de la tête) et, hors partie, Basile fait son **emote**.
+
+### Les emotes
+Comme les danses d'un jeu de combat en ligne, mais en poses fixes faciles à lire : le joueur choisit l'emote que son Basile fait sur l'accueil, dans Mon Basile, à la fin des parties et en duel (en face de l'adversaire).
+- **Victoire** (les deux poings levés) est l'emote par défaut, gratuite.
+- Debout et À l'aise sont offertes au départ ; les autres se gagnent (défi, événement, saison) ou s'achètent **avec des pièces seulement**, jamais en euros, comme le reste du style.
+- Une emote ne change rien au score.
+- Onglet « Emotes » en dernier dans Mon Basile (`2c_mon_basile_emotes.jpg`) : toucher une emote la fait essayer sur le podium (« Aperçu »).
+- Les 8 premières : `emotes.jpg` (script `Tools/maquettes_da/poses.py`). Dans le jeu, chacune pourra s'animer (une courte boucle) ; les bras croisés cachent le haut, à proposer en boutique mais pas par défaut.
 - **Un seul contour** autour de tout le personnage : plus de trait à l'épaule, au coude, au genou ni au poignet.
   Le bras sort de l'épaule ; son trait ne reprend que sous l'aisselle, là où il passe devant le buste.
 - **Une seule lumière** (en haut à gauche), calculée sur le personnage entier : la teinte ne change plus d'une pièce

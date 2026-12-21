@@ -281,7 +281,8 @@ def pastille(x, y, s, color, state=""):
 # Ordre : la peau, la tête, puis le corps de haut en bas, et ce qu'on ajoute par-dessus (accessoire, planche).
 # Chaque onglet montre l'objet seul : le haut sans tête, le pantalon sans chaussures, l'accessoire sans visage.
 TABS = [("Peau", "peau"), ("Coiffure", f"{POR}/ch_Swoosh.png"), ("Haut", f"{IMG}/haut_Hoodie.png"), ("Bas", f"{IMG}/pantalon.png"),
-        ("Chaussures", f"{ART}/perso/moi/shoe.png"), ("Accessoire", f"{IMG}/accessoire_Cap.png"), ("Planche", f"{ART}/planches/apercu_3.png")]
+        ("Chaussures", f"{ART}/perso/moi/shoe.png"), ("Accessoire", f"{IMG}/accessoire_Cap.png"), ("Planche", f"{ART}/planches/apercu_3.png"),
+        ("Emotes", f"{IMG}/vignette_muscles.png")]
 
 
 def perso_img(nom, cx, pieds, k=1.0):
@@ -295,11 +296,11 @@ def onglets(active, py):
     back, front, x = "", "", 30
     for name, src in TABS:
         on = name == active
-        w = 136
+        w = 118
         top, h = (py - 128, 140) if on else (py - 100, 130)
         bg = "linear-gradient(180deg,#5C66E2 0%,#3D44C0 78%)" if on else "linear-gradient(180deg,#2B2F98,#1E2176)"
         sh = f"inset 0 5px 0 rgba(255,255,255,{.42 if on else .16}),0 0 0 4px {NAVY}"
-        s = 98 if on else 76
+        s = 88 if on else 68
         if src == "peau":
             th = "".join(box(s * fx, s * fy, s * 0.46, s * 0.46, f"border-radius:50%;background:{c};box-shadow:inset 0 -4px 0 rgba(0,0,0,.18),0 0 0 3px {NAVY}")
                          for fx, fy, c in ((0.06, 0.1, "#FFD9B3"), (0.48, 0.1, "#E0AC69"), (0.27, 0.46, "#8D5524")))
@@ -315,7 +316,7 @@ def onglets(active, py):
             front += tab
         else:
             back += tab
-        x += w + 11
+        x += w + 9
     return back, front
 
 
@@ -349,7 +350,10 @@ def ecran_perso(onglet="Coiffure"):
     b = fond_scene(25)
     b += etincelles(((190, 262, 34, .9), (880, 232, 26, .7), (250, 640, 22, .6), (850, 590, 36, .85), (930, 470, 20, .6)))
     b += podium(616, 520)
-    b += perso_img("corps_moi_hanche_apres", 540, 640, 0.86)
+    # Sur le podium : l'emote de base (Victoire) ; dans l'onglet Emotes, l'emote qu'on essaie.
+    b += perso_img("emote_muscles" if onglet == "Emotes" else "emote_victoire", 540, 640, 0.86)
+    if onglet == "Emotes":
+        b += chip(400, 676, 280, 56, icon("Play", 14, 8, 40) + t("Aperçu", 56, 9, 210, 38))
     b += entete("Mon Basile") + collection(46, 180) + actions_perso()
     py, ph = 890, 820
     cw, ch_ = 312, 236
@@ -358,14 +362,24 @@ def ecran_perso(onglet="Coiffure"):
         rows = [[(f"{POR}/ch_Swoosh.png", "Mèche", "c", "equipe", None), (f"{POR}/ch_Curly.png", "Frisé", "r", "possede", None), (f"{POR}/ch_Long.png", "Longs", "c", "possede", None)],
                 [(f"{POR}/ch_Pigtails.png", "Couettes", "r", "pieces", "800"), (f"{POR}/ch_Mohawk.png", "Iroquoise", "e", "defi", ("Flame", 3, 5)), (f"{POR}/ch_Afro.png", "Afro", "l", "event", "2 j 14 h")]]
         zoom = 1.06
+    elif onglet == "Emotes":   # une par défaut (Victoire), les autres à gagner ou à acheter avec des pièces
+        g = t("Emotes", 44, 32, 400, 58, align="l") + p("4 / 16 débloquées", 520, 44, 470, 40, SOFT, "r")
+        V = lambda n: f"{IMG}/vignette_{n}.png"
+        rows = [[(V("victoire"), "Victoire", "c", "equipe", None), (V("droit"), "Debout", "c", "possede", None), (V("hanche"), "À l'aise", "c", "possede", None)],
+                [(V("coucou"), "Coucou", "r", "pieces", "500"), (V("muscles"), "Costaud", "e", "defi", ("Flame", 3, 5)), (V("reflexion"), "Hmm…", "l", "event", "2 j 14 h")]]
+        zoom = 1.12
     else:   # un haut est montré seul, sans la tête
         g = t("Haut", 44, 32, 400, 58, align="l") + p("5 / 14 débloqués", 520, 44, 470, 40, SOFT, "r")
         rows = [[(f"{IMG}/haut_Hoodie.png", "Capuche", "r", "equipe", None), (f"{IMG}/haut_TShirt.png", "T-shirt", "c", "possede", None), (f"{IMG}/haut_Tank.png", "Débardeur", "c", "possede", None)],
                 [(f"{IMG}/haut_Jersey.png", "Maillot", "r", "pieces", "600"), (f"{IMG}/haut_Jacket.png", "Veste", "e", "defi", ("Flame", 3, 5)), (f"{IMG}/haut_Space.png", "Espace", "l", "event", "2 j 14 h")]]
         zoom = 0.92
-    sw = p("Couleur", 28, 26, 170, 40, "#fff", "l", 700)
-    for i, (col, st) in enumerate(HAIR):
-        sw += pastille(196 + i * 96, 14, 70, col, st)
+    if onglet == "Emotes":
+        sw = p("Ton Basile la fait sur l'accueil, à la fin des parties et en duel.", 30, 14, 924, 34, "#fff", "c", 700)
+        sw += p("Touche une emote pour l'essayer.", 30, 54, 924, 30, SOFT, "c", 600)
+    else:
+        sw = p("Couleur", 28, 26, 170, 40, "#fff", "l", 700)
+        for i, (col, st) in enumerate(HAIR):
+            sw += pastille(196 + i * 96, 14, 70, col, st)
     g += well(24, 108, 984, 100, sw)
     for r, row in enumerate(rows):
         for c, (src, n, ra, stt, inf) in enumerate(row):
@@ -373,7 +387,7 @@ def ecran_perso(onglet="Coiffure"):
     back, front = onglets(onglet, py)
     b += back + pan(24, py, 1032, ph, g) + front
     b += nav("Mon Basile", {"Boutique": "!"})
-    page("2_mon_basile" if onglet == "Coiffure" else "2b_mon_basile_haut", b, "Mon Basile")
+    page({"Coiffure": "2_mon_basile", "Haut": "2b_mon_basile_haut", "Emotes": "2c_mon_basile_emotes"}[onglet], b, "Mon Basile")
 
 
 # ------------------------------------------------------------------ Écran : accueil
@@ -545,7 +559,7 @@ def ecran_recompense():
     inner += box(0, ch_ - 190, cw, 190, "background:linear-gradient(180deg,rgba(120,50,0,0),rgba(120,50,0,.4))")
     b += box(cx, cy, cw, ch_, f"border-radius:56px;transform:rotate(-2deg);box-shadow:0 0 0 5px {out},0 0 0 12px #FFF3A0,0 0 0 17px {out},0 20px 0 17px rgba(10,8,60,.5),0 0 90px 30px rgba(255,200,60,.55)",
              box(0, 0, cw, ch_, f"border-radius:56px;overflow:hidden;background:linear-gradient(180deg,{a} 0%,{b_} 100%);box-shadow:inset 0 7px 0 rgba(255,255,255,.55),inset 0 -12px 0 rgba(120,50,0,.25)", inner))
-    b += perso_img("hanche_viking", 540, 1046, 1.0)
+    b += perso_img("victoire_viking", 540, 1046, 1.0)
     b += ruban(540, 1060, 470, 92, "LÉGENDAIRE", "or", 58)
     b += t("Casque de viking", 0, 1226, 1080, 84)
     b += p("Récompense de saison · niveau 10", 0, 1326, 1080, 44, "#DCE4FF")
@@ -858,6 +872,7 @@ if __name__ == "__main__":
     ecran_accueil()
     ecran_perso()
     ecran_perso("Haut")
+    ecran_perso("Emotes")
     ecran_corps()
     ecran_partie()
     ecran_fin()

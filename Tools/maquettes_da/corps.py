@@ -326,6 +326,16 @@ def perso_uni(c, head, corps, expr="Happy", angle=0.0, squash=0.05, pose="planch
             hand = (x0 + side * 0.6, g + 1.98)
         elif pose == "joie":                                    # un poing levé
             hand = (sh_[0] + 0.6, sh_[1] + 1.42)
+        elif pose == "droit":                                   # debout, droit, les bras le long du corps (pose de base)
+            hand = (sh_[0] + side * 0.08, sh_[1] - 1.57)
+        elif pose == "victoire":                                # les deux poings levés en V
+            hand = (sh_[0] + side * 0.62, sh_[1] + 1.36)
+        elif pose == "muscles":                                 # il montre ses biceps
+            hand = (sh_[0] + side * 0.74, sh_[1] + 0.74)
+        elif pose == "bof":                                     # il hausse les épaules, les mains ouvertes
+            hand = (sh_[0] + side * 0.74, sh_[1] - 0.3)
+        elif pose == "reflexion":                               # une main au menton, l'autre bras le long du corps
+            hand = (x0 + 0.2, g + 3.42) if side > 0 else (sh_[0] - 0.08, sh_[1] - 1.57)
         elif pose == "hanche":                                  # une main à la hanche, l'autre bras détendu
             hand = (sh_[0] + 0.3, sh_[1] - 1.44)
         elif pose == "detendu":                                 # les bras détendus, un peu écartés du corps
@@ -338,9 +348,10 @@ def perso_uni(c, head, corps, expr="Happy", angle=0.0, squash=0.05, pose="planch
             hand = (sh_[0] - 0.2, sh_[1] - 1.5)
         l1, l2 = R["UpperArm"] * kb, R["Forearm"] * kb
         e1, e2 = (sp.two_bone(*sh_, *hand, l1, l2, bb) for bb in (-1, 1))
-        if pose == "croises":                                   # le coude tombe vers le bas, pas vers l'extérieur
+        coude_bas = pose in ("croises", "bof") or (pose == "reflexion" and side > 0)
+        if coude_bas:                                           # le coude tombe vers le bas, pas vers l'extérieur
             elbow = e1 if e1[1] <= e2[1] else e2
-        if pose != "croises":
+        if not coude_bas:
             elbow = e1 if side * e1[0] >= side * e2[0] else e2
         ra, rb = sp.angle_deg(*sh_, *elbow), sp.angle_deg(*elbow, *hand)
         haut = piece("upperArm", sh_, ra, side < 0, repos)

@@ -138,19 +138,42 @@ def roue():
     return im
 
 
+EMOTES = (("victoire", "Grin"), ("droit", "Happy"), ("hanche", "Grin"), ("coucou", "Grin"), ("muscles", "Effort"),
+          ("reflexion", "Calm"), ("croises", "Smirk"), ("bof", "Tongue"))
+
+
+def emotes():
+    """Les emotes de Basile : le cadre 680 × 595 (pour l'écran), et une vignette carrée au même cadrage pour toutes."""
+    ims = {}
+    for pose, expr in EMOTES:
+        ims[pose] = perso("moi", "moi", pose=pose, expr=expr)
+        save(ims[pose], "emote_" + pose)
+    x0, y0, x1, y1 = ims["droit"].getbbox()
+    for im in ims.values():
+        a, b, c, d = im.getbbox()
+        x0, y0, x1, y1 = min(x0, a), min(y0, b), max(x1, c), max(y1, d)
+    cote = max(x1 - x0, y1 - y0) + 16
+    cx = (x0 + x1) // 2
+    for pose, im in ims.items():
+        v = Image.new("RGBA", (cote, cote), (0, 0, 0, 0))
+        v.alpha_composite(im.crop((cx - cote // 2, y1 + 8 - cote, cx - cote // 2 + cote, y1 + 8)))
+        save(v, "vignette_" + pose)
+
+
 if __name__ == "__main__":
     # Le monde du jeu (fond de l'accueil).
     save(sp.world(0).img.convert("RGB"), "monde")
-    # Mon Basile : avec la planche (accueil), fier (boutique), une main à la hanche (récompense, éditeur, fin de partie).
+    # Mon Basile : avec la planche (accueil), fier (boutique), et son emote de base « Victoire » (récompense, éditeur, fin de partie).
     save(perso("moi", "moi", planche=True, angle=-3.0), "moi_planche")
-    save(perso("acc_Viking", "moi", pose="hanche", expr="Grin"), "hanche_viking")
+    save(perso("acc_Viking", "moi", pose="victoire", expr="Grin"), "victoire_viking")
     save(perso(61, "dore", pose="fier", expr="Grin"), "dore_fier")
     # En partie : la planche chargée (mêmes poids que l'aperçu du jeu), Basile tendu ; et l'adversaire du duel.
     PILE = [(4, -2.45, ()), (2, -1.55, ()), (8, -0.55, ()), (16, 1.05, ()), (2, 1.05, (16,)), (1, 2.55, ())]
     save(cadre(corps.image("moi", "moi", uni=True, crop=False, planche=True, angle=-12.0, expr="Tense", poids=PILE), 3.6, 6.9), "partie_moi")
     save(cadre(corps.image("v2", "basile", uni=True, crop=False, planche=True, angle=8.0, expr="Effort",
                            poids=[(2, -2.2, ()), (8, -0.9, ()), (4, 0.6, ()), (16, 2.0, ())]), 3.6, 6.9), "partie_lea")
-    save(perso("moi", "moi", pose="hanche", expr="Grin"), "fin_moi")
+    save(perso("moi", "moi", pose="victoire", expr="Grin"), "fin_moi")
+    emotes()
     for v in (2, 8, 16, 64):
         w = sp.Canvas(Image.new("RGBA", (sp.W, sp.H), (0, 0, 0, 0)))
         sp.weight(w, v, 0, sp.GROUND_Y + 2)
@@ -174,5 +197,5 @@ if __name__ == "__main__":
         save(perso(head, body, nat=False, planche=True, angle=-3.0), f"corps_{nom}_planche_avant")
         save(perso(head, body, nat=True, planche=True, angle=-3.0), f"corps_{nom}_planche_apres")
         save(perso(head, body, nat=False, pose="planche", expr="Grin", coussin=False), f"corps_{nom}_repos_avant")
-        for pose in ("fier", "bas", "joie", "coucou", "hanche", "detendu", "croises"):
+        for pose in ("fier", "bas", "joie", "coucou", "hanche", "detendu", "croises", "droit"):
             save(perso(head, body, nat=True, pose=pose, expr="Grin"), f"corps_{nom}_{pose}_apres")
