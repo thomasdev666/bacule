@@ -18,8 +18,8 @@ namespace Bascule.UI
         ScrollRect _scroll;
         bool _scrollToCurrent;
 
-        const float RowH = 250f, RowClaimH = 340f, CardW = 410f, CardH = 214f, CardX = 292f;
-        static readonly Color RailDark = ArtCache.Hex("#17134A"), OrbBlue = ArtCache.Hex("#3B3FC4"), CoinCard = ArtCache.Hex("#7C89DC");
+        const float RowH = 286f, RowClaimH = 386f, CardW = 424f, CardH = 250f, CardX = 292f;
+        static readonly Color RailDark = ArtCache.Hex("#17134A"), OrbBlue = ArtCache.Hex("#3B3FC4"), CoinCard = ArtCache.Hex("#4F7BFF");
 
         protected override void Build()
         {
@@ -133,22 +133,27 @@ namespace Bascule.UI
             float side = r.Tier % 2 == 1 ? -1f : 1f;
             var card = Ui.Card(row, "Carte");
             Ui.Place(card.rectTransform, 0.5f, 0.5f, side * CardX, cy, CardW, CardH);
-            Color tint = item != null ? Color.Lerp(CollectionScreen.RarityColor(item.Rarity), Color.white, 0.1f) : CoinCard;
+            Color tint = item != null ? CollectionScreen.RarityColor(item.Rarity) : CoinCard;
             if (claimed) tint = Color.Lerp(tint, ArtCache.Hex("#2A2C6E"), 0.72f);
             Ui.Surface(card, tint);
             Sprite icon = item != null ? (Art.ItemIcon(item) ?? Art.IconSprite(Icon.Star)) : Art.CoinPile(r.Coins >= 400 ? 6 : r.Coins >= 150 ? 3 : 2);
+            // Du relief : un reflet clair sur le haut de la carte et une lueur derrière l'objet, montré en grand.
+            var shine = Ui.Image(card.transform, Art.Pill, new Color(1, 1, 1, claimed ? 0.05f : 0.16f), "Reflet", true);
+            Ui.Place(shine.rectTransform, 0.5f, 1, 0, -10, CardW - 28, CardH * 0.42f, 0.5f, 1);
+            var glow = Ui.Image(card.transform, Art.SoftDisc, new Color(1, 1, 1, claimed ? 0.06f : 0.28f), "Lueur");
+            Ui.Place(glow.rectTransform, 0.5f, 1, 0, 6, 250, 190, 0.5f, 1);
             var ic = Ui.Icon(card.transform, icon, "Recompense");
             ic.preserveAspect = true;
-            Ui.Place(ic.rectTransform, 0.5f, 1, 0, -14, 170, 128, 0.5f, 1);
+            Ui.Place(ic.rectTransform, 0.5f, 1, 0, -14, 210, 156, 0.5f, 1);
             if (claimed) ic.color = new Color(1, 1, 1, 0.45f);
             string label = item != null ? item.Name(Loc.Language) : Loc.Format("wheel_prize_coins", Loc.FormatScore(r.Coins));
-            var t = Ui.Title(card.transform, label, 42, claimed ? new Color(1, 1, 1, 0.55f) : Color.white, "Nom");
+            var t = Ui.Title(card.transform, label, 44, claimed ? new Color(1, 1, 1, 0.55f) : Color.white, "Nom");
             Ui.Place(t.rectTransform, 0.5f, 0, 0, 16, CardW - 36, 56, 0.5f, 0);
 
             if (claimed)
             {
                 var ok = Ui.Icon(card.transform, Art.IconSprite(Icon.Check), "Recupere");
-                Ui.Place(ok.rectTransform, 0.5f, 1, 0, -40, 84, 84, 0.5f, 1);
+                Ui.Place(ok.rectTransform, 0.5f, 1, 0, -48, 96, 96, 0.5f, 1);
             }
             else if (claim)
             {

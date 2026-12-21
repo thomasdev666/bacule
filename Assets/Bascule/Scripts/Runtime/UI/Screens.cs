@@ -1848,28 +1848,34 @@ namespace Bascule.UI
         readonly List<(Image image, int head)> _pending = new List<(Image, int)>();
         int _request;
 
-        const string Friends = "friends";
+        const string Friends = "friends", League = "league";
+        static readonly Color Night = ArtCache.Hex("#17124F"), NightSoft = ArtCache.Hex("#241B6B");
         static readonly Color Gold = ArtCache.Hex("#FFC93C"), Silver = ArtCache.Hex("#C9D3E3"), Bronze = ArtCache.Hex("#E08A4F");
 
         protected override void Build()
         {
             BackButton(App.GoHome);
             Header(Loc.Get("leaderboard"));
-            // Onglets : une barre de verre, l'onglet choisi en pastille rouge.
-            var bar = Ui.Glass(Safe, "Onglets");
+            // Onglets (direction premium) : une barre bleu nuit, l'onglet choisi en pastille bleue. « Ligue » ouvre la
+            // ligue de la semaine ; Monde, Jour et Amis changent la liste.
+            var bar = Ui.Image(Safe, Art.Pill, Night, "Onglets", true);
             Ui.Place(bar.rectTransform, 0.5f, 1, 0, -270, 1010, 120);
-            // Trois onglets (l'onglet « Mes scores » a été retiré en 1.4 : il ne servait pas).
-            var tabs = new[] { (Boards.World, "lb_world"), (Boards.Daily, "lb_daily"), (Friends, "lb_friends") };
+            var tabs = new[] { (League, "league_title"), (Boards.World, "lb_world"), (Boards.Daily, "lb_daily"), (Friends, "lb_friends") };
             for (int i = 0; i < tabs.Length; i++)
             {
                 string board = tabs[i].Item1;
-                var bg = Ui.Image(bar.transform, Art.Pill, Palette.Primary, "Onglet", true);
-                Ui.Place(bg.rectTransform, 0, 0.5f, 10 + i * 330, 0, 324, 100, 0, 0.5f);
+                var bg = Ui.Image(bar.transform, Art.Pill, Palette.Secondary, "Onglet", true);
+                Ui.Place(bg.rectTransform, 0, 0.5f, 10 + i * 248, 0, 246, 100, 0, 0.5f);
                 bg.raycastTarget = true;
                 var b = bg.gameObject.AddComponent<Button>();
                 var nav = b.navigation; nav.mode = Navigation.Mode.None; b.navigation = nav;
                 b.transition = Selectable.Transition.None;
-                b.onClick.AddListener(() => { Ui.Click?.Invoke(); _board = board; Refresh(); });
+                b.onClick.AddListener(() =>
+                {
+                    Ui.Click?.Invoke();
+                    if (board == League) { App.OpenLeague(); return; }
+                    _board = board; Refresh();
+                });
                 bg.gameObject.AddComponent<PressScale>();
                 var label = Ui.Title(bg.transform, Loc.Get(tabs[i].Item2), 40);
                 Ui.Stretch(label.rectTransform, 8, 2, 8, 0);
@@ -1885,17 +1891,17 @@ namespace Bascule.UI
             Ui.Column(_list, 14);
 
             // Ta place, toujours visible en bas (classements mondial et du jour).
-            var me = Ui.Image(Safe, Art.Panel, Palette.Highlight, "MaPlace", true);
+            var me = Ui.Image(Safe, Art.Panel, Palette.Secondary, "MaPlace", true);
             _meBar = me.rectTransform;
             Ui.Place(_meBar, 0.5f, 0, 0, 265, 1008, 136);
             // Le rang dans une pastille rouge à gauche, centrée dans le bloc ; « Ta place » au-dessus du pseudo.
-            var rankPill = Ui.Image(me.transform, Art.Pill, Palette.Primary, "Rang", true);
+            var rankPill = Ui.Image(me.transform, Art.Pill, Night, "Rang", true);
             Ui.Place(rankPill.rectTransform, 0, 0.5f, 22, 0, 160, 92, 0, 0.5f);
             _meRank = Ui.Title(rankPill.transform, "", 50, Color.white);
             Ui.Stretch(_meRank.rectTransform, 12, 2, 12, 0);
             _meFace = Ui.Icon(me.transform, null, "Tete");
             Ui.Place(_meFace.rectTransform, 0, 0.5f, 196, 0, 106, 106, 0, 0.5f);
-            var meTag = Ui.Plain(Ui.Label(me.transform, Loc.Get("lb_your_place"), 30, Palette.Soft, TextAnchor.MiddleLeft));
+            var meTag = Ui.Plain(Ui.Label(me.transform, Loc.Get("lb_your_place"), 30, Color.white, TextAnchor.MiddleLeft));
             Ui.Place(meTag.rectTransform, 0, 1, 316, -12, 380, 36, 0, 1);
             _meName = Ui.Plain(Ui.Label(me.transform, "", 46, Palette.Ink, TextAnchor.MiddleLeft));
             Ui.Place(_meName.rectTransform, 0, 0.5f, 316, -16, 390, 70, 0, 0.5f);
@@ -1963,7 +1969,7 @@ namespace Bascule.UI
             foreach (var kv in _tabs)
             {
                 bool on = kv.Key == _board;
-                kv.Value.bg.color = on ? Palette.Primary : new Color(1, 1, 1, 0f);
+                kv.Value.bg.color = on ? Palette.Secondary : new Color(1, 1, 1, 0f);
                 kv.Value.label.color = on ? Color.white : ArtCache.Hex("#D8E9FF");
             }
             var pl = Ui.ButtonLabel(_pseudo);
@@ -2268,7 +2274,7 @@ namespace Bascule.UI
 
                 var ring = Ui.Image(holder, Art.Circle, e.IsMe ? Palette.Primary : medals[i], "Cercle");
                 Ui.Place(ring.rectTransform, 0.5f, 0, x, h + size * 0.5f - 14, size, size);
-                var inner = Ui.Image(ring.transform, Art.Circle, Palette.Paper, "Fond");
+                var inner = Ui.Image(ring.transform, Art.Circle, NightSoft, "Fond");
                 Ui.Place(inner.rectTransform, 0.5f, 0.5f, 0, 0, size - 18, size - 18);
                 var face = Ui.Icon(ring.transform, Art.PortraitIfLoaded(HeadCatalog.Get(e.Head), false), "Tete");
                 Ui.Place(face.rectTransform, 0.5f, 0.5f, 0, 2, size - 24, size - 24);
@@ -2304,7 +2310,7 @@ namespace Bascule.UI
             bool report = !me && !string.IsNullOrEmpty(playerId);
             bool challenge = friend && report && App.DuelAvailable;
             var row = Ui.Card(_list, "Ligne");
-            Ui.Surface(row, me ? Palette.Highlight : (Color?)null);
+            Ui.Surface(row, me ? Palette.Secondary : (Color?)null);
             Ui.Size(row, 140);
             var medal = rank >= 1 && rank <= 3;
             if (medal)
@@ -2316,13 +2322,18 @@ namespace Bascule.UI
             }
             else
             {
-                var r = Ui.Title(row.transform, rank > 0 ? rank.ToString() : "-", 50, me ? Palette.Primary : ArtCache.Hex("#AEB6C8"));
+                var r = Ui.Title(row.transform, rank > 0 ? rank.ToString() : "-", 50, me ? Color.white : ArtCache.Hex("#C9CCF5"));
                 Ui.Place(r.rectTransform, 0, 0.5f, 24, 0, 116, 110, 0, 0.5f);
                 r.horizontalOverflow = HorizontalWrapMode.Overflow;
             }
+            // Portrait dans un médaillon cerclé d'or, comme sur la maquette.
+            var frame = Ui.Image(row.transform, Art.Circle, Gold, "Medaillon");
+            Ui.Place(frame.rectTransform, 0, 0.5f, 146, 0, 120, 120, 0, 0.5f);
+            var frameIn = Ui.Image(frame.transform, Art.Circle, NightSoft, "Fond");
+            Ui.Place(frameIn.rectTransform, 0.5f, 0.5f, 0, 0, 108, 108);
             var icon = Ui.Icon(row.transform, Art.PortraitIfLoaded(HeadCatalog.Get(head), false));
             if (icon.sprite == null) { icon.sprite = Art.SoftDisc; icon.color = new Color(0.17f, 0.18f, 0.26f, 0.12f); _pending.Add((icon, head)); }
-            Ui.Place(icon.rectTransform, 0, 0.5f, 146, 0, 120, 120, 0, 0.5f);
+            Ui.Place(icon.rectTransform, 0, 0.5f, 152, 1, 108, 108, 0, 0.5f);
             float nameW = challenge ? 300 : report ? 330 : 400;
             var n = Ui.Plain(Ui.Label(row.transform, string.IsNullOrEmpty(name) ? "-" : name, 46, Palette.Ink, TextAnchor.MiddleLeft));
             Ui.Place(n.rectTransform, 0, 0.5f, 286, 0, nameW, 100, 0, 0.5f);

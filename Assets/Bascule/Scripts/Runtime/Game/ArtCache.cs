@@ -226,6 +226,26 @@ namespace Bascule
                 _mascotSpare.RemoveAt(0);
                 if (_mascotUsers.ContainsKey(old) || !_mascot.TryGetValue(old, out var set)) continue;
                 _mascot.Remove(old);
+                // Avatar : ses images appartiennent à ses trois morceaux (haut, bas, chaussures), que d'autres tenues
+                // partagent. On ne libère un morceau que si plus aucune tenue en mémoire ne s'en sert.
+                var oldGroups = MascotArtist.GroupKeys(old);
+                if (oldGroups != null)
+                {
+                    var freed = new Dictionary<string, Sprite>();
+                    foreach (var g in oldGroups)
+                    {
+                        bool shared = false;
+                        foreach (var other in _mascot.Keys)
+                        {
+                            var og = MascotArtist.GroupKeys(other);
+                            if (og != null && System.Array.IndexOf(og, g) >= 0) { shared = true; break; }
+                        }
+                        if (shared || !_mascot.TryGetValue(g, out var gs)) continue;
+                        _mascot.Remove(g);
+                        foreach (var kv in gs) freed[g + "/" + kv.Key] = kv.Value;
+                    }
+                    set = freed;
+                }
                 foreach (var sp in set.Values)
                 {
                     if (sp == null) continue;
@@ -242,7 +262,14 @@ namespace Bascule
         /// <summary>Pièces du corps pour une couleur de peau (bras, jambes, torse…), pivot sur l'articulation.</summary>
         public Dictionary<string, Sprite> MascotParts(string skinHex)
         {
-            if (_mascot.TryGetValue(skinHex, out var parts)) return parts;
+            if (_mascot.TryGetValue(skinHex, out var parts))
+            {
+                // Une image détruite (corps libéré) : on recharge ce corps au lieu d'afficher un trou ou un bloc blanc.
+                bool alive = true;
+                foreach (var sp in parts.Values) if (sp == null) { alive = false; break; }
+                if (alive) return parts;
+                _mascot.Remove(skinHex);
+            }
             // Avatar : le corps s'assemble de trois morceaux (haut, bas, chaussures), chacun gardé à part.
             var groups = MascotArtist.GroupKeys(skinHex);
             if (groups != null)
@@ -558,7 +585,7 @@ namespace Bascule
         /// <summary>
         /// À augmenter à chaque modification des dessins (Core/*Art*.cs) : les images en cache sont alors redessinées.
         /// </summary>
-        public const int ArtVersion = 35;
+        public const int ArtVersion = 36;
 
         static string _cacheDir;
 

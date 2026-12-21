@@ -45,11 +45,20 @@ namespace Bascule.Core
                     // Les taches de rousseur n'existent que sur un visage.
                     if (it.Value == (int)Accessory.Freckles) { a.hair = (int)HairStyle.None; a.accessory = it.Value; return HeadArtist.Portrait(AvatarCatalog.ToHead(a), n, Expression.Grin); }
                     return AccessoryOnly(a, it.Value, n);
-                case AvatarTab.Top: a.top = it.Value; return WithUnit(() => TopOnly(a)).FitSquare(n);
-                case AvatarTab.Bottom: a.bottom = it.Value; return WithUnit(() => BottomOnly(a)).FitSquare(n);
-                case AvatarTab.Shoes: a.shoe = it.Value; return WithUnit(() => ShoesOnly(a)).FitSquare(n, 0.1f);
+                case AvatarTab.Top: a.top = it.Value; return Halo(WithUnit(() => TopOnly(a)).FitSquare(n));
+                case AvatarTab.Bottom: a.bottom = it.Value; return Halo(WithUnit(() => BottomOnly(a)).FitSquare(n));
+                case AvatarTab.Shoes: a.shoe = it.Value; return Halo(WithUnit(() => ShoesOnly(a)).FitSquare(n, 0.1f));
                 default: return new Raster(n, n);
             }
+        }
+
+        /// <summary>Lueur claire derrière l'objet : un vêtement sombre reste lisible sur une carte sombre.</summary>
+        static Raster Halo(Raster img)
+        {
+            var glow = img.Silhouette(new Rgba(255, 255, 255, 110));
+            glow.Blur(Math.Max(2, img.Width / 28));
+            img.Underlay(glow);
+            return img;
         }
 
         static Raster WithUnit(Func<Raster> draw)
@@ -114,6 +123,37 @@ namespace Bascule.Core
             var accent = Rgba.FromHex(o.Accent);
             var pin = new Rgba(0, 0, 0, 0);
             var b = new Board();
+            if (o.Bottom != Bottom.Shorts)
+            {
+                // Le pantalon du jeu, tel que Basile le porte debout : une seule pièce, jambes droites, bande continue.
+                var keep = _frame; char keepOnly = _only;
+                Dictionary<string, Part> g;
+                Frame = GameFrame(); _only = 'L'; _trimThigh = _trimShin = null;
+                try
+                {
+                    g = BuildOutfit(new Rgba(224, 172, 105, 0), o);
+                    AddTrim(g, "thigh", _trimThigh);
+                    AddTrim(g, "shin", _trimShin);
+                    foreach (var key in new[] { "shorts", "thigh", "shin" })
+                        if (g.TryGetValue(key, out var p) && p != null) g[key + LineSuffix] = LinePart(p, Frame.Line * U);
+                }
+                finally { _frame = keep; _only = keepOnly; _trimThigh = _trimShin = null; }
+                Part G(string k) => g.TryGetValue(k, out var p) ? p : null;
+                float len = (MascotRig.Thigh + MascotRig.Shin) * 0.995f;
+                foreach (string layer in new[] { LineSuffix, "", TrimSuffix })
+                {
+                    if (layer != TrimSuffix) b.Put(G("shorts" + layer), 0f, MascotRig.ShortsY);
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        float hx = side * MascotRig.HipX, hy = MascotRig.HipY, ax = side * (MascotRig.HipX + 0.04f), ay = hy - len;
+                        MascotRig.TwoBone(hx, hy, ax, ay, MascotRig.Thigh, MascotRig.Shin, side, out float kx, out float ky);
+                        b.Put(G("thigh" + layer), hx, hy, Angle(hx, hy, kx, ky), flipY: side < 0);
+                        b.Put(G("shin" + layer), kx, ky, Angle(kx, ky, ax, ay), flipY: side < 0);
+                    }
+                }
+                // Basile a les jambes courtes : sur l'icône, le pantalon est un peu étiré pour ne pas ressembler à un bermuda.
+                return b.Img.Resized(b.Img.Width, (int)(b.Img.Height * 1.3f));
+            }
             if (o.Bottom != Bottom.Shorts)
             {
                 var thigh = LegPart(MascotRig.Thigh, 0.3f, 0.25f, o.Bottom, color, pin, false);
