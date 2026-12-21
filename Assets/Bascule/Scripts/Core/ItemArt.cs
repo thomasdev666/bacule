@@ -56,9 +56,10 @@ namespace Bascule.Core
                     Bare(); a.beard = it.Value;
                     return CloseUp(a, n, 1.2f, 0.6f, Expression.Calm);
                 case AvatarTab.Mark:
-                    // Un détail est petit : le visage en gros plan, dans un médaillon.
+                    // Un détail est petit : un médaillon qui zoome là où il se trouve, assez large pour le montrer entier.
                     Bare(); a.mark = it.Value;
-                    return Medallion(a, n, 0f, -0.1f, 0.84f, Expression.Calm);
+                    MarkFrame((Accessory)it.Value, out float mx, out float my, out float mk);
+                    return Medallion(a, n, mx, my, mk, Expression.Calm);
                 // Yeux, sourcils, nez, bouche : un médaillon qui zoome sur la partie du visage.
                 case AvatarTab.Eyes: Bare(); a.eyes = it.Value; return Medallion(a, n, 0f, 0.2f, 0.8f, Expression.Calm);
                 case AvatarTab.Brows: Bare(); a.brows = it.Value; return Medallion(a, n, 0f, 0.42f, 0.74f, Expression.Calm);
@@ -277,8 +278,8 @@ namespace Bascule.Core
                 int d = Math.Abs(p.r - q.r) + Math.Abs(p.g - q.g) + Math.Abs(p.b - q.b) + Math.Abs(p.a - q.a) * 2;
                 if (d > 40) only.Pixels[i] = p;
             }
-            // Marge fine : une pièce large (lunettes, bandeau) remplit sa carte.
-            return only.FitSquare(n, 0.03f);
+            // Marge fine : une pièce large (lunettes, bandeau) remplit sa carte. Le monocle, presque carré, garde de l'air autour.
+            return only.FitSquare(n, it.Tab == AvatarTab.Eyewear && it.Value == (int)Accessory.Monocle ? 0.12f : 0.03f);
         }
 
         /// <summary>
@@ -308,6 +309,21 @@ namespace Bascule.Core
             return img;
         }
 
+        /// <summary>Cadrage du médaillon d'un détail : la joue concernée en gros plan, ou tout le visage s'il a deux côtés.</summary>
+        static void MarkFrame(Accessory mark, out float x, out float y, out float k)
+        {
+            switch (mark)
+            {
+                case Accessory.Bandage: x = -0.56f; y = -0.2f; k = 0.52f; break;
+                case Accessory.HeartPaint: x = -0.56f; y = -0.2f; k = 0.52f; break;
+                case Accessory.StarPaint: x = 0.56f; y = -0.2f; k = 0.52f; break;
+                case Accessory.Scar: x = 0.56f; y = -0.2f; k = 0.52f; break;
+                case Accessory.Mole: x = 0.46f; y = -0.4f; k = 0.46f; break;
+                case Accessory.RedNose: x = 0.02f; y = -0.08f; k = 0.66f; break;
+                default: x = 0f; y = -0.06f; k = 1.0f; break;
+            }
+        }
+
         static Raster Medallion(AvatarState a, int n, float ax, float ay, float k, Expression e)
         {
             // La tête est dessinée à la taille où la zone voulue fait juste la largeur de l'icône.
@@ -324,11 +340,11 @@ namespace Bascule.Core
                 {
                     float dx = x + 0.5f - c, dy = y + 0.5f - c, d = (float)Math.Sqrt(dx * dx + dy * dy);
                     if (d > rad + 1f) continue;
-                    int px = (int)(sx + dx * scale), py = (int)(sy + dy * scale);
-                    var p = px >= 0 && py >= 0 && px < big && py < big ? head.Pixels[py * big + px] : default;
+                    // Échantillon adouci (centre des pixels), puis anneau au bord fondu sur un pixel : jamais d'escalier.
+                    var p = head.SampleClear(sx + dx * scale - 0.5f, sy + dy * scale - 0.5f);
                     // Hors du visage, le médaillon garde la couleur de la peau assombrie (jamais de trou).
-                    if (p.a < 250) p = skin.Shadow(0.82f);
-                    if (d > rad - ring) p = skin.Outline();
+                    p = Rgba.Lerp(skin.Shadow(0.82f), p.WithAlpha((byte)255), p.a / 255f);
+                    p = Rgba.Lerp(p, skin.Outline(), d - (rad - ring) + 0.5f);
                     float edge = Math.Max(0f, Math.Min(1f, rad + 0.5f - d));
                     img.Pixels[y * n + x] = new Rgba(p.r, p.g, p.b, (byte)(255 * edge));
                 }
