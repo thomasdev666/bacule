@@ -75,6 +75,9 @@ void Body(string key, string skin, Top top, string main, string accent, Motif mo
 {
     var o = new OutfitDef { Top = top, Main = main, Accent = accent, Motif = motif, Emblem = emblem, Bottom = bottom, BottomColor = bottomColor, Shoe = shoe, ShoeColor = shoeColor, Belt = belt };
     Save(key, () => MascotArtist.BuildOutfit(Rgba.FromHex(skin), o));
+    // Le bas porté (modèle et couleur) : le corps d'un seul tenant dessine le pantalon d'une seule forme (corps.py).
+    File.WriteAllText(Path.Combine(art, racine, key, "tenue.json"),
+        "{\"haut\":\"" + top + "\",\"bas\":\"" + bottom + "\",\"couleur\":\"" + bottomColor + "\"}");
 }
 
 // ---- Mon Basile (l'avatar du joueur dans les maquettes)
@@ -102,6 +105,10 @@ void Corps()
     foreach (Top t in Enum.GetValues(typeof(Top)))
         foreach (var (suffixe, peau) in new[] { ("", S4), ("_cle", Cle) })
             Body("haut_" + t + suffixe, peau, t, "#FF6B6B", "#FFFFFF", Motif.None, Emblem.Bolt, Bottom.Joggers, "#2B2D42", Shoe.HighTops, "#FFC93C");
+    // Les bas, sous le même sweat : jean et pantalon de ville (le jogging est « moi »).
+    Body("bas_Jeans", S4, Top.Hoodie, "#FF6B6B", "#FFFFFF", Motif.None, Emblem.Bolt, Bottom.Jeans, "#3A5A8C", Shoe.Sneakers, "#FFFFFF");
+    Body("bas_Trousers", S4, Top.Hoodie, "#FF6B6B", "#FFFFFF", Motif.None, Emblem.Bolt, Bottom.Trousers, "#6C757D", Shoe.Dress, "#1C1B22");
+    Body("bas_Shorts", S4, Top.Hoodie, "#FF6B6B", "#FFFFFF", Motif.None, Emblem.Bolt, Bottom.Shorts, "#2B2D42", Shoe.Sneakers, "#3A86FF");
     Body("haut_Hoodie_Stars", S4, Top.Hoodie, "#FF6B6B", "#FFFFFF", Motif.Stars, Emblem.Bolt, Bottom.Joggers, "#2B2D42", Shoe.HighTops, "#FFC93C");
     // Basile (débardeur du jeu) et Basile doré (la tenue de la tête 61).
     Save("basile", () => MascotArtist.Build(HeadCatalog.Get(0).BodyKey));

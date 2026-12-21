@@ -27,6 +27,9 @@ BRAS_REPOS = 0.72
 # Jambes au repos : presque tendues (en partie, Basile reste fléchi sous la planche).
 JAMBES_REPOS = 0.905
 CHEVILLE_REPOS = 0.36
+# Pantalon d'une seule forme : demi-largeur de la jambe à la hanche, au genou et à la cheville (unités), par modèle.
+PANTALON = {"Joggers": (0.325, 0.29, 0.24), "Jeans": (0.32, 0.28, 0.24), "Trousers": (0.325, 0.29, 0.255)}
+COUTURE = np.array([233, 162, 59], np.float32) / 255   # fil orange du jean (Stitch dans OutfitArt)
 OURLET = 0.055         # hauteur de l'ourlet du pantalon au-dessus de la cheville (unités)       # écart des chevilles hors partie (en partie : AnkleX, plus large pour l'équilibre)
 _cache = {}
 # Épaisseur du trait du corps proposé, en pixels d'écran (MascotArtist.Frame.Line = 0,05 unité).
@@ -311,14 +314,128 @@ def perso_uni(c, head, corps, expr="Happy", angle=0.0, squash=0.05, pose="planch
         tt = np.clip((r1 * sp.PPU - np.hypot(xx - px, yy - py)) / ((r1 - r0) * sp.PPU), 0, 1)
         return tt * tt * (3 - 2 * tt)
 
+    def pantalon_uni(modele, couleur, jambes):
+        """Le pantalon d'une seule forme, de la taille aux chevilles : un seul contour, une seule ombre, aucune
+        couture à la hanche ni au genou. jambes : [(côté, hanche, genou, cheville)] en unités monde.
+        Les détails de chaque modèle (bande du jogging, coutures du jean, pli du pantalon) suivent la forme."""
+        hh, ww = zone[3] - zone[1], zone[2] - zone[0]
+        yy, xx = np.mgrid[0:hh, 0:ww].astype(np.float32)
+        u = sp.PPU
+        px = lambda pt: (sp.to_px(*pt)[0] - zone[0], sp.to_px(*pt)[1] - zone[1])
+
+        def segment(a_, b_, ra, rb):
+            (ax, ay), (bx, by) = px(a_), px(b_)
+            ex, ey = bx - ax, by - ay
+            t = np.clip(((xx - ax) * ex + (yy - ay) * ey) / max(ex * ex + ey * ey, 1e-6), 0, 1)
+            nx, ny = ax + t * ex, ay + t * ey
+            return np.hypot(xx - nx, yy - ny) - (ra + (rb - ra) * t) * u, t, nx
+
+        def fondu(d1, d2, k):
+            h = np.clip(0.5 + 0.5 * (d2 - d1) / k, 0, 1)
+            return d2 + (d1 - d2) * h - k * h * (1 - h)
+
+        r_h, r_g, r_c = PANTALON[modele]
+        taille = g + R["ShortsY"] - squash + 0.42
+        d, infos = None, []
+        for side, hip, knee, ankle in jambes:
+            dc, _, nxc = segment(hip, knee, r_h, r_g)
+            dt, tt, nxt = segment(knee, ankle, r_g, r_c)
+            dj = fondu(dc, dt, 0.1 * u)
+            infos.append((side, dj, tt, np.where(dc < dt, nxc, nxt), dt < dc))
+            d = dj if d is None else np.minimum(d, dj)
+        # Le bassin : de la taille aux hanches, fondu dans les cuisses.
+        hy = px((x0, jambes[0][1][1]))[1]
+        ty = px((x0, taille))[1]
+        cxp = px((x0, 0))[0]
+        qx = np.abs(xx - cxp) - (R["HipX"] + r_h - 0.03) * u
+        qy = np.abs(yy - (ty + hy) / 2) - (hy - ty) / 2 - 0.02 * u
+        bassin = np.minimum(np.maximum(qx, qy), 0) + np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) - 0.03 * u
+        d = fondu(d, bassin, 0.09 * u)
+        # Sous le haut, le pantalon ne dépasse jamais du vêtement : la hanche s'évase seulement en dessous.
+        d = np.maximum(d, np.abs(xx - cxp) - (0.5 * u + np.maximum(0, yy - (hy - 0.2 * u)) * 0.9))
+        alpha = np.clip(0.5 - d, 0, 1)
+        # Ourlet droit au-dessus de chaque cheville (le pantalon tombe sur la chaussure).
+        for (side, hip, knee, ankle), (_, dj, tt, _, _) in zip(jambes, infos):
+            oy = px((ankle[0], ankle[1] + OURLET))[1]
+            alpha *= np.where(dj < 0.04 * u, np.clip(oy - yy + 0.5, 0, 1), 1)
+        base = np.array([int(couleur[i:i + 2], 16) for i in (1, 3, 5)], np.float32) / 255
+        rgb = np.broadcast_to(base, (hh, ww, 3)).copy()
+        clair = float(base @ np.array([0.299, 0.587, 0.114], np.float32)) > 0.6
+        bande_c = base * 0.6 if clair else np.ones(3, np.float32)
+        encre = base * 0.42 * 0.65 + np.array([40, 25, 60], np.float32) / 255 * 0.35
+
+        def peint(masque, coul, force=1.0):
+            rgb[...] = rgb + (np.asarray(coul, np.float32) - rgb) * (np.clip(masque, 0, 1) * force)[..., None]
+
+        bord = _dedans(alpha)                       # distance au bord, vers l'intérieur
+        sous_taille = np.clip((yy - ty) / (0.18 * u) - 1, 0, 1)
+        ceinture = np.clip((ty + 0.16 * u - yy) + 0.5, 0, 1)
+        for (side, hip, knee, ankle), (_, dj, tt, nx, tibia) in zip(jambes, infos):
+            ici = np.clip(0.5 - dj, 0, 1)
+            dehors = (side * (xx - nx) > 0)
+            bas = tibia & (tt > 0.5)
+            oy = px((ankle[0], ankle[1] + OURLET))[1]
+            if modele == "Joggers":
+                # Bande latérale : elle suit le bord extérieur, d'un seul trait de la hanche à la cheville.
+                peint(ici * dehors * sous_taille * np.clip(1 - np.abs(bord - 0.085 * u) / (0.02 * u), 0, 1) * 2, bande_c)
+                # Bas resserré : bord-côte.
+                cote = ici * np.clip((yy - (oy - 0.13 * u)) + 0.5, 0, 1)
+                peint(cote, base * 0.86)
+                peint(cote * (np.abs(((xx - nx) / u + 5) % 0.055 - 0.0275) < 0.006), encre, 0.4)
+                peint(ici * np.clip(1 - np.abs(yy - (oy - 0.13 * u)) / (0.008 * u), 0, 1), encre, 0.5)
+            elif modele == "Jeans":
+                # Couture le long du bord extérieur, revers plus clair en bas.
+                peint(ici * dehors * sous_taille * np.clip(1 - np.abs(bord - 0.075 * u) / (0.007 * u), 0, 1), COUTURE, 0.9)
+                revers = ici * np.clip((yy - (oy - 0.1 * u)) + 0.5, 0, 1)
+                peint(revers, base + (1 - base) * 0.22)
+                peint(ici * np.clip(1 - np.abs(yy - (oy - 0.1 * u)) / (0.009 * u), 0, 1), encre, 0.6)
+                peint(revers * np.clip(1 - np.abs(yy - (oy - 0.05 * u)) / (0.005 * u), 0, 1), COUTURE, 0.8)
+            else:
+                # Pli du pantalon, au milieu de chaque jambe.
+                peint(ici * sous_taille * np.clip(1 - np.abs(xx - nx) / (0.006 * u), 0, 1), encre, 0.38)
+        # Braguette, puis ceinture selon le modèle.
+        peint(np.clip(1 - np.abs(xx - cxp) / (0.008 * u), 0, 1) * ((yy > ty + 0.17 * u) & (yy < hy + 0.04 * u)), encre, 0.45)
+        if modele == "Joggers":
+            peint(ceinture, base * 0.86)
+            peint(ceinture * (np.abs(((xx - cxp) / u + 5) % 0.06 - 0.03) < 0.006), encre, 0.3)
+            for sg in (-1, 1):
+                sx = cxp + sg * 0.07 * u
+                peint((np.abs(xx - sx - sg * (yy - ty) * 0.12) < 0.016 * u) & (yy > ty + 0.1 * u) & (yy < ty + 0.36 * u), np.ones(3))
+        elif modele == "Jeans":
+            peint(np.clip(1 - np.abs(yy - (ty + 0.13 * u)) / (0.006 * u), 0, 1), COUTURE, 0.9)
+            for sg in (-1, 1):   # poches arrondies
+                rr = np.hypot(xx - (cxp + sg * (R["HipX"] + r_h) * u), yy - ty)
+                peint(np.clip(1 - np.abs(rr - 0.27 * u) / (0.007 * u), 0, 1) * (yy > ty + 0.13 * u), COUTURE, 0.9)
+            peint(np.clip(0.04 * u - np.hypot(xx - cxp, yy - (ty + 0.07 * u)) + 0.5, 0, 1), np.array([201, 162, 39], np.float32) / 255)
+        else:
+            peint(np.clip(0.5 - np.abs(yy - (ty + 0.07 * u)) + 0.05 * u, 0, 1), np.array([58, 42, 32], np.float32) / 255)
+            boucle = (np.abs(xx - cxp) < 0.07 * u) & (np.abs(yy - (ty + 0.07 * u)) < 0.06 * u)
+            trou = (np.abs(xx - cxp) < 0.035 * u) & (np.abs(yy - (ty + 0.07 * u)) < 0.025 * u)
+            peint(boucle & ~trou, np.array([173, 181, 189], np.float32) / 255)
+        j = np.concatenate([rgb, alpha[..., None]], -1)
+        j[..., :3] = _teinte(j[..., :3], *_ombre(bord))
+        return _trait(j, bord, _ligne(bord))
+
     # Bas du corps. Pantalon (le short a la couleur des jambes) : le short d'abord, puis les jambes qui le prolongent,
     # sans couture à la hanche ; short sur jambes nues : les jambes d'abord, le short par-dessus (son ourlet reste).
+    chemin = os.path.join(sp.ART, f"{body}/tenue.json")
+    tenue = json.load(open(chemin)) if os.path.exists(chemin) else {}
+    uni = tenue.get("bas") in PANTALON and tenue.get("haut") not in ("Robe", "Dress", "Suit")
+    if uni:
+        jambes = []
+        for side in (-1, 1):
+            hip = (x0 + side * R["HipX"], g + R["HipY"] - squash)
+            ankle = (x0 + side * (R["AnkleX"] if pose == "planche" else CHEVILLE_REPOS), g + R["AnkleY"])
+            knee = sp.two_bone(*hip, *ankle, R["Thigh"] * kj, R["Shin"] * kj, 1 if side > 0 else -1)
+            jambes.append((side, hip, knee, ankle))
+            pose_(bloc(image_("shoe", ankle, flipx=side < 0)))
+        pose_(pantalon_uni(tenue["bas"], tenue["couleur"], jambes))
     short_ = bloc(image_("shorts", (x0, g + R["ShortsY"] - squash)))
     pantalon = _meme_couleur(part("thigh_repos" if repos else "thigh"), part("shorts"))
-    if pantalon:
+    if pantalon and not uni:
         pose_(short_)
         d_short = _dedans(short_[..., 3])
-    for side in (-1, 1):
+    for side in (() if uni else (-1, 1)):
         hip = (x0 + side * R["HipX"], g + R["HipY"] - squash)
         # Hors partie, debout : jambes presque droites, pieds sous les hanches (un léger écart, pas de jambes arquées).
         ankle = (x0 + side * (R["AnkleX"] if pose == "planche" else CHEVILLE_REPOS), g + R["AnkleY"])
@@ -345,7 +462,7 @@ def perso_uni(c, head, corps, expr="Happy", angle=0.0, squash=0.05, pose="planch
                 pose_(bloc(image_("shoe_back", ankle, flipx=side < 0)))
             pose_(_trait(j, d, ligne))
             pose_(bloc(image_("shoe_front" if "shoe_front" in P else "shoe", ankle, flipx=side < 0)))
-    if not pantalon:
+    if not pantalon and not uni:
         pose_(short_)
 
     # Bras : où va chaque main selon la pose. Le coude plie toujours vers l'extérieur.

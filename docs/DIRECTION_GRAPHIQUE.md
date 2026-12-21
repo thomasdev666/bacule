@@ -159,3 +159,21 @@ Si la proposition est retenue, dans le jeu :
    et « Reprendre la partie » sur l'accueil.
 4. Dans le jeu : redessiner les briques dans `Core/UiArt.cs`, ajouter la police, refaire les écrans un par un,
    avec les aperçus et le contrôle « 0 élément trop serré ».
+
+## Le pantalon d'une seule forme
+
+Un pantalon (jogging, jean, pantalon de ville) n'est plus un short suivi de deux cuisses et de deux mollets : c'est
+**une seule forme**, de la taille aux chevilles, avec un seul contour et une seule ombre. Il n'y a donc aucune couture à
+la hanche ni au genou, quelle que soit la pose (debout, sous la planche, emotes).
+
+- **Même gabarit pour tous les modèles** : largeur à la hanche, au genou et à la cheville dans `PANTALON`
+  (`Tools/maquettes_da/corps.py`). Changer de pantalon ne change que la couleur et les détails, jamais la silhouette :
+  tous les hauts et toutes les chaussures vont donc avec tous les pantalons.
+- **Des jambes avec de la carrure** : Basile n'est pas maigre. La cheville du pantalon est plus large que la tige
+  d'une chaussure montante, qui ne dépasse jamais sur les côtés.
+- **Les détails suivent la forme** : bande latérale et bord-côte du jogging, couture orange et revers du jean, pli et
+  ceinture du pantalon de ville.
+- **Sous le haut**, le pantalon ne dépasse jamais du vêtement ; la hanche s'évase seulement en dessous.
+- Le pantalon tombe par-dessus la chaussure, avec un ourlet droit.
+
+Aperçu : `docs/maquettes/da/pantalons.jpg`. Le short garde pour l'instant l'ancien montage (short + jambes nues).
