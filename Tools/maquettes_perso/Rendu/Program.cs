@@ -28,13 +28,34 @@ void Head(string key, string skin, HairStyle hair, string hc, Accessory acc, Exp
     Png.Save(HeadArtist.Portrait(h, N), Path.Combine(art, "perso", "portraits", key + ".png"));
 }
 
-void Body(string key, string skin, Top top, string main, string accent, Motif motif, Emblem emblem, Bottom bottom, string bottomColor, Shoe shoe, string shoeColor, bool belt = false)
+// Dossier des corps : « perso » (la carrure du jeu) ou « perso_nat » (la proposition de corps plus naturel).
+var racine = "perso";
+
+void Save(string key, Func<System.Collections.Generic.Dictionary<string, Part>> build)
 {
-    var o = new OutfitDef { Top = top, Main = main, Accent = accent, Motif = motif, Emblem = emblem, Bottom = bottom, BottomColor = bottomColor, Shoe = shoe, ShoeColor = shoeColor, Belt = belt };
-    var dir = Path.Combine(art, "perso", key);
+    var dir = Path.Combine(art, racine, key);
     Directory.CreateDirectory(dir);
+    var parts = build();
+    if (MascotArtist.Frame.Natural && !Toon.Aplat)
+    {
+        // Corps naturel : chaque membre existe aussi « sans trait » (<pièce>_fond.png), pour fondre les articulations.
+        MascotArtist.Frame.NoLine = true;
+        foreach (var kv in build())
+            if (kv.Key == "upperArm" || kv.Key == "forearm" || kv.Key == "thigh" || kv.Key == "shin")
+                Png.Save(kv.Value.Image, Path.Combine(dir, kv.Key + "_fond.png"));
+        MascotArtist.Frame.NoLine = false;
+    }
+    if (MascotArtist.Frame.Natural && Toon.Aplat)
+    {
+        // Corps d'un seul tenant : bras et jambes existent aussi à leur longueur « hors partie » (<pièce>_repos.png).
+        MascotArtist.Frame.ArmLength = 0.72f; MascotArtist.Frame.LegLength = 0.95f;
+        foreach (var kv in build())
+            if (kv.Key == "upperArm" || kv.Key == "forearm" || kv.Key == "thigh" || kv.Key == "shin")
+                Png.Save(kv.Value.Image, Path.Combine(dir, kv.Key + "_repos.png"));
+        MascotArtist.Frame.ArmLength = 1f; MascotArtist.Frame.LegLength = 1f;
+    }
     var pv = new StringBuilder("{");
-    foreach (var kv in MascotArtist.BuildOutfit(Rgba.FromHex(skin), o))
+    foreach (var kv in parts)
     {
         Png.Save(kv.Value.Image, Path.Combine(dir, kv.Key + ".png"));
         pv.Append($"\"{kv.Key}\":[{kv.Value.PivotX.ToString(CultureInfo.InvariantCulture)},{kv.Value.PivotY.ToString(CultureInfo.InvariantCulture)},{kv.Value.Image.Width},{kv.Value.Image.Height}],");
@@ -43,22 +64,55 @@ void Body(string key, string skin, Top top, string main, string accent, Motif mo
     File.WriteAllText(Path.Combine(dir, "pivots.json"), pv.ToString());
 }
 
+void Body(string key, string skin, Top top, string main, string accent, Motif motif, Emblem emblem, Bottom bottom, string bottomColor, Shoe shoe, string shoeColor, bool belt = false)
+{
+    var o = new OutfitDef { Top = top, Main = main, Accent = accent, Motif = motif, Emblem = emblem, Bottom = bottom, BottomColor = bottomColor, Shoe = shoe, ShoeColor = shoeColor, Belt = belt };
+    Save(key, () => MascotArtist.BuildOutfit(Rgba.FromHex(skin), o));
+}
+
 // ---- Mon Basile (l'avatar du joueur dans les maquettes)
 Head("moi", S4, HairStyle.Swoosh, Teal, Accessory.Headphones, Expression.Happy);
 Head("moi_magicien", S4, HairStyle.Swoosh, Teal, Accessory.Wizard, Expression.Grin);
 Head("moi_afro", S4, HairStyle.Afro, Teal, Accessory.Headphones, Expression.Happy);
-Body("moi", S4, Top.Hoodie, "#FF6B6B", "#FFFFFF", Motif.None, Emblem.Bolt, Bottom.Joggers, "#2B2D42", Shoe.HighTops, "#FFC93C");
 
 // ---- Coiffures (même peau, même couleur) et accessoires
 foreach (HairStyle s in Enum.GetValues(typeof(HairStyle)))
     Head("ch_" + s, S4, s, Teal, Accessory.None, Expression.Happy);
 foreach (var a in new[] { Accessory.Beanie, Accessory.CatEars, Accessory.Crown, Accessory.Sunglasses, Accessory.Cap, Accessory.Glasses, Accessory.Viking, Accessory.Flower, Accessory.Astronaut })
     Head("acc_" + a, S4, HairStyle.Swoosh, Teal, a, Expression.Happy);
+// Accessoires seuls : la même tête chauve avec et sans l'accessoire ; la différence des deux images donne l'objet.
+Head("nu", S4, HairStyle.None, Teal, Accessory.None, Expression.Happy);
+foreach (var a in new[] { Accessory.Beanie, Accessory.Crown, Accessory.Sunglasses, Accessory.Cap, Accessory.Viking, Accessory.Flower, Accessory.Wizard, Accessory.Headphones, Accessory.TopHat, Accessory.PartyHat })
+    Head("nu_" + a, S4, HairStyle.None, Teal, a, Expression.Happy);
 
-// ---- Hauts (mêmes couleurs que Mon Basile)
-foreach (Top t in Enum.GetValues(typeof(Top)))
-    Body("haut_" + t, S4, t, "#FF6B6B", "#FFFFFF", Motif.None, Emblem.Bolt, Bottom.Joggers, "#2B2D42", Shoe.HighTops, "#FFC93C");
-Body("haut_Hoodie_Stars", S4, Top.Hoodie, "#FF6B6B", "#FFFFFF", Motif.Stars, Emblem.Bolt, Bottom.Joggers, "#2B2D42", Shoe.HighTops, "#FFC93C");
+// ---- Corps : une fois avec la carrure du jeu, une fois avec la proposition de corps naturel
+// (MascotArtist.Frame.Natural). Même squelette, sauf l'épaule et l'écart des pieds (voir Tools/maquettes_da/corps.py).
+// La peau « Cle » sert à détourer un vêtement : ce qui change entre les deux peaux est de la peau, le reste du tissu.
+const string Cle = "#3A86FF";
+void Corps()
+{
+    Body("moi", S4, Top.Hoodie, "#FF6B6B", "#FFFFFF", Motif.None, Emblem.Bolt, Bottom.Joggers, "#2B2D42", Shoe.HighTops, "#FFC93C");
+    foreach (Top t in Enum.GetValues(typeof(Top)))
+        foreach (var (suffixe, peau) in new[] { ("", S4), ("_cle", Cle) })
+            Body("haut_" + t + suffixe, peau, t, "#FF6B6B", "#FFFFFF", Motif.None, Emblem.Bolt, Bottom.Joggers, "#2B2D42", Shoe.HighTops, "#FFC93C");
+    Body("haut_Hoodie_Stars", S4, Top.Hoodie, "#FF6B6B", "#FFFFFF", Motif.Stars, Emblem.Bolt, Bottom.Joggers, "#2B2D42", Shoe.HighTops, "#FFC93C");
+    // Basile (débardeur du jeu) et Basile doré (la tenue de la tête 61).
+    Save("basile", () => MascotArtist.Build(HeadCatalog.Get(0).BodyKey));
+    Save("dore", () => MascotArtist.Build(HeadCatalog.Get(61).BodyKey));
+}
+Corps();
+racine = "perso_nat";
+MascotArtist.Frame = new MascotArtist.BodyFrame { Natural = true };
+Corps();
+// Corps d'un seul tenant : les mêmes pièces en aplats, membres sans trait. Le contour et l'ombre sont ensuite calculés
+// sur le personnage entier (Tools/maquettes_da/corps.py), pour qu'aucune articulation ne se voie.
+racine = "perso_uni";
+MascotArtist.Frame = new MascotArtist.BodyFrame { Natural = true, NoLine = true };
+Toon.Aplat = true;
+Corps();
+Toon.Aplat = false;
+MascotArtist.Frame = new MascotArtist.BodyFrame();
+racine = "perso";
 
 // ---- D'autres joueurs (écran « Nouvelle saison »)
 Head("v1", S1, HairStyle.Curly, Red, Accessory.Glasses, Expression.Grin);

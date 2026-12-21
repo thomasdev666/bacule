@@ -1,45 +1,33 @@
 """
 Direction graphique « premium » (proposition, rien dans le jeu) : prépare les images des maquettes.
-Les personnages sont ceux du jeu (têtes et tenues composées par Tools/maquettes_perso/Rendu).
+Les personnages sont ceux du jeu (têtes et tenues composées par Tools/maquettes_perso/Rendu), assemblés par corps.py
+avec le corps proposé : plus naturel et d'un seul tenant (aucune articulation visible). Les objets sont montrés seuls : un haut sans tête, un pantalon sans chaussures,
+un accessoire sans visage.
 
   dotnet run --project Tools/ArtPreview -c Release -- Exports/art
   dotnet run --project Tools/maquettes_perso/Rendu -c Release -- Exports/art
-  python3 Tools/maquettes_da/scenes.py
+  python3 Tools/maquettes_da/scenes.py          (demande numpy et scipy : pip install numpy scipy)
 """
-import json
+import math
 import os
 import sys
 
-from PIL import Image
+import numpy as np
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from scipy import ndimage
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ART = os.path.join(ROOT, "Exports/art")
 OUT = os.path.join(ROOT, "Exports/maquettes_da/img")
 os.makedirs(OUT, exist_ok=True)
 sys.path.insert(0, os.path.join(ROOT, "Tools"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.argv = [sys.argv[0], ART, "/tmp", "rien"]
 import scene_preview as sp  # noqa: E402
+import corps  # noqa: E402
 
-W, H = sp.W, sp.H
-
-
-def avatar(head, body, expr="Happy", angle=0.0, plank=True, crop=True):
-    """Un avatar en pied (pose de la partie), recadré sur ses pixels. Sans planche : bras levés, sans coussin."""
-    c = sp.Canvas(Image.new("RGBA", (W, H), (0, 0, 0, 0)))
-    load = sp.load
-    if not plank:
-        sp.load = lambda k: Image.new("RGBA", (4, 4), (0, 0, 0, 0)) if k.endswith("/cushion.png") else load(k)
-    try:
-        pivot, along, hands = sp.mascot(c, 0, angle, 0.05, expr, head=head, body=body)
-    finally:
-        sp.load = load
-    if plank:
-        sp.plank(c, pivot, angle, 6.3)
-    P = json.load(open(os.path.join(ART, f"{body}/pivots.json")))
-    for hand, side in hands:
-        c.sprite(sp.load(f"{body}/hand.png"), *hand, pivot=P["hand"][:2], scale=sp.PPU / sp.PART_PPU, rot=-angle, flipx=side < 0)
-    im = c.img
-    return im.crop(im.getbbox()) if crop else im
+# Cadre commun des personnages : 3,4 unités de chaque côté, du sol - 0,25 à sol + 5,7 (680 × 595 px, pieds à y = 570).
+DEMI, HAUT, BAS = 3.4, 5.7, -0.25
 
 
 def save(im, name):
@@ -47,29 +35,134 @@ def save(im, name):
     print(name, im.size)
 
 
-def bust(head, body, expr="Happy"):
-    """Du haut de la tête aux hanches, bras levés."""
-    im = avatar(head, body, expr, plank=False, crop=False)
-    g = sp.GROUND_Y
-    l, t = sp.to_px(-1.05, g + 4.75)
-    r, b = sp.to_px(1.05, g + 1.75)
+def cadre(im, demi=DEMI, haut=HAUT, bas=BAS):
+    l, t = sp.to_px(-demi, sp.GROUND_Y + haut)
+    r, b = sp.to_px(demi, sp.GROUND_Y + bas)
     return im.crop((int(l), int(t), int(r), int(b)))
 
 
-# Le monde du jeu (fond de l'accueil).
-save(sp.world(0).img.convert("RGB"), "monde")
+def perso(head, body, nat=True, **kw):
+    """nat : le corps proposé, d'un seul tenant (corps.perso_uni) ; sinon le corps du jeu, pièce par pièce."""
+    if nat:
+        return cadre(corps.image(head, body, uni=True, crop=False, **kw))
+    return cadre(corps.image(head, body, nat=False, crop=False, **kw))
 
-# Mon Basile : avec la planche (accueil, éditeur) et bras levés (récompense, boutique).
-save(avatar("moi", "perso/moi", angle=-3.0), "moi_planche")
-save(avatar("moi", "perso/moi"), "moi")
-for key in ("acc_Viking", "acc_Crown", "acc_Astronaut", "moi_magicien"):
-    save(avatar(key, "perso/moi", "Grin", plank=False), "joie_" + key)
-for t in ("Tank", "TShirt", "Sweater", "Hoodie", "Jersey", "Suit", "Space", "Jacket"):
-    save(bust("moi", f"perso/haut_{t}"), "buste_" + t)
 
-# Coffre fermé (couvercle posé sur la caisse).
-base, lid = sp.load("ui/chest_base.png"), sp.load("ui/chest_lid.png")
-ch = Image.new("RGBA", (512, 470), (0, 0, 0, 0))
-ch.alpha_composite(base, (0, 133))
-ch.alpha_composite(lid, (0, 0))
-save(ch.crop(ch.getbbox()), "coffre")
+def rogne(im, marge=6):
+    l, t, r, b = im.getbbox()
+    return im.crop((max(0, l - marge), max(0, t - marge), min(im.width, r + marge), min(im.height, b + marge)))
+
+
+def vetement(top):
+    """Le haut seul : buste et manches sans tête ni mains. La peau est retirée en comparant deux dessins du même haut
+    sur deux peaux différentes : ce qui change est de la peau, ce qui ne change pas est du tissu."""
+    a, b = (corps.image("nu", f"haut_{top}{suf}", nat=True, crop=False, pose="vetement", montre={"haut", "bras"}, mains=False, ombre=False)
+            for suf in ("", "_cle"))
+    d = ImageChops.difference(a.convert("RGB"), b.convert("RGB")).convert("L").point(lambda v: 255 if v > 5 else 0)
+    peau = d.filter(ImageFilter.MaxFilter(3))
+    alpha = ImageChops.multiply(a.split()[3], ImageChops.invert(peau))
+    # Petites miettes de contour laissées autour de la peau : on ne garde que ce qui touche du tissu.
+    tissu = alpha.point(lambda v: 255 if v > 200 else 0).filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(9))
+    alpha = ImageChops.multiply(alpha, tissu)
+    # Un haut à manches courtes laisse des miettes aux poignets (bracelets) : on ne garde que le plus gros morceau.
+    lab, n = ndimage.label(np.asarray(alpha) > 40)
+    if n > 1:
+        tailles = ndimage.sum(np.ones_like(lab), lab, range(1, n + 1))
+        garde = Image.fromarray(((lab == 1 + int(np.argmax(tailles))) * 255).astype("uint8")).filter(ImageFilter.MaxFilter(5))
+        alpha = ImageChops.multiply(alpha, garde)
+    out = a.copy()
+    out.putalpha(alpha)
+    return rogne(out)
+
+
+def pantalon(body="moi"):
+    """Le bas seul : hanches et jambes, sans chaussures."""
+    return rogne(corps.image("nu", body, nat=True, crop=False, pose="bas", montre={"jambes", "bas"}, ombre=False))
+
+
+def accessoire(nom):
+    """L'accessoire seul : différence entre la tête chauve avec et sans lui."""
+    out = Image.new("RGBA", (384, 384), (0, 0, 0, 0))
+    for calque in ("back", "front"):
+        a, b = sp.load(f"layers/nu_{nom}_{calque}.png"), sp.load(f"layers/nu_{calque}.png")
+        d = ImageChops.difference(a, b).convert("RGB").convert("L").point(lambda v: 255 if v > 8 else 0)
+        da = ImageChops.difference(a.split()[3], b.split()[3]).point(lambda v: 255 if v > 8 else 0)
+        m = ImageChops.lighter(d, da).filter(ImageFilter.MaxFilter(3))
+        piece = a.copy()
+        piece.putalpha(ImageChops.multiply(a.split()[3], m))
+        out.alpha_composite(piece)
+    return rogne(out)
+
+
+def logo():
+    """Le logo du jeu actuel (Screens.cs, recopié de scene_preview.home_screen) : 7 lettres de couleur qui flottent."""
+    k = 2
+    out = Image.new("RGBA", (920 * k, 300 * k), (0, 0, 0, 0))
+    for i, (ch, col) in enumerate(zip("BASCULE", ["Primary", "Accent", "Play", "Secondary", "Purple", "Primary", "Accent"])):
+        layer = Image.new("RGBA", (200 * k, 240 * k), (0, 0, 0, 0))
+        sp.title(layer, ch, (0, 0, 200 * k, 240 * k), 156 * k, color=sp.rgb(sp.COL[col]))
+        layer = layer.rotate(math.sin(i * 0.6) * 5 + 2, resample=Image.BICUBIC)
+        out.alpha_composite(layer, (int((460 + (i - 3) * 118 - 100) * k), int((30 - math.sin(i * 1.2) * 10) * k)))
+    return rogne(out)
+
+
+def roue():
+    """La roue de la chance en icône : la roue du jeu, avec son moyeu doré, ses ampoules, ses lots et sa flèche."""
+    k = 720
+    im = Image.new("RGBA", (k, k + 40), (0, 0, 0, 0))
+    im.alpha_composite(sp.load("ui/wheel.png"), (0, 40))
+    cx, cy = k / 2, 40 + k / 2
+    d = ImageDraw.Draw(im)
+    for i in range(8):           # un lot par part : pièce, étoile, cadeau, couronne
+        a = math.radians(i * 45 + 22.5)
+        ic = sp.load(f"ui/icon_{('Coin', 'Star', 'Gift', 'Crown')[i % 4]}.png").resize((118, 118), Image.LANCZOS)
+        ic = ic.rotate(-math.degrees(a) - 90 + 180, resample=Image.BICUBIC)
+        ombre = Image.new("RGBA", ic.size, (20, 16, 74, 0)); ombre.putalpha(ic.split()[3].point(lambda v: int(v * 0.45)))
+        x, y = cx + math.cos(a) * 205, cy + math.sin(a) * 205
+        im.alpha_composite(ombre, (int(x - 59), int(y - 53)))
+        im.alpha_composite(ic, (int(x - 59), int(y - 59)))
+    for i in range(16):          # ampoules sur la jante
+        a = math.radians(i * 22.5 + 11.25)
+        x, y = cx + math.cos(a) * 332, cy + math.sin(a) * 332
+        d.ellipse((x - 17, y - 17, x + 17, y + 17), fill=(20, 16, 74))
+        d.ellipse((x - 12, y - 12, x + 12, y + 12), fill=(255, 250, 214) if i % 2 == 0 else (255, 214, 84))
+        d.ellipse((x - 7, y - 9, x - 1, y - 3), fill=(255, 255, 255))
+    for r, col in ((96, (20, 16, 74)), (86, (255, 181, 31)), (70, (255, 233, 130)), (52, (255, 196, 33))):   # moyeu
+        d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=col)
+    st = sp.load("ui/icon_Star.png").resize((84, 84), Image.LANCZOS)
+    im.alpha_composite(st, (int(cx - 42), int(cy - 44)))
+    # flèche rouge, en haut
+    d.polygon([(cx - 78, 6), (cx + 78, 6), (cx, 150)], fill=(20, 16, 74))
+    d.polygon([(cx - 56, 18), (cx + 56, 18), (cx, 122)], fill=(244, 69, 63))
+    d.polygon([(cx - 56, 18), (cx + 56, 18), (cx + 36, 44), (cx - 36, 44)], fill=(255, 154, 138))
+    return im
+
+
+if __name__ == "__main__":
+    # Le monde du jeu (fond de l'accueil).
+    save(sp.world(0).img.convert("RGB"), "monde")
+    # Mon Basile : avec la planche (accueil, éditeur), fier ou joyeux (boutique, récompense).
+    save(perso("moi", "moi", planche=True, angle=-3.0), "moi_planche")
+    save(perso("acc_Viking", "moi", pose="joie", expr="Grin"), "joie_viking")
+    save(perso(61, "dore", pose="fier", expr="Grin"), "dore_fier")
+    # Les objets seuls.
+    for t in ("Tank", "TShirt", "Sweater", "Hoodie", "Jersey", "Shirt", "Space", "Jacket"):
+        save(vetement(t), "haut_" + t)
+    save(pantalon(), "pantalon")
+    for a in ("Sunglasses", "Viking", "Wizard", "Crown", "Cap", "Beanie", "Headphones", "TopHat", "PartyHat", "Flower"):
+        save(accessoire(a), "accessoire_" + a)
+    save(logo(), "logo")
+    save(roue(), "roue")
+    # Coffre fermé (couvercle posé sur la caisse).
+    base, lid = sp.load("ui/chest_base.png"), sp.load("ui/chest_lid.png")
+    ch = Image.new("RGBA", (512, 470), (0, 0, 0, 0))
+    ch.alpha_composite(base, (0, 133))
+    ch.alpha_composite(lid, (0, 0))
+    save(ch.crop(ch.getbbox()), "coffre")
+    # Le corps : aujourd'hui et proposé, dans les mêmes poses (en partie, sans planche, dans la boutique).
+    for nom, head, body in (("moi", "moi", "moi"), ("basile", 0, "basile"), ("dore", 61, "dore")):
+        save(perso(head, body, nat=False, planche=True, angle=-3.0), f"corps_{nom}_planche_avant")
+        save(perso(head, body, nat=True, planche=True, angle=-3.0), f"corps_{nom}_planche_apres")
+        save(perso(head, body, nat=False, pose="planche", expr="Grin", coussin=False), f"corps_{nom}_repos_avant")
+        for pose in ("fier", "bas", "joie", "coucou"):
+            save(perso(head, body, nat=True, pose=pose, expr="Grin"), f"corps_{nom}_{pose}_apres")

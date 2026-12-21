@@ -41,11 +41,15 @@ namespace Bascule.Core
                 upper = Segment(MascotRig.UpperArm, 0.24f, 0.18f, skin, (img, limb, ax, bx) =>
                 {
                     float u = U, x1 = ax + (bx - ax) * 0.42f;
-                    var sleeve = Shape.Intersect(limb.Grow(0.035f * u), Shape.HalfPlane(1, 0, x1));
-                    Toon.Part(img, sleeve, main, 0.5f * u, Limb);
+                    var sleeve = Shape.Intersect(limb.Grow((Frame.Natural ? Frame.Cloth : 0.035f) * u), Shape.HalfPlane(1, 0, x1));
+                    if (Frame.Natural) NatPart(img, sleeve, NatBand.Grow(Frame.Cloth * u), main, 0.5f * u);
+                    else Toon.Part(img, sleeve, main, 0.5f * u, Limb);
                     ApplyMotif(img, sleeve, limbMotif, main, accent, true);
                     var hem = Shape.Intersect(sleeve.Grow(0.005f * u), Shape.HalfPlane(-1, 0, -(x1 - 0.07f * u)));
                     img.FillClipped(sleeve.Grow(0.005f * u), hem, Contrast(accent, main), 1f);
+                    // Sans trait autour du membre, le bout de la manche garde le sien (tissu sur peau).
+                    if (Frame.Natural && Frame.NoLine)
+                        img.FillClipped(limb.Grow((Frame.Cloth + Frame.Line) * u), Shape.Box(x1 + 0.5f * Frame.Line * u, 0, 0.5f * Frame.Line * u, 10 * u), main.Outline(), 1f);
                 }, 1);
                 fore = Forearm(skin, main, accent);
             }
@@ -274,6 +278,7 @@ namespace Bascule.Core
                 Shape.Poly(cx - 0.86f * u, cy + 0.68f * u, cx + 0.86f * u, cy + 0.68f * u, cx + 0.66f * u, cy + 0.05f * u, cx - 0.66f * u, cy + 0.05f * u).Grow(0.08f * u), 0.25f * u);
             var body = Shape.Poly(cx - 0.66f * u, cy + 0.4f * u, cx + 0.66f * u, cy + 0.4f * u, cx + 0.64f * u, cy + hemY * u, cx - 0.64f * u, cy + hemY * u).Grow(0.05f * u);
             var cloth = Shape.Smooth(shoulders, body, 0.2f * u);
+            if (Frame.Natural) cloth = NatBust(cx, cy, Frame.Cloth, hemY);
             var trim = Contrast(accent, main);
 
             switch (o.Top)
@@ -496,10 +501,10 @@ namespace Bascule.Core
 
         static Shape TrouserShape(float cx, float cy)
         {
-            float u = U;
-            var waist = Shape.Box(cx, cy + 0.2f * u, 0.66f * u, 0.22f * u, 0.1f * u);
-            var legL = Shape.Box(cx - 0.36f * u, cy - 0.12f * u, 0.33f * u, 0.32f * u, 0.1f * u, -8f);
-            var legR = Shape.Box(cx + 0.36f * u, cy - 0.12f * u, 0.33f * u, 0.32f * u, 0.1f * u, 8f);
+            float u = U, hx = (Frame.Natural ? Frame.Hips : 1f) * u;   // hx : largeur des hanches
+            var waist = Shape.Box(cx, cy + 0.2f * u, 0.66f * hx, 0.22f * u, 0.1f * u);
+            var legL = Shape.Box(cx - 0.36f * hx, cy - 0.12f * u, 0.33f * hx, 0.32f * u, 0.1f * u, -8f);
+            var legR = Shape.Box(cx + 0.36f * hx, cy - 0.12f * u, 0.33f * hx, 0.32f * u, 0.1f * u, 8f);
             return Shape.Smooth(waist, Shape.Union(legL, legR), 0.15f * u);
         }
 
@@ -535,7 +540,7 @@ namespace Bascule.Core
                     for (int sgn = -1; sgn <= 1; sgn += 2)
                     {
                         Toon.Part(img, Shape.Capsule(cx + sgn * 0.06f * u, cy + 0.3f * u, cx + sgn * 0.09f * u, cy + 0.08f * u, 0.018f * u), Rgba.White, 0.1f * u, Limb);
-                        img.FillClipped(pants, Shape.Capsule(cx + sgn * 0.64f * u, cy + 0.26f * u, cx + sgn * 0.74f * u, cy - 0.4f * u, 0.035f * u), Contrast(Rgba.White, color), 1f);
+                        img.FillClipped(pants, Shape.Capsule(cx + sgn * 0.64f * (Frame.Natural ? Frame.Hips : 1f) * u, cy + 0.26f * u, cx + sgn * 0.74f * (Frame.Natural ? Frame.Hips : 1f) * u, cy - 0.4f * u, 0.035f * u), Contrast(Rgba.White, color), 1f);
                     }
                     break;
             }

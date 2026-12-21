@@ -1,12 +1,16 @@
 # Nouvelle direction graphique (proposition)
 
 Ce document décrit une proposition. Rien de ce qu'il contient n'est encore dans le jeu.
-Maquettes : `docs/maquettes/da` (`planche.jpg` : les 4 écrans ; `avant_apres.jpg` : accueil et boutique avant / après).
+Maquettes : `docs/maquettes/da` (`planche.jpg` : tous les écrans ; `avant_apres.jpg` : accueil et boutique avant / après ;
+`5_corps.jpg` et `corps_gros_plan.jpg` : le corps de Basile aujourd'hui et proposé).
 
 ```
-python3 Tools/maquettes_da/scenes.py
+dotnet run --project Tools/ArtPreview -c Release -- Exports/art
+dotnet run --project Tools/maquettes_perso/Rendu -c Release -- Exports/art
+python3 Tools/maquettes_da/scenes.py        # demande numpy et scipy
 python3 Tools/maquettes_da/build.py
 node Tools/maquettes_da/shot.js
+python3 Tools/maquettes_da/planche.py
 ```
 
 ## Ce qui faisait « bas de gamme »
@@ -54,13 +58,49 @@ dessinée par `Core/UiArt.cs` et rangée dans l'ArtPack, comme les boutons actue
 
 ## Les écrans
 
-1. **Accueil** : le monde du jeu, Basile au centre, le logo aux couleurs de la marque avec un double contour,
-   les raccourcis en tuiles avec de vrais dessins, la saison au-dessus d'un seul gros bouton JOUER.
-2. **Mon Basile** : Basile sur un podium éclairé, les onglets accrochés au panneau, les couleurs en billes brillantes,
-   les cartes par rareté avec leur état (équipé, prix, défi, événement).
-3. **Boutique** : une offre vedette avec un vrai visuel (Basile doré qui sort du cadre), la boutique du jour,
+1. **Accueil** : le monde du jeu, Basile au centre, le logo du jeu actuel (les 7 lettres de couleur qui flottent, gardé
+   tel quel), les raccourcis en tuiles avec de vrais dessins qui tiennent dans leur tuile (coffre, roue détaillée),
+   la saison au-dessus d'un seul gros bouton JOUER, placé nettement au-dessus de la barre du bas.
+2. **Mon Basile** (`2_mon_basile`, `2b_mon_basile_haut`) : Basile sur un podium éclairé, les onglets accrochés au
+   panneau, les couleurs en billes brillantes, les cartes par rareté avec leur état (équipé, prix, défi, événement).
+   Ordre des onglets : Peau, Coiffure, Haut, Bas, Chaussures, Accessoire, Planche (le corps de haut en bas, puis ce
+   qu'on ajoute par-dessus).
+3. **Boutique** : une offre vedette avec un vrai visuel (Basile doré, les poings sur les hanches), la boutique du jour,
    « Sans publicité » et les pièces gratuites, puis les lots de pièces. Les offres et les prix sont ceux du jeu actuel.
 4. **Nouvel objet** : la carte légendaire, les rayons dorés, Basile qui porte déjà l'objet, un bouton « Équiper ».
+5. **Le corps de Basile** (`5_corps`) : aujourd'hui et proposé, en partie, sans la planche et dans la boutique.
+
+**Un objet est toujours montré seul** : un haut sans tête ni mains, un pantalon sans chaussures, un accessoire sans
+visage (onglets, grilles, boutique du jour). Seules les coiffures gardent la tête, puisqu'elles se portent dessus.
+
+## Le corps de Basile : une seule forme qui plie
+
+Aujourd'hui, le corps est fait de pièces posées les unes sur les autres (buste, haut du bras, avant-bras, main, cuisse,
+mollet), chacune avec son contour et son ombre : on voit chaque articulation, et les épaules sont très larges.
+
+La proposition :
+
+- **Une carrure plus naturelle** : épaules moins larges et tombantes, buste plus étroit que les épaules, bras sans
+  biceps bombé, pieds moins écartés. Hors partie, les bras sont plus courts (en partie, ils doivent atteindre la
+  planche au-dessus de la tête) et Basile ne garde pas les bras levés : poings sur les hanches, salut, poing levé.
+- **Un seul contour** autour de tout le personnage : plus de trait à l'épaule, au coude, au genou ni au poignet.
+  Le bras sort de l'épaule ; son trait ne reprend que sous l'aisselle, là où il passe devant le buste.
+- **Une seule lumière** (en haut à gauche), calculée sur le personnage entier : la teinte ne change plus d'une pièce
+  à l'autre, quel que soit l'angle du membre.
+
+Comment c'est fait dans les maquettes : `MascotArtist.Frame` (`Natural`, `NoLine`) et `Toon.Aplat` dessinent les mêmes
+pièces en aplats, membres sans trait (`Exports/art/perso_uni`) ; `Tools/maquettes_da/corps.py` (`perso_uni`) les pose,
+puis calcule le contour et l'ombre sur l'ensemble. Ces réglages sont éteints par défaut : les dessins du jeu sont
+identiques au pixel près.
+
+Si la proposition est retenue, dans le jeu :
+
+1. reporter la carrure dans `MascotRig` (valeurs `NAT` de `corps.py`) et dans `Tools/scene_preview.py` ;
+2. deux images par pièce (le trait dessous, l'aplat dessus), triées par groupe (jambe, buste, bras) : le contour
+   n'apparaît alors qu'au bord de l'ensemble, sans calcul en partie ;
+3. l'ombre commune par un petit shader sur le personnage, ou dessinée une fois par pose pour les écrans fixes ;
+4. les poses hors partie dans `MascotView` (boutique, Mon Basile, récompense) ;
+5. refaire le pack d'images (`Tools/ArtPack`) et augmenter `ArtCache.ArtVersion`.
 
 ## Ce que la recherche a apporté
 
@@ -73,8 +113,8 @@ dessinée par `Core/UiArt.cs` et rangée dans l'ArtPack, comme les boutons actue
 
 ## La suite
 
-1. Valider la direction sur ces 4 écrans (ou la corriger).
-2. Décliner les autres écrans : partie en cours, fin de partie, duel, classement, saison, réglages.
-3. Décider du style des personnages (garder le dessin actuel ou le retravailler).
+1. Valider la direction sur ces écrans (ou la corriger), puis peaufiner chaque élément un par un.
+2. Valider le corps proposé (ou le corriger) avant de le porter dans le jeu.
+3. Décliner les autres écrans : partie en cours, fin de partie, duel, classement, saison, réglages.
 4. Dans le jeu : redessiner les briques dans `Core/UiArt.cs`, ajouter la police, refaire les écrans un par un,
    avec les aperçus et le contrôle « 0 élément trop serré ».

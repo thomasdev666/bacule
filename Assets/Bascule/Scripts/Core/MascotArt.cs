@@ -65,6 +65,82 @@ namespace Bascule.Core
         /// </summary>
         public static float U = 160f;
 
+        /// <summary>
+        /// Carrure du corps. Par défaut (Natural = false) : le corps du jeu, dessiné à l'identique. Natural = true : la
+        /// proposition de corps plus naturel (Tools/maquettes_perso/Rendu), où l'épaule est un rond centré sur
+        /// l'articulation, de même rayon et de même trait sur le buste et sur le haut du bras : le bras s'emboîte dans
+        /// l'épaule quelle que soit la pose. Le coude et le poignet se raccordent de la même façon.
+        /// </summary>
+        public sealed class BodyFrame
+        {
+            public bool Natural;
+            /// <summary>Articulation de l'épaule (unités, comme MascotRig.ShoulderX / ShoulderY).</summary>
+            public float ShoulderX = 0.58f, ShoulderY = 3.12f;
+            /// <summary>Rayons du bras nu : épaule, coude, poignet.</summary>
+            public float Cap = 0.215f, Elbow = 0.17f, Wrist = 0.135f;
+            /// <summary>Épaisseur d'un vêtement par-dessus la peau.</summary>
+            public float Cloth = 0.03f;
+            /// <summary>Demi-largeur du buste nu sous les bras et à la taille.</summary>
+            public float Chest = 0.55f, Waist = 0.49f;
+            /// <summary>Épaisseur du trait, la même sur tout le corps.</summary>
+            public float Line = 0.05f;
+            /// <summary>Jambes et hanches par rapport au jeu.</summary>
+            public float Legs = 0.9f, Hips = 0.86f;
+            /// <summary>Dessine les membres sans leur trait (même taille) : la pièce « fondue » posée sur une articulation
+            /// pour que le contour ne coupe pas le coude, le genou ni le dessus de l'épaule.</summary>
+            public bool NoLine;
+            /// <summary>Longueur des bras et des jambes par rapport au squelette (hors partie, sans planche à tenir
+            /// au-dessus de la tête, les bras sont plus courts).</summary>
+            public float ArmLength = 1f, LegLength = 1f;
+        }
+
+        public static BodyFrame Frame = new BodyFrame();
+
+        /// <summary>Le membre en cours, prolongé au-delà de ses deux bouts (voir NatPart).</summary>
+        static Shape NatBand;
+
+        /// <summary>
+        /// Dessine un membre du corps naturel (ou une manche posée dessus) : trait de l'épaisseur commune, ombre le long du
+        /// bord bas et lumière le long du bord haut. Ombre et lumière sont calculées sur le membre prolongé (band) : elles ne
+        /// marquent pas ses bouts ronds, donc pas les articulations.
+        /// </summary>
+        static void NatPart(Raster img, Shape s, Shape band, Rgba color, float size)
+        {
+            // Sans trait : la forme prend la place du trait, avec la même ombre (aucun liseré ne marque l'articulation).
+            if (Frame.NoLine) s = s.Grow(Frame.Line * U);
+            else img.Fill(s.Grow(Frame.Line * U), color.Outline());
+            if (Toon.Aplat) { img.Fill(s, color); return; }
+            img.Fill(s, Paint.Linear(color.Light(1.07f), 0, s.Y1, color.Shade(0.97f), 0, s.Y0));
+            img.FillClipped(s, band.Move(0, 0.3f * size).Not(), color.Shadow(0.8f), 0.3f * size);
+            img.FillClipped(s, band.Move(0, -0.08f * size).Not(), color.Light(1.35f), 0.15f * size, 0.35f);
+        }
+
+        /// <summary>Centre de l'épaule dans l'image du buste (cx, cy = centre du buste) et rayon du rond d'épaule.</summary>
+        static void NatShoulder(float cy, float pad, out float jx, out float jy, out float r)
+        {
+            jx = Frame.ShoulderX * U; jy = cy + (Frame.ShoulderY - MascotRig.TorsoY) * U; r = (Frame.Cap + pad) * U;
+        }
+
+        /// <summary>Épaules du corps naturel : les deux ronds d'épaule et la pente du trapèze jusqu'au cou.</summary>
+        static Shape NatShoulders(float cx, float cy, float pad)
+        {
+            float u = U;
+            NatShoulder(cy, pad, out float jx, out float jy, out float r);
+            var caps = Shape.Union(Shape.Circle(cx - jx, jy, r), Shape.Circle(cx + jx, jy, r));
+            var trap = Shape.Poly(cx - 0.17f * u, cy + 0.9f * u + pad * u, cx + 0.17f * u, cy + 0.9f * u + pad * u, cx + jx, jy + r, cx - jx, jy + r);
+            return Shape.Union(caps, trap, Shape.Box(cx, jy, jx, r));
+        }
+
+        /// <summary>Buste du corps naturel, des épaules à l'ourlet : plus étroit que les épaules, creux sous les bras.</summary>
+        static Shape NatBust(float cx, float cy, float pad, float hemY)
+        {
+            float u = U;
+            NatShoulder(cy, pad, out _, out float jy, out _);
+            float c = (Frame.Chest + pad) * u, w = (Frame.Waist + pad) * u;
+            var chest = Shape.Poly(cx - c, jy, cx + c, jy, cx + w, cy + hemY * u, cx - w, cy + hemY * u).Grow(0.04f * u);
+            return Shape.Smooth(NatShoulders(cx, cy, pad), chest, 0.1f * u);
+        }
+
         public static readonly Rgba Tank = Rgba.FromHex("#E63946");
         public static readonly Rgba ShortsColor = Rgba.FromHex("#2B3A67");
         public static readonly Rgba Leather = Rgba.FromHex("#8B5A2B");
@@ -73,7 +149,11 @@ namespace Bascule.Core
         public static readonly Rgba Sock = Rgba.FromHex("#FFFFFF");
         public static readonly Rgba Ink = Rgba.FromHex("#2B2D42");
 
-        static readonly Toon.Style Body = new Toon.Style { Outline = 0.03f, Shade = 0.18f, Soft = 0.14f, ShadeStrength = 0.8f, Rim = 0.04f, RimOpacity = 0.45f, Specular = false };
+        static readonly Toon.Style BodyNat = new Toon.Style { Outline = 0.025f, Shade = 0.18f, Soft = 0.14f, ShadeStrength = 0.8f, Rim = 0.04f, RimOpacity = 0.45f, Specular = false };
+        static Toon.Style Body => Frame.Natural ? (Frame.NoLine ? BodyFill : BodyNat) : BodyGame;
+        /// <summary>Buste sans trait (corps d'un seul tenant) : la forme prend la place du trait, dans sa couleur.</summary>
+        static readonly Toon.Style BodyFill = new Toon.Style { Outline = 0.025f, LineIsFill = true, Specular = false };
+        static readonly Toon.Style BodyGame = new Toon.Style { Outline = 0.03f, Shade = 0.18f, Soft = 0.14f, ShadeStrength = 0.8f, Rim = 0.04f, RimOpacity = 0.45f, Specular = false };
         static readonly Toon.Style Limb = new Toon.Style { Outline = 0.06f, Shade = 0.3f, Soft = 0.25f, ShadeStrength = 0.8f, Rim = 0.08f, RimOpacity = 0.4f, Specular = false };
 
         /// <summary>
@@ -127,6 +207,7 @@ namespace Bascule.Core
             var shoulders = Shape.Smooth(
                 Shape.Smooth(Shape.Circle(cx - 0.78f * u, cy + 0.55f * u, 0.3f * u), Shape.Circle(cx + 0.78f * u, cy + 0.55f * u, 0.3f * u), 0.2f * u),
                 Shape.Poly(cx - 0.82f * u, cy + 0.66f * u, cx + 0.82f * u, cy + 0.66f * u, cx + 0.6f * u, cy + 0.05f * u, cx - 0.6f * u, cy + 0.05f * u).Grow(0.08f * u), 0.3f * u);
+            if (Frame.Natural) shoulders = NatBust(cx, cy, 0f, 0.1f);
             Toon.Part(img, shoulders, skin, 2 * u, Body);
             // Ombre du menton sur le cou.
             img.Fill(Shape.Ellipse(cx, cy + 0.82f * u, 0.3f * u, 0.12f * u), skin.Shadow(0.7f).WithAlpha(0.6f), 0.08f * u);
@@ -136,6 +217,16 @@ namespace Bascule.Core
                 Shape.Poly(cx - 0.6f * u, cy + 0.45f * u, cx + 0.6f * u, cy + 0.45f * u, cx + 0.62f * u, cy - 0.86f * u, cx - 0.62f * u, cy - 0.86f * u).Grow(0.06f * u),
                 Shape.Union(Shape.Capsule(cx - 0.42f * u, cy + 0.4f * u, cx - 0.46f * u, cy + 0.68f * u, 0.14f * u),
                     Shape.Capsule(cx + 0.42f * u, cy + 0.4f * u, cx + 0.46f * u, cy + 0.68f * u, 0.14f * u)), 0.12f * u);
+            if (Frame.Natural)
+            {
+                // Débardeur du corps naturel : le buste jusqu'aux emmanchures, deux bretelles sur le trapèze.
+                NatShoulder(cy, 0f, out _, out float jy, out float r);
+                float c = (Frame.Chest + 0.02f) * u, w = (Frame.Waist + 0.02f) * u;
+                tank = Shape.Smooth(
+                    Shape.Poly(cx - c, jy - r * 0.55f, cx + c, jy - r * 0.55f, cx + w, cy - 0.86f * u, cx - w, cy - 0.86f * u).Grow(0.04f * u),
+                    Shape.Union(Shape.Capsule(cx - 0.36f * u, jy - r * 0.5f, cx - 0.34f * u, cy + 0.66f * u, 0.125f * u),
+                        Shape.Capsule(cx + 0.36f * u, jy - r * 0.5f, cx + 0.34f * u, cy + 0.66f * u, 0.125f * u)), 0.12f * u);
+            }
             tank = Shape.Subtract(tank, Shape.Ellipse(cx, cy + 0.62f * u, 0.3f * u, 0.36f * u));
             Toon.Part(img, tank, Tank, 2 * u, Body);
             // Liseré blanc autour de l'encolure et des emmanchures.
@@ -168,7 +259,7 @@ namespace Bascule.Core
         static void LifterBelt(Raster img, float cx, float by)
         {
             float u = U;
-            var belt = Shape.Box(cx, by, 0.7f * u, 0.17f * u, 0.07f * u);
+            var belt = Shape.Box(cx, by, (Frame.Natural ? Frame.Waist + 0.09f : 0.7f) * u, 0.17f * u, 0.07f * u);
             Toon.Part(img, belt, Leather, u, new Toon.Style { Outline = 0.05f, Shade = 0.25f, Soft = 0.2f, Rim = 0.06f, RimOpacity = 0.5f, Specular = false });
             for (int i = -6; i <= 6; i++)
             {
@@ -187,14 +278,15 @@ namespace Bascule.Core
         {
             var part = Canvas(1.9f, 1.2f, out var img, out float cx, out float cy);
             float u = U;
-            var waist = Shape.Box(cx, cy + 0.2f * u, 0.64f * u, 0.22f * u, 0.12f * u);
-            var legL = Shape.Box(cx - 0.36f * u, cy - 0.12f * u, 0.32f * u, 0.3f * u, 0.12f * u, -10f);
-            var legR = Shape.Box(cx + 0.36f * u, cy - 0.12f * u, 0.32f * u, 0.3f * u, 0.12f * u, 10f);
+            float hx = (Frame.Natural ? Frame.Hips : 1f) * u;   // largeur des hanches
+            var waist = Shape.Box(cx, cy + 0.2f * u, 0.64f * hx, 0.22f * u, 0.12f * u);
+            var legL = Shape.Box(cx - 0.36f * hx, cy - 0.12f * u, 0.32f * hx, 0.3f * u, 0.12f * u, -10f);
+            var legR = Shape.Box(cx + 0.36f * hx, cy - 0.12f * u, 0.32f * hx, 0.3f * u, 0.12f * u, 10f);
             var shorts = Shape.Smooth(waist, Shape.Union(legL, legR), 0.15f * u);
             Toon.Part(img, shorts, ShortsColor, 1.4f * u, Body);
             // Bandes blanches sur les côtés et pli entre les jambes.
-            img.FillClipped(shorts, Shape.Capsule(cx - 0.62f * u, cy + 0.3f * u, cx - 0.74f * u, cy - 0.38f * u, 0.04f * u), Rgba.White, 1f);
-            img.FillClipped(shorts, Shape.Capsule(cx + 0.62f * u, cy + 0.3f * u, cx + 0.74f * u, cy - 0.38f * u, 0.04f * u), Rgba.White, 1f);
+            img.FillClipped(shorts, Shape.Capsule(cx - 0.62f * hx, cy + 0.3f * u, cx - 0.74f * hx, cy - 0.38f * u, 0.04f * u), Rgba.White, 1f);
+            img.FillClipped(shorts, Shape.Capsule(cx + 0.62f * hx, cy + 0.3f * u, cx + 0.74f * hx, cy - 0.38f * u, 0.04f * u), Rgba.White, 1f);
             img.FillClipped(shorts, Shape.Capsule(cx, cy - 0.05f * u, cx, cy - 0.45f * u, 0.03f * u), ShortsColor.Outline(), 2f);
             part.PivotY = cy;
             return part;
@@ -203,6 +295,26 @@ namespace Bascule.Core
         /// <summary>Membre dessiné à l'horizontale, articulation de départ au pivot.</summary>
         static Part Segment(float length, float ra, float rb, Rgba skin, Action<Raster, Shape, float, float> extra, int bicep)
         {
+            if (Frame.Natural)
+            {
+                // Corps naturel : les rayons viennent de la carrure, pour que chaque pièce se raccorde à la suivante
+                // (épaule = rond du buste, coude et poignet de même rayon des deux côtés) ; pas de biceps.
+                bool upper = length == MascotRig.UpperArm, fore = length == MascotRig.Forearm;
+                if (upper) { float t = ra > 0.25f ? Frame.Cloth : 0f; ra = Frame.Cap + t; rb = Frame.Elbow + t; }
+                else if (fore) { float t = ra > 0.2f ? Frame.Cloth : 0f; ra = Frame.Elbow + t; rb = Frame.Wrist + t; }
+                else { ra *= Frame.Legs; rb *= Frame.Legs; }
+                length *= upper || fore ? Frame.ArmLength : Frame.LegLength;
+                float padN = 0.1f;
+                var partN = Canvas(length + ra + rb + padN * 2, Math.Max(ra, rb) * 2 + padN * 2, out var imgN, out _, out float cyN);
+                float axN = (padN + ra) * U, bxN = axN + length * U;
+                var limbN = Shape.Tapered(axN, cyN, ra * U, bxN, cyN, rb * U);
+                float ext = 2f * U, slope = (rb - ra) / length;
+                NatBand = Shape.Poly(axN - ext, cyN + (ra * U - slope * ext), bxN + ext, cyN + (rb * U + slope * ext), bxN + ext, cyN - (rb * U + slope * ext), axN - ext, cyN - (ra * U - slope * ext));
+                NatPart(imgN, limbN, NatBand, skin, ra * 2.4f * U);
+                extra?.Invoke(imgN, limbN, axN, bxN);
+                partN.PivotX = axN; partN.PivotY = cyN;
+                return partN;
+            }
             float pad = 0.08f;
             float w = length + ra + rb + pad * 2, h = Math.Max(ra, rb) * 2 + pad * 2 + (bicep > 0 ? 0.12f : 0f);
             var part = Canvas(w, h, out var img, out _, out float cy);
@@ -250,13 +362,16 @@ namespace Bascule.Core
             float u = U;
             var palm = Shape.Box(cx, cy - 0.02f * u, 0.2f * u, 0.17f * u, 0.12f * u);
             var st = new Toon.Style { Outline = 0.06f, Shade = 0.25f, Soft = 0.2f, ShadeStrength = 0.8f, Rim = 0.06f, RimOpacity = 0.4f, Specular = false };
+            // Corps naturel : le trait de la main se rapproche de celui du corps (il était trois fois plus fin sur les doigts).
+            var doigt = Frame.Natural ? new Toon.Style { Outline = 0.15f, Shade = 0.25f, Soft = 0.2f, ShadeStrength = 0.8f, Rim = 0.06f, RimOpacity = 0.4f, Specular = false } : st;
+            if (Frame.Natural) st = new Toon.Style { Outline = 0.08f, Shade = 0.25f, Soft = 0.2f, ShadeStrength = 0.8f, Rim = 0.06f, RimOpacity = 0.4f, Specular = false };
             Toon.Part(img, palm, skin, 0.5f * u, st);
             for (int i = 0; i < 4; i++)
             {
                 float fx = cx - 0.15f * u + i * 0.1f * u;
-                Toon.Part(img, Shape.Capsule(fx, cy + 0.08f * u, fx, cy + 0.15f * u, 0.058f * u), skin, 0.18f * u, st);
+                Toon.Part(img, Shape.Capsule(fx, cy + 0.08f * u, fx, cy + 0.15f * u, 0.058f * u), skin, 0.18f * u, doigt);
             }
-            Toon.Part(img, Shape.Capsule(cx - 0.2f * u, cy - 0.04f * u, cx - 0.08f * u, cy + 0.05f * u, 0.065f * u), skin.Shade(0.95f), 0.2f * u, st);
+            Toon.Part(img, Shape.Capsule(cx - 0.2f * u, cy - 0.04f * u, cx - 0.08f * u, cy + 0.05f * u, 0.065f * u), skin.Shade(0.95f), 0.2f * u, doigt);
             return part;
         }
 

@@ -20,6 +20,11 @@ namespace Bascule.Core
             public bool Specular = true;
             public float SpecSize = 0.12f;
             public Rgba? OutlineColor;
+            /// <summary>Décalage horizontal de l'ombre propre et du liseré, en part de leur décalage vertical. 0 : l'ombre suit
+            /// le bas de la forme sans marquer ses bouts (membres du corps « naturel », qui se raccordent aux articulations).</summary>
+            public float ShadeX = -0.55f, RimX = 0.8f;
+            /// <summary>Contour de la couleur de la forme (pièce « sans trait », de la même taille que la pièce normale).</summary>
+            public bool LineIsFill;
         }
 
         public static readonly Style Default = new Style();
@@ -27,24 +32,31 @@ namespace Bascule.Core
         public static readonly Style NoLine = new Style { Outline = 0f };
 
         /// <param name="size">Taille de référence de l'objet en pixels (sert à doser contour et ombres).</param>
+        /// <summary>
+        /// Aplats : chaque pièce garde son trait mais perd son ombre et sa lumière. Sert aux maquettes du corps « d'un seul
+        /// tenant », où l'ombre est calculée ensuite sur le personnage entier. Faux dans le jeu.
+        /// </summary>
+        public static bool Aplat;
+
         public static void Part(Raster img, Shape s, Rgba color, float size, Style st = null)
         {
             st = st ?? Default;
             float o = st.Outline * size;
-            if (o > 0.01f) img.Fill(s.Grow(o), st.OutlineColor ?? color.Outline());
+            if (o > 0.01f) img.Fill(s.Grow(o), st.OutlineColor ?? (st.LineIsFill ? color : color.Outline()));
+            if (Aplat) { img.Fill(s, color); return; }
 
             // Volume : léger dégradé du haut (clair) vers le bas.
             img.Fill(s, Paint.Linear(color.Light(1.07f), 0, s.Y1, color.Shade(0.97f), 0, s.Y0));
 
             // Ombre propre : ce qui n'est pas « vu » par la lumière venant d'en haut à gauche.
             float k = st.Shade * size;
-            img.FillClipped(s, s.Move(-k * 0.55f, k).Not(), color.Shadow(st.ShadeStrength), st.Soft * size);
+            img.FillClipped(s, s.Move(k * st.ShadeX, k).Not(), color.Shadow(st.ShadeStrength), st.Soft * size);
 
             // Liseré de lumière en haut à gauche.
             if (st.Rim > 0)
             {
                 float r = st.Rim * size;
-                img.FillClipped(s, s.Move(r * 0.8f, -r).Not(), color.Light(1.35f), st.Soft * size * 0.5f, st.RimOpacity);
+                img.FillClipped(s, s.Move(r * st.RimX, -r).Not(), color.Light(1.35f), st.Soft * size * 0.5f, st.RimOpacity);
             }
 
             // Reflet spéculaire.

@@ -278,8 +278,15 @@ def pastille(x, y, s, color, state=""):
 
 
 # ------------------------------------------------------------------ Écran : Mon Basile
-TABS = [("Peau", "peau"), ("Coiffure", f"{POR}/ch_Swoosh.png"), ("Accessoire", f"{POR}/acc_Sunglasses.png"), ("Haut", f"{IMG}/buste_Hoodie.png"),
-        ("Bas", "file://" + os.path.join(ROOT, "Exports/maquettes_perso/img/jambes.png")), ("Chaussures", f"{ART}/perso/moi/shoe.png"), ("Planche", f"{ART}/planches/apercu_3.png")]
+# Ordre : la peau, la tête, puis le corps de haut en bas, et ce qu'on ajoute par-dessus (accessoire, planche).
+# Chaque onglet montre l'objet seul : le haut sans tête, le pantalon sans chaussures, l'accessoire sans visage.
+TABS = [("Peau", "peau"), ("Coiffure", f"{POR}/ch_Swoosh.png"), ("Haut", f"{IMG}/haut_Hoodie.png"), ("Bas", f"{IMG}/pantalon.png"),
+        ("Chaussures", f"{ART}/perso/moi/shoe.png"), ("Accessoire", f"{IMG}/accessoire_Cap.png"), ("Planche", f"{ART}/planches/apercu_3.png")]
+
+
+def perso_img(nom, cx, pieds, k=1.0):
+    """Un personnage de scenes.py (cadre 680 × 595, pieds à y = 570, centré) : cx et pieds en pixels de l'écran."""
+    return img(f"{IMG}/{nom}.png", cx - 340 * k, pieds - 570 * k, 680 * k, None, cls="om")
 
 
 def onglets(active, py):
@@ -338,54 +345,51 @@ def etincelles(pts):
     return "".join(sparkle(x, y, s, o) for x, y, s, o in pts)
 
 
-def ecran_perso():
+def ecran_perso(onglet="Coiffure"):
     b = fond_scene(25)
     b += etincelles(((190, 262, 34, .9), (880, 232, 26, .7), (250, 640, 22, .6), (850, 590, 36, .85), (930, 470, 20, .6)))
     b += podium(616, 520)
-    b += img(f"{IMG}/moi.png", 280, 224, 520, None, cls="om")
+    b += perso_img("corps_moi_coucou_apres", 540, 640, 0.86)
     b += entete("Mon Basile") + collection(46, 180) + actions_perso()
     py, ph = 890, 820
-    g = t("Coiffure", 44, 32, 400, 58, align="l") + p("7 / 12 débloquées", 520, 44, 470, 40, SOFT, "r")
+    cw, ch_ = 312, 236
+    if onglet == "Coiffure":
+        g = t("Coiffure", 44, 32, 400, 58, align="l") + p("7 / 12 débloquées", 520, 44, 470, 40, SOFT, "r")
+        rows = [[(f"{POR}/ch_Swoosh.png", "Mèche", "c", "equipe", None), (f"{POR}/ch_Curly.png", "Frisé", "r", "possede", None), (f"{POR}/ch_Long.png", "Longs", "c", "possede", None)],
+                [(f"{POR}/ch_Pigtails.png", "Couettes", "r", "pieces", "800"), (f"{POR}/ch_Mohawk.png", "Iroquoise", "e", "defi", ("Flame", 3, 5)), (f"{POR}/ch_Afro.png", "Afro", "l", "event", "2 j 14 h")]]
+        zoom = 1.06
+    else:   # un haut est montré seul, sans la tête
+        g = t("Haut", 44, 32, 400, 58, align="l") + p("5 / 14 débloqués", 520, 44, 470, 40, SOFT, "r")
+        rows = [[(f"{IMG}/haut_Hoodie.png", "Capuche", "r", "equipe", None), (f"{IMG}/haut_TShirt.png", "T-shirt", "c", "possede", None), (f"{IMG}/haut_Tank.png", "Débardeur", "c", "possede", None)],
+                [(f"{IMG}/haut_Jersey.png", "Maillot", "r", "pieces", "600"), (f"{IMG}/haut_Jacket.png", "Veste", "e", "defi", ("Flame", 3, 5)), (f"{IMG}/haut_Space.png", "Espace", "l", "event", "2 j 14 h")]]
+        zoom = 0.92
     sw = p("Couleur", 28, 26, 170, 40, "#fff", "l", 700)
     for i, (col, st) in enumerate(HAIR):
         sw += pastille(196 + i * 96, 14, 70, col, st)
     g += well(24, 108, 984, 100, sw)
-    cw, ch_ = 312, 236
-    rows = [[("ch_Swoosh", "Mèche", "c", "equipe", None), ("ch_Curly", "Frisé", "r", "possede", None), ("ch_Long", "Longs", "c", "possede", None)],
-            [("ch_Pigtails", "Couettes", "r", "pieces", "800"), ("ch_Mohawk", "Iroquoise", "e", "defi", ("Flame", 3, 5)), ("ch_Afro", "Afro", "l", "event", "2 j 14 h")]]
     for r, row in enumerate(rows):
-        for c, (k, n, ra, stt, inf) in enumerate(row):
-            g += carte(24 + c * (cw + 24), 240 + r * (ch_ + 66), cw, ch_, f"{POR}/{k}.png", n, ra, stt, inf, zoom=1.06)
-    back, front = onglets("Coiffure", py)
+        for c, (src, n, ra, stt, inf) in enumerate(row):
+            g += carte(24 + c * (cw + 24), 240 + r * (ch_ + 66), cw, ch_, src, n, ra, stt, inf, zoom=zoom)
+    back, front = onglets(onglet, py)
     b += back + pan(24, py, 1032, ph, g) + front
     b += nav("Mon Basile", {"Boutique": "!"})
-    page("2_mon_basile", b, "Mon Basile")
+    page("2_mon_basile" if onglet == "Coiffure" else "2b_mon_basile_haut", b, "Mon Basile")
 
 
 # ------------------------------------------------------------------ Écran : accueil
-def logo(cx, y, size=176):
-    """BASCULE : les couleurs de la marque, chaque lettre en dégradé, double contour (bleu nuit puis blanc)."""
-    cols = [("#FFA08F", "#F2343F"), ("#FFF09A", "#FFB01A"), ("#B4FF86", "#2FC046"), ("#8AD6FF", "#2E7BF2"), ("#DDB2FF", "#8A45EC"), ("#FFA08F", "#F2343F"), ("#FFF09A", "#FFB01A")]
-    out, step = "", size * 0.66
-    for layer in range(3):
-        for i, ch in enumerate("BASCULE"):
-            x = cx + (i - 3) * step - size / 2
-            yy = y + (10 if i % 2 else 0)
-            base = f"left:{x}px;top:{yy}px;width:{size}px;font-size:{size}px;transform:rotate({(-5, 3, -2, 4, -3, 2, 5)[i]}deg)"
-            if layer == 0:
-                out += f'<div class="t c" style="{base};color:#fff;-webkit-text-stroke:.3em #fff;text-shadow:0 .1em 0 #fff,0 .22em .14em rgba(8,6,50,.45)">{ch}</div>'
-            elif layer == 1:
-                out += f'<div class="t c" style="{base};color:{NAVY};text-shadow:0 .08em 0 {NAVY}">{ch}</div>'
-            else:
-                a, b_ = cols[i]
-                out += f'<div class="f c" style="{base};background-image:linear-gradient(180deg,#fff 4%,{a} 30%,{b_} 84%)">{ch}</div>'
-    return out
+def logo(cx, y, w=860):
+    """BASCULE : le logo du jeu actuel (7 lettres de couleur qui flottent), tel quel."""
+    return img(f"{IMG}/logo.png", cx - w / 2, y, w, None, cls="om")
 
 
-def tuile(x, y, src, label, s=128, extra="", kind="nuit"):
-    """Raccourci de l'accueil : une tuile en relief, un vrai dessin qui déborde, le nom dessous."""
-    return (btn(x, y, 136, 122, kind, radius=38, lip=10) + img(src, x + 68 - s / 2, y + 56 - s / 2, s, s, cls="om")
-            + t(label, x - 42, y + 146, 220, 38) + extra)
+TUILE = (150, 136)
+
+
+def tuile(x, y, src, label, s=104, extra="", kind="nuit"):
+    """Raccourci de l'accueil : une tuile en relief, un vrai dessin qui tient dedans, le nom dessous."""
+    w, h = TUILE
+    return (btn(x, y, w, h, kind, radius=40, lip=10) + img(src, x + w / 2 - s / 2, y + h / 2 - 6 - s / 2, s, s, cls="om")
+            + t(label, x + w / 2 - 110, y + h + 24, 220, 38) + extra)
 
 
 def minuteur(cx, y, text, kind="nuit"):
@@ -405,27 +409,28 @@ def profil(x, y):
 
 
 def ecran_accueil():
-    dy = -330  # le monde remonte : Basile au milieu, le bouton JOUER sous le pouce
+    dy = -400  # le monde remonte : Basile au milieu, le bouton JOUER sous le pouce
     b = box(0, 0, 1080, 1920, "background:#6FCB5C")
     b += img(f"{IMG}/monde.png", 0, dy, 1080, 1920)
     b += box(0, 1920 + dy - 4, 1080, 340, "background:linear-gradient(180deg,#63C255 0%,#3E9E4E 100%)")
     b += box(0, 0, 1080, 520, "background:linear-gradient(180deg,rgba(30,24,120,.78) 0%,rgba(40,50,170,.35) 55%,rgba(40,50,170,0) 100%)")
-    b += box(0, 1380, 1080, 540, "background:linear-gradient(180deg,rgba(20,16,74,0) 0%,rgba(20,16,74,.55) 70%)")
+    b += box(0, 1320, 1080, 600, "background:linear-gradient(180deg,rgba(20,16,74,0) 0%,rgba(20,16,74,.55) 70%)")
     b += img(f"{UI}/rays.png", -60, 330, 1200, 1200, "opacity:.22;mix-blend-mode:soft-light")
     # Basile, ombre au sol
-    b += box(350, 1352, 380, 56, "border-radius:50%;background:radial-gradient(rgba(8,40,20,.42),transparent 70%)")
-    b += img(f"{IMG}/moi_planche.png", 220, 805, 639, None, cls="om")
+    b += box(350, 1282, 380, 56, "border-radius:50%;background:radial-gradient(rgba(8,40,20,.42),transparent 70%)")
+    b += perso_img("moi_planche", 540, 1312, 0.94)
     # En-tête
     b += profil(36, 52) + coins(726, 62, "12 450")
-    b += logo(540, 210)
+    b += logo(540, 196)
     b += etincelles(((150, 250, 30, .95), (940, 240, 38, .95), (870, 420, 22, .8), (214, 430, 20, .7)))
     # Raccourcis
-    b += tuile(40, 520, f"{UI}/week.png", "Cadeau", extra=dot(140, 502))
-    b += tuile(40, 800, f"{UI}/quest.png", "Quêtes", extra=dot(140, 782, "2"))
-    b += tuile(904, 520, f"{IMG}/coffre.png", "Coffre", extra=minuteur(972, 720, "2 h 10"))
-    b += tuile(904, 800, f"{UI}/wheel_small.png", "Roue", s=120)
+    gx, dx = 36, 1080 - 36 - TUILE[0]
+    b += tuile(gx, 500, f"{UI}/week.png", "Cadeau", extra=dot(gx + 112, 484))
+    b += tuile(gx, 790, f"{UI}/quest.png", "Quêtes", extra=dot(gx + 112, 774, "2"))
+    b += tuile(dx, 500, f"{IMG}/coffre.png", "Coffre", s=98, extra=minuteur(dx + TUILE[0] / 2, 500 + TUILE[1] + 76, "2 h 10"))
+    b += tuile(dx, 790, f"{IMG}/roue.png", "Roue", s=108)
     # Saison : bandeau au-dessus du bouton
-    sx, sy, sw_ = 150, 1424, 780
+    sx, sy, sw_ = 150, 1352, 780
     frac = 0.68
     b += chip(sx, sy, sw_, 76, box(6, 6, (sw_ - 12) * frac, 64, "border-radius:34px;background:linear-gradient(180deg,#FFF3A0,#FFB51F);box-shadow:inset 0 4px 0 rgba(255,255,255,.55)")
               + t("Saison 1 · niveau 7", 90, 18, 420, 42, align="l") + t("340 / 500", sw_ - 300, 20, 210, 38, align="r"))
@@ -433,7 +438,8 @@ def ecran_accueil():
     b += box(sx + sw_ - 78, sy - 16, 108, 108, "border-radius:30px;background:linear-gradient(180deg,#D598FF,#8842EA);box-shadow:inset 0 4px 0 rgba(255,255,255,.5),0 0 0 4px #3D1891,0 8px 0 4px rgba(8,6,50,.4)",
              img(f"{POR}/acc_Viking.png", 6, 4, 96, 96))
     # JOUER
-    b += btn(190, 1536, 700, 164, "vert", icon("Play", 150, 30, 104) + t("JOUER", 240, 28, 360, 112, stroke="#0B4A1E"), radius=56, lip=16)
+    # JOUER : sous le pouce, bien au-dessus de la barre du bas (l'onglet ouvert monte jusqu'à y = 1706)
+    b += btn(190, 1482, 700, 160, "vert", icon("Play", 150, 28, 104) + t("JOUER", 240, 26, 360, 112, stroke="#0B4A1E"), radius=56, lip=16)
     b += nav("Accueil", {"Boutique": "!"})
     page("1_accueil", b, "Accueil")
 
@@ -484,7 +490,7 @@ def ecran_boutique():
     hero += box(0, hh - 120, hw, 120, "background:linear-gradient(180deg,rgba(120,50,0,0),rgba(120,50,0,.35))")
     b += box(hx, hy, hw, hh, f"border-radius:48px;box-shadow:0 0 0 4px #6B3200,0 0 0 9px #FFE982,0 0 0 13px #6B3200,0 16px 0 13px rgba(10,8,60,.45),0 34px 40px rgba(8,6,50,.45)",
              box(0, 0, hw, hh, "border-radius:48px;overflow:hidden;background:linear-gradient(160deg,#FFE982 0%,#FFB52A 46%,#FF7F1F 100%);box-shadow:inset 0 6px 0 rgba(255,255,255,.55),inset 0 -10px 0 rgba(120,50,0,.25)", hero))
-    b += img("file://" + os.path.join(ROOT, "Exports/maquettes_perso/img/dore_joie.png"), 50, 164, 316, None, cls="om")
+    b += perso_img("dore_fier", 214, 574, 0.8)
     b += etincelles(((70, 290, 30, .95), (372, 262, 24, .9), (384, 470, 20, .8), (60, 520, 18, .8)))
     b += tg("Offre de départ", 400, 254, 560, 66, "linear-gradient(180deg,#fff 20%,#FFF6C8 80%)", "l")
     b += avantage(404, 332, 400, icon("Film", 14, 8, 50), "Sans pubs imposées")
@@ -497,8 +503,8 @@ def ecran_boutique():
     y = 618
     b += section(y, "Boutique du jour", chip(726, y + 14, 310, 58, icon("Calendar", 14, 7, 44) + t("encore 9 h", 62, 11, 240, 38, align="l")))
     cw, ch_ = 328, 244
-    for i, (src, name, ra, price_) in enumerate(((f"{POR}/moi_magicien.png", "Magicien", "e", "2 500"), (f"{IMG}/buste_Jersey.png", "Maillot", "r", "600"), (f"{POR}/acc_Viking.png", "Viking", "l", "4 000"))):
-        b += carte(24 + i * (cw + 24), y + 92, cw, ch_, src, name, ra, "pieces", price_, zoom=1.08, lock=False)
+    for i, (src, name, ra, price_) in enumerate(((f"{IMG}/accessoire_Wizard.png", "Magicien", "e", "2 500"), (f"{IMG}/haut_Jersey.png", "Maillot", "r", "600"), (f"{IMG}/accessoire_Viking.png", "Viking", "l", "4 000"))):
+        b += carte(24 + i * (cw + 24), y + 92, cw, ch_, src, name, ra, "pieces", price_, zoom=0.9, lock=False)   # l'objet seul
     # Sans pub et pièces gratuites
     y = 1028
     for i, (kind, ic_html, title, sub, action) in enumerate((
@@ -539,7 +545,7 @@ def ecran_recompense():
     inner += box(0, ch_ - 190, cw, 190, "background:linear-gradient(180deg,rgba(120,50,0,0),rgba(120,50,0,.4))")
     b += box(cx, cy, cw, ch_, f"border-radius:56px;transform:rotate(-2deg);box-shadow:0 0 0 5px {out},0 0 0 12px #FFF3A0,0 0 0 17px {out},0 20px 0 17px rgba(10,8,60,.5),0 0 90px 30px rgba(255,200,60,.55)",
              box(0, 0, cw, ch_, f"border-radius:56px;overflow:hidden;background:linear-gradient(180deg,{a} 0%,{b_} 100%);box-shadow:inset 0 7px 0 rgba(255,255,255,.55),inset 0 -12px 0 rgba(120,50,0,.25)", inner))
-    b += img(f"{IMG}/joie_acc_Viking.png", 318, 452, 444, None, cls="om")
+    b += perso_img("joie_viking", 540, 1046, 1.0)
     b += ruban(540, 1060, 470, 92, "LÉGENDAIRE", "or", 58)
     b += t("Casque de viking", 0, 1226, 1080, 84)
     b += p("Récompense de saison · niveau 10", 0, 1326, 1080, 44, "#DCE4FF")
@@ -548,8 +554,31 @@ def ecran_recompense():
     page("4_nouvel_objet", b, "Nouvel objet")
 
 
+# ------------------------------------------------------------------ Le corps : aujourd'hui / proposition
+def ecran_corps():
+    b = fond_scene(30)
+    b += t("Le corps de Basile", 0, 56, 1080, 84)
+    b += p("Une seule forme qui plie : plus de pièces séparées", 0, 152, 1080, 40, "#DCE4FF")
+    k = 0.7
+    for col, (titre, coul) in enumerate((("Aujourd'hui", "nuit"), ("Proposition", "vert"))):
+        b += btn(60 + col * 520 + 110, 216, 220, 64, coul, t(titre, 0, 13, 220, 40), lip=8)
+    rangs = (("En partie", "corps_basile_planche_avant", "corps_basile_planche_apres"),
+             ("Sans la planche", "corps_moi_repos_avant", "corps_moi_fier_apres"),
+             ("Dans la boutique", "corps_dore_repos_avant", "corps_dore_coucou_apres"))
+    for r, (nom, avant, apres) in enumerate(rangs):
+        y = 312 + r * 520
+        for col, src in enumerate((avant, apres)):
+            x = 30 + col * 520
+            b += well(x, y, 500, 480, box(60, 60, 380, 380, "border-radius:50%;background:radial-gradient(rgba(140,170,255,.5),rgba(140,170,255,0) 68%)"))
+            b += perso_img(src, x + 250, y + 440, k)
+        b += chip(540 - 170, y - 28, 340, 58, t(nom, 0, 11, 340, 38))
+    page("5_corps", b, "Le corps de Basile")
+
+
 if __name__ == "__main__":
     ecran_accueil()
     ecran_perso()
+    ecran_perso("Haut")
+    ecran_corps()
     ecran_boutique()
     ecran_recompense()
