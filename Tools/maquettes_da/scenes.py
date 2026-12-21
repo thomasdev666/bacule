@@ -145,6 +145,16 @@ if __name__ == "__main__":
     save(perso("moi", "moi", planche=True, angle=-3.0), "moi_planche")
     save(perso("acc_Viking", "moi", pose="joie", expr="Grin"), "joie_viking")
     save(perso(61, "dore", pose="fier", expr="Grin"), "dore_fier")
+    # En partie : la planche chargée (mêmes poids que l'aperçu du jeu), Basile tendu ; et l'adversaire du duel.
+    PILE = [(4, -2.45, ()), (2, -1.55, ()), (8, -0.55, ()), (16, 1.05, ()), (2, 1.05, (16,)), (1, 2.55, ())]
+    save(cadre(corps.image("moi", "moi", uni=True, crop=False, planche=True, angle=-12.0, expr="Tense", poids=PILE), 3.6, 6.9), "partie_moi")
+    save(cadre(corps.image("v2", "basile", uni=True, crop=False, planche=True, angle=8.0, expr="Effort",
+                           poids=[(2, -2.2, ()), (8, -0.9, ()), (4, 0.6, ()), (16, 2.0, ())]), 3.6, 6.9), "partie_lea")
+    save(perso("moi", "moi", pose="coucou", expr="Grin"), "fin_moi")
+    for v in (2, 8, 16, 64):
+        w = sp.Canvas(Image.new("RGBA", (sp.W, sp.H), (0, 0, 0, 0)))
+        sp.weight(w, v, 0, sp.GROUND_Y + 2)
+        save(rogne(w.img), f"poids_{v}")
     # Les objets seuls.
     for t in ("Tank", "TShirt", "Sweater", "Hoodie", "Jersey", "Shirt", "Space", "Jacket"):
         save(vetement(t), "haut_" + t)

@@ -1,6 +1,7 @@
 """
 Planches d'ensemble des maquettes « premium » (après Tools/maquettes_da/shot.js) :
-  docs/maquettes/da/planche.jpg      tous les écrans côte à côte
+  docs/maquettes/da/planche.jpg      accueil, Mon Basile, boutique, nouvel objet, le corps
+  docs/maquettes/da/planche_2.jpg    partie, fin de partie, duel, classement, saison, réglages
   docs/maquettes/da/avant_apres.jpg  l'accueil et la boutique : le jeu d'aujourd'hui (docs/apercu) puis la proposition
 
   python3 Tools/maquettes_da/planche.py
@@ -34,6 +35,7 @@ def planche(items, sortie, titres=None):
 
 if __name__ == "__main__":
     planche([os.path.join(DA, n + ".jpg") for n in ("1_accueil", "2_mon_basile", "2b_mon_basile_haut", "3_boutique", "4_nouvel_objet", "5_corps")], "planche.jpg")
+    planche([os.path.join(DA, n + ".jpg") for n in ("6_partie", "7_fin_de_partie", "8_duel", "9_classement", "10_saison", "11_reglages")], "planche_2.jpg")
     ap = os.path.join(ROOT, "docs/apercu")
     planche([os.path.join(ap, "ecran_accueil.png"), os.path.join(DA, "1_accueil.jpg"), os.path.join(ap, "ecran_boutique.png"), os.path.join(DA, "3_boutique.jpg")],
             "avant_apres.jpg", ["Aujourd'hui", "Proposition", "Aujourd'hui", "Proposition"])

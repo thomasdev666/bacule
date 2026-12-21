@@ -1,7 +1,7 @@
 # Nouvelle direction graphique (proposition)
 
 Ce document décrit une proposition. Rien de ce qu'il contient n'est encore dans le jeu.
-Maquettes : `docs/maquettes/da` (`planche.jpg` : tous les écrans ; `avant_apres.jpg` : accueil et boutique avant / après ;
+Maquettes : `docs/maquettes/da` (`planche.jpg` et `planche_2.jpg` : tous les écrans ; `avant_apres.jpg` : accueil et boutique avant / après ;
 `5_corps.jpg` et `corps_gros_plan.jpg` : le corps de Basile aujourd'hui et proposé).
 
 ```
@@ -69,6 +69,18 @@ dessinée par `Core/UiArt.cs` et rangée dans l'ArtPack, comme les boutons actue
    « Sans publicité » et les pièces gratuites, puis les lots de pièces. Les offres et les prix sont ceux du jeu actuel.
 4. **Nouvel objet** : la carte légendaire, les rayons dorés, Basile qui porte déjà l'objet, un bouton « Équiper ».
 5. **Le corps de Basile** (`5_corps`) : aujourd'hui et proposé, en partie, sans la planche et dans la boutique.
+6. **Partie en cours** (`6_partie`) : le jeu reste en plein écran ; en haut, pause, score et record, la carte « Suivant »,
+   une grosse jauge d'équilibre (vert au centre, rouge aux bords) et la progression vers le monde suivant.
+7. **Fin de partie** (`7_fin_de_partie`) : le score en grand, le titre gagné, le ruban « Nouveau record », l'XP, les
+   pièces et leur ×2, le coffre ; une seule grande action (REJOUER), « Revivre » en second, puis Partager et Accueil.
+8. **Duel en direct** (`8_duel`) : la même disposition que l'écran partagé du jeu (1.7), dans la nouvelle direction :
+   l'adversaire en haut, la barre « Tu mènes » et le chrono doré au milieu, ta partie en bas.
+9. **Classement** (`9_classement`) : Ligue, Monde, Amis ; ta division en vedette, les récompenses de la semaine,
+   la liste avec la zone de montée et ta ligne mise en avant.
+10. **Saison** (`10_saison`) : ton niveau et ton XP, puis un chemin de paliers avec la récompense de chacun (objets
+    montrés seuls). Gratuit : pas de passe payant dans cette proposition.
+11. **Réglages** (`11_reglages`) : son et vibrations, affichage, compte (profil, statistiques anonymes, code promo,
+    restaurer les achats, supprimer mes données en ligne), avec de vrais interrupteurs.
 
 **Un objet est toujours montré seul** : un haut sans tête ni mains, un pantalon sans chaussures, un accessoire sans
 visage (onglets, grilles, boutique du jour). Seules les coiffures gardent la tête, puisqu'elles se portent dessus.
@@ -115,6 +127,7 @@ Si la proposition est retenue, dans le jeu :
 
 1. Valider la direction sur ces écrans (ou la corriger), puis peaufiner chaque élément un par un.
 2. Valider le corps proposé (ou le corriger) avant de le porter dans le jeu.
-3. Décliner les autres écrans : partie en cours, fin de partie, duel, classement, saison, réglages.
+3. Les écrans secondaires : cadeau du jour, coffre, roue, missions, profil, premier lancement ; et placer « Défi du jour »
+   et « Reprendre la partie » sur l'accueil.
 4. Dans le jeu : redessiner les briques dans `Core/UiArt.cs`, ajouter la police, refaire les écrans un par un,
    avec les aperçus et le contrôle « 0 élément trop serré ».

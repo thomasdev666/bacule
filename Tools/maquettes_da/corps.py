@@ -385,6 +385,16 @@ def perso_uni(c, head, corps, expr="Happy", angle=0.0, squash=0.05, pose="planch
     return pivot, along
 
 
+def planche_et_poids(c, pivot, angle, poids=None):
+    """La planche du jeu, et ses poids : liste de (valeur, position le long de la planche, étage)."""
+    center, al, nm = sp.plank(c, pivot, angle, 6.3)
+    th = 0.32
+    for v, lx, sur in poids or ():
+        y = th / 2 + sp.body_half_height(v) + sum(2 * sp.body_half_height(u) for u in sur)
+        x, yy = sp.on_plank(center, al, nm, lx, y)
+        sp.weight(c, v, x, yy, rot=-angle)
+
+
 def image(head, corps, crop=True, planche=False, angle=0.0, uni=False, **kw):
     """Un personnage sur fond transparent, recadré sur ses pixels."""
     c = sp.Canvas(Image.new("RGBA", (sp.W, sp.H), (0, 0, 0, 0)))
@@ -392,7 +402,8 @@ def image(head, corps, crop=True, planche=False, angle=0.0, uni=False, **kw):
         kw.pop("nat", None)
         if planche:
             kw["pose"] = "planche"
-        perso_uni(c, head, corps, angle=angle, avant_mains=(lambda cv, pivot: sp.plank(cv, pivot, angle, 6.3)) if planche else None, **kw)
+        poids = kw.pop("poids", None)
+        perso_uni(c, head, corps, angle=angle, avant_mains=(lambda cv, pivot: planche_et_poids(cv, pivot, angle, poids)) if planche else None, **kw)
     elif planche:
         kw.pop("pose", None)
         # La planche passe derrière les mains : le personnage d'abord sans mains, la planche, puis les mains.

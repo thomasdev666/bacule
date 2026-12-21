@@ -554,6 +554,285 @@ def ecran_recompense():
     page("4_nouvel_objet", b, "Nouvel objet")
 
 
+
+# ------------------------------------------------------------------ Briques des écrans de jeu et des listes
+SOL = 1710            # le sol du monde (monde.png), en pixels de l'écran
+PARTIE = (720, 690)   # partie_*.png : largeur, et hauteur des pieds dans l'image (Basile en partie, échelle du jeu)
+
+
+def monde(dy=0, flou=0):
+    st = f"filter:blur({flou}px) saturate(.9)" if flou else ""
+    return (box(0, 0, 1080, 1920, "background:#6FCB5C") + img(f"{IMG}/monde.png", 0, dy, 1080, 1920, st)
+            + box(0, 1920 + dy - 4, 1080, 420, "background:linear-gradient(180deg,#63C255 0%,#3E9E4E 100%)"))
+
+
+def en_partie(nom, cx, sol, k=1.0):
+    """Basile et sa planche chargée, à l'échelle du jeu (k = 1) : pieds au sol."""
+    w, pieds = PARTIE
+    return img(f"{IMG}/{nom}.png", cx - w / 2 * k, sol - pieds * k, w * k, None, cls="om")
+
+
+def rond(x, y, s, kind, ic, ic_k=.56):
+    """Bouton rond (pause, retour, fermer)."""
+    return btn(x, y, s, s, kind, icon(ic, s * (1 - ic_k) / 2, s * (1 - ic_k) / 2 - 3, s * ic_k), radius=int(s / 2), lip=8)
+
+
+def retour(title, amount=None):
+    out = rond(36, 52, 104, "nuit", "Back") + t(title, 160, 64, 600, 80, align="l")
+    return out + (coins(726, 62, amount) if amount else "")
+
+
+def jauge(x, y, w, pos, h=56):
+    """Jauge d'équilibre : vert au centre, orange puis rouge aux bords ; le curseur blanc montre la pente."""
+    fond = ("background:linear-gradient(90deg,#F4453F 0%,#FF9F0A 18%,#FFD23A 30%,#43D653 42%,#43D653 58%,#FFD23A 70%,#FF9F0A 82%,#F4453F 100%);"
+            "box-shadow:inset 0 5px 0 rgba(255,255,255,.4),inset 0 -6px 0 rgba(0,0,0,.18)")
+    curs = box((w - 24) * pos - 12, -14, 48, h + 28, "border-radius:24px;background:linear-gradient(180deg,#fff,#DCE4FF);"
+               f"box-shadow:inset 0 -5px 0 rgba(40,50,160,.25),0 0 0 4px {NAVY},0 6px 8px rgba(8,6,50,.4)")
+    return chip(x, y, w, h + 16, box(8, 8, w - 16, h, f"border-radius:{h / 2}px;{fond}", curs))
+
+
+def barre(x, y, w, h, frac, grad="linear-gradient(180deg,#FFF3A0,#FFB51F)"):
+    return chip(x, y, w, h, box(6, 6, max(h - 12, (w - 12) * frac), h - 12, f"border-radius:{h}px;background:{grad};box-shadow:inset 0 4px 0 rgba(255,255,255,.55)"))
+
+
+def suivant(x, y, v):
+    """Carte « Suivant » : le prochain poids."""
+    return (pan(x, y, 170, 196, t("Suivant", 0, 16, 170, 38) + box(20, 64, 130, 116, "", img(f"{IMG}/poids_{v}.png", 0, 0, 130, 116, cls="om")), "border-radius:40px"))
+
+
+def portrait(x, y, s, src, ring="#FFC629", out="#6B3200"):
+    return box(x, y, s, s, f"border-radius:50%;background:linear-gradient(180deg,#FFF3A0,{ring} 60%);box-shadow:inset 0 4px 0 rgba(255,255,255,.6),0 0 0 4px {out},0 6px 0 4px rgba(8,6,50,.35)",
+               box(s * .08, s * .08, s * .84, s * .84, f"border-radius:50%;overflow:hidden;background:radial-gradient(circle at 50% 30%,#9FC0FF,#3E53D6);box-shadow:inset 0 4px 0 rgba(8,6,50,.35),0 0 0 3px {out}",
+                   img(src, -s * .04, s * .02, s * .92, s * .92)))
+
+
+def interrupteur(x, y, on):
+    a, b_, c_, lp, out = BTN["vert" if on else "nuit"]
+    fond = f"background:linear-gradient(180deg,{a},{c_})" if on else "background:linear-gradient(180deg,#1A1765,#24208A)"
+    return box(x, y, 124, 66, f"border-radius:33px;{fond};box-shadow:inset 0 5px 0 rgba({'255,255,255,.45' if on else '4,3,30,.5'}),0 0 0 4px {out if on else '#0D0A3C'}",
+               box(68 if on else 6, 6, 54, 54, f"border-radius:50%;background:linear-gradient(180deg,#fff,#DCE4FF);box-shadow:inset 0 -4px 0 rgba(40,50,160,.25),0 4px 4px rgba(8,6,50,.35)"))
+
+
+def ligne(y, ic, kind, texte, droite="", sous=None, h=104):
+    """Une ligne de réglage : pastille colorée, texte, contrôle à droite."""
+    out = badge(24, (h - 72) / 2, 72, kind, ic)
+    if sous:
+        out += t(texte, 118, h / 2 - 38, 560, 44, align="l") + p(sous, 120, h / 2 + 10, 560, 30, SOFT, "l", 600)
+    else:
+        out += t(texte, 118, h / 2 - 22, 560, 44, align="l")
+    return box(0, y, 1000, h, "", out + droite)
+
+
+def separateur(y):
+    return box(24, y - 2, 952, 4, "border-radius:2px;background:rgba(8,6,50,.32);box-shadow:0 2px 0 rgba(255,255,255,.1)")
+
+
+# ------------------------------------------------------------------ Écran : partie en cours
+def ecran_partie():
+    b = monde(0)
+    b += en_partie("partie_moi", 540, SOL)
+    # Le poids tenu au-dessus de la planche, et sa ligne de visée
+    b += box(318, 600, 6, 400, "background:repeating-linear-gradient(180deg,rgba(255,255,255,.85) 0 22px,transparent 22px 40px);border-radius:3px")
+    b += img(f"{IMG}/poids_8.png", 254, 486, 134, None, cls="om")
+    # Combo
+    b += tg("COMBO ×1,5", 560, 520, 470, 70) + t("+48", 560, 600, 470, 84)
+    b += etincelles(((620, 520, 30, .95), (980, 560, 24, .9)))
+    # En-tête : pause, score et record, suivant
+    b += rond(36, 52, 112, "nuit", "Pause")
+    b += t("1 284", 240, 40, 600, 128)
+    b += chip(380, 176, 320, 62, img(f"{UI}/icon_Crown.png", 16, 6, 50, 50) + t("Record 2 310", 70, 12, 236, 38))
+    b += suivant(874, 44, 2)
+    # Jauge d'équilibre, et la progression vers le monde suivant
+    b += jauge(150, 270, 780, 0.68)
+    b += barre(240, 372, 600, 40, 0.55) + img(f"{UI}/crest_0.png", 196, 352, 80, 80, cls="om") + p("Village → Forêt", 240, 418, 600, 30, "#fff", weight=700, style="text-shadow:0 2px 0 rgba(8,6,50,.6)")
+    page("6_partie", b, "Partie")
+
+
+# ------------------------------------------------------------------ Écran : fin de partie
+def ecran_fin():
+    b = monde(0, 10) + box(0, 0, 1080, 1920, "background:linear-gradient(180deg,rgba(20,16,90,.82) 0%,rgba(20,16,90,.62) 50%,rgba(12,10,60,.9) 100%)")
+    b += box(-300, -120, 1680, 1400, "border-radius:50%;background:repeating-conic-gradient(from 4deg,rgba(255,214,90,.16) 0 6deg,rgba(255,214,90,0) 6deg 15deg);"
+             "-webkit-mask-image:radial-gradient(circle,#000 10%,transparent 60%);mask-image:radial-gradient(circle,#000 10%,transparent 60%)")
+    b += p("Basile a lâché !", 0, 66, 1080, 46, "#DCE4FF", weight=700)
+    b += tg("« Funambule de l'extrême »", 0, 124, 1080, 64)
+    # Le score
+    px_, py_, pw, ph = 60, 236, 960, 560
+    g = p("SCORE", 0, 34, pw, 40, SOFT, weight=700)
+    g += tg("2 486", 0, 78, pw, 190)
+    g += p("Sauvetage de justesse · 97 %", 0, 400, pw, 40, "#fff", weight=700)
+    g += barre(150, 470, 660, 56, 0.72, "linear-gradient(180deg,#A6FF74,#2FC046)") + t("+258 XP", 470, 480, 330, 38, align="r")
+    g += box(96, 456, 84, 84, "border-radius:50%;background:linear-gradient(180deg,#7CCBFF,#1F6BEA);box-shadow:inset 0 3px 0 rgba(255,255,255,.55),0 0 0 4px #0B2A75,0 5px 0 4px rgba(8,6,50,.35)",
+             t("7", 0, 14, 84, 54, stroke="#0B2A75"))
+    b += pan(px_, py_, pw, ph, g)
+    b += ruban(540, 534, 520, 80, "NOUVEAU RECORD !", "rouge", 50)
+    b += etincelles(((120, 300, 40, 1), (960, 290, 34, .95), (930, 560, 26, .9), (150, 600, 22, .8)))
+    # Basile, content, qui dépasse du panneau
+    b += img(f"{IMG}/fin_moi.png", 700, 818, 360, None, cls="om")
+    # Les gains
+    b += chip(60, 852, 300, 96, coin(-14, -12, 120) + t("+99", 110, 22, 170, 56, align="l"))
+    b += btn(390, 852, 290, 96, "violet", icon("Film", 36, 18, 60) + t("× 2", 110, 18, 160, 60, stroke="#2D0F6E"), lip=10)
+    b += btn(60, 1000, 620, 150, "or", img(f"{IMG}/coffre.png", 26, 14, 120, 120) + t("Ouvrir le coffre !", 150, 44, 450, 60, stroke="#6B3200"), lip=14)
+    # Une seule grande action : rejouer. Revivre en second, puis partager et accueil.
+    b += btn(60, 1214, 960, 128, "violet", icon("Film", 220, 28, 72) + t("Revivre", 310, 26, 420, 74, align="l", stroke="#2D0F6E"), lip=12)
+    b += btn(60, 1408, 960, 176, "vert", icon("Replay", 210, 32, 112) + t("REJOUER", 340, 34, 500, 106, align="l", stroke="#0B4A1E"), radius=60, lip=16)
+    b += btn(60, 1660, 460, 112, "bleu", icon("Share", 70, 24, 64) + t("Partager", 150, 26, 300, 58, align="l", stroke="#0B2A75"), lip=10)
+    b += btn(560, 1660, 460, 112, "nuit", icon("Home", 80, 24, 64) + t("Accueil", 160, 26, 280, 58, align="l"), lip=10)
+    page("7_fin_de_partie", b, "Fin de partie")
+
+
+# ------------------------------------------------------------------ Écran : duel en direct
+def ecran_duel():
+    # En haut, la caméra de l'adversaire ; en bas, la tienne. Une barre au milieu dit qui mène.
+    haut, milieu = 760, 120
+    adv = box(0, 0, 1080, haut, "overflow:hidden", img(f"{IMG}/monde.png", 0, -900, 1080, 1920) + en_partie("partie_lea", 540, SOL - 900 - 40, 0.92)
+              + box(0, 0, 1080, haut, "background:linear-gradient(180deg,rgba(20,16,74,.35),rgba(20,16,74,0) 30%)"))
+    b = box(0, 0, 1080, 1920, "background:#2A2399") + adv
+    b += box(0, haut - 6, 1080, 12, f"background:{NAVY}")
+    # L'adversaire : carte, score, sa jauge
+    b += chip(150, 46, 430, 104, t("Sami", 118, 10, 300, 46, align="l") + t("248", 118, 52, 300, 46, align="l", stroke="#6B3200", style="color:#FFE16B"))
+    b += portrait(56, 34, 128, f"{POR}/v2.png", "#FF9A8A", "#5C0810")
+    b += box(800, 40, 240, 70, "border-radius:35px;background:linear-gradient(180deg,#FF9A8A,#D92B34);box-shadow:inset 0 4px 0 rgba(255,255,255,.45),0 0 0 4px #5C0810",
+             box(26, 23, 24, 24, "border-radius:50%;background:#fff;box-shadow:0 0 12px #fff") + t("EN DIRECT", 60, 15, 170, 38, stroke="#5C0810"))
+    b += jauge(680, 140, 360, 0.42, 40)
+    # La barre du duel
+    y = haut + 6
+    b += box(0, y, 1080, milieu, "background:linear-gradient(180deg,#3D44C0,#262A8E);box-shadow:inset 0 5px 0 rgba(255,255,255,.2),inset 0 -6px 0 rgba(8,6,50,.4)",
+             t("TU MÈNES", 40, 30, 330, 58, align="l", stroke="#0B4A1E", style="color:#B4FF86") + t("+64", 710, 30, 330, 58, align="r", stroke="#0B4A1E", style="color:#B4FF86"))
+    b += box(540 - 100, y - 40, 200, 200, "border-radius:50%;background:linear-gradient(180deg,#FFF3A0,#FFC421 55%,#F08A00);box-shadow:inset 0 6px 0 rgba(255,255,255,.6),inset 0 -8px 0 rgba(120,50,0,.25),0 0 0 5px #6B3200,0 10px 0 5px rgba(8,6,50,.4),0 0 40px rgba(255,200,60,.7)",
+             t("1:42", 0, 62, 200, 76, stroke="#6B3200"))
+    # Toi : ta partie en bas
+    y0 = haut + milieu
+    moi = box(0, 0, 1080, 1920 - y0, "overflow:hidden", img(f"{IMG}/monde.png", 0, -y0 + 180, 1080, 1920) + en_partie("partie_moi", 540, SOL - y0 + 180, 0.9))
+    b += box(0, y0, 1080, 1920 - y0, "", moi)
+    b += box(0, y0, 1080, 10, "background:linear-gradient(180deg,rgba(8,6,50,.5),transparent)")
+    b += portrait(36, y0 + 34, 120, f"{POR}/moi.png", "#7CCBFF", "#0B2A75")
+    b += chip(130, y0 + 46, 300, 96, t("Toi", 50, 8, 230, 44, align="l") + t("312", 50, 48, 230, 44, align="l", stroke="#6B3200", style="color:#FFE16B"))
+    b += suivant(874, y0 + 30, 8)
+    b += jauge(220, y0 + 180, 640, 0.6)
+    b += box(306, y0 + 400, 6, 220, "background:repeating-linear-gradient(180deg,rgba(255,255,255,.85) 0 22px,transparent 22px 40px);border-radius:3px")
+    b += img(f"{IMG}/poids_16.png", 240, y0 + 286, 136, None, cls="om")
+    b += box(36, 1800, 96, 96, "border-radius:50%;background:rgba(20,16,74,.55);box-shadow:0 0 0 4px rgba(255,255,255,.9)", icon("Close", 22, 22, 52))
+    page("8_duel", b, "Duel en direct")
+
+
+# ------------------------------------------------------------------ Écran : classement (ligue)
+def ecran_classement():
+    b = fond_scene(20)
+    b += retour("Classement", "12 450")
+    # Choix du classement
+    b += chip(40, 188, 1000, 92, "".join(
+        (btn(8 + i * 328, 8, 320, 76, "bleu", t(n, 0, 16, 320, 44, stroke="#0B2A75"), lip=6) if i == 0 else t(n, 8 + i * 328, 24, 320, 44, style="color:#B9C4FF"))
+        for i, n in enumerate(("Ligue", "Monde", "Amis"))))
+    # Ta division
+    g = img(f"{UI}/rays.png", -300, -380, 900, 900, "opacity:.4;mix-blend-mode:soft-light")
+    g += img(f"{UI}/crest_1.png", 24, 10, 230, 230, cls="om")
+    g += tg("Division Élite", 270, 34, 660, 74, "linear-gradient(180deg,#fff 20%,#F1E2FF 80%)", "l", "#2D0F6E")
+    g += t("4e · 135 points", 272, 118, 600, 50, align="l", stroke="#2D0F6E")
+    g += chip(272, 178, 420, 56, icon("Calendar", 12, 6, 44) + t("fin dans 2 j 5 h", 62, 10, 340, 38, align="l"))
+    b += box(40, 320, 1000, 260, "border-radius:46px;box-shadow:0 0 0 4px #2D0F6E,0 14px 0 4px rgba(10,8,60,.45),0 30px 34px rgba(8,6,50,.4)",
+             box(0, 0, 1000, 260, "border-radius:46px;overflow:hidden;background:linear-gradient(160deg,#D598FF 0%,#9455F5 50%,#6A2FD1 100%);box-shadow:inset 0 6px 0 rgba(255,255,255,.45)", g))
+    # Les récompenses de la semaine
+    for i, (nom, places, gain, kind) in enumerate((("Légende", "1 à 3", "500", "or"), ("Élite", "4 à 10", "250", "violet"), ("Challenger", "11 à 30", "100", "bleu"))):
+        a, b_, c_, lp, out = BTN[kind]
+        x = 40 + i * 340
+        b += box(x, 620, 320, 150, f"border-radius:34px;background:linear-gradient(180deg,{a},{c_});box-shadow:inset 0 5px 0 rgba(255,255,255,.45),0 0 0 4px {out},0 10px 0 4px rgba(8,6,50,.4)",
+                 t(nom, 0, 14, 320, 44, stroke=out) + p(f"Places {places}", 0, 62, 320, 30, "#fff", weight=700)
+                 + chip(70, 96, 180, 44, t(gain, 50, 6, 120, 34)) + coin(56, 88, 60))
+    # La liste
+    rows = (("1", "v3", "MegaPanda42", "320", "or"), ("2", "v1", "Léa", "262", "c"), ("3", "v4", "TurboBasile", "205", "bronze"),
+            ("4", "moi", "Max (toi)", "135", "moi"), ("5", "v2", "Sami", "98", None), ("6", "moi_afro", "Pingouin", "71", None))
+    y = 820
+    for i, (rang, por, nom, pts, kind) in enumerate(rows):
+        if i == 3:
+            b += box(60, y - 8, 960, 52, "", box(0, 22, 960, 6, "border-radius:3px;background:repeating-linear-gradient(90deg,#43D653 0 26px,transparent 26px 44px)")
+                     + chip(310, 0, 340, 52, icon("Flag", 14, 6, 40) + t("Zone de montée", 60, 8, 270, 36, align="l")))
+            y += 64
+        moi = kind == "moi"
+        fond = "linear-gradient(180deg,#7CCBFF,#2F8CFF 50%,#1F6BEA)" if moi else "linear-gradient(180deg,#5C66E2,#3D44C0)"
+        ring = "0 0 0 5px #fff,0 0 0 9px #0B2A75" if moi else f"0 0 0 4px {NAVY}"
+        med = {"or": ("#FFF3A0", "#FFB51F", "#6B3200"), "c": ("#F2F6FF", "#B9C4E6", "#3A4370"), "bronze": ("#FFD3A8", "#D9822B", "#5A2A00")}.get(kind)
+        rk = (box(24, 22, 76, 76, f"border-radius:50%;background:linear-gradient(180deg,{med[0]},{med[1]});box-shadow:inset 0 4px 0 rgba(255,255,255,.6),0 0 0 4px {med[2]}",
+                  t(rang, 0, 14, 76, 48, stroke=med[2])) if med else t(rang, 24, 30, 76, 54))
+        b += box(40, y, 1000, 120, f"border-radius:34px;background:{fond};box-shadow:inset 0 5px 0 rgba(255,255,255,.35),{ring},0 8px 0 4px rgba(8,6,50,.35)",
+                 rk + portrait(120, 14, 92, f"{POR}/{por}.png") + t(nom, 236, 34, 480, 52, align="l") + t(f"{pts} pts", 640, 34, 330, 52, align="r"))
+        if rang == "1":
+            b += img(f"{UI}/icon_Crown.png", 190, y - 30, 60, 60, "transform:rotate(18deg)", cls="om")
+        y += 140
+    b += nav("Classement")
+    page("9_classement", b, "Classement")
+
+
+# ------------------------------------------------------------------ Écran : parcours de saison
+def ecran_saison():
+    b = fond_scene(30)
+    b += retour("Saison 1")
+    b += chip(726, 70, 314, 64, icon("Calendar", 14, 8, 48) + t("encore 34 j", 70, 12, 230, 40, align="l"))
+    # Ton niveau
+    g = box(30, 22, 150, 150, "border-radius:50%;background:linear-gradient(180deg,#7CCBFF,#1F6BEA);box-shadow:inset 0 5px 0 rgba(255,255,255,.55),0 0 0 5px #0B2A75,0 8px 0 5px rgba(8,6,50,.35)",
+             p("NIV.", 0, 22, 150, 30, "#fff", weight=700) + t("7", 0, 46, 150, 90, stroke="#0B2A75"))
+    g += t("340 / 500 XP", 210, 30, 600, 50, align="l")
+    g += barre(206, 96, 730, 58, 0.68)
+    g += p("Parties, missions et duels font gagner de l'XP", 210, 166, 740, 32, SOFT, "l", 700)
+    b += pan(40, 190, 1000, 230, g)
+    # Le parcours : un chemin, un palier par niveau, la récompense à côté
+    paliers = ((6, f"{UI}/coins_2.png", "200 pièces", "c", "fait"), (7, f"{IMG}/accessoire_Cap.png", "Casquette", "r", "ici"),
+               (8, f"{UI}/coins_3.png", "300 pièces", "c", "bloque"), (9, f"{IMG}/haut_Jacket.png", "Veste", "e", "bloque"),
+               (10, f"{IMG}/accessoire_Viking.png", "Casque viking", "l", "bloque"))
+    x0, y0, pas = 540, 520, 240
+    b += box(x0 - 14, y0, 28, pas * 4 + 40, "border-radius:14px;background:#15115A;box-shadow:inset 0 5px 0 rgba(4,3,30,.5),0 0 0 3px #0D0A3C")
+    b += box(x0 - 8, y0, 16, pas * 1 + 20, "border-radius:8px;background:linear-gradient(180deg,#FFF3A0,#FFB51F);box-shadow:0 0 14px rgba(255,200,60,.8)")
+    for i, (niv, src, nom, rar, etat) in enumerate(paliers):
+        y = y0 + i * pas
+        gauche = i % 2 == 0
+        kind = {"fait": "vert", "ici": "or", "bloque": "nuit"}[etat]
+        a, b_, c_, lp, out = BTN[kind]
+        b += box(x0 - 56, y - 6, 112, 112, f"border-radius:50%;background:linear-gradient(180deg,{a},{c_});box-shadow:inset 0 5px 0 rgba(255,255,255,.5),0 0 0 4px {out},0 7px 0 4px rgba(8,6,50,.35)" + (";transform:scale(1.12)" if etat == "ici" else ""),
+                 icon("Check", 22, 20, 68) if etat == "fait" else t(str(niv), 0, 26, 112, 58, stroke=out))
+        cx = 70 if gauche else 600
+        b += carte(cx, y - 70, 400, 250, src, nom, rar, "possede", zoom=.8)
+        if etat == "ici":
+            b += btn(cx + 70, y + 196, 260, 76, "vert", t("Récupérer", 0, 16, 260, 44, stroke="#0B4A1E"), lip=8)
+            b += dot(cx + 360, y - 86)
+        elif etat == "fait":
+            b += box(cx, y - 70, 400, 250, "border-radius:36px;background:rgba(14,10,60,.45)", icon("Check", 150, 66, 100))
+        else:
+            b += badge(cx - 10, y - 82, 62, "nuit", "Lock")
+    b += box(0, 1600, 1080, 136, "background:linear-gradient(180deg,rgba(26,20,104,0),#1A1468 70%)")
+    b += nav("Accueil")
+    page("10_saison", b, "Saison")
+
+
+# ------------------------------------------------------------------ Écran : réglages
+def ecran_reglages():
+    b = fond_scene(16)
+    b += retour("Réglages")
+    y = 196
+    def bloc(y, titre, lignes, h=104):
+        out = section(y, titre)
+        body = ""
+        for i, l in enumerate(lignes):
+            if i:
+                body += separateur(16 + i * h)
+            body += ligne(16 + i * h, *l, h=h)
+        out += pan(40, y + 84, 1000, 32 + len(lignes) * h, body, "border-radius:40px")
+        return out, y + 84 + 32 + len(lignes) * h + 36
+    a, y = bloc(y, "Son et vibrations", (("Sound", "bleu", "Son", interrupteur(850, 19, True)), ("Star", "violet", "Musique", interrupteur(850, 19, True)),
+                                         ("Vibrate", "vert", "Vibrations", interrupteur(850, 19, False))))
+    b += a
+    tailles = chip(700, 18, 274, 68, "".join(
+        (btn(6 + i * 88, 4, 84, 60, "bleu", t("A", 0, 10 - i * 3, 84, 34 + i * 6, stroke="#0B2A75"), lip=4) if i == 0 else t("A", 6 + i * 88, 14 - i * 3, 84, 34 + i * 6, style="color:#B9C4FF"))
+        for i in range(3)))
+    a, y = bloc(y, "Affichage", (("Target", "or", "Taille du texte", tailles), ("Play", "or", "Animations réduites", interrupteur(850, 19, False)),
+                                 ("Film", "rouge", "Mode vidéo", interrupteur(850, 19, True))))
+    b += a
+    fl = icon("Play", 880, 26, 52, "opacity:.75")
+    a, y = bloc(y, "Compte", (("Face", "bleu", "Mon profil", fl), ("Star", "vert", "Statistiques anonymes", interrupteur(850, 19, True)),
+                              ("Gift", "violet", "Code promo", fl), ("Bag", "or", "Restaurer mes achats", fl), ("Close", "rouge", "Supprimer mes données en ligne", fl)))
+    b += a
+    b += p("Bascule 1.7 · Orphée X · Confidentialité", 0, 1830, 1080, 34, SOFT, weight=700)
+    page("11_reglages", b, "Réglages")
+
+
 # ------------------------------------------------------------------ Le corps : aujourd'hui / proposition
 def ecran_corps():
     b = fond_scene(30)
@@ -580,5 +859,11 @@ if __name__ == "__main__":
     ecran_perso()
     ecran_perso("Haut")
     ecran_corps()
+    ecran_partie()
+    ecran_fin()
+    ecran_duel()
+    ecran_classement()
+    ecran_saison()
+    ecran_reglages()
     ecran_boutique()
     ecran_recompense()
