@@ -191,3 +191,9 @@ Le corps du jeu est maintenant celui des maquettes :
   l'angle de chute. Hors partie (emotes) : bras à 0,69 de leur longueur, jambes presque tendues, pieds à 0,36.
 - La densité de dessin (`MascotArtist.U`) et la carrure (`Frame`) sont propres à chaque fil : les icônes de la boutique
   se dessinent à une autre densité pendant qu'un corps se dessine ailleurs, sans le déformer.
+
+## Le pantalon : une articulation à l'intérieur du vêtement
+
+- Le tissu d'une jambe de pantalon est uni, avec un bord un peu plus sombre le long de ses côtés seulement (calculé sur la jambe prolongée, pas sur ses bouts ronds) : au genou, la cuisse et le tibia ont la même teinte, rien ne dessine l'articulation.
+- Ce qui court le long de la jambe (bande du jogging, couture du jean) est une image à part, la « garniture » (`MascotArtist.TrimSuffix`, pièces `thigh_trim` et `shin_trim`). Le jeu la pose au-dessus de la cuisse et du tibia à la fois (`MascotView.LegTrim`, `MascotFigure`) : le rond du genou ne la recouvre jamais.
+- Au genou, chaque bande dépasse un peu de son os : jambe tendue, les deux bouts se superposent ; jambe pliée, ils se croisent en un seul coin.

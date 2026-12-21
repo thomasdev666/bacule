@@ -43,7 +43,7 @@ namespace Bascule.UI
             // Même ordre de dessin que dans la partie (MascotView) : du fond vers l'avant. Les traits d'un groupe passent
             // sous toutes ses pièces : on ne voit ni genou, ni coude, ni épaule, seulement le bord du personnage.
             _shadow = Ui.Image(Root, art.SoftDisc, new Color(0.12f, 0.08f, 0.25f, 0.35f), "Ombre");
-            Image[] Lines(string key, int n) { var a = new Image[n]; for (int i = 0; i < n; i++) a[i] = Part(P(key + MascotArtist.LineSuffix), "Trait"); return a; }
+            Image[] Lines(string key, int n, string suffix = MascotArtist.LineSuffix) { var a = new Image[n]; for (int i = 0; i < n; i++) a[i] = Part(P(key + suffix), "Trait"); return a; }
             var thighL = Lines("thigh", 2); var shinL = Lines("shin", 2); var shoeL = Lines("shoe", 2); var shortsL = Lines("shorts", 1);
             if (MascotArtist.LongLegs(head.BodyKey))
             {
@@ -60,6 +60,8 @@ namespace Bascule.UI
                 for (int i = 0; i < 2; i++) _shoe[i] = Part(P("shoe"), "Chaussure");
             }
             if (_shorts == null) _shorts = Part(P("shorts"), "Bas");
+            // Garnitures du pantalon : au-dessus des cuisses et des tibias, elles passent le genou d'un seul trait.
+            var thighT = Lines("thigh", 2, MascotArtist.TrimSuffix); var shinT = Lines("shin", 2, MascotArtist.TrimSuffix);
             var torsoL = Lines("torso", 1); var upperL = Lines("upperArm", 2);
             _torso = Part(P("torso"), "Torse");
             _back = Part(art.HeadBack(head), "TeteArriere");
@@ -82,6 +84,7 @@ namespace Bascule.UI
             for (int i = 0; i < 2; i++)
             {
                 _lines.Add((_thigh[i], thighL[i])); _lines.Add((_shin[i], shinL[i])); _lines.Add((_shoe[i], shoeL[i]));
+                _lines.Add((_thigh[i], thighT[i])); _lines.Add((_shin[i], shinT[i]));
                 _lines.Add((_upper[i], upperL[i])); _lines.Add((_fore[i], foreL[i])); _lines.Add((_hand[i], handL[i]));
             }
             _lines.Add((_shorts, shortsL[0])); _lines.Add((_torso, torsoL[0]));

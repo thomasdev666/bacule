@@ -21,7 +21,7 @@ namespace Bascule
         string _skin;
         // Traits du corps d'un seul tenant : une image par pièce, posée sous les pièces de son groupe (voir BuildGame).
         readonly List<(SpriteRenderer fill, SpriteRenderer line, string key)> _lines = new List<(SpriteRenderer, SpriteRenderer, string)>();
-        const int LegLines = 1, TorsoLines = 6, ForeLines = 12;
+        const int LegLines = 1, LegTrim = 5, TorsoLines = 6, ForeLines = 12;
 
         float _time, _squash, _squashVel, _jump, _happyTimer, _cheerTimer, _defeatBlend;
         Mood _mood = Mood.Relaxed;
@@ -101,7 +101,16 @@ namespace Bascule
                 var line = SpriteUtil.Make(fill.name + "Trait", fill.transform, null, Color.white, order);
                 line.flipX = fill.flipX;
                 line.flipY = fill.flipY;
-                _lines.Add((fill, line, key));
+                _lines.Add((fill, line, key + MascotArtist.LineSuffix));
+            }
+            // Garnitures du pantalon (bande du jogging, couture du jean) : au-dessus de la cuisse et du tibia à la fois,
+            // pour courir d'un trait par-dessus le genou.
+            foreach (var (fill, key) in new (SpriteRenderer, string)[] { (_thighL, "thigh"), (_thighR, "thigh"), (_shinL, "shin"), (_shinR, "shin") })
+            {
+                var trim = SpriteUtil.Make(fill.name + "Garniture", fill.transform, null, Color.white, LegTrim);
+                trim.flipX = fill.flipX;
+                trim.flipY = fill.flipY;
+                _lines.Add((fill, trim, key + MascotArtist.TrimSuffix));
             }
         }
 
@@ -129,7 +138,7 @@ namespace Bascule
                 _foreL.sprite = _foreR.sprite = p["forearm"];
                 _handL.sprite = _handR.sprite = p["hand"];
                 _cushion.sprite = p["cushion"];
-                foreach (var (_, line, key) in _lines) line.sprite = p.TryGetValue(key + MascotArtist.LineSuffix, out var ls) ? ls : null;
+                foreach (var (_, line, key) in _lines) line.sprite = p.TryGetValue(key, out var ls) ? ls : null;
                 // Pantalon : la chaussure passe sous la jambe, l'ourlet du pantalon tombe dessus.
                 bool longLegs = MascotArtist.LongLegs(head.BodyKey);
                 _shoeL.sortingOrder = _shoeR.sortingOrder = longLegs ? 2 : 4;

@@ -124,15 +124,31 @@ namespace Bascule.Core
         {
             var keep = _frame;
             Frame = GameFrame();
+            _trimThigh = _trimShin = null;
             try
             {
                 var parts = Build(bodyKey);
                 float line = Frame.Line * U;
+                AddTrim(parts, "thigh", _trimThigh);
+                AddTrim(parts, "shin", _trimShin);
                 foreach (var key in LinedParts)
                     if (parts.TryGetValue(key, out var p)) parts[key + LineSuffix] = LinePart(p, line);
                 return parts;
             }
-            finally { _frame = keep; }
+            finally { _frame = keep; _trimThigh = _trimShin = null; }
+        }
+
+        /// <summary>Suffixe des pièces « garniture » : ce qui court d'une pièce à l'autre par-dessus l'articulation (bande du jogging, couture du jean).</summary>
+        public const string TrimSuffix = "_trim";
+
+        /// <summary>Ajoute la garniture d'une pièce : même taille et même pivot, et jamais hors du tissu (ourlet compris).</summary>
+        static void AddTrim(Dictionary<string, Part> parts, string key, Raster trim)
+        {
+            if (trim == null || !parts.TryGetValue(key, out var p) || p == null) return;
+            var fill = p.Image.Pixels; var px = trim.Pixels;
+            if (fill.Length != px.Length) return;
+            for (int i = 0; i < px.Length; i++) if (px[i].a > fill[i].a) px[i].a = fill[i].a;
+            parts[key + TrimSuffix] = new Part { Image = trim, PivotX = p.PivotX, PivotY = p.PivotY, PixelsPerUnit = p.PixelsPerUnit };
         }
 
         /// <summary>
@@ -269,7 +285,7 @@ namespace Bascule.Core
         [ThreadStatic] static char _only;
         static bool Wanted(char group) => _only == '\0' || _only == group;
         static char GroupOf(string part) =>
-            part == "shoe" ? 'S' : part == "shorts" || part == "thigh" || part == "shin" ? 'L' : 'U';
+            part == "shoe" ? 'S' : part == "shorts" || part.StartsWith("thigh", StringComparison.Ordinal) || part.StartsWith("shin", StringComparison.Ordinal) ? 'L' : 'U';
 
         /// <summary>
         /// Les trois morceaux du corps d'un avatar, chacun avec sa propre clé : le haut (buste, bras, mains), le bas (bassin,

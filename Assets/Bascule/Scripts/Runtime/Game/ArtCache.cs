@@ -390,7 +390,19 @@ namespace Bascule
         readonly HashSet<string> _bodyBusy = new HashSet<string>();
 
         /// <summary>Corps prêt à charger sans dessin (en mémoire, dans l'ArtPack ou dans le cache disque).</summary>
+        // Corps déjà vérifiés comme prêts : évite de retourner voir le disque à chaque toucher (Mon Basile prépare
+        // une vingtaine de tenues à la fois).
+        readonly HashSet<string> _bodyKnown = new HashSet<string>();
+
         public bool BodyReady(string bodyKey)
+        {
+            if (_bodyKnown.Contains(bodyKey)) return true;
+            bool ok = BodyReadyNow(bodyKey);
+            if (ok) _bodyKnown.Add(bodyKey);
+            return ok;
+        }
+
+        bool BodyReadyNow(string bodyKey)
         {
             if (_mascot.ContainsKey(bodyKey)) return true;
             var groups = MascotArtist.GroupKeys(bodyKey);
@@ -546,7 +558,7 @@ namespace Bascule
         /// <summary>
         /// À augmenter à chaque modification des dessins (Core/*Art*.cs) : les images en cache sont alors redessinées.
         /// </summary>
-        public const int ArtVersion = 33;
+        public const int ArtVersion = 35;
 
         static string _cacheDir;
 

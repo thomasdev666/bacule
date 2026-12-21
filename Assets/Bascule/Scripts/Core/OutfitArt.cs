@@ -606,11 +606,24 @@ namespace Bascule.Core
             Segment(length, Frame.Natural ? (shin ? 0.29f : 0.325f) : ra, Frame.Natural ? (shin ? 0.245f : 0.29f) : rb, color, (img, limb, ax, bx) =>
             {
                 float u = U, mid = img.Height * 0.5f;
+                if (Frame.Natural && Frame.NoLine)
+                {
+                    // Un vrai vêtement : le tissu est uni, avec seulement un bord un peu plus sombre tout autour de la
+                    // jambe (comme un tube). Cette ombre ne dépend pas de l'angle : au genou, la cuisse et le tibia ont
+                    // exactement la même teinte, on ne voit plus de pièce posée sur l'autre. Vers la hanche, le bord
+                    // s'efface : la cuisse se fond dans le bassin.
+                    var cloth = limb.Grow(Frame.Line * u);
+                    img.Fill(cloth, color);
+                    // Le bord sombre suit les côtés de la jambe prolongée, pas ses bouts ronds : rien ne dessine le genou.
+                    var rim = NatBand.Grow(-0.07f * u).Not();
+                    if (!shin) rim = Shape.Intersect(rim, Shape.HalfPlane(-1, 0, -(ax + 0.22f * u)));
+                    img.FillClipped(cloth, rim, color.Shade(0.8f), 0.16f * u, 0.75f);
+                }
                 Stripes(img, limb, true, pin);
                 switch (kind)
                 {
                     case Bottom.Jeans:
-                        if (Frame.Natural) img.FillClipped(limb, Shape.Capsule(ax - u, mid + SideAt(ax - u, ax, bx, shin) * 0.62f * u, bx + u, mid + SideAt(bx + u, ax, bx, shin) * 0.62f * u, 0.006f * u), Stitch, 1f);
+                        if (Frame.Natural) SideLine(img, limb, ax, bx, mid, shin, 0.62f, 0.006f * u, Stitch);
                         else img.FillClipped(limb, Shape.Box(img.Width * 0.5f, mid + rb * 0.55f * u, img.Width, 0.006f * u), Stitch, 1f);
                         if (shin)
                         {
@@ -621,7 +634,7 @@ namespace Bascule.Core
                     case Bottom.Joggers:
                         // Bande latérale : elle suit le bord extérieur de la jambe, à la même distance sur la cuisse et le
                         // tibia, pour ne pas casser au genou.
-                        if (Frame.Natural) img.FillClipped(limb, Shape.Capsule(ax - u, mid + SideAt(ax - u, ax, bx, shin) * 0.66f * u, bx + u, mid + SideAt(bx + u, ax, bx, shin) * 0.66f * u, 0.032f * u), Contrast(Rgba.White, color), 1f);
+                        if (Frame.Natural) SideLine(img, limb, ax, bx, mid, shin, 0.66f, 0.032f * u, Contrast(Rgba.White, color));
                         else img.FillClipped(limb, Shape.Box(img.Width * 0.5f, mid + rb * 0.7f * u, img.Width, 0.03f * u), Contrast(Rgba.White, color), 1f);
                         if (shin)
                         {
@@ -652,6 +665,28 @@ namespace Bascule.Core
                         }
                 }
             }, 0);
+
+        /// <summary>
+        /// Bande ou couture le long du bord extérieur de la jambe. Sur le tibia, elle tourne autour du genou (un arc centré
+        /// sur l'articulation, au même écart que sur la cuisse) : quel que soit l'angle du genou, la bande de la cuisse et
+        /// celle du tibia se rejoignent sans cassure, comme sur un vrai pantalon qui plie.
+        /// </summary>
+        static void SideLine(Raster img, Shape limb, float ax, float bx, float mid, bool shin, float at, float half, Rgba c)
+        {
+            float u = U;
+            // Au genou, chaque bande dépasse un peu de son os : quand la jambe plie, les deux bandes se croisent en un
+            // seul coin au lieu de s'écarter. Jambe tendue, les deux bouts se superposent exactement.
+            float over = SideAt(shin ? ax : bx, ax, bx, shin) * at * 0.5f * u;
+            float x0 = shin ? ax - over : ax - u, x1 = shin ? bx + u : bx + over;
+            var band = Shape.Capsule(x0, mid + SideAt(x0, ax, bx, shin) * at * u, x1, mid + SideAt(x1, ax, bx, shin) * at * u, half);
+            if (!(Frame.Natural && Frame.NoLine)) { img.FillClipped(limb, band, c, 1f); return; }
+            // Corps du jeu : la bande est une image à part (TrimSuffix), posée au-dessus de la cuisse ET du tibia. Le rond du
+            // genou ne la recouvre donc jamais : elle court d'un trait de la hanche à la cheville, comme sur un vrai vêtement.
+            var trim = shin ? (_trimShin ??= new Raster(img.Width, img.Height)) : (_trimThigh ??= new Raster(img.Width, img.Height));
+            trim.FillClipped(limb.Grow(Frame.Line * u), band, c, 1f);
+        }
+
+        [ThreadStatic] static Raster _trimThigh, _trimShin;
 
         /// <summary>Demi-largeur de la jambe du pantalon (unités) à l'abscisse x de l'image, prolongée au-delà des bouts.</summary>
         static float SideAt(float x, float ax, float bx, bool shin)
