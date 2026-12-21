@@ -75,6 +75,7 @@ namespace Bascule.UI
 
         protected override void Build()
         {
+            Ambient();
             BackButton(App.CloseLeague);
             Header(Loc.Get("league_title"));
 

@@ -34,6 +34,7 @@ Jeu mobile Unity 6 (portrait, Android/iOS). Le cahier des charges et les choix f
 ## Conventions
 - Textes visibles : toujours via `Loc.Get` (FR et EN dans `Core/Loc.cs`), jamais en dur.
 - Interface : `UI/Ui.cs` (taille de texte ≥ `Ui.MinFont`, référence 1080 × 1920).
+- Animations d'interface communes (cascade des listes, éclats, reflet des boutons, fond vivant, compteur de pièces) : `UI/Juice.cs`, à réutiliser plutôt que d'en réécrire ; elles respectent « Animations réduites » (`Juice.Calm`).
 - Un bouton dont on change le texte ensuite doit être créé avec un libellé non vide (sinon `Ui.ButtonLabel` renvoie null).
 - Ne jamais renuméroter les têtes (`HeadCatalog`) : leurs identifiants sont sauvegardés chez les joueurs.
 - Monétisation : rien qui donne un avantage en partie contre de l'argent ; les pubs imposées passent uniquement par `AdPolicy`. Pubs personnalisées : seulement avec `PrivacyRules.Personalized` (15 ans et plus + accord) ; réseaux et identifiants : `docs/PUBS.md`, `Editor/AdNetworkSettings.cs`.

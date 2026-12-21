@@ -67,6 +67,8 @@ namespace Bascule.UI
             Ui.Size(ic, fontSize * 1.25f, fontSize * 1.25f);
             var t = Ui.Title(pill.transform, "0", fontSize, Color.white, "Montant");
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            // Le montant défile et la pièce sursaute quand il change.
+            t.gameObject.AddComponent<CoinTicker>().Coin = ic.transform;
             if (onClick != null)
             {
                 pill.raycastTarget = true;
@@ -126,6 +128,14 @@ namespace Bascule.UI
             rt.anchorMin = new Vector2(0, 0.52f); rt.anchorMax = new Vector2(1, 0.86f);
             rt.offsetMin = new Vector2(7, 0); rt.offsetMax = new Vector2(-7, 0);
             CapsuleSlice.Attach(sh);
+        }
+
+        /// <summary>Comme <see cref="SetFill"/>, en douceur : la barre part de zéro à l'ouverture de l'écran, puis suit sa valeur.</summary>
+        public static void FillTo(RectTransform fill, float t)
+        {
+            var ease = fill.GetComponent<BarEase>();
+            if (ease == null) ease = fill.gameObject.AddComponent<BarEase>();
+            ease.Target = Mathf.Clamp01(t);
         }
 
         public static void SetFill(RectTransform fill, float t)
@@ -563,6 +573,7 @@ namespace Bascule.UI
 
         protected override void Build()
         {
+            Ambient();
             BackButton(App.GoHome);
             Header(Loc.Get("missions_title"));
             var area = Ui.Rect("Liste", Safe);
@@ -592,7 +603,8 @@ namespace Bascule.UI
             for (int i = 0; i < p.missions.list.Count; i++) Row(i, p.missions.list[i], p.missions.rerolled);
             int done = p.missions.list.FindAll(m => m.done).Count;
             _bonus.text = p.missions.bonusClaimed ? Loc.Get("missions_bonus_done") : Loc.Format("missions_bonus", App.Tuning.economy.missionsBonus);
-            MetaUi.SetFill(_bonusFill, done / (float)Mathf.Max(1, p.missions.list.Count));
+            MetaUi.FillTo(_bonusFill, done / (float)Mathf.Max(1, p.missions.list.Count));
+            if (Opening) Juice.Cascade(_list, 0, 0.07f);
             Tick(0);
         }
 
@@ -622,7 +634,7 @@ namespace Bascule.UI
             text.resizeTextForBestFit = true; text.resizeTextMinSize = 38; text.resizeTextMaxSize = text.fontSize;
             var fill = MetaUi.Bar(row.transform, Art, m.done ? Palette.Success : Palette.Secondary);
             Ui.Place((RectTransform)fill.parent, 0, 0, 170, 60, 360, 40, 0, 0.5f);
-            MetaUi.SetFill(fill, m.target > 0 ? m.progress / (float)m.target : 0);
+            MetaUi.FillTo(fill, m.target > 0 ? m.progress / (float)m.target : 0);
             bool big = m.kind == MissionKind.ScoreInGame || m.kind == MissionKind.TotalScore || m.kind == MissionKind.NoHeartLost;
             var prog = Ui.Label(row.transform, big ? Loc.FormatScore(m.progress) : $"{m.progress}/{m.target}", 44, Palette.Soft, TextAnchor.MiddleLeft);
             Ui.Place(prog.rectTransform, 0, 0, 548, 60, 160, 56, 0, 0.5f);
@@ -699,6 +711,7 @@ namespace Bascule.UI
 
         protected override void Build()
         {
+            Ambient(new Color(1f, 0.93f, 0.7f, 0.5f));
             BackButton(App.GoHome);
             // Titre entre le bouton retour et le compteur de pièces, avec de l'air des deux côtés.
             var header = Header(Loc.Get("shop"));
@@ -804,6 +817,7 @@ namespace Bascule.UI
 
             var restore = Ui.Button(_col, Loc.Get("restore"), Palette.Dark, App.RestorePurchases, Icon.Replay, 46);
             Ui.Size(restore, 130);
+            if (Opening) Juice.Cascade(_col, 0, 0.06f, 7);
             Tick(0);
         }
 

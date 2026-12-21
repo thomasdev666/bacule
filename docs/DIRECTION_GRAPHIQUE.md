@@ -197,3 +197,15 @@ Le corps du jeu est maintenant celui des maquettes :
 - Le tissu d'une jambe de pantalon est uni, avec un bord un peu plus sombre le long de ses côtés seulement (calculé sur la jambe prolongée, pas sur ses bouts ronds) : au genou, la cuisse et le tibia ont la même teinte, rien ne dessine l'articulation.
 - Ce qui court le long de la jambe (bande du jogging, couture du jean) est une image à part, la « garniture » (`MascotArtist.TrimSuffix`, pièces `thigh_trim` et `shin_trim`). Le jeu la pose au-dessus de la cuisse et du tibia à la fois (`MascotView.LegTrim`, `MascotFigure`) : le rond du genou ne la recouvre jamais.
 - Au genou, chaque bande dépasse un peu de son os : jambe tendue, les deux bouts se superposent ; jambe pliée, ils se croisent en un seul coin.
+
+## Des écrans vivants (`UI/Juice.cs`)
+
+Les animations communes à tous les écrans sont dans `Runtime/UI/Juice.cs`. Tout ce qui bouge en continu a son propre sous-canvas, et rien ne bouge avec « Animations réduites » (`Juice.Calm`).
+
+- `Juice.Cascade` : les éléments d'une liste arrivent l'un après l'autre (à l'ouverture d'un écran : `UiScreen.Opening`).
+- `Juice.Burst` / `BurstAt` : gerbe d'éclats (tenue portée, palier récupéré, pièces gagnées).
+- `Juice.Sheen` : reflet qui traverse un gros bouton (JOUER, Rejouer, Récupérer). Un seul par écran.
+- `UiScreen.Ambient` : poussières de lumière dans le fond d'un menu.
+- `CoinTicker` (posé par `MetaUi.CoinPill`) : le compteur de pièces défile et la pièce sursaute quand le montant change.
+- `MetaUi.FillTo` : barre qui se remplit en douceur depuis zéro à l'ouverture.
+- `Wiggle` : petit sursaut périodique d'une icône (rotation seule, sans toucher à la mise en page).

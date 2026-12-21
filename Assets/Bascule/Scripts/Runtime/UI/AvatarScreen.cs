@@ -58,6 +58,7 @@ namespace Bascule.UI
             bg.transform.SetAsFirstSibling();
             var halo = Ui.Image(Root, Art.SoftDisc, new Color(0.48f, 0.36f, 1f, 0.42f), "Halo");
             Ui.Place(halo.rectTransform, 0.5f, 1, 0, -560, 1300, 1000);
+            Ambient(new Color(0.85f, 0.8f, 1f, 0.5f), 14);
             halo.transform.SetSiblingIndex(1);
             var rays = Ui.Image(Root, Art.Rays, new Color(1f, 1f, 1f, 0.06f), "Rayons");
             Ui.Place(rays.rectTransform, 0.5f, 1, 0, -560, 1700, 1700);
@@ -247,7 +248,7 @@ namespace Bascule.UI
             var p = App.Profile;
             _coins.text = Loc.FormatScore(p.coins);
             _seasonTier.text = Loc.Format("season_tier", SeasonPath.Tier(p));
-            MetaUi.SetFill(_seasonFill, SeasonPath.TierFraction(p));
+            MetaUi.FillTo(_seasonFill, SeasonPath.TierFraction(p));
             foreach (var tab in TabOrder)
             {
                 bool on = tab == _tab;
@@ -311,11 +312,14 @@ namespace Bascule.UI
                 return;
             }
             _figureWaiting = false;
+            bool swap = _figure != null;
             if (_figure != null) UnityEngine.Object.Destroy(_figure.Root.gameObject);
             _figureCode = CodeOf(a);
             _figure = new MascotFigure(_figureHolder, Art, head, MascotFigure.ExpressionOf((EmotePose)a.emote), Unit, 0.3f);
             _figure.Emote((EmotePose)a.emote, _clock);
-            _figurePop = 0f;
+            // Nouvelle tenue : Basile rebondit et quelques éclats partent du podium.
+            _figurePop = swap && !Juice.Calm ? 1f : 0f;
+            if (swap) Juice.Burst(_stage, new Vector2(0, 250), 10, new Color(1f, 0.93f, 0.6f, 1f), 560f, 44f);
             if (_tabIcon.TryGetValue(AvatarTab.Skin, out var skinIcon)) skinIcon.sprite = TabIcon(AvatarTab.Skin);
         }
 
@@ -402,6 +406,8 @@ namespace Bascule.UI
                 }
             }
             _tabCount.text = Loc.Format("av_owned", owned, total);
+            // Changement d'onglet ou ouverture : les cartes arrivent en vague.
+            Juice.Cascade(_grid, 0, 0.022f, 16);
         }
 
         static Color RarityTint(Rarity r)

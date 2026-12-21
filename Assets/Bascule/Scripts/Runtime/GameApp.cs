@@ -2948,6 +2948,7 @@ namespace Bascule
         {
             var s = Profile.settings;
             _audio.Enabled = s.sound;
+            UI.Juice.Calm = s.reducedMotion;
             _music.Enabled = s.music;
             _haptics.Enabled = s.vibration;
             ApplyFrameRate(s.highFrameRate);

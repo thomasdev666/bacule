@@ -35,6 +35,7 @@ namespace Bascule.UI
             rays.transform.SetSiblingIndex(2);
             rays.gameObject.AddComponent<Spin>().Speed = 4f;
 
+            Ambient(new Color(1f, 0.95f, 0.75f, 0.5f));
             BackButton(App.ShowAvatar);
             var title = Ui.Title(Safe, Loc.Format("season_title", SeasonPath.Current), 84);
             Ui.Place(title.rectTransform, 0, 1, 170, -112, 600, 120, 0, 0.5f);
@@ -78,12 +79,14 @@ namespace Bascule.UI
             var p = App.Profile;
             int tier = SeasonPath.Tier(p);
             _tier.text = tier.ToString();
-            MetaUi.SetFill(_fill, SeasonPath.TierFraction(p));
+            MetaUi.FillTo(_fill, SeasonPath.TierFraction(p));
             _xp.text = tier >= SeasonPath.Tiers ? Loc.Get("season_done")
                 : Loc.Format("season_xp_count", Math.Max(0, p.seasonXp) % SeasonPath.XpPerTier, SeasonPath.XpPerTier);
 
             Ui.Clear(_col);
             foreach (var r in SeasonPath.Rewards) Row(r, p, tier);
+            // À l'ouverture, les paliers visibles (à partir du palier en cours) arrivent l'un après l'autre.
+            if (Opening) Juice.Cascade(_col, Math.Max(0, tier - 2), 0.07f, 7, 0.1f);
         }
 
         public override void Tick(float dt)
@@ -117,6 +120,7 @@ namespace Bascule.UI
             var disc = Ui.Image(row, Art.Orb ?? Art.Circle, claimed ? Palette.Play : claim ? Palette.Accent : OrbBlue, "Numero");
             Ui.Place(disc.rectTransform, 0.5f, 0.5f, 0, cy, claim ? 136 : 116, claim ? 136 : 116);
             Ui.Ring(disc, claim ? Color.white : RailDark, 5f);
+            if (claim) disc.gameObject.AddComponent<Pulse>().Amount = 0.06f; // le palier à prendre bat doucement
             if (claimed)
             {
                 var ok = Ui.Icon(disc.transform, Art.IconSprite(Icon.Check), "Fait");
@@ -161,7 +165,16 @@ namespace Bascule.UI
                 Ui.Place((RectTransform)badge.transform, 1, 1, 14, 14, 58, 58, 1, 1);
                 bt.text = "!";
                 int tierNo = r.Tier;
-                var b = Ui.Button(row, Loc.Get("season_claim"), Palette.Play, () => App.ClaimSeasonTier(tierNo), null, 44, "Recuperer");
+                Button b = null;
+                b = Ui.Button(row, Loc.Get("season_claim"), Palette.Play, () =>
+                {
+                    // Gerbe dorée à l'endroit de la carte, posée sur l'écran (la ligne est reconstruite juste après).
+                    Juice.BurstAt(Safe, card.transform, 16, new Color(1f, 0.86f, 0.32f, 1f), 760f, 54f);
+                    App.ClaimSeasonTier(tierNo);
+                }, null, 44, "Recuperer");
+                Juice.Sheen(b, 2.6f, 0.6f);
+                // La récompense à prendre s'agite sur sa carte.
+                var wg = ic.gameObject.AddComponent<Wiggle>(); wg.Period = 2.6f; wg.Angle = 7f;
                 Ui.Place((RectTransform)b.transform, 0.5f, 0.5f, side * CardX, cy - CardH * 0.5f - 54, 300, 96);
                 b.gameObject.AddComponent<Pulse>().Amount = 0.03f;
             }

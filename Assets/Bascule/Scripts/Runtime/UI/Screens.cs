@@ -35,7 +35,19 @@ namespace Bascule.UI
         }
 
         protected abstract void Build();
-        public virtual void Show() { Root.gameObject.SetActive(true); Root.SetAsLastSibling(); Refresh(); }
+        public virtual void Show()
+        {
+            Root.gameObject.SetActive(true);
+            Root.SetAsLastSibling();
+            Opening = true;
+            try { Refresh(); } finally { Opening = false; }
+        }
+
+        /// <summary>Vrai pendant le <see cref="Refresh"/> qui suit l'ouverture de l'écran : c'est le moment de faire arriver les listes en cascade.</summary>
+        protected bool Opening { get; private set; }
+
+        /// <summary>Poussières de lumière dans le fond de l'écran, derrière le contenu.</summary>
+        protected void Ambient(Color? color = null, int count = 16) => Juice.Ambient(Root, Safe, color ?? new Color(0.78f, 0.84f, 1f, 0.5f), count);
         public virtual void Hide() { if (Root != null) Root.gameObject.SetActive(false); }
         public virtual void Refresh() { }
         public virtual void Tick(float dt) { }
@@ -207,13 +219,17 @@ namespace Bascule.UI
         void BuildTiles()
         {
             // Gauche : défi du jour, missions (la quête du débutant passe devant tant qu'elle dure).
-            Tile("tile_daily", Art.IconSprite(Icon.Calendar), App.ShowDailyIntro, -1, TileRow1, out _dailyBadge, out _, out _);
-            Tile("missions", Art.IconSprite(Icon.Target), App.ShowMissions, -1, TileRow2, out _missionBadgeGo, out _missionBadge, out _);
+            Tile("tile_daily", Art.IconSprite(Icon.Calendar), App.ShowDailyIntro, -1, TileRow1, out _dailyBadge, out _, out var dailyPic);
+            Tile("missions", Art.IconSprite(Icon.Target), App.ShowMissions, -1, TileRow2, out _missionBadgeGo, out _missionBadge, out var missionPic);
+            var wd = dailyPic.gameObject.AddComponent<Wiggle>(); wd.Period = 5.5f; wd.Delay = 1.2f;
+            var wm = missionPic.gameObject.AddComponent<Wiggle>(); wm.Period = 5.5f; wm.Delay = 2.3f;
             _questTile = Tile("tile_quest", Art.QuestBadge, App.ShowQuest, -1, 2f, out _questBadge, out _, out _).gameObject;
             // Droite : roue (elle tourne doucement), événement de la semaine.
             Tile("wheel_short", Art.WheelSmall, App.ShowWheel, 1, TileRow1, out _wheelBadge, out _, out var wheelPic);
             wheelPic.gameObject.AddComponent<Spin>().Speed = -18f;
-            _eventTile = Tile("event_short", Art.WeekBadge, App.ShowEvent, 1, TileRow2, out _eventBadge, out _, out _);
+            _eventTile = Tile("event_short", Art.WeekBadge, App.ShowEvent, 1, TileRow2, out _eventBadge, out _, out var eventPic);
+            // Chaque tuile sursaute à son tour : l'accueil n'est jamais figé.
+            var w = eventPic.gameObject.AddComponent<Wiggle>(); w.Period = 5.5f; w.Delay = 3.4f;
         }
 
         // ------------------------------------------------------------------ Bas : niveau, JOUER, reprendre
@@ -256,6 +272,7 @@ namespace Bascule.UI
             var pulse = play.gameObject.AddComponent<Pulse>();
             pulse.Amount = 0.03f; pulse.Speed = 3.2f;
             UnityEngine.Object.Destroy(play.GetComponent<PressScale>());
+            Juice.Sheen(play, 3.4f, 1.5f);
             // Ruban « partie spéciale » sur le bouton Jouer, quand la prochaine partie en est une.
             var ribbon = Ui.Image(play.transform, Art.Pill, Palette.Purple, "Speciale", true);
             _specialGo = ribbon.gameObject;
@@ -365,7 +382,7 @@ namespace Bascule.UI
             _levelBarText.text = Loc.Format("level", p.level);
             int need = Levels.XpToNext(App.Tuning.economy, p.level);
             _xpText.text = Loc.Format("xp_of", Loc.FormatScore(Math.Min(p.xp, need)), Loc.FormatScore(need));
-            MetaUi.SetFill(_xpFill, Levels.Fraction(App.Tuning.economy, p));
+            MetaUi.FillTo(_xpFill, Levels.Fraction(App.Tuning.economy, p));
             var head = AvatarCatalog.MyHead(p);
             string headKey = head.AvatarCode ?? head.Id.ToString();
             // Portrait pas encore dessiné (tenue qui vient de changer) : il sera mis à jour quand il sera prêt.
@@ -1128,6 +1145,7 @@ namespace Bascule.UI
             Ui.Place((RectTransform)_revive.transform, 0.5f, 0, 0, 610, 780, 160);
             _revive.gameObject.AddComponent<Pulse>().Amount = 0.03f;
             var replay = Ui.Button(Safe, Loc.Get("replay"), Palette.Primary, App.Replay, Icon.Replay, 64, "Rejouer");
+            Juice.Sheen(replay, 3.2f, 2.2f);
             Ui.Place((RectTransform)replay.transform, 0.5f, 0, 0, 424, 780, 170);
             var share = Ui.Button(Safe, Loc.Get("share"), Palette.Secondary, App.ShareScore, Icon.Share, 50, "Partager");
             Ui.Place((RectTransform)share.transform, 0.5f, 0, -200, 246, 380, 140);
@@ -1852,8 +1870,11 @@ namespace Bascule.UI
         static readonly Color Night = ArtCache.Hex("#17124F"), NightSoft = ArtCache.Hex("#241B6B");
         static readonly Color Gold = ArtCache.Hex("#FFC93C"), Silver = ArtCache.Hex("#C9D3E3"), Bronze = ArtCache.Hex("#E08A4F");
 
+        bool _cascade;
+
         protected override void Build()
         {
+            Ambient();
             BackButton(App.GoHome);
             Header(Loc.Get("leaderboard"));
             // Onglets (direction premium) : une barre bleu nuit, l'onglet choisi en pastille bleue. « Ligue » ouvre la
@@ -1874,7 +1895,7 @@ namespace Bascule.UI
                 {
                     Ui.Click?.Invoke();
                     if (board == League) { App.OpenLeague(); return; }
-                    _board = board; Refresh();
+                    _board = board; _cascade = true; Refresh();
                 });
                 bg.gameObject.AddComponent<PressScale>();
                 var label = Ui.Title(bg.transform, Loc.Get(tabs[i].Item2), 40);
@@ -1966,6 +1987,7 @@ namespace Bascule.UI
 
         public override async void Refresh()
         {
+            if (Opening) _cascade = true;
             foreach (var kv in _tabs)
             {
                 bool on = kv.Key == _board;
@@ -2110,6 +2132,8 @@ namespace Bascule.UI
             if (!friends && page.Entries.Count >= PageSize) AddMoreButton();
             // Plus loin que les joueurs affichés : les joueurs juste devant et juste derrière soi.
             if (!friends && page.Me != null && page.Me.Rank > _lastRank && _lastRank > 0) AddAroundMe(request, data);
+            // À l'ouverture et au changement d'onglet : le podium puis les lignes arrivent en cascade.
+            if (_cascade && shown.Count > 0) { _cascade = false; Juice.Cascade(_list, 0, 0.05f, 9); }
             // Ta place (mondial et du jour) : en bas, toujours visible, même hors des 50 premiers.
             if (!friends)
             {
@@ -2385,6 +2409,7 @@ namespace Bascule.UI
 
         protected override void Build()
         {
+            Ambient(null, 10);
             BackButton(App.GoHome);
             Header(Loc.Get("settings"));
             var area = Ui.Rect("Zone", Safe);
