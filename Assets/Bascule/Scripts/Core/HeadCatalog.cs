@@ -38,8 +38,8 @@ namespace Bascule.Core
         public string BrowColor;   // null = brun de toujours
         public MouthShape Mouth;
         public string LipColor;    // null = pas de rouge à lèvres
-        /// <summary>Barbe complète : le rose des joues ne déborde pas sur la barbe.</summary>
-        public bool Bearded;
+        /// <summary>Barbe portée : la bouche laisse sa place à la moustache, le rose des joues s'arrête aux poils (HeadArtist.FaceGroup).</summary>
+        public Accessory Beard;
         /// <summary>Nom court et stable de ce visage (nom de fichier des images en cache).</summary>
         public string Key;
         /// <summary>Nom court et stable des sourcils (forme, couleur, hauteur).</summary>

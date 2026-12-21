@@ -703,28 +703,31 @@ namespace Bascule.Core
         {
             var beard = (Accessory)a.beard;
             var eyes = (EyeShape)a.eyes;
-            bool bearded = HeadArtist.CoversCheeks(beard);
+            int bearded = HeadArtist.FaceGroup(beard);
             var look = new FaceLook
             {
                 Eyes = eyes, EyeColor = a.eyeColor > 0 ? EyeColors[Clamp(a.eyeColor, EyeColors.Length)] : null,
                 Brows = (BrowShape)a.brows, BrowColor = a.browColor > 0 ? BrowColors[Clamp(a.browColor, BrowColors.Length)] : null,
                 Mouth = (MouthShape)a.mouth, LipColor = a.lipColor > 0 ? LipColors[Clamp(a.lipColor, LipColors.Length)] : null,
-                Bearded = bearded,
+                Beard = beard,
             };
             // Noms des images en cache. Le visage de départ est dessiné à l'avance (« d »).
-            bool plainFace = a.eyes == 0 && a.eyeColor == 0 && a.mouth == 0 && a.lipColor == 0 && !bearded;
-            look.Key = plainFace ? "d" : $"{a.eyes}_{a.eyeColor}_{a.mouth}_{a.lipColor}_{(bearded ? 1 : 0)}";
+            bool plainFace = a.eyes == 0 && a.eyeColor == 0 && a.mouth == 0 && a.lipColor == 0 && bearded == 0;
+            look.Key = plainFace ? "d" : $"{a.eyes}_{a.eyeColor}_{a.mouth}_{a.lipColor}_{bearded}";
             // Les sourcils montent un peu avec les grands yeux : c'est une autre image.
             bool high = eyes == EyeShape.Big || eyes == EyeShape.Sparkle;
             look.BrowKey = a.brows == 0 && a.browColor == 0 && !high ? "d" : $"{a.brows}_{a.browColor}_{(high ? 1 : 0)}";
             // Calques du fond et de devant : tout sauf les yeux, les sourcils et la bouche.
             string layers = $"{a.skin}-{a.hair}-{a.hairColor}-{a.accessory}-{a.eyewear}-{a.beard}-{a.mark}-{a.hatColor}-{a.face}-{a.nose}";
+            // La barbe s'écarte d'une grande bouche, la moustache se creuse autour du nez.
+            string beardFit = a.beard == 0 ? "" : $"-{a.nose}-{a.mouth}";
+            layers += beardFit;
             return new HeadDef
             {
                 Id = AvatarHeadBase + (int)(GameRng.HashSeed("avatar-" + layers + "-" + look.Key + "-" + look.BrowKey) % 900000000u),
                 LayerId = AvatarHeadBase + (int)(GameRng.HashSeed("calques-" + layers) % 900000000u),
                 HairId = AvatarHeadBase + (int)(GameRng.HashSeed($"cheveux-{a.hair}-{a.hairColor}-{a.accessory}") % 900000000u),
-                AccId = AvatarHeadBase + (int)(GameRng.HashSeed($"objets-{a.accessory}-{a.eyewear}-{a.beard}-{a.hatColor}-{a.hairColor}-{a.face}-{a.skin}") % 900000000u),
+                AccId = AvatarHeadBase + (int)(GameRng.HashSeed($"objets-{a.accessory}-{a.eyewear}-{a.beard}-{a.hatColor}-{a.hairColor}-{a.face}-{a.skin}{beardFit}") % 900000000u),
                 NameFr = "Mon Basile", NameEn = "My Basile", Unlock = UnlockKind.Default,
                 Skin = Skins[Clamp(a.skin, Skins.Length)], Hair = (HairStyle)a.hair, HairColor = HairColors[Clamp(a.hairColor, HairColors.Length)],
                 Accessory = (Accessory)a.accessory, Eyewear = (Accessory)a.eyewear, Beard = beard, Mark = (Accessory)a.mark,
