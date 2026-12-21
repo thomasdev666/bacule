@@ -90,7 +90,8 @@ namespace Bascule.Core
                     ? ShortsThigh(skin, bottom)
                     : LegPart(MascotRig.Thigh, 0.3f, 0.25f, o.Bottom, bottom, pin, false);
                 d["shin"] = o.Bottom == Bottom.Shorts && o.Top != Top.Robe
-                    ? Shin(skin, Rgba.FromHex(o.Sock), main)
+                    // Ballerines : cheville nue (leur ouverture montre le dessus du pied), pas de chaussette.
+                    ? Shin(skin, o.Shoe == Core.Shoe.Flats ? new Rgba(0, 0, 0, 0) : Rgba.FromHex(o.Sock), main)
                     : LegPart(MascotRig.Shin, 0.25f, 0.21f, o.Bottom, bottom, pin, true);
             }
             if (Wanted('S')) d["shoe"] = ShoePart(o.Shoe, Rgba.FromHex(o.ShoeColor), skin);
@@ -628,7 +629,7 @@ namespace Bascule.Core
                 float cut = ax + (bx - ax) * ShortsLength, round = 0.05f * u;
                 // Le tube du pantalon (rayons 0,325 → 0,29, trait compris), gardé jusqu'à l'ourlet arrondi.
                 var leg = Shape.Tapered(ax, mid, 0.325f * u + line, bx, mid, 0.29f * u + line);
-                var tube = Shape.Intersect(leg, Shape.Union(Shape.HalfPlane(1, 0, cut - round), Shape.Ellipse(cut - round, mid, round, 0.42f * u)));
+                var tube = Shape.Subtract(leg, RoundCut(cut - round, mid, 0.36f * u, round));
                 // Ombre portée du short sur la cuisse, juste sous l'ourlet.
                 if (skin.a > 0)
                     img.FillClipped(limb.Grow(line), Shape.Box(cut + 0.05f * u, mid, 0.06f * u, 10 * u), skin.Shadow(0.72f), 0.08f * u, 0.5f);
@@ -639,12 +640,24 @@ namespace Bascule.Core
                 var core = Shape.Poly(ax - ext, mid + (r0 - slope * ext), bx + ext, mid + (r0 + slope * (bx - ax + ext)), bx + ext, mid - (r0 + slope * (bx - ax + ext)), ax - ext, mid - (r0 - slope * ext));
                 img.FillClipped(tube, Shape.Intersect(core.Not(), Shape.HalfPlane(-1, 0, -(ax + 0.22f * u))), color.Shade(0.8f), 0.16f * u, 0.75f);
                 // Ourlet : un revers plus sombre qui suit l'arrondi, puis le bord net du tissu.
-                var inner = Shape.Intersect(leg, Shape.Union(Shape.HalfPlane(1, 0, cut - round - 0.07f * u), Shape.Ellipse(cut - round - 0.07f * u, mid, round, 0.42f * u)));
+                var inner = Shape.Subtract(leg, RoundCut(cut - round - 0.075f * u, mid, 0.36f * u, round));
                 img.FillClipped(tube, inner.Not(), color.Shade(0.84f), 1f);
-                img.FillClipped(tube, Shape.Subtract(inner.Grow(0.012f * u), inner), color.Shade(0.68f).WithAlpha(0.7f), 1f);
-                img.FillClipped(leg, Shape.Subtract(tube.Grow(0.7f * line), tube), color.Outline(), 1f);
-                // Bande claire sur le côté : une image à part (TrimSuffix), posée au-dessus du bassin, de la taille au revers.
+                img.FillClipped(tube, Shape.Subtract(inner.Grow(0.014f * u), inner), color.Shade(0.66f).WithAlpha(0.75f), 1f);
+                var edge = Shape.Intersect(leg, Shape.Subtract(RoundCut(cut - round, mid, 0.36f * u, round), RoundCut(cut - round + 0.7f * line, mid, 0.36f * u, round)));
+                img.FillClipped(leg, edge, color.Outline(), 1f);
+                // Le bas de la jambe du short est recopié sur une image à part (TrimSuffix), posée au-dessus de la cuisse ET
+                // du tibia : le rond du genou ne mord jamais sur l'ourlet, la jambe sort de sous le short.
                 var trim = _trimThigh ??= new Raster(img.Width, img.Height);
+                var over = Shape.Intersect(Shape.Union(tube, edge), Shape.HalfPlane(-1, 0, -(ax + 0.2f * u)));
+                for (int y = 0; y < img.Height; y++)
+                    for (int x = 0; x < img.Width; x++)
+                    {
+                        float k = 0.5f - over.D(x + 0.5f, y + 0.5f);
+                        if (k <= 0f) continue;
+                        var c = img.Pixels[y * img.Width + x];
+                        trim.Pixels[y * img.Width + x] = c.WithAlpha(c.a / 255f * Math.Min(1f, k));
+                    }
+                // Bande claire sur le côté : sur la même image, au-dessus du bassin, de la taille au revers.
                 float x0 = ax - u;
                 var band = Shape.Capsule(x0, mid + SideAt(x0, ax, bx, false) * 0.66f * u, bx, mid + SideAt(bx, ax, bx, false) * 0.66f * u, 0.03f * u);
                 trim.FillClipped(Shape.Intersect(tube, inner), band, Contrast(Rgba.White, color), 1f);
@@ -768,7 +781,7 @@ namespace Bascule.Core
             var part = Canvas(1.0f, 0.7f, out var img, out float cx, out float cy);
             float u = U, col = 0.02f;
             var body = ShoeBody(cx, cy, u, col, 1f, 0.8f);
-            var open = Shape.Ellipse(cx - 0.03f * u, cy + col * u, 0.16f * u, 0.06f * u, -6f);
+            var open = Shape.Ellipse(cx - 0.03f * u, cy + col * u, 0.19f * u, 0.062f * u, -5f);
             LayeredShoe(img, u, body, open, color, skin, ShoeStyle,
                 b => Toon.Part(img, SoleShape(cx, cy, u, 1f, -0.19f, 0.025f), color.Shade(0.6f), 0.8f * u, SoleStyle),
                 front =>
@@ -776,7 +789,7 @@ namespace Bascule.Core
                     float bx = cx + 0.13f * u, by = cy - 0.035f * u;
                     Toon.Part(img, Shape.Union(Shape.Ellipse(bx - 0.045f * u, by, 0.05f * u, 0.028f * u, 20f), Shape.Ellipse(bx + 0.045f * u, by, 0.05f * u, 0.028f * u, -20f)), color.Shade(0.82f), 0.2f * u, ShoeStyle);
                     img.Fill(Shape.Circle(bx, by, 0.018f * u), color.Shade(0.7f));
-                });
+                }, true);
             part.PivotX = cx - 0.08f * u; part.PivotY = cy + 0.1f * u;
             return part;
         }
@@ -796,7 +809,7 @@ namespace Bascule.Core
                     Laces(img, front, cx, cy, u, -0.05f, 0.2f, 0.09f, -0.01f, 4, Rgba.White, color.Shade(0.72f));
                     Toon.Part(img, Shape.Circle(cx - 0.17f * u, cy + 0.06f * u, 0.058f * u), Rgba.White, 0.15f * u, Limb);
                     img.Fill(Star(cx - 0.17f * u, cy + 0.06f * u, 0.04f * u, 0.018f * u), color);
-                    Toon.Part(img, Shape.Box(cx - 0.065f * u, cy + 0.225f * u, 0.075f * u, 0.032f * u, 0.03f * u, -6f), color.Light(1.06f), 0.3f * u, ShoeStyle);
+                    Toon.Part(img, Shape.Box(cx - 0.07f * u, cy + 0.23f * u, 0.095f * u, 0.034f * u, 0.03f * u, -5f), color.Light(1.06f), 0.3f * u, ShoeStyle);
                 });
             part.PivotX = cx - 0.08f * u; part.PivotY = cy + 0.1f * u;
             return part;
@@ -818,7 +831,7 @@ namespace Bascule.Core
                 },
                 front =>
                 {
-                    img.FillClipped(front, Shape.Box(cx - 0.08f * u, cy + 0.23f * u, 0.2f * u, 0.04f * u), color.Shade(0.72f), 1f);                    // revers
+                    img.FillClipped(front, Shape.Box(cx - 0.08f * u, cy + 0.23f * u, 0.3f * u, 0.045f * u), color.Shade(0.72f), 1f);                    // revers
                     img.FillClipped(front, Shape.Ellipse(cx + 0.35f * u, cy - 0.13f * u, 0.16f * u, 0.11f * u), color.Shade(0.85f), 1f);             // bout
                     Laces(img, front, cx, cy, u, -0.05f, 0.17f, 0.07f, 0.0f, 3, color.Shade(0.45f));
                     for (int i = 0; i < 3; i++)

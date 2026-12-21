@@ -207,7 +207,12 @@ namespace Bascule.Core
         {
             var o = AvatarCatalog.OutfitOf(a);
             var skin = Rgba.FromHex(AvatarCatalog.Skins[Math.Max(0, Math.Min(AvatarCatalog.Skins.Length - 1, a.skin))]);
-            var shoe = ShoePart(o.Shoe, Rgba.FromHex(o.ShoeColor), skin);
+            // La chaussure seule se montre entière : arrière du col et intérieur compris.
+            Part shoe;
+            bool keepWhole = _shoeWhole;
+            _shoeWhole = true;
+            try { shoe = ShoePart(o.Shoe, Rgba.FromHex(o.ShoeColor), skin); }
+            finally { _shoeWhole = keepWhole; }
             var b = new Board();
             // En quinconce, celle de derrière un peu plus haut : une paire bien groupée, presque carrée.
             b.Put(shoe, -0.16f, 0.86f, 0f, flipX: true);
