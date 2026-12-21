@@ -118,6 +118,9 @@ Comme les danses d'un jeu de combat en ligne, mais en poses fixes faciles à lir
   (`MascotArtist.ShoeLayer`) : l'arrière du col et l'intérieur sous la jambe, l'avant par-dessus (`shoe_back`,
   `shoe_front` dans `Exports/art/perso_uni`). Le jeu actuel pose encore la chaussure entière par-dessus la jambe
   (`ShoeLayer = 0`) ; les deux pièces serviront au corps d'un seul tenant.
+- **Avec un pantalon, c'est l'inverse** : la chaussure entière est posée d'abord, et la jambe du pantalon tombe
+  par-dessus, avec un ourlet droit juste au-dessus de la cheville (`OURLET` dans `corps.py`). Elle couvre le haut de
+  la tige des montantes et des bottes (`chaussures_pantalon.jpg`).
 - Gros plan : `Tools/maquettes_da/corps.py` ; tous les modèles (basket, montante, botte, ville, ballerine) viennent du
   même dessin (`ShoeBody`, `LayeredShoe`, `SoleShape` dans `Core/MascotArt.cs`).
 

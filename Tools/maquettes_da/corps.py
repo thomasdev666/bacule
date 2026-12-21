@@ -26,7 +26,8 @@ NAT = dict(ShoulderX=0.58, ShoulderY=3.12, AnkleX=0.42, HipX=0.31)
 BRAS_REPOS = 0.72
 # Jambes au repos : presque tendues (en partie, Basile reste fléchi sous la planche).
 JAMBES_REPOS = 0.905
-CHEVILLE_REPOS = 0.36       # écart des chevilles hors partie (en partie : AnkleX, plus large pour l'équilibre)
+CHEVILLE_REPOS = 0.36
+OURLET = 0.055         # hauteur de l'ourlet du pantalon au-dessus de la cheville (unités)       # écart des chevilles hors partie (en partie : AnkleX, plus large pour l'équilibre)
 _cache = {}
 # Épaisseur du trait du corps proposé, en pixels d'écran (MascotArtist.Frame.Line = 0,05 unité).
 TRAIT = 0.05
@@ -325,16 +326,25 @@ def perso_uni(c, head, corps, expr="Happy", angle=0.0, squash=0.05, pose="planch
         j = _sur(piece("thigh", hip, sp.angle_deg(*hip, *knee), False, repos), piece("shin", knee, sp.angle_deg(*knee, *ankle), False, repos))
         if pantalon:   # dans le short, la jambe s'efface (on voit le short) ; près de son bord, elle cache l'ourlet
             j[..., 3] *= 1 - np.clip((d_short - 9) / 3, 0, 1)
+            # Le pantalon tombe par-dessus la chaussure : ourlet droit juste au-dessus de la cheville.
+            ourlet = sp.to_px(ankle[0], ankle[1] + OURLET)[1] - zone[1]
+            rangs = np.arange(j.shape[0], dtype=np.float32)[:, None]
+            j[..., 3] *= np.clip(ourlet - rangs + 0.5, 0, 1)
         d = _dedans(j[..., 3])
         j[..., :3] = _teinte(j[..., :3], *_ombre(d))
         ligne = _ligne(d)
         if pantalon:   # pas de trait sur le haut de la cuisse, à l'intérieur du short
             ligne = ligne * (1 - np.clip(d_short - 3, 0, 1))
-        # La jambe entre dans la chaussure : l'arrière du col (et l'intérieur) sous la jambe, l'avant par-dessus.
-        if "shoe_back" in P:
-            pose_(bloc(image_("shoe_back", ankle, flipx=side < 0)))
-        pose_(_trait(j, d, ligne))
-        pose_(bloc(image_("shoe_front" if "shoe_front" in P else "shoe", ankle, flipx=side < 0)))
+        if pantalon:
+            # Pantalon : la chaussure entière d'abord, la jambe du pantalon par-dessus (elle couvre le haut de la tige).
+            pose_(bloc(image_("shoe", ankle, flipx=side < 0)))
+            pose_(_trait(j, d, ligne))
+        else:
+            # Jambe nue ou chaussette : elle entre dans la chaussure (arrière du col dessous, avant par-dessus).
+            if "shoe_back" in P:
+                pose_(bloc(image_("shoe_back", ankle, flipx=side < 0)))
+            pose_(_trait(j, d, ligne))
+            pose_(bloc(image_("shoe_front" if "shoe_front" in P else "shoe", ankle, flipx=side < 0)))
     if not pantalon:
         pose_(short_)
 
