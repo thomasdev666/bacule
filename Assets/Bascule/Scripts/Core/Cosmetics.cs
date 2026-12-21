@@ -86,7 +86,7 @@ namespace Bascule.Core
         }
     }
 
-    public enum PrizeKind { Head, Plank, Coins }
+    public enum PrizeKind { Head, Plank, Coins, Item }
 
     /// <summary>Un lot de la machine à surprises : une tête, une planche ou des pièces.</summary>
     public sealed class Prize
@@ -94,6 +94,8 @@ namespace Bascule.Core
         public PrizeKind Kind;
         public HeadDef Head;
         public PlankSkin Plank;
+        /// <summary>Pièce d'avatar (saison) : remplace les têtes dans la machine.</summary>
+        public AvatarItem Item;
         public int Coins;
         /// <summary>Chance de sortir (0 à 1), affichée au joueur avant l'ouverture.</summary>
         public float Chance;
@@ -118,16 +120,26 @@ namespace Bascule.Core
         public static List<Prize> Odds(Profile p)
         {
             var heads = new List<HeadDef>();
+            // Saison : des pièces d'avatar (celles qui se vendent en pièces de jeu, sans les couleurs) au lieu des têtes.
+            var items = new List<AvatarItem>();
+            if (p.avatarSeason >= 1)
+            {
+                foreach (var it in AvatarCatalog.All)
+                    if (it.Unlock == ItemUnlock.Coins && !it.IsColor && !AvatarCatalog.Owns(p, it)) items.Add(it);
+            }
+            else
             // Têtes et planches de luxe : jamais dans la machine (elles ne s'obtiennent qu'en les payant).
             foreach (var h in HeadCatalog.All) if (h.Unlock == UnlockKind.Shop && !h.IsLuxury && !p.unlockedHeads.Contains(h.Id)) heads.Add(h);
             var planks = new List<PlankSkin>();
             foreach (var s in PlankCatalog.All) if (s.Price > 0 && !s.IsLuxury && !Cosmetics.OwnsPlank(p, s.Id)) planks.Add(s);
             var list = new List<Prize>();
-            if (heads.Count == 0 && planks.Count == 0) return list; // plus rien à collectionner : machine fermée
-            float hs = heads.Count > 0 ? HeadShare : 0f, ps = planks.Count > 0 ? PlankShare : 0f, cs = 0f;
+            if (heads.Count == 0 && items.Count == 0 && planks.Count == 0) return list; // plus rien à collectionner : machine fermée
+            float hs = heads.Count > 0 || items.Count > 0 ? HeadShare : 0f, ps = planks.Count > 0 ? PlankShare : 0f, cs = 0f;
             foreach (var c in CoinShares) cs += c;
             float total = hs + ps + cs;
             float hw = 0f; foreach (var h in heads) hw += Weight(h.UnlockValue);
+            foreach (var it in items) hw += Weight(it.UnlockValue);
+            foreach (var it in items) list.Add(new Prize { Kind = PrizeKind.Item, Item = it, Chance = hs / total * Weight(it.UnlockValue) / hw });
             float pw = 0f; foreach (var s in planks) pw += Weight(s.Price);
             foreach (var h in heads) list.Add(new Prize { Kind = PrizeKind.Head, Head = h, Chance = hs / total * Weight(h.UnlockValue) / hw });
             foreach (var s in planks) list.Add(new Prize { Kind = PrizeKind.Plank, Plank = s, Chance = ps / total * Weight(s.Price) / pw });
@@ -159,6 +171,7 @@ namespace Bascule.Core
             switch (won.Kind)
             {
                 case PrizeKind.Head: p.unlockedHeads.Add(won.Head.Id); break;
+                case PrizeKind.Item: AvatarCatalog.Grant(p, won.Item.Key); break;
                 case PrizeKind.Plank: p.ownedPlanks.Add(won.Plank.Id); break;
                 default: Wallet.Add(p, won.Coins); break;
             }

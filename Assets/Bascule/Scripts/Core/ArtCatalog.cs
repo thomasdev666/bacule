@@ -36,6 +36,7 @@ namespace Bascule.Core
             foreach (var j in Ui()) yield return j;
             foreach (var j in Gameplay()) yield return j;
             foreach (var j in Heads()) yield return j;
+            foreach (var j in AvatarItems()) yield return j;
             for (int i = 0; i < Theme.All.Length; i++) foreach (var j in Scene(i)) yield return j;
             foreach (var skin in Skins()) foreach (var j in Mascot(skin, out _)) yield return j;
         }
@@ -148,6 +149,33 @@ namespace Bascule.Core
         {
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var h in HeadCatalog.All) if (seen.Add(h.BodyKey)) yield return h.BodyKey;
+            // Le Basile de départ de la saison : prêt dès le premier lancement.
+            if (seen.Add(AvatarStart.BodyKey)) yield return AvatarStart.BodyKey;
+        }
+
+        /// <summary>Taille des icônes d'objets (écran Mon Basile, boutique du jour).</summary>
+        public const int ItemIconSize = 192;
+
+        /// <summary>Couleurs de présentation des icônes : chaque pièce est montrée dans ces couleurs.</summary>
+        public static readonly AvatarState ItemShowcase = new AvatarState { topColor = 2, bottomColor = 4, shoeColor = 1 };
+
+        public static string ItemIconKey(AvatarItem it) => "item_" + it.Key.Replace('.', '_');
+
+        public static HeadDef AvatarStart => AvatarCatalog.ToHead(AvatarCatalog.Default);
+
+        /// <summary>Icônes des pièces de l'avatar (sauf couleurs, planches et emotes, dessinées autrement) et tête de départ.</summary>
+        public static IEnumerable<Job> AvatarItems()
+        {
+            foreach (var item in AvatarCatalog.All)
+            {
+                if (item.IsColor || item.Tab == AvatarTab.Plank || item.Tab == AvatarTab.Emote) continue;
+                var it = item;
+                yield return new Job(ItemIconKey(it), () => MascotArtist.ItemIcon(it, ItemShowcase, ItemIconSize));
+            }
+            var start = AvatarStart;
+            yield return new Job("headback" + start.Id, () => HeadArtist.Back(start, HeadSize));
+            yield return new Job("headfront" + start.Id, () => HeadArtist.Front(start, HeadSize));
+            yield return new Job("portrait" + start.Id, () => HeadArtist.Portrait(start, PortraitSize));
         }
 
         public static string MascotKey(string skinHex, string part) => "mascot_" + skinHex.TrimStart('#') + "_" + part;

@@ -90,7 +90,9 @@ namespace Bascule.UI
         Button _resume;
         RectTransform _xpFill;
         float _widgetClock;
-        int _shownCoins = -1, _shownHead = -1;
+        int _shownCoins = -1;
+        string _shownHead;
+        GameObject _seasonBadge;
         // Haut de la pile du bas (barre de niveau, ou « Reprendre » quand il est là) : Basile se tient juste au-dessus.
         RectTransform _dock, _levelBar;
         readonly Vector3[] _corners = new Vector3[4];
@@ -234,6 +236,15 @@ namespace Bascule.UI
             var crest = Ui.Image(bar, Art.LeagueCrest(1), Color.white, "Ecusson");
             Ui.Place(crest.rectTransform, 0, 0.5f, 0, 2, 132, 132, 0, 0.5f);
             crest.preserveAspect = true;
+            // Saison : la barre ouvre le parcours ; pastille quand un palier attend d'être récupéré.
+            var barHit = Ui.Image(bar, Art.Pixel, new Color(0, 0, 0, 0), "OuvrirSaison");
+            Ui.Stretch(barHit.rectTransform);
+            barHit.raycastTarget = true;
+            barHit.gameObject.AddComponent<Button>().onClick.AddListener(() => { Ui.Click?.Invoke(); App.ShowSeason(); });
+            var sb = MetaUi.Badge(crest.transform, Art, out _seasonBadge);
+            Ui.Place((RectTransform)_seasonBadge.transform, 1, 1, 6, 6, 50, 50, 1, 1);
+            sb.text = "!";
+            _seasonBadge.SetActive(false);
 
             var play = Ui.Button(Safe, Loc.Get("play"), Palette.Play, () => App.Play(GameMode.Infinite), Icon.Play, 100, "Jouer");
             Ui.Place((RectTransform)play.transform, 0.5f, 0, 0, PlayY, 720, PlayH, 0.5f, 0);
@@ -271,7 +282,7 @@ namespace Bascule.UI
             var items = new List<(string key, Icon icon, Sprite pic, Action action)>
             {
                 ("shop", Icon.Bag, null, () => App.ShowShop("accueil")),
-                ("heads", Icon.Heads, null, App.ShowCollection),
+                (App.Profile.avatarSeason >= 1 ? "av_nav" : "heads", Icon.Heads, null, App.ShowAvatar),
                 ("home", Icon.Home, null, null),
             };
             if (App.DuelAvailable) items.Add(("duel", Icon.Swords, null, App.OpenDuel));
@@ -303,12 +314,12 @@ namespace Bascule.UI
                 var ic = Ui.Icon(cell.transform, it.pic ?? Art.IconSprite(it.icon), "Icone");
                 ic.preserveAspect = true;
                 Ui.Place(ic.rectTransform, 0.5f, 1, 0, -14, 104, 104, 0.5f, 1);
-                if (it.pic == null && it.key != "heads") ic.color = it.key == "shop" ? Palette.Accent : it.key == "duel" ? ArtCache.Hex("#8FB4FF") : Color.white;
-                if (it.key == "heads") _navHead = ic;
+                if (it.pic == null && it.key != "heads" && it.key != "av_nav") ic.color = it.key == "shop" ? Palette.Accent : it.key == "duel" ? ArtCache.Hex("#8FB4FF") : Color.white;
+                if (it.key == "heads" || it.key == "av_nav") _navHead = ic;
                 var lbl = Ui.Title(cell.transform, Loc.Get(it.key), 34, Palette.Soft, "Legende");
                 Ui.Place(lbl.rectTransform, 0.5f, 0, 0, 14, slot - 12, 46, 0.5f, 0);
                 lbl.resizeTextForBestFit = true; lbl.resizeTextMinSize = 26; lbl.resizeTextMaxSize = lbl.fontSize;
-                if (it.key == "shop" || it.key == "heads")
+                if (it.key == "shop" || it.key == "heads" || it.key == "av_nav")
                 {
                     var t = MetaUi.Badge(ic.transform, Art, out var go);
                     Ui.Place((RectTransform)go.transform, 1, 1, 22, 18, 52, 52, 1, 1);
@@ -347,10 +358,11 @@ namespace Bascule.UI
             int need = Levels.XpToNext(App.Tuning.economy, p.level);
             _xpText.text = Loc.Format("xp_of", Loc.FormatScore(Math.Min(p.xp, need)), Loc.FormatScore(need));
             MetaUi.SetFill(_xpFill, Levels.Fraction(App.Tuning.economy, p));
-            if (_shownHead != p.selectedHead)
+            var head = AvatarCatalog.MyHead(p);
+            string headKey = head.AvatarCode ?? head.Id.ToString();
+            if (_shownHead != headKey)
             {
-                _shownHead = p.selectedHead;
-                var head = HeadCatalog.Get(p.selectedHead);
+                _shownHead = headKey;
                 _portrait.sprite = Art.Portrait(head);
                 if (_navHead != null) _navHead.sprite = _portrait.sprite;
             }
@@ -359,7 +371,8 @@ namespace Bascule.UI
             int left = p.missions.list.FindAll(m => !m.done).Count;
             _missionBadgeGo.SetActive(left > 0);
             _missionBadge.text = left.ToString();
-            int fresh = HeadNews.Count(p);
+            int fresh = p.avatarSeason >= 1 ? AvatarScreen.NewCount(p) : HeadNews.Count(p);
+            _seasonBadge.SetActive(p.avatarSeason >= 1 && SeasonPath.Unclaimed(p) > 0);
             _headBadgeGo.SetActive(fresh > 0);
             _headBadge.text = fresh > 9 ? "9+" : fresh.ToString();
             _shopBadgeGo.SetActive(Offers.StarterActive(p, App.Now));
@@ -1142,7 +1155,8 @@ namespace Bascule.UI
             _best.color = rewards.NewBest ? Palette.Primary : Palette.Muted;
             var newHeads = new List<HeadDef>(rewards.NewHeads);
             newHeads.AddRange(gain.LevelHeads);
-            _rays.gameObject.SetActive(rewards.NewBest || newHeads.Count > 0);
+            var newItems = rewards.NewItems ?? new List<AvatarItem>();
+            _rays.gameObject.SetActive(rewards.NewBest || newHeads.Count > 0 || newItems.Count > 0);
             int? gap = Brag.PointsFromBest(brag);
             _details.text = r.BestSave >= 0.85f ? Loc.Format("near_miss", NearMissTracker.DisplayPercent(r.BestSave))
                 : gap.HasValue ? Loc.Format("close_to_best", Loc.FormatScore(gap.Value))
@@ -1158,8 +1172,29 @@ namespace Bascule.UI
             _double.interactable = true;
 
             Ui.Clear(_heads);
-            bool any = newHeads.Count > 0;
+            bool any = newHeads.Count > 0 || newItems.Count > 0;
             _heads.gameObject.SetActive(any);
+            // Saison : les pièces d'avatar gagnées (objet seul, halo doré, « NOUVEAU »).
+            for (int i = 0; i < newItems.Count && i < 3; i++)
+            {
+                var cell = Ui.Rect("Objet", _heads);
+                cell.sizeDelta = new Vector2(250, 230);
+                var halo = Ui.Image(cell, Art.SoftDisc, new Color(1f, 0.82f, 0.3f, 0.75f), "Halo");
+                Ui.Place(halo.rectTransform, 0.5f, 1, 0, 30, 250, 250, 0.5f, 1);
+                halo.raycastTarget = false;
+                var icon = Ui.Icon(cell, Art.ItemIcon(newItems[i]) ?? Art.IconSprite(Icon.Star));
+                icon.preserveAspect = true;
+                Ui.Place(icon.rectTransform, 0.5f, 1, 0, 0, 176, 176, 0.5f, 1);
+                var ntag = Ui.Image(cell, Art.Pill, Palette.Primary, "Nouveau", true);
+                Ui.Place(ntag.rectTransform, 1, 1, 6, 10, 168, 50, 1, 1);
+                ntag.transform.localRotation = Quaternion.Euler(0, 0, -10);
+                ntag.gameObject.AddComponent<Pulse>().Amount = 0.08f;
+                var nt = Ui.Title(ntag.transform, Loc.Get("new_tag"), 30);
+                Ui.Stretch(nt.rectTransform, 8, 0, 8, 3);
+                var nm = Ui.Title(cell, newItems[i].Name(Loc.Language), 36);
+                Ui.Place(nm.rectTransform, 0.5f, 0, 0, 2, 250, 50, 0.5f, 0);
+                cell.gameObject.AddComponent<PopIn>().Delay = 0.4f + i * 0.15f;
+            }
             for (int i = 0; i < newHeads.Count && i < 3; i++)
             {
                 var cell = Ui.Rect("Tete", _heads);
@@ -1341,9 +1376,29 @@ namespace Bascule.UI
         }
 
         /// <summary>Choisit l'objectif le plus proche : la prochaine tête de score, de niveau ou de la boutique.</summary>
+        /// <summary>Saison : la prochaine récompense du parcours (pièce exclusive ou pièces) et la barre d'XP du palier.</summary>
+        void ShowSeasonGoal()
+        {
+            var p = App.Profile;
+            var next = SeasonPath.Next(p);
+            _nextBlock.SetActive(next != null);
+            if (next == null) return;
+            var item = next.Item != null ? AvatarCatalog.Get(next.Item) : null;
+            _nextPortrait.sprite = item != null ? (Art.ItemIcon(item) ?? Art.IconSprite(Icon.Star)) : Art.CoinPile(next.Coins >= 400 ? 6 : 3);
+            _nextPortrait.preserveAspect = true;
+            bool claim = SeasonPath.Unclaimed(p) > 0;
+            _nextTrack.SetActive(true);
+            _nextBuy.gameObject.SetActive(false);
+            _nextText.text = claim ? Loc.Get("season_to_claim")
+                : Loc.Format("season_next", next.Tier, item != null ? item.Name(Loc.Language) : Loc.Format("wheel_prize_coins", Loc.FormatScore(next.Coins)));
+            _nextFill.color = Palette.Accent;
+            _nextFill.rectTransform.sizeDelta = new Vector2(Mathf.Max(44f, 560f * (claim ? 1f : SeasonPath.TierFraction(p))), 0);
+        }
+
         void ShowNextGoal(RunResult r)
         {
             var p = App.Profile;
+            if (p.avatarSeason >= 1) { ShowSeasonGoal(); return; }
             int best = Mathf.Max(p.bestScore, r.Score);
             int coins = p.coins + (_gain?.Total ?? 0);
             float bestT = -1f;
@@ -1604,7 +1659,7 @@ namespace Bascule.UI
             _pending.Clear();
             _coins.text = Loc.FormatScore(p.coins);
 
-            var worn = HeadCatalog.Get(p.selectedHead);
+            var worn = AvatarCatalog.MyHead(p);
             var rarity = HeadCatalog.RarityOf(worn);
             _wornPortrait.sprite = Art.Portrait(worn);
             _wornName.text = worn.Name(Loc.Language);
@@ -2052,7 +2107,7 @@ namespace Bascule.UI
                 }
                 else { _meRank.text = "–"; _meScore.text = ""; }
                 _meName.text = me != null ? (string.IsNullOrEmpty(App.Profile.pseudo) ? Loc.Get("lb_you") : App.Profile.pseudo) : Loc.Get("lb_not_ranked");
-                _meFace.sprite = Art.Portrait(HeadCatalog.Get(App.Profile.selectedHead));
+                _meFace.sprite = Art.Portrait(AvatarCatalog.MyHead(App.Profile));
             }
         }
 
@@ -2730,7 +2785,7 @@ namespace Bascule.UI
             _id = playerId;
             _title.text = Loc.Format("freq_title", name);
             _theirs.sprite = Art.Portrait(HeadCatalog.Get(head));
-            _mine.sprite = Art.Portrait(HeadCatalog.Get(App.Profile.selectedHead));
+            _mine.sprite = Art.Portrait(AvatarCatalog.MyHead(App.Profile));
         }
     }
 

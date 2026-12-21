@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Bascule.Core
 {
@@ -15,6 +16,8 @@ namespace Bascule.Core
         {
             public int Coins;
             public HeadDef Head; // tête offerte (coffre légendaire) : de la boutique, ou une tête Trésor
+            /// <summary>Saison : pièce d'avatar offerte par un coffre légendaire (à la place d'une tête).</summary>
+            public AvatarItem Item;
             /// <summary>Rareté du coffre (1.5) : l'écran la dévoile tape après tape avant de l'ouvrir.</summary>
             public Rarity Tier;
         }
@@ -68,7 +71,21 @@ namespace Bascule.Core
             var tier = TierFor(rng.NextFloat());
             if (p.chestsOpened == 1 && tier == Rarity.Common) tier = Rarity.Rare;
             var loot = new Loot { Tier = tier };
-            if (tier == Rarity.Legendary)
+            if (tier == Rarity.Legendary && p.avatarSeason >= 1)
+            {
+                // Saison : une pièce d'avatar de la boutique que le joueur n'a pas (tirage à part, comme la tête Trésor).
+                var pool = new List<AvatarItem>();
+                foreach (var it in AvatarCatalog.All)
+                    if (it.Unlock == ItemUnlock.Coins && !it.IsColor && !AvatarCatalog.Owns(p, it)) pool.Add(it);
+                if (pool.Count > 0)
+                {
+                    var pick = pool[(int)(new GameRng(GameRng.HashSeed(seed + "|objet|" + p.chestsOpened)).NextFloat() * pool.Count) % pool.Count];
+                    AvatarCatalog.Grant(p, pick.Key);
+                    loot.Item = pick;
+                }
+                else loot.Tier = Rarity.Epic;
+            }
+            else if (tier == Rarity.Legendary)
             {
                 // 1.6 : une fois sur trois, une tête Trésor (seulement en récompense) au lieu d'une tête de la boutique.
                 // Tirage à part : le montant des pièces reste le même qu'avant pour une même graine.

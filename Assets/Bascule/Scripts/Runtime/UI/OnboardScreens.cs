@@ -75,7 +75,7 @@ namespace Bascule.UI
             var glow = Ui.Image(_pseudoRt, Art.SoftDisc, new Color(1f, 0.78f, 0.35f, 0.5f), "Halo");
             Ui.Place(glow.rectTransform, 0.5f, 1, 0, -500, 460, 460);
             var face = DuelUi.Portrait(_pseudoRt, Palette.Secondary, 270, "Tete");
-            face.sprite = Art.Portrait(HeadCatalog.Get(App.Profile.selectedHead));
+            face.sprite = Art.Portrait(AvatarCatalog.MyHead(App.Profile));
             Ui.Place((RectTransform)face.transform.parent, 0.5f, 1, 0, -500, 270, 270);
             face.transform.parent.gameObject.AddComponent<Rock>().Angle = 3f;
             Ui.Isolate(face.transform.parent.gameObject);

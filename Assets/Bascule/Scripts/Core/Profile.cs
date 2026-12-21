@@ -19,6 +19,16 @@ namespace Bascule.Core
         /// <summary>Tête au hasard : à chaque partie, Basile porte une autre tête de la collection.</summary>
         public bool randomHead;
         public List<int> unlockedHeads = new List<int> { 0 };
+        /// <summary>Saison 1 (1.8) : l'avatar porté, les pièces possédées (hors gratuites), la saison et son parcours.</summary>
+        public AvatarState avatar = new AvatarState();
+        public List<string> avatarItems = new List<string>();
+        /// <summary>Pièces vues dans Mon Basile (les autres possédées font la pastille « nouveau »).</summary>
+        public List<string> seenItems = new List<string>();
+        public int avatarSeason;
+        public int seasonXp;
+        public List<int> seasonClaimed = new List<int>();
+        /// <summary>Pièces offertes au début de la saison (message de bienvenue, une fois) ; -1 = message déjà montré.</summary>
+        public int seasonWelcomeCoins = -1;
         /// <summary>Têtes déjà vues dans la collection (les autres têtes débloquées font la pastille « nouveau »).</summary>
         public List<int> seenHeads = new List<int> { 0 };
         public bool seenHeadsInit;
@@ -167,6 +177,11 @@ namespace Bascule.Core
             if (daily == null) daily = new DailyState();
             if (settings == null) settings = new Settings();
             if (ownedProducts == null) ownedProducts = new List<string>();
+            if (avatar == null) avatar = new AvatarState();
+            if (avatarItems == null) avatarItems = new List<string>();
+            if (seenItems == null) seenItems = new List<string>();
+            if (seasonClaimed == null) seasonClaimed = new List<int>();
+            if (seasonXp < 0) seasonXp = 0;
             if (!unlockedHeads.Contains(selectedHead)) selectedHead = 0;
             if (string.IsNullOrEmpty(playerId)) playerId = Guid.NewGuid().ToString("N");
             // Pseudo : toujours conforme aux règles actuelles (longueur, filtre), même s'il date d'une ancienne version.
@@ -384,6 +399,8 @@ namespace Bascule.Core
         public bool NewBest;
         public int PreviousBest;
         public List<HeadDef> NewHeads = new List<HeadDef>();
+        /// <summary>Pièces d'avatar gagnées par la partie (saison).</summary>
+        public List<AvatarItem> NewItems = new List<AvatarItem>();
         public HeadDef NextHead;
         public int DailyStreak;
     }
@@ -422,6 +439,13 @@ namespace Bascule.Core
             run.DailyStreak = p.daily.streak;
             r.DailyStreak = p.daily.streak;
 
+            // Saison : plus de têtes, des pièces d'avatar (niveau, score, duels gagnés).
+            if (p.avatarSeason >= 1)
+            {
+                r.NewItems = AvatarCatalog.CheckEarned(p);
+                r.NextHead = null;
+                return r;
+            }
             // Toutes les têtes atteintes par la partie : un exploit (20 000 points) débloque tout ce qu'il mérite.
             foreach (var h in HeadCatalog.All)
             {

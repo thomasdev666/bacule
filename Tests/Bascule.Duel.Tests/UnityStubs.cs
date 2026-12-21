@@ -41,7 +41,7 @@ namespace Bascule.Duel
     public sealed class OpponentView
     {
         public int Begins, Ends, Defeats, Cheers, Applies;
-        public void Begin(int head, int plankSkin) => Begins++;
+        public void Begin(int head, int plankSkin, string avatar = null) => Begins++;
         public void End() => Ends++;
         public void Defeat(float direction) => Defeats++;
         public void Cheer() => Cheers++;

@@ -50,7 +50,7 @@ namespace Bascule.Core
         public static bool HeadOwned(Profile p)
         {
             var h = ExclusiveHead;
-            return h == null || p.unlockedHeads.Contains(h.Id);
+            return h == null || p.avatarSeason >= 1 || p.unlockedHeads.Contains(h.Id); // saison : plus de tête à gagner
         }
 
         public static bool PlankOwned(Profile p)

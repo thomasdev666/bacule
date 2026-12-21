@@ -17,6 +17,7 @@ namespace Bascule.UI
         public readonly RectTransform Root;
         readonly float _u;
         readonly float _thickness;
+        readonly ArtCache _art;
         readonly Image _shadow, _shorts, _torso, _back, _face, _front, _cushion, _plank;
         readonly Image[] _thigh = new Image[2], _shin = new Image[2], _shoe = new Image[2], _upper = new Image[2], _fore = new Image[2], _hand = new Image[2];
 
@@ -28,6 +29,7 @@ namespace Bascule.UI
             Root.sizeDelta = Vector2.zero; // origine : entre les pieds, au sol
             _u = unitPixels;
             _thickness = plankThickness;
+            _art = art;
             var parts = art.MascotParts(head.BodyKey);
             Sprite P(string k) => parts.TryGetValue(k, out var s) ? s : null;
 
@@ -83,6 +85,92 @@ namespace Bascule.UI
             var d = to - from;
             At(img, from, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
         }
+
+        /// <summary>Change l'expression du visage.</summary>
+        public void SetExpression(Expression e) { var s = _art.Face(e); if (s != null) _face.sprite = s; }
+
+        /// <summary>Visage de chaque emote (celui des maquettes).</summary>
+        public static Expression ExpressionOf(EmotePose e)
+        {
+            switch (e)
+            {
+                case EmotePose.Victory: return Expression.Happy;
+                case EmotePose.Standing: return Expression.Calm;
+                case EmotePose.Relaxed: return Expression.Smirk;
+                case EmotePose.Wave: return Expression.Grin;
+                case EmotePose.Strong: return Expression.Effort;
+                case EmotePose.Crossed: return Expression.Smirk;
+                case EmotePose.Shrug: return Expression.Tongue;
+                default: return Expression.Grin;
+            }
+        }
+
+        /// <summary>
+        /// Pose d'emote, sans planche : les bras vont chercher la position de la main propre à chaque emote (le coude
+        /// part vers l'extérieur, ou vers le bas pour le haussement d'épaules). <paramref name="time"/> anime la pose
+        /// (respiration, main qui salue, poings qui s'agitent).
+        /// </summary>
+        public void Emote(EmotePose e, float time)
+        {
+            _plank.enabled = false;
+            _cushion.enabled = false;
+            float breathe = 0.025f + 0.02f * Mathf.Sin(time * 2.4f);
+            float lift = -breathe;
+            for (int i = 0; i < 2; i++)
+            {
+                int side = i == 0 ? -1 : 1;
+                var hip = new Vector2(side * MascotRig.HipX, MascotRig.HipY + lift);
+                var ankle = new Vector2(side * (MascotRig.AnkleX - 0.08f), MascotRig.AnkleY);
+                MascotRig.TwoBone(hip.x, hip.y, ankle.x, ankle.y, MascotRig.Thigh, MascotRig.Shin, side, out float kx, out float ky);
+                var knee = new Vector2(kx, ky);
+                Bone(_thigh[i], hip, knee);
+                Bone(_shin[i], knee, ankle);
+                At(_shoe[i], ankle, 0f);
+            }
+            float shrug = e == EmotePose.Shrug ? 0.08f + 0.04f * Mathf.Sin(time * 3f) : 0f;
+            At(_shorts, new Vector2(0, MascotRig.ShortsY + lift * 0.8f), 0f);
+            At(_torso, new Vector2(0, MascotRig.TorsoY + lift), 0f);
+            float tilt = e == EmotePose.Shrug ? 6f * Mathf.Sin(time * 1.5f) : e == EmotePose.Relaxed ? -4f : 0f;
+            var headPos = new Vector2(0, MascotRig.HeadY + lift + shrug * 0.5f);
+            At(_back, headPos, tilt); At(_face, headPos, tilt); At(_front, headPos, tilt);
+            for (int i = 0; i < 2; i++)
+            {
+                int side = i == 0 ? -1 : 1;
+                var shoulder = new Vector2(side * MascotRig.ShoulderX, MascotRig.ShoulderY + lift + shrug);
+                Vector2 hand; bool down = false;
+                var hanging = new Vector2(side * 1.08f, 1.38f + lift);
+                switch (e)
+                {
+                    case EmotePose.Victory: hand = new Vector2(side * (1.42f + 0.06f * Mathf.Sin(time * 7f + i)), 5.12f + lift + 0.08f * Mathf.Sin(time * 7f + i)); break;
+                    case EmotePose.Relaxed: hand = side > 0 ? new Vector2(0.8f, 1.98f + lift) : hanging; break;
+                    case EmotePose.Wave: hand = side > 0 ? new Vector2(1.5f + 0.24f * Mathf.Sin(time * 9f), 4.95f + lift) : hanging; break;
+                    case EmotePose.Strong: hand = new Vector2(side * 1.6f, 4.22f + lift + 0.05f * Mathf.Sin(time * 5f)); break;
+                    case EmotePose.Crossed: hand = new Vector2(-side * (side > 0 ? 0.28f : 0.36f), (side > 0 ? 2.6f : 2.74f) + lift); break;
+                    case EmotePose.Shrug: hand = new Vector2(side * 1.78f, 2.95f + lift + shrug); down = true; break;
+                    default: hand = hanging; break;
+                }
+                var elbow = Elbow(shoulder, hand, side, down);
+                Bone(_upper[i], shoulder, elbow);
+                Bone(_fore[i], elbow, hand);
+                var d = hand - elbow;
+                At(_hand[i], hand, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90f);
+            }
+            var sh = _shadow.rectTransform;
+            sh.anchoredPosition = new Vector2(0, 0.05f * _u);
+            sh.sizeDelta = new Vector2(2.4f * _u, 0.45f * _u);
+        }
+
+        /// <summary>Coude vers l'extérieur du corps (ou vers le bas) : des deux pliages possibles, on garde le plus naturel.</summary>
+        static Vector2 Elbow(Vector2 shoulder, Vector2 hand, int side, bool down)
+        {
+            MascotRig.TwoBone(shoulder.x, shoulder.y, hand.x, hand.y, MascotRig.UpperArm, MascotRig.Forearm, 1f, out float ax, out float ay);
+            MascotRig.TwoBone(shoulder.x, shoulder.y, hand.x, hand.y, MascotRig.UpperArm, MascotRig.Forearm, -1f, out float bx, out float by);
+            bool pickA = down ? ay < by : ax * side > bx * side;
+            return pickA ? new Vector2(ax, ay) : new Vector2(bx, by);
+        }
+
+        /// <summary>Remet la planche (après une emote).</summary>
+        public void ShowPlank(bool on) { _plank.enabled = on && _plank.sprite != null; _cushion.enabled = on && _cushion.sprite != null; }
 
         /// <param name="squash">Genoux pliés (unités ; 0,06 au repos).</param>
         /// <param name="plankAngle">Angle de la planche en degrés (positif = droite en bas).</param>

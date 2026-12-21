@@ -346,12 +346,12 @@ namespace Bascule.UI
             _busy.gameObject.SetActive(busy);
 
             var p = App.Profile;
-            _myFace.sprite = Art.Portrait(HeadCatalog.Get(p.selectedHead));
+            _myFace.sprite = Art.Portrait(AvatarCatalog.MyHead(p));
             // L'ami : connu quand il est arrivé (ou invité) ; sinon un point d'interrogation.
             bool arrived = phase == DuelController.Phase.Greeting && !string.IsNullOrEmpty(d.TheirName);
             bool invited = hosting && !string.IsNullOrEmpty(App.InvitedName);
             _question.SetActive(!arrived && !invited);
-            _theirFace.sprite = arrived ? Art.Portrait(HeadCatalog.Get(d.TheirHead)) : invited ? Art.Portrait(HeadCatalog.Get(App.InvitedHead)) : null;
+            _theirFace.sprite = arrived ? Art.Portrait(d.TheirHeadDef) : invited ? Art.Portrait(HeadCatalog.Get(App.InvitedHead)) : null;
             _theirFace.color = _theirFace.sprite != null ? Color.white : new Color(1, 1, 1, 0);
             _theirName.text = arrived ? (d.VsGhost ? Loc.Format("ghost_of", d.TheirName) : d.TheirName) : invited ? App.InvitedName : Loc.Get(d.Ranked ? "ranked_opponent" : "duel_friend");
             _theirRing.gameObject.SetActive(!choice && !arrived);
@@ -498,7 +498,7 @@ namespace Bascule.UI
             Show();
             _title.text = Loc.Format("duel_inv_title", name);
             _theirs.sprite = Art.Portrait(HeadCatalog.Get(head));
-            _mine.sprite = Art.Portrait(HeadCatalog.Get(App.Profile.selectedHead));
+            _mine.sprite = Art.Portrait(AvatarCatalog.MyHead(App.Profile));
         }
     }
 
@@ -752,8 +752,8 @@ namespace Bascule.UI
         public override void Refresh()
         {
             var d = App.Duel;
-            _myFace.sprite = Art.Portrait(HeadCatalog.Get(App.Profile.selectedHead));
-            _theirFace.sprite = Art.Portrait(HeadCatalog.Get(d.Them != null ? d.Them.Head : 0));
+            _myFace.sprite = Art.Portrait(AvatarCatalog.MyHead(App.Profile));
+            _theirFace.sprite = Art.Portrait(d.TheirHeadDef);
             _nameSource = d.TheirName;
             _name = (d.TheirName ?? "").ToUpperInvariant();
             _theirName.text = _name;
@@ -1282,8 +1282,8 @@ namespace Bascule.UI
             _tagRt.gameObject.SetActive(byTime);
             if (byTime) _timeTag.text = Loc.Format("duel_time_tag", DuelUi.Clock(App.Tuning.duel.timeLimitSeconds));
 
-            Fill(_me, HeadCatalog.Get(App.Profile.selectedHead), Loc.Get("duel_you"), d.MyScore, d.MySeconds, o == DuelOutcome.Win, o == DuelOutcome.Lose);
-            Fill(_them, HeadCatalog.Get(d.Them != null ? d.Them.Head : 0), theirLabel, d.TheirScore, d.TheirSeconds, o == DuelOutcome.Lose, o == DuelOutcome.Win);
+            Fill(_me, AvatarCatalog.MyHead(App.Profile), Loc.Get("duel_you"), d.MyScore, d.MySeconds, o == DuelOutcome.Win, o == DuelOutcome.Lose);
+            Fill(_them, d.TheirHeadDef, theirLabel, d.TheirScore, d.TheirSeconds, o == DuelOutcome.Lose, o == DuelOutcome.Win);
 
             _coinsTarget = d.CoinsWon;
             _coinPile.sprite = Art.CoinPile(d.CoinsWon);
@@ -1473,7 +1473,7 @@ namespace Bascule.UI
             _onQuit = onQuit;
             string who = string.IsNullOrEmpty(theirName) ? Loc.Get("ranked_opponent") : theirName;
             _body.text = Loc.Format("duel_quit_body", who) + "\n" + Loc.Get(ranked ? "duel_quit_ranked" : "duel_quit_running");
-            _mine.sprite = Art.Portrait(HeadCatalog.Get(App.Profile.selectedHead));
+            _mine.sprite = Art.Portrait(AvatarCatalog.MyHead(App.Profile));
             _theirs.sprite = Art.Portrait(HeadCatalog.Get(theirHead));
         }
     }

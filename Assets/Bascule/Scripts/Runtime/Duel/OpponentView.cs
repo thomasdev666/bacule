@@ -96,13 +96,13 @@ namespace Bascule.Duel
         }
 
         /// <summary>Prépare la vue pour un nouvel adversaire.</summary>
-        public void Begin(int head, int plankSkin)
+        public void Begin(int head, int plankSkin, string avatar = null)
         {
             gameObject.SetActive(true);
             Clear();
             _defeated = false;
             _mascot.ResetPose();
-            _mascot.SetHead(HeadCatalog.Get(head));
+            _mascot.SetHead(AvatarCatalog.HeadOf(head, avatar));
             SetPlankSkin(plankSkin);
             _theme = -1;
             SetTheme(0);

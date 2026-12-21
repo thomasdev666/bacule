@@ -66,7 +66,9 @@ namespace Bascule.Core
         /// <summary>Cils recourbés au coin des yeux (calque avant).</summary>
         public bool Lashes;
         /// <summary>Clé des images du corps : la peau et la tenue de cette tête (« #E8B48C_h12 », Core/Outfits.cs).</summary>
-        public string BodyKey => Skin + "_h" + Id;
+        /// <summary>Tête d'avatar (saison 1) : code de l'avatar ; son corps est dessiné d'après ce code (AvatarCatalog).</summary>
+        public string AvatarCode;
+        public string BodyKey => AvatarCode != null ? Skin + "_a" + AvatarCode : Skin + "_h" + Id;
 
         /// <summary>Tête de luxe : achetée avec beaucoup de pièces (10 000 et plus), jamais donnée par un coffre, la machine ou l'événement.</summary>
         public bool IsLuxury => Unlock == UnlockKind.Shop && UnlockValue >= HeadCatalog.LuxuryPrice;

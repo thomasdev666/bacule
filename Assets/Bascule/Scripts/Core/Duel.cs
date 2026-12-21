@@ -161,6 +161,7 @@ namespace Bascule.Core
         public static List<HeadDef> UnlockHeads(Profile p)
         {
             var list = new List<HeadDef>();
+            if (p.avatarSeason >= 1) return list; // saison : les victoires donnent des pièces d'avatar (CheckEarned)
             var run = new RunAchievements { DuelWins = p.duelWins };
             foreach (var h in HeadCatalog.All)
             {
@@ -328,6 +329,8 @@ namespace Bascule.Core
         public string Name = "";
         public int Head;
         public int Plank;
+        /// <summary>Code de l'avatar (saison), ou vide : ajouté à la fin du message, ignoré par les anciennes versions.</summary>
+        public string Avatar = "";
     }
 
     public static class DuelProtocol
@@ -344,7 +347,8 @@ namespace Bascule.Core
         {
             var w = new ByteWriter();
             w.U8((byte)DuelMsg.Hello); w.U8(Version);
-            w.Str(h.Name ?? "", 24); w.U16((ushort)Math.Max(0, h.Head)); w.U8((byte)Math.Max(0, h.Plank));
+            w.Str(h.Name ?? "", 24); w.U16((ushort)Math.Max(0, Math.Min(65535, h.Head))); w.U8((byte)Math.Max(0, h.Plank));
+            if (!string.IsNullOrEmpty(h.Avatar)) w.Str(h.Avatar, 48);
             return w.ToArray();
         }
 
@@ -386,7 +390,9 @@ namespace Bascule.Core
         public static DuelHello ReadHello(byte[] data)
         {
             var r = new ByteReader(data, 2);
-            return new DuelHello { Name = r.Str(), Head = r.U16(), Plank = r.U8() };
+            var h = new DuelHello { Name = r.Str(), Head = r.U16(), Plank = r.U8() };
+            if (!r.Truncated && !r.AtEnd) { string a = r.Str(); if (!r.Truncated) h.Avatar = a; }
+            return h;
         }
 
         public static void ReadStart(byte[] data, out uint seed, out float countdown)
@@ -456,6 +462,7 @@ namespace Bascule.Core
         int _p;
         public ByteReader(byte[] data, int offset = 0) { _d = data ?? new byte[0]; _p = offset; }
         public bool Truncated { get; private set; }
+        public bool AtEnd => _p >= _d.Length;
         public byte U8() { if (_p >= _d.Length) { Truncated = true; return 0; } return _d[_p++]; }
         public sbyte I8() => unchecked((sbyte)U8());
         public ushort U16() => (ushort)(U8() | (U8() << 8));

@@ -163,6 +163,19 @@ namespace Bascule
         /// <summary>Prêt à charger sans dessin (en mémoire ou dans le cache disque).</summary>
         public bool PortraitReady(HeadDef h, bool locked) => PortraitIfLoaded(h, locked) != null || IsReady((locked ? "locked" : "portrait") + h.Id);
 
+        readonly Dictionary<string, Sprite> _items = new Dictionary<string, Sprite>();
+
+        /// <summary>Icône d'une pièce de l'avatar (objet seul), prête dans l'ArtPack. Null pour les couleurs, planches et emotes.</summary>
+        public Sprite ItemIcon(AvatarItem it)
+        {
+            if (it == null || it.IsColor || it.Tab == AvatarTab.Plank || it.Tab == AvatarTab.Emote) return null;
+            string key = ArtCatalog.ItemIconKey(it);
+            if (_items.TryGetValue(key, out var s)) return s;
+            s = Cached(key, () => MascotArtist.ItemIcon(it, ArtCatalog.ItemShowcase, ArtCatalog.ItemIconSize), 100f, Vector4.zero);
+            _items[key] = s;
+            return s;
+        }
+
         public Sprite Portrait(HeadDef h) => Get(_portrait, "portrait", h.Id, () => HeadArtist.Portrait(h, PortraitSize), 100 * PortraitSize / 256f);
         public Sprite Locked(HeadDef h) => Get(_locked, "locked", h.Id, () => HeadArtist.Portrait(h, PortraitSize).Silhouette(Rgba.FromHex("#2B2D42", 80)), 100 * PortraitSize / 256f);
 
@@ -438,7 +451,7 @@ namespace Bascule
         /// <summary>
         /// À augmenter à chaque modification des dessins (Core/*Art*.cs) : les images en cache sont alors redessinées.
         /// </summary>
-        public const int ArtVersion = 30;
+        public const int ArtVersion = 31;
 
         static string _cacheDir;
 

@@ -97,6 +97,8 @@ namespace Bascule
         PauseScreen _pause;
         GameOverScreen _gameOver;
         CollectionScreen _collection;
+        AvatarScreen _avatar;
+        SeasonScreen _season;
         ChestScreen _chest;
         SurpriseScreen _surprise;
         bool _chestOpened;
@@ -166,6 +168,8 @@ namespace Bascule
 
             _save = new SaveService();
             Profile = _save.LoadProfile();
+            // Saison 1 (une seule fois) : avatar personnalisable au lieu des têtes, pièces d'accueil pour les anciens joueurs.
+            if (Profile.avatarSeason < SeasonPath.Current) { SeasonPath.Start(Profile); _save.SaveProfile(Profile); }
             if (_save.SeasonReset) _save.ClearRun(); // la partie en cours datait de l'ancienne saison
             Stats = new Analytics();
             // Statistiques anonymes (docs/STATISTIQUES.md) : chaque événement du journal devient des compteurs du jour.
@@ -394,7 +398,7 @@ namespace Bascule
             // Le record déjà fait est renvoyé à chaque lancement (le classement mondial garde le meilleur score : sans effet
             // s'il y est déjà). Sinon un joueur qui change d'appareil, réinstalle le jeu ou passe à une nouvelle
             // version reste « Pas encore classé » tant qu'il n'a pas battu son record (retour TestFlight 1.4).
-            if (Profile.bestScore > 0) Leaderboard.Enqueue(Boards.World, Profile.bestScore, Profile.selectedHead, "");
+            if (Profile.bestScore > 0) Leaderboard.Enqueue(Boards.World, Profile.bestScore, AvatarCatalog.LegacyHead(Profile), "");
             Leaderboard.Flush(TodayKey);
             SendStats();
             CheckLeagueReward();
@@ -406,7 +410,7 @@ namespace Bascule
             _socialTimer = 2f;
             _inviteTimer = 1f;
             // Code ami court (Cloud Save) : publié une fois, puis gardé dans le profil.
-            string code = await Leaderboard.Service.PublishFriendCodeAsync(Profile.pseudo, Profile.selectedHead);
+            string code = await Leaderboard.Service.PublishFriendCodeAsync(Profile.pseudo, AvatarCatalog.LegacyHead(Profile));
             if (!string.IsNullOrEmpty(code) && code != Profile.friendCode)
             {
                 Profile.friendCode = code;
@@ -489,6 +493,8 @@ namespace Bascule
             _duelHud = Make<DuelHudScreen>(t, null);
             _gameOver = Make<GameOverScreen>(t, Palette.Shade);
             _collection = Make<CollectionScreen>(t, Palette.Shade);
+            _avatar = Make<AvatarScreen>(t, Palette.Shade);
+            _season = Make<SeasonScreen>(t, Palette.Shade);
             _leaderboard = Make<LeaderboardScreen>(t, Palette.Shade);
             _settings = Make<SettingsScreen>(t, Palette.Shade);
             _pause = Make<PauseScreen>(t, Palette.Shade);
@@ -584,7 +590,7 @@ namespace Bascule
 
         void Show(UiScreen screen)
         {
-            foreach (var s in new UiScreen[] { _home, _hud, _gameOver, _collection, _leaderboard, _settings, _pause, _missions, _shop, _gift, _confirm, _daily, _welcome, _onboard, _friendPicker, _duelInvite, _wheelScreen, _questScreen, _eventScreen, _duelLobby, _duelResult, _league })
+            foreach (var s in new UiScreen[] { _home, _hud, _gameOver, _collection, _avatar, _season, _leaderboard, _settings, _pause, _missions, _shop, _gift, _confirm, _daily, _welcome, _onboard, _friendPicker, _duelInvite, _wheelScreen, _questScreen, _eventScreen, _duelLobby, _duelResult, _league })
                 if (s != screen) s.Hide();
             // Le HUD du duel accompagne le HUD de jeu, juste au-dessus de lui.
             if (screen == _hud && Duel != null && Duel.InMatch)
@@ -646,11 +652,25 @@ namespace Bascule
             }
             // Puis pseudo, âge et pubs (seulement ce qui manque ; un joueur déjà installé ne voit que l'âge et les pubs).
             if (NeedsOnboarding) { _onboard.Open(AfterOnboarding, NeedsPseudo, NeedsPrivacyNow); return; }
+            // Nouvelle saison : une fois, pour les joueurs qui avaient déjà joué (pièces d'accueil selon leurs têtes).
+            if (Profile.seasonWelcomeCoins >= 0)
+            {
+                int gift = Profile.seasonWelcomeCoins;
+                Profile.seasonWelcomeCoins = -1;
+                SaveProfile();
+                if (Profile.gamesPlayed > 0)
+                {
+                    Stats.Event("season_welcome", ("coins", gift));
+                    _confirm.Ask(Loc.Get("season_new_title"), gift > 0 ? Loc.Format("season_new_gift", gift) : Loc.Get("season_new_body"),
+                        Art.Portrait(AvatarCatalog.MyHead(Profile)), Loc.Get("season_new_ok"), ShowAvatar, Loc.Get("later"), null);
+                    return;
+                }
+            }
             // Coffres gagnés en route (quête du débutant, roue) : ouverts maintenant, devant le joueur.
             if (_bonusChests.Count > 0)
             {
                 var (loot, title) = _bonusChests.Dequeue();
-                _chest.PresentLoot(loot.Coins, loot.Head, title, () => { _home.Refresh(); HomePopups(); }, loot.Tier);
+                _chest.PresentLoot(loot.Coins, loot.Head, title, () => { _home.Refresh(); HomePopups(); }, loot.Tier, loot.Item);
                 return;
             }
             // Un tout nouveau joueur joue d'abord : le cadeau arrive après sa première partie.
@@ -705,7 +725,99 @@ namespace Bascule
             }
         }
 
-        public void ShowCollection() { _collection.OpenOnNews(); Show(_collection); Stats.Event("collection_open"); }
+        public void ShowCollection()
+        {
+            if (Profile.avatarSeason >= 1) { ShowAvatar(); return; }
+            _collection.OpenOnNews(); Show(_collection); Stats.Event("collection_open");
+        }
+
+        // ------------------------------------------------------------------ Saison 1 : Mon Basile (Core/Avatar.cs)
+
+        /// <summary>L'écran de personnalisation (ou l'ancienne collection pour une sauvegarde d'avant la saison).</summary>
+        public void ShowAvatar()
+        {
+            if (Profile.avatarSeason < 1) { _collection.OpenOnNews(); Show(_collection); return; }
+            FinalizeRun();
+            Show(_avatar);
+            Stats.Event("avatar_open");
+        }
+
+        public void ShowSeason()
+        {
+            if (Profile.avatarSeason < 1) return;
+            FinalizeRun();
+            Show(_season);
+            Stats.Event("season_open", ("tier", SeasonPath.Tier(Profile)));
+        }
+
+        /// <summary>Porte une pièce possédée : sauvegardé tout de suite, et le Basile du jeu change aussi.</summary>
+        public void WearAvatarItem(AvatarItem it)
+        {
+            if (!AvatarCatalog.Owns(Profile, it)) return;
+            AvatarCatalog.Wear(Profile.avatar, it);
+            SaveProfile();
+            Session.SetHead(AvatarCatalog.MyHead(Profile));
+        }
+
+        /// <summary>
+        /// Pièce pas encore possédée (déjà essayée sur le podium) : achat en pièces de jeu, offre en boutique (Basile
+        /// doré, Légendes), ou comment la gagner. <paramref name="done"/> enlève l'aperçu quand la fenêtre se ferme.
+        /// </summary>
+        public void OfferAvatarItem(AvatarItem it, Action done)
+        {
+            string name = it.IsColor ? Loc.Get(AvatarScreen.TabKey(it.Tab)) : it.Name(Loc.Language);
+            Sprite pic = Art.ItemIcon(it) ?? Art.Portrait(AvatarCatalog.MyHead(Profile));
+            if (it.Unlock == ItemUnlock.Coins)
+            {
+                if (Profile.coins < it.UnlockValue) { MissingCoins(it.UnlockValue, pic); return; }
+                _confirm.Ask(Loc.Format("av_buy_title", name), Loc.Format("price_coins", Loc.FormatScore(it.UnlockValue)) + "\n\n" + Loc.Get("cosmetic_note"), pic,
+                    Loc.Get("buy"), () =>
+                    {
+                        if (!AvatarCatalog.Buy(Profile, it)) return;
+                        Profile.seenItems.Add(it.Key);
+                        AvatarCatalog.Wear(Profile.avatar, it);
+                        SaveProfile();
+                        Session.SetHead(AvatarCatalog.MyHead(Profile));
+                        Stats.Event("item_buy", ("item", it.Key), ("price", it.UnlockValue));
+                        _toast.Reward(Icon.Star, Palette.Purple, Loc.Format("av_bought", name), Loc.Get("av_bought_detail"), 0);
+                        done?.Invoke();
+                    }, Loc.Get("cancel"), done);
+                return;
+            }
+            if (it.Unlock == ItemUnlock.Golden || it.Unlock == ItemUnlock.Legends)
+            {
+                _confirm.Ask(name, AvatarScreen.Condition(it, false), pic, Loc.Get("av_see_offer"),
+                    () => { done?.Invoke(); ShowShop("objet_" + it.Key); }, Loc.Get("later"), done);
+                return;
+            }
+            _confirm.Ask(name, AvatarScreen.Condition(it, false), pic, Loc.Get("pseudo_ok"), done, null, null);
+        }
+
+        /// <summary>« Récupérer » un palier de la saison.</summary>
+        public void ClaimSeasonTier(int tier)
+        {
+            var reward = SeasonPath.Rewards[Math.Max(0, Math.Min(SeasonPath.Rewards.Count - 1, tier - 1))];
+            if (!SeasonPath.Claim(Profile, tier)) return;
+            SaveProfile();
+            Stats.Event("season_claim", ("tier", tier));
+            var item = reward.Item != null ? AvatarCatalog.Get(reward.Item) : null;
+            if (item != null) _toast.Reward(Icon.Star, Palette.Purple, Loc.Format("season_claimed", tier), Loc.Format("av_new_item", item.Name(Loc.Language)), 0);
+            else _toast.Reward(Icon.Coin, Palette.Accent, Loc.Format("season_claimed", tier), "", reward.Coins);
+            _audio.Play(Sfx.Click, 1, 0.8f);
+            _haptics.Light();
+            if (_season.Visible) _season.Refresh();
+            if (_home.Visible) _home.Refresh();
+        }
+
+        /// <summary>Après une partie ou un duel : nouvelles pièces d'avatar, et palier de saison atteint.</summary>
+        void AnnounceAvatarNews(List<AvatarItem> items, bool newTier)
+        {
+            if (Profile.avatarSeason < 1) return;
+            if (items != null && items.Count == 1) _toast.Reward(Icon.Star, Palette.Purple, Loc.Format("av_new_item", items[0].Name(Loc.Language)), Loc.Get("av_title"), 0, 3f);
+            else if (items != null && items.Count > 1) _toast.Reward(Icon.Star, Palette.Purple, Loc.Format("av_new_items", items.Count), Loc.Get("av_title"), 0, 3f);
+            else if (newTier) _toast.Say(Loc.Get("season_to_claim"), Icon.Star, Palette.Accent, 3f);
+            if (items != null) foreach (var it in items) Stats.Event("item_earned", ("item", it.Key));
+        }
         /// <summary>Sauvegarde immédiate du profil (têtes vues, réglages).</summary>
         public void SaveProfileNow() => SaveProfile();
 
@@ -761,7 +873,7 @@ namespace Bascule
         void StartRun(GameMode mode, uint seed)
         {
             Session.SetPaused(false);
-            if (Profile.randomHead && mode != GameMode.Duel) RollRandomHead(); // tête au hasard : une autre tête à chaque partie (pas en duel : l'adversaire a déjà reçu la nôtre)
+            if (Profile.randomHead && Profile.avatarSeason < 1 && mode != GameMode.Duel) RollRandomHead(); // tête au hasard : une autre tête à chaque partie (pas en duel : l'adversaire a déjà reçu la nôtre)
             // Mode infini seulement : objectif de la partie et partie spéciale (récompenses, jamais le score).
             Session.Goal = mode == GameMode.Infinite ? RunGoal.For(Profile) : 0;
             Session.Special = mode == GameMode.Infinite ? SpecialRun.Next(Profile) : SpecialKind.None;
@@ -901,7 +1013,7 @@ namespace Bascule
         {
             _shareCodeReady = false;
             if (!string.IsNullOrEmpty(_invitedFriendId) && _inviteSent)
-                _ = Leaderboard.Service.SendDuelInviteAsync(_invitedFriendId, session, Profile.pseudo, Profile.selectedHead);
+                _ = Leaderboard.Service.SendDuelInviteAsync(_invitedFriendId, session, Profile.pseudo, AvatarCatalog.LegacyHead(Profile));
             if (string.IsNullOrEmpty(Profile.friendCode)) return;
             bool ok = await Leaderboard.Service.PublishOpenDuelAsync(session);
             if (Duel.Code != session) return; // recréée entre-temps
@@ -1093,8 +1205,9 @@ namespace Bascule
         DuelHello MyHello() => new DuelHello
         {
             Name = string.IsNullOrEmpty(Profile.pseudo) ? "" : Profile.pseudo,
-            Head = Profile.selectedHead,
+            Head = AvatarCatalog.LegacyHead(Profile),
             Plank = Profile.selectedPlank,
+            Avatar = Profile.avatarSeason >= 1 && Profile.avatar != null ? Profile.avatar.Code : "",
         };
 
         public void OpenDuel()
@@ -1146,7 +1259,7 @@ namespace Bascule
         public async System.Threading.Tasks.Task<bool> InviteFriendToDuel(string friendId, string name)
         {
             if (string.IsNullOrEmpty(Duel.Code)) return false;
-            bool ok = await Leaderboard.Service.SendDuelInviteAsync(friendId, Duel.Code, Profile.pseudo, Profile.selectedHead);
+            bool ok = await Leaderboard.Service.SendDuelInviteAsync(friendId, Duel.Code, Profile.pseudo, AvatarCatalog.LegacyHead(Profile));
             if (ok)
             {
                 // L'invitation est écrite : le serveur peut prévenir l'ami sur son téléphone (s'il l'a accepté).
@@ -1515,7 +1628,7 @@ namespace Bascule
             {
                 string week = League.WeekKey(DateTime.UtcNow);
                 LastLeaguePoints = League.Award(Profile.league, week, o, Duel.VsGhost, Duel.IForfeited, Duel.ByForfeit && o == DuelOutcome.Win, Duel.MySeconds, Tuning.league);
-                if (Profile.league.points > 0) Leaderboard.Enqueue(League.Board, Profile.league.points, Profile.selectedHead, week);
+                if (Profile.league.points > 0) Leaderboard.Enqueue(League.Board, Profile.league.points, AvatarCatalog.LegacyHead(Profile), week);
                 Leaderboard.Flush(TodayKey);
                 Stats.Event("ranked_end", ("outcome", o.ToString()), ("ghost", Duel.VsGhost ? 1 : 0), ("points", LastLeaguePoints), ("week_points", Profile.league.points));
             }
@@ -1523,6 +1636,7 @@ namespace Bascule
             coins += DuelRules.ApplyMissions(Profile, counted, Tuning.economy, out var duelMissions);
             foreach (var m in duelMissions) _toast.Reward(MetaUi.MissionIcon(m.kind), MetaUi.MissionColor(m.kind), Loc.Get("mission_title"), Loc.MissionText(m), m.reward, 2.6f);
             var heads = DuelRules.UnlockHeads(Profile);
+            if (Profile.avatarSeason >= 1) AnnounceAvatarNews(AvatarCatalog.CheckEarned(Profile), false);
             Duel.SetRewards(coins, heads);
             SaveProfile();
             Stats.Event("duel_end", ("outcome", o.ToString()), ("seconds", Duel.MySeconds), ("forfeit", Duel.ByForfeit),
@@ -1594,9 +1708,9 @@ namespace Bascule
         void EnqueueScores(RunResult result)
         {
             if (result.Mode == GameMode.Duel) return;
-            if (result.Mode == GameMode.Infinite) Leaderboard.Enqueue(Boards.World, result.Score, Profile.selectedHead, "");
+            if (result.Mode == GameMode.Infinite) Leaderboard.Enqueue(Boards.World, result.Score, AvatarCatalog.LegacyHead(Profile), "");
             string day = result.Mode == GameMode.Daily && !string.IsNullOrEmpty(result.DayKey) ? result.DayKey : TodayKey;
-            Leaderboard.Enqueue(Boards.Daily, result.Score, Profile.selectedHead, day);
+            Leaderboard.Enqueue(Boards.Daily, result.Score, AvatarCatalog.LegacyHead(Profile), day);
         }
 
         void OnRunEnded(RunResult result)
@@ -1657,6 +1771,7 @@ namespace Bascule
             _pendingFinalized = true;
             var r = _pendingResult;
             int levelBefore = Profile.level;
+            int unclaimedBefore = SeasonPath.Unclaimed(Profile);
             bool tutorial = !Profile.tutorialDone;
             ApplyRunTo(Profile, r, out var rewards, out var gain, out bool starter);
             if (starter) _starterPopupPending = true;
@@ -1666,7 +1781,8 @@ namespace Bascule
             ShowLiveRewards();
             Leaderboard.Flush(TodayKey);
             SendStats();
-            if (rewards.NewHeads.Count > 0 || gain.LevelHeads.Count > 0) Session.SetHead(HeadCatalog.Get(Profile.selectedHead));
+            if (rewards.NewHeads.Count > 0 || gain.LevelHeads.Count > 0) Session.SetHead(AvatarCatalog.MyHead(Profile));
+            AnnounceAvatarNews(rewards.NewItems, SeasonPath.Unclaimed(Profile) > unclaimedBefore);
 
             Stats.Event("run_end", ("mode", r.Mode.ToString()), ("n", Profile.gamesPlayed), ("score", r.Score), ("seconds", r.Seconds), ("drops", r.Drops), ("banner", _bannerRun ? 1 : 0),
 ("lost", r.LostWeights), ("revived", r.Revived), ("best", rewards.NewBest),
@@ -1681,6 +1797,8 @@ namespace Bascule
         {
             rewards = Progress.ApplyRun(p, r.Mode, r.Achievements, TodayKey);
             gain = EconomyRun.Apply(Tuning.economy, p, r.Stats, LocalDay);
+            // Saison : les niveaux gagnés pendant la partie débloquent aussi des pièces d'avatar.
+            if (p.avatarSeason >= 1) rewards.NewItems.AddRange(AvatarCatalog.CheckEarned(p));
             p.totalScore += r.Score;
             p.totalMerges += r.Merges;
             p.totalBalloons += r.Balloons;
@@ -1915,7 +2033,7 @@ namespace Bascule
         {
             var r = _pendingResult ?? Session.BuildResult();
             var b = BragOf(r, _pendingResult != null ? _pendingRewards : null);
-            var head = HeadCatalog.Get(Profile.selectedHead);
+            var head = AvatarCatalog.MyHead(Profile);
             try
             {
                 string text = Core.Brag.Summary(b);
@@ -1939,7 +2057,7 @@ namespace Bascule
             else if (board == Boards.Daily) { Profile.dailyRank = rank; Profile.dailyRankDay = TodayKey; }
             SaveProfile();
             if (_gameOver.Visible && (world || board == Boards.Daily)) _gameOver.ShowRank(world, rank, previous);
-            if (!world) return;
+            if (!world || Profile.avatarSeason >= 1) return;
             foreach (var h in HeadCatalog.All)
             {
                 if (h.Unlock != UnlockKind.WorldTop || Profile.unlockedHeads.Contains(h.Id) || rank > h.UnlockValue) continue;
@@ -1954,6 +2072,7 @@ namespace Bascule
         /// <summary>Tête au hasard : activée ou coupée depuis la collection. Activée, elle change tout de suite de tête.</summary>
         public void SetRandomHead(bool on)
         {
+            if (Profile.avatarSeason >= 1) return; // saison : un seul avatar, personnalisé
             Profile.randomHead = on;
             if (on) RollRandomHead();
             SaveProfile();
@@ -1999,6 +2118,7 @@ namespace Bascule
 
         public void SelectHead(int id)
         {
+            if (Profile.avatarSeason >= 1) return;
             if (!Profile.unlockedHeads.Contains(id)) return;
             Profile.randomHead = false; // choisir une tête précise coupe le hasard
             Profile.selectedHead = id;
@@ -2082,7 +2202,7 @@ namespace Bascule
             bool free = Profile.surpriseTickets > 0;
             var won = SurpriseBox.Open(Profile, GameRng.HashSeed(Profile.playerId + "|surprise"), free);
             if (won == null) { _surprise.Hide(); MissingCoins(SurpriseBox.Price, Art.IconSprite(Icon.Gift)); return; }
-            Stats.Event("surprise_open", ("kind", won.Kind.ToString()), ("id", won.Kind == PrizeKind.Head ? won.Head.Id : won.Kind == PrizeKind.Plank ? won.Plank.Id : won.Coins), ("free", free), ("n", Profile.surprisesOpened));
+            Stats.Event("surprise_open", ("kind", won.Kind.ToString()), ("id", won.Kind == PrizeKind.Head ? won.Head.Id : won.Kind == PrizeKind.Item ? (won.Item.Key.GetHashCode() & 0xFFFF) : won.Kind == PrizeKind.Plank ? won.Plank.Id : won.Coins), ("free", free), ("n", Profile.surprisesOpened));
             SaveProfile();
             _haptics.Medium();
             _surprise.Spin(won, pool);
@@ -2093,10 +2213,11 @@ namespace Bascule
         {
             if (p == null) return;
             if (p.Kind == PrizeKind.Head) SelectHead(p.Head.Id);
+            else if (p.Kind == PrizeKind.Item) { WearAvatarItem(p.Item); Profile.seenItems.Add(p.Item.Key); SaveProfile(); }
             else if (p.Kind == PrizeKind.Plank) TapPlank(p.Plank);
         }
 
-        public void OnSurpriseClosed() { if (_shop.Visible) _shop.Refresh(); if (_collection.Visible) _collection.Refresh(); }
+        public void OnSurpriseClosed() { if (_shop.Visible) _shop.Refresh(); if (_collection.Visible) _collection.Refresh(); if (_avatar.Visible) _avatar.Refresh(); }
 
         public void BuyShield()
         {
@@ -2140,7 +2261,7 @@ namespace Bascule
                             if (coins > 0) _toast.Reward(Icon.Gift, Palette.Primary, Loc.Get("gift_title"), Loc.Format("gift_day", r.Day), coins);
                             // Puis la fenêtre suivante de l'accueil, s'il y en a une (récompense de ligue…).
                             if (_home.Visible) HomePopups();
-                        }, r.Chest.Tier);
+                        }, r.Chest.Tier, r.Chest.Item);
                         break;
                     case GiftItem.Ticket:
                         _toast.Reward(Icon.Gift, Palette.Purple, Loc.Get("gift_ticket_title"), null, coins);
@@ -2220,6 +2341,18 @@ namespace Bascule
             if (Profile.testPurchasesCleared && !_buying.Contains(id)) return;
             if (!Shop.Grant(Profile, id)) return;
             Stats.Event("iap_done", ("product", id));
+            // Basile doré, Légendes : leurs pièces d'avatar arrivent avec l'achat.
+            if (Profile.avatarSeason >= 1)
+            {
+                var items = AvatarCatalog.CheckEarned(Profile);
+                if (id == Shop.Starter && AvatarCatalog.Owns(Profile, "skin." + AvatarCatalog.GoldenSkin))
+                {
+                    var gold = AvatarCatalog.Get("skin." + AvatarCatalog.GoldenSkin);
+                    if (gold != null) AvatarCatalog.Wear(Profile.avatar, gold);
+                    Session.SetHead(AvatarCatalog.MyHead(Profile));
+                }
+                if (items.Count > 0 && _avatar.Visible) _avatar.Refresh();
+            }
             SaveProfile();
             _toast.Say(Loc.Get("thanks"), Icon.Heart, Palette.Primary);
             if (_shop.Visible) _shop.Refresh();
@@ -2268,7 +2401,7 @@ namespace Bascule
         {
             if (r == null) return;
             if (r.Head != null) { SelectHead(r.Head.Id); _toast.Reward(Icon.Crown, Palette.Purple, Loc.Format("new_head", r.Head.Name(Loc.Language)), Loc.Get("wheel_detail_Jackpot"), 0); }
-            if (r.Chest != null) _chest.PresentLoot(r.Chest.Coins, r.Chest.Head, Loc.Get("wheel_chest_title"), () => { if (_wheelScreen.Visible) _wheelScreen.Refresh(); }, r.Chest.Tier);
+            if (r.Chest != null) _chest.PresentLoot(r.Chest.Coins, r.Chest.Head, Loc.Get("wheel_chest_title"), () => { if (_wheelScreen.Visible) _wheelScreen.Refresh(); }, r.Chest.Tier, r.Chest.Item);
         }
 
         // ------------------------------------------------------------------ Vidéos de la boutique (Core/AdRewards.cs)
@@ -2334,7 +2467,7 @@ namespace Bascule
                 if (loot == null) return;
                 SaveProfile();
                 Stats.Event("video_chest", ("coins", loot.Coins), ("head", loot.Head != null ? 1 : 0));
-                _chest.PresentLoot(loot.Coins, loot.Head, Loc.Get("video_chest_won"), () => { if (_shop.Visible) _shop.Refresh(); }, loot.Tier);
+                _chest.PresentLoot(loot.Coins, loot.Head, Loc.Get("video_chest_won"), () => { if (_shop.Visible) _shop.Refresh(); }, loot.Tier, loot.Item);
             });
         }
 
@@ -2619,7 +2752,7 @@ namespace Bascule
             int head = Profile.selectedHead;
             Shop.ClearTestPurchases(Profile);
             SaveProfile();
-            if (Profile.selectedHead != head) Session.SetHead(HeadCatalog.Get(Profile.selectedHead));
+            if (Profile.selectedHead != head) Session.SetHead(AvatarCatalog.MyHead(Profile));
             _toast.Say(Loc.Get("test_purchases_done"), 3f);
             if (_settings.Visible) _settings.Refresh();
             if (_shop.Visible) _shop.Refresh();
@@ -2792,7 +2925,7 @@ namespace Bascule
             Tuning.plank.tiltDirection = s.tiltDirectionOverride != 0 ? s.tiltDirectionOverride : _tiltFromFile;
             Session.ApplyTuning(Tuning);
             Session.SetReducedMotion(s.reducedMotion);
-            Session.SetHead(HeadCatalog.Get(Profile.selectedHead));
+            Session.SetHead(AvatarCatalog.MyHead(Profile));
             Session.SetPlank(PlankCatalog.Get(Profile.selectedPlank));
             SaveProfile();
             if (rebuildUi)
@@ -2838,7 +2971,7 @@ namespace Bascule
                 Loc.Format("stat_days", p.daysPlayed),
                 Loc.Format("best", Loc.FormatScore(p.bestScore)),
             });
-            _confirm.Ask(Loc.Get("stats"), body, Art.Portrait(HeadCatalog.Get(p.selectedHead)), Loc.Get("pseudo_ok"), null, null, null);
+            _confirm.Ask(Loc.Get("stats"), body, Art.Portrait(AvatarCatalog.MyHead(p)), Loc.Get("pseudo_ok"), null, null, null);
         }
 
         public void OpenPrivacy() => Application.OpenURL(PrivacyUrl);
@@ -3035,6 +3168,8 @@ namespace Bascule
             if (_eventScreen.Visible) _eventScreen.Tick(dt);
             if (_missions.Visible) _missions.Tick(dt);
             if (_collection.Visible) _collection.Tick(dt);
+            if (_avatar.Visible) _avatar.Tick(dt);
+            if (_season.Visible) _season.Tick(dt);
             if (_leaderboard.Visible) _leaderboard.Tick(dt);
             if (_gameOver.Visible) _gameOver.Tick(dt);
             if (_chest.Visible) _chest.Tick(dt);

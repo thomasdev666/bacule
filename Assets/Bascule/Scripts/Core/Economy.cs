@@ -224,6 +224,7 @@ namespace Bascule.Core
             coins = 0;
             int gained = 0;
             p.xp += Math.Max(0, xp);
+            SeasonPath.AddXp(p, xp);
             while (p.xp >= XpToNext(t, p.level))
             {
                 p.xp -= XpToNext(t, p.level);
@@ -356,7 +357,7 @@ namespace Bascule.Core
         }
 
         /// <summary>La tête que donnerait le jour « tête » (une tête Trésor), ou null si on les a toutes.</summary>
-        public static HeadDef NextHead(Profile p) => HeadCatalog.NextTreasure(p.unlockedHeads, p.playerId);
+        public static HeadDef NextHead(Profile p) => p.avatarSeason >= 1 ? null : HeadCatalog.NextTreasure(p.unlockedHeads, p.playerId);
 
         /// <summary>Donne le cadeau du jour ; renvoie ce qui a été donné (null si déjà pris aujourd'hui).</summary>
         public static GiftResult Claim(EconomyTuning t, Profile p, string today, uint seed = 0)
@@ -598,6 +599,7 @@ namespace Bascule.Core
         public static List<HeadDef> UnlockLevelHeads(Profile p)
         {
             var list = new List<HeadDef>();
+            if (p.avatarSeason >= 1) return list; // saison : les niveaux donnent des pièces d'avatar
             foreach (var h in HeadCatalog.All)
                 if (h.Unlock == UnlockKind.Level && p.level >= h.UnlockValue && !p.unlockedHeads.Contains(h.Id))
                 {

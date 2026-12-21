@@ -47,6 +47,8 @@ namespace Bascule.Duel
         public string TheirName { get; private set; } = "";
         /// <summary>Tête de l'adversaire (salle d'attente, résultats).</summary>
         public int TheirHead => Them != null ? Them.Head : 0;
+        /// <summary>Tête de l'adversaire à afficher : son avatar s'il en a un (saison), sinon sa tête.</summary>
+        public HeadDef TheirHeadDef => AvatarCatalog.HeadOf(TheirHead, Them != null ? Them.Avatar : null);
         public OpponentView View => _view;
         public DuelSnapshot Opponent { get; private set; }
         public uint Seed { get; private set; }
@@ -758,7 +760,7 @@ namespace Bascule.Duel
             _lastHeard = Time.unscaledTime;
             // Duel classé : ma partie est enregistrée (elle deviendra peut-être mon fantôme).
             if (Ranked) _recorder.Begin(seed, countdown, Me, L.ghostSnapshotsPerSecond);
-            _view?.Begin(Them != null ? Them.Head : 0, Them != null ? Them.Plank : 0);
+            _view?.Begin(Them != null ? Them.Head : 0, Them != null ? Them.Plank : 0, Them != null ? Them.Avatar : null);
             Changed?.Invoke();
         }
 

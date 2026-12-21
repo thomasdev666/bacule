@@ -689,7 +689,8 @@ namespace Bascule.UI
             Ui.Size(bar, 130);
             var h = bar.gameObject.AddComponent<HorizontalLayoutGroup>();
             h.spacing = 16; h.childControlWidth = h.childControlHeight = true; h.childForceExpandWidth = h.childForceExpandHeight = true;
-            Ui.Button(bar, Loc.Get("shop_jump_heads"), Palette.Purple, App.ShowShopHeadsTab, Icon.Heads, 42, "Tetes");
+            if (App.Profile.avatarSeason >= 1) Ui.Button(bar, Loc.Get("av_nav"), Palette.Purple, App.ShowAvatar, Icon.Heads, 42, "MonBasile");
+            else Ui.Button(bar, Loc.Get("shop_jump_heads"), Palette.Purple, App.ShowShopHeadsTab, Icon.Heads, 42, "Tetes");
             Ui.Button(bar, Loc.Get("shop_jump_planks"), Palette.Secondary, ScrollToPlanks, Icon.Bag, 42, "Planches");
             Ui.Button(bar, Loc.Get("shop_jump_coins"), Palette.Accent, ScrollToCoins, Icon.Coin, 42, "Pieces");
         }
@@ -737,6 +738,8 @@ namespace Bascule.UI
                 _starterTimer.alignment = TextAnchor.MiddleLeft;
                 card.gameObject.AddComponent<Pulse>().Amount = 0.012f;
             }
+            // Saison : quatre pièces d'avatar à acheter avec des pièces de jeu, qui changent chaque jour.
+            if (p.avatarSeason >= 1) DailyShopSection();
             // Gratuit avec une vidéo : tête et planche exclusives, coffre, pièces. Toujours au choix du joueur.
             VideoSection();
             // Ce que l'on fait de ses pièces : surprises, planches, protège-série. Rien ne change le score.
@@ -779,6 +782,18 @@ namespace Bascule.UI
                 Ui.Place(heads, 0, 0, 40, 30, 620, 150, 0, 0);
                 var hl = heads.gameObject.AddComponent<HorizontalLayoutGroup>();
                 hl.spacing = 6; hl.childControlWidth = hl.childControlHeight = false; hl.childForceExpandWidth = false; hl.childAlignment = TextAnchor.MiddleLeft;
+                if (p.avatarSeason >= 1)
+                {
+                    // Saison : les accessoires du pack, montrés seuls.
+                    foreach (var it in AvatarCatalog.All)
+                        if (it.Unlock == ItemUnlock.Legends)
+                        {
+                            var ic = Ui.Icon(heads, Art.ItemIcon(it));
+                            ic.preserveAspect = true;
+                            ic.rectTransform.sizeDelta = new Vector2(118, 118);
+                        }
+                }
+                else
                 foreach (var hd in HeadCatalog.All)
                     if (hd.Product == Shop.Legends)
                     {
@@ -790,6 +805,61 @@ namespace Bascule.UI
             var restore = Ui.Button(_col, Loc.Get("restore"), Palette.Dark, App.RestorePurchases, Icon.Replay, 46);
             Ui.Size(restore, 130);
             Tick(0);
+        }
+
+        // ------------------------------------------------------------------ Boutique du jour (saison)
+
+        Text _dailyTimer;
+
+        void DailyShopSection()
+        {
+            var p = App.Profile;
+            var title = Ui.Title(_col, Loc.Get("daily_shop"), 52, Palette.Accent);
+            title.alignment = TextAnchor.LowerLeft;
+            Ui.Size(title, 84);
+            _dailyTimer = Ui.Label(title.transform, "", 36, Palette.Soft, TextAnchor.LowerRight, "Minuteur");
+            Ui.Stretch(_dailyTimer.rectTransform, 0, 0, 4, 6);
+            var offers = DailyShop.Offers(p, App.LocalDay); // change à minuit, heure du téléphone
+            if (offers.Count == 0)
+            {
+                var none = Ui.Label(_col, Loc.Get("daily_shop_empty"), 40, Palette.Soft, TextAnchor.MiddleLeft);
+                Ui.Size(none, 90);
+                return;
+            }
+            var grid = Ui.Rect("BoutiqueDuJour", _col);
+            int rows = (offers.Count + 1) / 2;
+            Ui.Size(grid, rows * 330 + (rows - 1) * 18);
+            var g = grid.gameObject.AddComponent<GridLayoutGroup>();
+            g.cellSize = new Vector2(486, 330); g.spacing = new Vector2(18, 18);
+            g.constraint = GridLayoutGroup.Constraint.FixedColumnCount; g.constraintCount = 2;
+            foreach (var it in offers)
+            {
+                var item = it;
+                Color tint = it.Rarity == Rarity.Legendary ? ArtCache.Hex("#E0A21E") : it.Rarity == Rarity.Epic ? ArtCache.Hex("#8A4BE8")
+                    : it.Rarity == Rarity.Rare ? ArtCache.Hex("#3A7BE0") : ArtCache.Hex("#566089");
+                var card = Ui.Image(grid, Art.Panel, tint, "Offre", true);
+                card.raycastTarget = true;
+                card.gameObject.AddComponent<Button>().onClick.AddListener(() => { Ui.Click?.Invoke(); App.OfferAvatarItem(item, Refresh); });
+                var shine = Ui.Image(card.transform, Art.SoftDisc, new Color(1, 1, 1, 0.14f), "Reflet");
+                Ui.Place(shine.rectTransform, 0.5f, 1, 0, -50, 420, 160);
+                var ic = Ui.Icon(card.transform, Art.ItemIcon(it), "Objet");
+                ic.preserveAspect = true;
+                Ui.Place(ic.rectTransform, 0, 0.5f, 20, 20, 200, 200, 0, 0.5f);
+                var name = Ui.Label(card.transform, it.Name(Loc.Language), 42, Palette.Ink, TextAnchor.MiddleLeft, "Nom");
+                name.fontStyle = FontStyle.Bold;
+                Ui.Place(name.rectTransform, 0, 1, 230, -40, 240, 110, 0, 1);
+                var kind = Ui.Label(card.transform, Loc.Get(AvatarScreen.TabKey(it.Tab)), 32, Palette.Soft, TextAnchor.MiddleLeft, "Type");
+                Ui.Place(kind.rectTransform, 0, 1, 230, -150, 240, 46, 0, 1);
+                var price = Ui.Image(card.transform, Art.Pill, new Color(0.05f, 0.03f, 0.15f, 0.55f), "Prix", true);
+                Ui.Place(price.rectTransform, 0.5f, 0, 0, 18, 440, 72, 0.5f, 0);
+                var row = price.gameObject.AddComponent<HorizontalLayoutGroup>();
+                row.childAlignment = TextAnchor.MiddleCenter; row.spacing = 10;
+                row.childControlWidth = row.childControlHeight = true; row.childForceExpandWidth = row.childForceExpandHeight = false;
+                var coin = Ui.Icon(price.transform, Art.IconSprite(Icon.Coin));
+                Ui.Size(coin, 50, 50);
+                var pt = Ui.Title(price.transform, Loc.FormatScore(it.UnlockValue), 44, Palette.Accent);
+                Ui.Size(pt, 64, 220);
+            }
         }
 
         // ------------------------------------------------------------------ Gratuit avec une vidéo
@@ -1106,6 +1176,11 @@ namespace Bascule.UI
             _coins.text = Loc.FormatScore(App.Profile.coins);
             if (_starterTimer != null)
                 _starterTimer.text = Loc.Format("offer_ends", Loc.Duration(Offers.StarterSecondsLeft(App.Profile, App.Now)));
+            if (_dailyTimer != null && _dailyTimer.gameObject.activeInHierarchy)
+            {
+                var now = DateTime.Now;
+                _dailyTimer.text = Loc.Format("offer_ends", Loc.Duration((now.Date.AddDays(1) - now).TotalSeconds));
+            }
         }
     }
 }
@@ -1298,18 +1373,18 @@ namespace Bascule.UI
         }
 
         /// <summary>Coffre sans autres récompenses (cadeau du jour, roue, vidéo) : pièces, parfois une tête.</summary>
-        public void PresentLoot(int coins, HeadDef head, string title, Action after, Rarity tier = Rarity.Common)
+        public void PresentLoot(int coins, HeadDef head, string title, Action after, Rarity tier = Rarity.Common, AvatarItem item = null)
         {
             App.Stats.Event("chest_open");
             _after = after;
             _doubler = null;
             Show();
-            Reset(coins, head, title, tier);
+            Reset(coins, head, title, tier, item);
             Ui.Clear(_list);
             _list.gameObject.SetActive(false);
         }
 
-        void Reset(int coins, HeadDef head, string title, Rarity tier)
+        void Reset(int coins, HeadDef head, string title, Rarity tier, AvatarItem item = null)
         {
             _t = 0; _openAt = -1f; _closing = false; _taps = 0; _kick = 0f; _lastBurst = -1;
             _tier = tier; _shown = Rarity.Common; _rankPop = 0f; _upFlash = 0f;
@@ -1322,7 +1397,7 @@ namespace Bascule.UI
             _raysSpin.Speed = 14f;
             _title.text = title;
             _amount.text = "+" + Loc.FormatScore(coins);
-            bool hasHead = head != null;
+            bool hasHead = head != null || item != null;
             _headPortrait.gameObject.SetActive(hasHead);
             _headName.gameObject.SetActive(hasHead);
             var coinRt = _loot.Find("Piece") as RectTransform;
@@ -1331,8 +1406,9 @@ namespace Bascule.UI
             _amount.rectTransform.anchoredPosition = new Vector2(90 + shift, 30);
             if (hasHead)
             {
-                _headPortrait.sprite = Art.Portrait(head);
-                _headName.text = head.Name(Loc.Language);
+                _headPortrait.sprite = item != null ? (Art.ItemIcon(item) ?? Art.IconSprite(Icon.Star)) : Art.Portrait(head);
+                _headPortrait.preserveAspect = true;
+                _headName.text = item != null ? item.Name(Loc.Language) : head.Name(Loc.Language);
             }
             _loot.gameObject.SetActive(false);
             _lid.anchoredPosition = new Vector2(0, ChestW * 0.53f);
@@ -1373,7 +1449,7 @@ namespace Bascule.UI
             _doubler = doubler;
             Show();
             var loot = gain.Chest;
-            Reset(loot?.Coins ?? 0, loot?.Head, Loc.Get("chest_won"), loot?.Tier ?? Rarity.Common);
+            Reset(loot?.Coins ?? 0, loot?.Head, Loc.Get("chest_won"), loot?.Tier ?? Rarity.Common, loot?.Item);
 
             // Le coffre ne montre que ce qu'il contient : les autres gains (niveau, missions, objectif) sont déjà
             // affichés dans le bilan de la partie, les répéter ici embrouillait (« Niveau 6 +120 » sous le coffre).
@@ -1889,10 +1965,12 @@ namespace Bascule.UI
 
         static Color PrizeColor(Prize p) =>
             p.Kind == PrizeKind.Head ? CollectionScreen.RarityColor(HeadCatalog.RarityOf(p.Head))
+            : p.Kind == PrizeKind.Item ? CollectionScreen.RarityColor(p.Item.Rarity)
             : p.Kind == PrizeKind.Plank ? Palette.Secondary : p.Jackpot ? ArtCache.Hex("#FFB627") : Palette.Success;
 
         static string PrizeTag(Prize p) =>
             p.Kind == PrizeKind.Head ? Loc.Get("rarity_" + HeadCatalog.RarityOf(p.Head))
+            : p.Kind == PrizeKind.Item ? Loc.Get("rarity_" + p.Item.Rarity)
             : p.Kind == PrizeKind.Plank ? Loc.Get("prize_plank") : p.Jackpot ? Loc.Get("prize_jackpot") : Loc.Get("coins_word");
 
         /// <summary>L'image d'un lot : silhouette de tête (ou la tête si <paramref name="revealHead"/>), planche, pièces.</summary>
@@ -1908,6 +1986,20 @@ namespace Bascule.UI
                     Ui.Stretch(q.rectTransform);
                 }
                 return face.rectTransform;
+            }
+            if (p.Kind == PrizeKind.Item)
+            {
+                // L'objet seul : en silhouette sombre avec un « ? » tant qu'il n'est pas tiré.
+                var obj = Ui.Icon(parent, Art.ItemIcon(p.Item), "Objet");
+                obj.preserveAspect = true;
+                obj.rectTransform.sizeDelta = new Vector2(size, size);
+                if (!revealHead)
+                {
+                    obj.color = new Color(0.17f, 0.18f, 0.32f, 1f);
+                    var q = Ui.Title(obj.transform, "?", Mathf.RoundToInt(size * 0.42f), Color.white);
+                    Ui.Stretch(q.rectTransform);
+                }
+                return obj.rectTransform;
             }
             if (p.Kind == PrizeKind.Plank)
             {
@@ -2008,7 +2100,7 @@ namespace Bascule.UI
             _strip.anchoredPosition = new Vector2(p.x + local * Mathf.Clamp01(amount), p.y);
         }
 
-        static bool Same(Prize a, Prize b) => a.Kind == b.Kind && a.Head == b.Head && a.Plank == b.Plank && a.Coins == b.Coins;
+        static bool Same(Prize a, Prize b) => a.Kind == b.Kind && a.Head == b.Head && a.Item == b.Item && a.Plank == b.Plank && a.Coins == b.Coins;
 
         static Prize Pick(List<Prize> pool, int salt)
         {
@@ -2067,6 +2159,10 @@ namespace Bascule.UI
                 case PrizeKind.Head:
                     _title.text = Loc.Get("surprise_new");
                     _wonName.text = _won.Head.Name(Loc.Language);
+                    break;
+                case PrizeKind.Item:
+                    _title.text = Loc.Get("surprise_new_item");
+                    _wonName.text = _won.Item.Name(Loc.Language);
                     break;
                 case PrizeKind.Plank:
                     _title.text = Loc.Get("surprise_new_plank");

@@ -1,4 +1,4 @@
-# Personnalisation de Basile et saison 1 (proposition)
+# Personnalisation de Basile et saison 1
 
 Ce document décrit une proposition. Rien de ce qu'il contient n'est encore dans le jeu.
 Maquettes : `docs/maquettes/perso` (planche d'ensemble : `planche.jpg`). Pour les refaire :
@@ -95,3 +95,27 @@ Règles à garder :
 3. Code : Basile en calques, code d'avatar, écran Mon Basile, conversion de Basile doré.
 4. Contenu : les pièces, la boutique du jour, les quêtes, le parcours de la saison 1, l'équilibrage des prix.
 5. Lancement de la saison 1 (une version du jeu, avec l'écran « Nouvelle saison »).
+
+
+## Ce qui est dans le jeu (1.8)
+
+- **Règles** : `Core/Avatar.cs`.
+  - `AvatarCatalog` : toutes les pièces, avec leur façon de se débloquer (gratuite, pièces, niveau, score, duels, palier de saison, Basile doré, Légendes). Ne jamais réordonner les listes : le code d'avatar sauvegardé garde des positions.
+  - `SeasonPath` : 30 paliers gratuits, 120 XP chacun (l'XP des parties).
+  - `DailyShop` : 4 pièces par jour, tirées parmi celles que le joueur n'a pas.
+- **Début de saison** (`SeasonPath.Start`, au lancement, une seule fois) :
+  - les têtes ne se gagnent plus ;
+  - on garde le classement, « sans publicité », Basile doré (peau dorée et lunettes) et les Légendes ;
+  - les anciens joueurs reçoivent 150 pièces par tête qu'ils avaient (6 000 au plus), annoncées par une fenêtre d'accueil.
+- **Emotes** : seule Victoire est gratuite ; les autres se gagnent ou s'achètent avec des pièces. Jamais en euros.
+- **Coffres légendaires et machine à surprises** : une pièce d'avatar à la place d'une tête, sans doublon. Les chances restent affichées.
+- **Duel** : le message d'accueil envoie le code d'avatar à la fin. Les anciennes versions l'ignorent et voient Basile ou Basile doré (`AvatarCatalog.LegacyHead`).
+- **Dessin** : l'avatar devient une tête « synthétique » (`AvatarCatalog.ToHead`). La tête ne dépend que de la peau, de la coiffure et de l'accessoire, donc elle est partagée par toutes les tenues. Le corps a sa clé (`_a` + code) et se dessine au besoin. Les icônes « objet seul » sont dans l'ArtPack (`Core/ItemArt.cs`).
+- **Écrans** : `UI/AvatarScreen.cs` (Mon Basile, 8 onglets) et `UI/SeasonScreen.cs` (parcours). La boutique a une section « Boutique du jour ».
+- **Tests** : `Tests/Bascule.Core.Tests/AvatarTests.cs`.
+
+**Pas encore fait** :
+- le corps d'un seul tenant (pantalon, poses) dans le jeu ;
+- l'emote affichée en duel ;
+- l'avatar des autres joueurs au classement (ils gardent leur tête) ;
+- les codes promo, qui donnent encore des têtes.

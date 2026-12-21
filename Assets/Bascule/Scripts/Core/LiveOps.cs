@@ -282,7 +282,7 @@ namespace Bascule.Core
                         p.surpriseTickets = Math.Min(9, p.surpriseTickets + 1);
                         break;
                     default:
-                        if (d.Head != null && !p.unlockedHeads.Contains(d.Head.Id))
+                        if (d.Head != null && p.avatarSeason < 1 && !p.unlockedHeads.Contains(d.Head.Id))
                         {
                             p.unlockedHeads.Add(d.Head.Id);
                             w.Head = d.Head;
@@ -443,7 +443,7 @@ namespace Bascule.Core
                 case WheelPrize.Jackpot:
                     s.jackpots++;
                     var head = LuckyHead;
-                    if (head != null && !p.unlockedHeads.Contains(head.Id)) { p.unlockedHeads.Add(head.Id); res.Head = head; }
+                    if (head != null && p.avatarSeason < 1 && !p.unlockedHeads.Contains(head.Id)) { p.unlockedHeads.Add(head.Id); res.Head = head; }
                     else { res.Coins = JackpotCoins; Wallet.Add(p, JackpotCoins); }
                     break;
             }
@@ -484,7 +484,7 @@ namespace Bascule.Core
         public static bool Grant(Profile p)
         {
             var h = Head;
-            if (h == null || p.unlockedHeads.Contains(h.Id)) return false;
+            if (h == null || p.avatarSeason >= 1 || p.unlockedHeads.Contains(h.Id)) return false;
             p.unlockedHeads.Add(h.Id);
             return true;
         }

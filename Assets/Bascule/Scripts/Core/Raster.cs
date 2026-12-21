@@ -216,6 +216,86 @@ namespace Bascule.Core
             }
         }
 
+        /// <summary>
+        /// Superpose <paramref name="src"/> tourné et mis à l'échelle : son point (<paramref name="pivotX"/>,
+        /// <paramref name="pivotY"/>) (pixels de src) arrive en (<paramref name="dx"/>, <paramref name="dy"/>), tourné de
+        /// <paramref name="angleDeg"/> (sens inverse des aiguilles d'une montre, y vers le haut). Échantillonnage bilinéaire.
+        /// </summary>
+        public void CompositeTransformed(Raster src, float pivotX, float pivotY, float dx, float dy, float angleDeg, float scale = 1f)
+        {
+            float rad = angleDeg * (float)Math.PI / 180f, c = (float)Math.Cos(rad), sn = (float)Math.Sin(rad);
+            // Boîte englobante des quatre coins une fois posés.
+            float minX = float.MaxValue, minY = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue;
+            for (int k = 0; k < 4; k++)
+            {
+                float lx = ((k & 1) == 0 ? 0 : src.Width) - pivotX, ly = ((k >> 1) == 0 ? 0 : src.Height) - pivotY;
+                float x = dx + (lx * c - ly * sn) * scale, y = dy + (lx * sn + ly * c) * scale;
+                minX = Math.Min(minX, x); maxX = Math.Max(maxX, x); minY = Math.Min(minY, y); maxY = Math.Max(maxY, y);
+            }
+            int x0 = Math.Max(0, (int)Math.Floor(minX)), x1 = Math.Min(Width - 1, (int)Math.Ceiling(maxX));
+            int y0 = Math.Max(0, (int)Math.Floor(minY)), y1 = Math.Min(Height - 1, (int)Math.Ceiling(maxY));
+            float inv = 1f / Math.Max(0.0001f, scale);
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    float vx = (x + 0.5f - dx) * inv, vy = (y + 0.5f - dy) * inv;
+                    float sx = vx * c + vy * sn + pivotX - 0.5f, sy = -vx * sn + vy * c + pivotY - 0.5f;
+                    if (sx < -1f || sy < -1f || sx > src.Width || sy > src.Height) continue;
+                    var col = src.SampleClear(sx, sy);
+                    if (col.a == 0) continue;
+                    int i = y * Width + x;
+                    Pixels[i] = Blend(Pixels[i], col, col.a / 255f);
+                }
+        }
+
+        /// <summary>Comme Sample, mais transparent hors de l'image (au lieu de prolonger les bords).</summary>
+        public Rgba SampleClear(float x, float y)
+        {
+            int x0 = (int)Math.Floor(x), y0 = (int)Math.Floor(y);
+            float tx = x - x0, ty = y - y0;
+            double pr = 0, pg = 0, pb = 0, pa = 0;
+            for (int k = 0; k < 4; k++)
+            {
+                int xi = x0 + (k & 1), yi = y0 + (k >> 1);
+                if (xi < 0 || yi < 0 || xi >= Width || yi >= Height) continue;
+                double wgt = ((k & 1) == 1 ? tx : 1 - tx) * ((k >> 1) == 1 ? ty : 1 - ty);
+                var c = Pixels[yi * Width + xi];
+                double al = c.a / 255.0 * wgt;
+                pr += c.r * al; pg += c.g * al; pb += c.b * al; pa += al;
+            }
+            if (pa <= 0) return Rgba.Clear;
+            return new Rgba((byte)Math.Min(255, pr / pa + 0.5), (byte)Math.Min(255, pg / pa + 0.5), (byte)Math.Min(255, pb / pa + 0.5), (byte)Math.Min(255, pa * 255 + 0.5));
+        }
+
+        /// <summary>Copie retournée de haut en bas (côté gauche du haut du bras).</summary>
+        public Raster FlippedY()
+        {
+            var r = new Raster(Width, Height);
+            for (int y = 0; y < Height; y++) Array.Copy(Pixels, (Height - 1 - y) * Width, r.Pixels, y * Width, Width);
+            return r;
+        }
+
+        /// <summary>
+        /// Recadre sur ce qui est dessiné et le pose au centre d'un carré de <paramref name="n"/> pixels, avec une marge
+        /// (part de n) : une icône d'objet de la même taille, quel que soit l'objet.
+        /// </summary>
+        public Raster FitSquare(int n, float margin = 0.08f)
+        {
+            int minX = Width, minY = Height, maxX = -1, maxY = -1;
+            for (int y = 0; y < Height; y++)
+                for (int x = 0; x < Width; x++)
+                    if (Pixels[y * Width + x].a > 8) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
+            var outR = new Raster(n, n);
+            if (maxX < 0) return outR;
+            int w = maxX - minX + 1, h = maxY - minY + 1;
+            var crop = new Raster(w, h);
+            for (int y = 0; y < h; y++) Array.Copy(Pixels, (y + minY) * Width + minX, crop.Pixels, y * w, w);
+            float box = n * (1f - 2f * margin), k = Math.Min(box / w, box / h);
+            int rw = Math.Max(1, (int)Math.Round(w * k)), rh = Math.Max(1, (int)Math.Round(h * k));
+            outR.CompositeAt(crop.Resized(rw, rh), (n - rw) / 2, (n - rh) / 2);
+            return outR;
+        }
+
         /// <summary>Recopie la couleur des bords dans les pixels transparents voisins pour éviter les liserés sombres au filtrage.</summary>
         public void BleedEdges(int passes = 2)
         {

@@ -164,6 +164,13 @@ namespace Bascule.Core
             bool suit = bodyKey.EndsWith("_suit", StringComparison.OrdinalIgnoreCase);
             int cut = bodyKey.IndexOf('_');
             var skin = Rgba.FromHex(cut >= 0 ? bodyKey.Substring(0, cut) : bodyKey);
+            // « peau_a1-0-… » : la tenue d'un avatar (saison 1, AvatarCatalog).
+            int av = bodyKey.IndexOf("_a", StringComparison.Ordinal);
+            if (av >= 0)
+            {
+                var state = AvatarCatalog.Parse(bodyKey.Substring(av + 2));
+                if (state != null) return BuildOutfit(skin, AvatarCatalog.OutfitOf(state));
+            }
             // « peau_h12 » : la tenue de la tête 12.
             int h = bodyKey.IndexOf("_h", StringComparison.Ordinal);
             if (h >= 0 && int.TryParse(bodyKey.Substring(h + 2), out int headId)) return BuildOutfit(skin, OutfitCatalog.For(headId));
