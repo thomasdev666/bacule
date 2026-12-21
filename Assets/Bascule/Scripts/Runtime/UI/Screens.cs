@@ -78,57 +78,83 @@ namespace Bascule.UI
 
     public sealed class HomeScreen : UiScreen
     {
-        Text _best, _level, _coins, _missionBadge, _shopBadge, _headBadge, _special;
-        SideWidget _wheelW, _eventW, _questW;
-        float _widgetClock;
-        GameObject _specialGo;
-        Button _resume, _daily;
+        // Accueil, direction premium (docs/DIRECTION_GRAPHIQUE.md, maquette docs/maquettes/da/1_accueil.jpg) :
+        // en haut le profil et les pièces, le logo, quatre tuiles sur les côtés, puis en bas, sous Basile, la barre de
+        // niveau, le gros bouton JOUER et la barre de navigation (l'onglet Accueil ouvert au milieu).
+        Text _best, _coins, _special, _name, _levelNum, _levelText, _xpText;
+        Text _missionBadge, _shopBadge, _headBadge;
+        GameObject _missionBadgeGo, _shopBadgeGo, _headBadgeGo, _wheelBadge, _eventBadge, _dailyBadge, _questBadge;
+        GameObject _specialGo, _bestIcon, _questTile;
+        RectTransform _eventTile;
+        Image _portrait, _navHead;
+        Button _resume;
         RectTransform _xpFill;
-        GameObject _bestIcon;
-        // Au-dessus de la barre d'accueil de l'iPhone (indicateur d'environ 34 pt, soit 70 px de référence).
-        const float DockBottom = 72f, DockHeight = 168f;
-        RectTransform _dock;
+        float _widgetClock;
+        int _shownCoins = -1, _shownHead = -1;
+        // Haut de la pile du bas (barre de niveau, ou « Reprendre » quand il est là) : Basile se tient juste au-dessus.
+        RectTransform _dock, _levelBar;
         readonly Vector3[] _corners = new Vector3[4];
-        GameObject _missionBadgeGo, _shopBadgeGo, _headBadgeGo;
-        int _shownCoins = -1;
+
+        /// <summary>Barre de navigation du bas (hauteur dans la zone sûre), puis la pile au-dessus.</summary>
+        const float NavHeight = 196f, PlayY = 228f, PlayH = 186f, BarY = 440f, BarH = 104f, ResumeY = 562f;
+        /// <summary>Tuiles des côtés : taille, marge, hauteurs depuis le haut (sous le logo, de part et d'autre de la planche).</summary>
+        const float TileSize = 156f, TileEdge = 34f, TileRow1 = -500f, TileRow2 = -770f;
 
         static readonly Color[] LogoColors = { Palette.Primary, Palette.Accent, Palette.Play, Palette.Secondary, Palette.Purple, Palette.Primary, Palette.Accent };
+        static readonly Color TileBlue = ArtCache.Hex("#4F5FE0");
 
         protected override void Build()
         {
-            // Barre du haut : réglages, niveau (avec sa barre d'XP), pièces (touche = boutique).
-            var gear = Ui.IconButton(Safe, Icon.Gear, Palette.Dark, App.ShowSettings, "Reglages");
-            Ui.Place((RectTransform)gear.transform, 0, 1, 28, -28, 124, 130, 0, 1);
-            var lvl = Ui.Glass(Safe, "Niveau");
-            // Niveau : étoile à gauche, puis « Niv. 7 » en haut et la barre d'XP en dessous, bien séparés.
-            Ui.Place(lvl.rectTransform, 0, 1, 168, -32, 330, 120, 0, 1);
-            var star = Ui.Icon(lvl.transform, Art.IconSprite(Icon.Star), "Etoile");
-            star.color = Palette.Accent;
-            Ui.Place(star.rectTransform, 0, 0.5f, 14, 2, 88, 88, 0, 0.5f);
-            _level = Ui.Title(lvl.transform, "", 44);
-            Ui.Place(_level.rectTransform, 0, 1, 114, -12, 196, 54, 0, 1);
-            _level.alignment = TextAnchor.MiddleLeft;
-            _level.horizontalOverflow = HorizontalWrapMode.Overflow;
-            _xpFill = MetaUi.Bar(lvl.transform, Art, Palette.Play, "XP");
-            var xpTrack = (RectTransform)_xpFill.parent;
-            Ui.Place(xpTrack, 0, 0, 116, 22, 186, 18, 0, 0);
-            var trackImg = xpTrack.GetComponent<Image>();
-            trackImg.color = new Color(0.08f, 0.08f, 0.16f, 0.4f);
-            // Barre fine : bouts arrondis à son échelle (sinon les coins du sprite se déforment).
-            trackImg.pixelsPerUnitMultiplier = 4f;
-            _xpFill.GetComponent<Image>().pixelsPerUnitMultiplier = 4f;
-            _coins = MetaUi.CoinPill(Safe, Art, out var coinsRt, 50, () => App.ShowShop("accueil"));
-            Ui.Place(coinsRt, 1, 1, -28, -36, 330, 112, 1, 1); // même hauteur visuelle que le niveau
+            BuildTop();
+            BuildLogo();
+            BuildTiles();
+            BuildBottom();
+            BuildNav();
+        }
 
-            // Logo : les lettres de BASCULE se balancent comme une planche.
+        // ------------------------------------------------------------------ Haut : profil et pièces
+        void BuildTop()
+        {
+            // Profil : portrait cerclé d'or, pastille de niveau, pseudo et niveau. Touche = réglages (profil, compte).
+            var chip = Ui.Image(Safe, Art.Chip ?? Art.Pill, Color.white, "Profil", true);
+            Ui.Place(chip.rectTransform, 0, 1, 92, -44, 420, 100, 0, 1);
+            chip.raycastTarget = true;
+            var pb = chip.gameObject.AddComponent<Button>();
+            pb.transition = Selectable.Transition.None;
+            pb.onClick.AddListener(() => { Ui.Click?.Invoke(); App.ShowSettings(); });
+            chip.gameObject.AddComponent<PressScale>();
+            _name = Ui.Title(chip.transform, "", 46, Color.white, "Pseudo");
+            Ui.Place(_name.rectTransform, 0, 1, 112, -6, 290, 52, 0, 1);
+            _name.alignment = TextAnchor.MiddleLeft;
+            _levelText = Ui.Plain(Ui.Label(chip.transform, "", 34, Palette.Soft, TextAnchor.MiddleLeft, "Niveau"));
+            Ui.Place(_levelText.rectTransform, 0, 0, 112, 6, 290, 42, 0, 0);
+
+            var ring = Ui.Image(Safe, Art.Circle, Palette.Accent, "Cadre");
+            Ui.Place(ring.rectTransform, 0, 1, 24, -28, 132, 132, 0, 1);
+            Ui.Ring(ring, Palette.Outline, 4f);
+            var inner = Ui.Image(ring.transform, Art.Circle, ArtCache.Hex("#2C3098"), "Fond");
+            Ui.Place(inner.rectTransform, 0.5f, 0.5f, 0, 0, 112, 112);
+            _portrait = Ui.Icon(inner.transform, null, "Portrait");
+            Ui.Place(_portrait.rectTransform, 0.5f, 0.5f, 0, -4, 112, 112);
+            var lv = Ui.Image(ring.transform, Art.Orb ?? Art.Circle, Palette.Secondary, "PastilleNiveau");
+            Ui.Place(lv.rectTransform, 1, 0, 6, -4, 64, 64, 1, 0);
+            _levelNum = Ui.Title(lv.transform, "1", 38);
+            Ui.Stretch(_levelNum.rectTransform, 0, 0, 0, 3);
+            _levelNum.horizontalOverflow = HorizontalWrapMode.Overflow;
+
+            _coins = MetaUi.CoinPill(Safe, Art, out var coinsRt, 50, () => App.ShowShop("accueil"));
+            Ui.Place(coinsRt, 1, 1, -28, -40, 340, 104, 1, 1);
+        }
+
+        // ------------------------------------------------------------------ Logo (inchangé : les lettres se balancent)
+        void BuildLogo()
+        {
             var logo = Ui.Rect("Logo", Safe);
-            Ui.Place(logo, 0.5f, 1, 0, -262, 980, 200);
+            Ui.Place(logo, 0.5f, 1, 0, -282, 980, 200);
             var rock = logo.gameObject.AddComponent<Rock>();
             rock.Angle = 3.5f; rock.Speed = 1.2f;
             string word = Loc.Get("title");
             float step = 118f, x0 = -(word.Length - 1) * step * 0.5f;
-            // Contours dessous, faces dessus (Ui.Wordmark) : le contour d'une lettre ne mord pas sur sa voisine. Le contour
-            // et la face d'une lettre ont le même balancement (même phase) : ils restent l'un sur l'autre.
             var letters = Ui.Wordmark(logo, word, 156, LogoColors);
             for (int i = 0; i < word.Length; i++)
                 foreach (var letter in new[] { letters[i].back, letters[i].face })
@@ -137,26 +163,87 @@ namespace Bascule.UI
                     var r = letter.gameObject.AddComponent<Rock>();
                     r.Angle = 5f; r.Speed = 2.2f; r.Phase = i * 0.6f; r.Bob = 10f;
                 }
-
-            // Record : bien détaché du logo, étiquette ajustée à son texte.
-            _best = Tag(Safe, Icon.Trophy, "", 520, 80, out var bestRt);
-            Ui.Place(bestRt, 0.5f, 1, 0, -452, 560, 82);
+            // Record, sous le logo.
+            _best = Tag(Safe, Icon.Trophy, "", 520, 74, out var bestRt, 42);
+            Ui.Place(bestRt, 0.5f, 1, 0, -416, 560, 76);
             var fit = bestRt.gameObject.AddComponent<ContentSizeFitter>();
             fit.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
             _bestIcon = bestRt.GetChild(0).gameObject;
+        }
 
-            _resume = Ui.Button(Safe, Loc.Get("resume"), Palette.Success, App.ResumeSavedRun, Icon.Replay, 50, "Reprendre");
-            Ui.Place((RectTransform)_resume.transform, 0.5f, 1, 0, -574, 640, 110);
+        // ------------------------------------------------------------------ Tuiles des côtés
+        /// <summary>Tuile carrée bleue en relief, dessin au centre, nom dessous, pastille sur le coin.</summary>
+        RectTransform Tile(string name, Sprite picture, Action onTap, float side, float y, out GameObject badge, out Text badgeText, out Image pic)
+        {
+            var root = Ui.Rect(name, Safe);
+            Ui.Place(root, side < 0 ? 0 : 1, 1, side < 0 ? TileEdge : -TileEdge, y, TileSize + 20, TileSize + 64, side < 0 ? 0 : 1, 1);
+            var b = Ui.IconButton(root, Icon.Star, TileBlue, onTap, "Tuile");
+            Ui.Place((RectTransform)b.transform, 0.5f, 1, 0, 0, TileSize, TileSize + 8, 0.5f, 1);
+            pic = b.transform.Find("Contenu/Icone").GetComponent<Image>();
+            pic.sprite = picture;
+            pic.color = Color.white;
+            var layout = b.GetComponentInChildren<ButtonLayout>();
+            if (layout != null) layout.IconSize = TileSize - 44;
+            var label = Ui.Title(root, Loc.Get(name), 38, Color.white, "Nom");
+            Ui.Place(label.rectTransform, 0.5f, 0, 0, 0, TileSize + 60, 54, 0.5f, 0);
+            badgeText = MetaUi.Badge(b.transform, Art, out badge);
+            Ui.Place((RectTransform)badge.transform, 1, 1, 18, 18, 58, 58, 1, 1);
+            var disc = badge.GetComponent<Image>();
+            disc.sprite = Art.Circle; disc.type = Image.Type.Simple;
+            Ui.Ring(disc, Color.white, 4f);
+            badgeText.text = "!";
+            Ui.Stretch(badgeText.rectTransform, -4, -2, -4, 3);
+            Ui.Isolate(root.gameObject);
+            return root;
+        }
+
+        void BuildTiles()
+        {
+            // Gauche : défi du jour, missions (la quête du débutant passe devant tant qu'elle dure).
+            Tile("tile_daily", Art.IconSprite(Icon.Calendar), App.ShowDailyIntro, -1, TileRow1, out _dailyBadge, out _, out _);
+            Tile("missions", Art.IconSprite(Icon.Target), App.ShowMissions, -1, TileRow2, out _missionBadgeGo, out _missionBadge, out _);
+            _questTile = Tile("tile_quest", Art.QuestBadge, App.ShowQuest, -1, TileRow2 - 270f, out _questBadge, out _, out _).gameObject;
+            // Droite : roue (elle tourne doucement), événement de la semaine.
+            Tile("wheel_short", Art.WheelSmall, App.ShowWheel, 1, TileRow1, out _wheelBadge, out _, out var wheelPic);
+            wheelPic.gameObject.AddComponent<Spin>().Speed = -18f;
+            _eventTile = Tile("event_short", Art.WeekBadge, App.ShowEvent, 1, TileRow2, out _eventBadge, out _, out _);
+        }
+
+        // ------------------------------------------------------------------ Bas : niveau, JOUER, reprendre
+        void BuildBottom()
+        {
+            // Barre de niveau : écusson à gauche, rail sombre, remplissage doré, « Niv. 7 » et « 340 / 500 ».
+            var bar = Ui.Rect("BarreNiveau", Safe);
+            _levelBar = bar;
+            Ui.Place(bar, 0.5f, 0, 20, BarY, 800, BarH, 0.5f, 0);
+            var track = Ui.Image(bar, Art.Chip ?? Art.Pill, Color.white, "Rail", true);
+            Ui.Place(track.rectTransform, 0, 0.5f, 60, 0, 740, 80, 0, 0.5f);
+            _xpFill = MetaUi.Bar(track.transform, Art, Palette.Accent, "XP");
+            var xpTrack = (RectTransform)_xpFill.parent;
+            Ui.Stretch(xpTrack, 8, 8, 8, 8);
+            xpTrack.GetComponent<Image>().color = new Color(0, 0, 0, 0);
+            var lvl = Ui.Title(track.transform, "", 44, Color.white, "Niveau");
+            Ui.Place(lvl.rectTransform, 0, 0.5f, 92, 0, 360, 64, 0, 0.5f);
+            lvl.alignment = TextAnchor.MiddleLeft;
+            lvl.horizontalOverflow = HorizontalWrapMode.Overflow;
+            _levelBarText = lvl;
+            _xpText = Ui.Title(track.transform, "", 40, Color.white, "XP");
+            Ui.Place(_xpText.rectTransform, 1, 0.5f, -28, 0, 280, 64, 1, 0.5f);
+            _xpText.alignment = TextAnchor.MiddleRight;
+            _xpText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var crest = Ui.Image(bar, Art.LeagueCrest(1), Color.white, "Ecusson");
+            Ui.Place(crest.rectTransform, 0, 0.5f, 0, 2, 132, 132, 0, 0.5f);
+            crest.preserveAspect = true;
 
             var play = Ui.Button(Safe, Loc.Get("play"), Palette.Play, () => App.Play(GameMode.Infinite), Icon.Play, 100, "Jouer");
-            Ui.Place((RectTransform)play.transform, 0.5f, 1, 0, -748, 760, 200);
+            Ui.Place((RectTransform)play.transform, 0.5f, 0, 0, PlayY, 720, PlayH, 0.5f, 0);
             var pulse = play.gameObject.AddComponent<Pulse>();
-            pulse.Amount = 0.035f; pulse.Speed = 3.2f;
+            pulse.Amount = 0.03f; pulse.Speed = 3.2f;
             UnityEngine.Object.Destroy(play.GetComponent<PressScale>());
             // Ruban « partie spéciale » sur le bouton Jouer, quand la prochaine partie en est une.
             var ribbon = Ui.Image(play.transform, Art.Pill, Palette.Purple, "Speciale", true);
             _specialGo = ribbon.gameObject;
-            Ui.Place(ribbon.rectTransform, 1, 1, 40, -10, 340, 84, 1, 1);
+            Ui.Place(ribbon.rectTransform, 1, 1, 40, -4, 340, 84, 1, 1);
             ribbon.rectTransform.localRotation = Quaternion.Euler(0, 0, -6f);
             ribbon.raycastTarget = false;
             _special = Ui.Title(ribbon.transform, "...", 44);
@@ -164,71 +251,82 @@ namespace Bascule.UI
             _special.resizeTextForBestFit = true; _special.resizeTextMinSize = 32; _special.resizeTextMaxSize = 44;
             _special.raycastTarget = false;
 
-            _daily = Ui.Button(Safe, Loc.Get("daily"), Palette.Secondary, App.ShowDailyIntro, Icon.Calendar, 54, "Defi");
-            Ui.Place((RectTransform)_daily.transform, 0.5f, 1, 0, -932, 700, 130); // ~20 px d'écart avec Jouer (et Jouer avec Reprendre)
+            _resume = Ui.Button(Safe, Loc.Get("resume"), Palette.Success, App.ResumeSavedRun, Icon.Replay, 48, "Reprendre");
+            Ui.Place((RectTransform)_resume.transform, 0.5f, 0, 0, ResumeY, 560, 104, 0.5f, 0);
+        }
 
-            // Rendez-vous de l'accueil, sur les côtés sous la planche de Basile (ancrés en bas : ils ne touchent ni la
-            // planche ni les boutons, quelle que soit la hauteur de l'écran). Roue à gauche ; quête du débutant à droite
-            // tant qu'elle dure, l'événement de la semaine dessous (puis à sa place).
-            _wheelW = SideWidget.Create(Safe, Art, Art.WheelSmall, ArtCache.Hex("#2E2A6B"), App.ShowWheel, "Roue", -1, SideWidget.Row1, false, true);
-            _wheelW.Label.text = Loc.Get("wheel_short");
-            _eventW = SideWidget.Create(Safe, Art, Art.WeekBadge, Palette.Purple, App.ShowEvent, "Semaine", 1, SideWidget.Row2, true);
-            _eventW.Label.text = Loc.Get("event_short");
-            _questW = SideWidget.Create(Safe, Art, Art.QuestBadge, Palette.Success, App.ShowQuest, "Quete", 1, SideWidget.Row1, true);
+        Text _levelBarText;
 
-            // Barre du bas, sous les pieds de Basile : les cinq accès secondaires, comme un dock d'application.
-            var dock = Ui.Glass(Safe, "Dock");
-            var dockRt = dock.rectTransform;
-            _dock = dockRt;
-            Ui.Place(dockRt, 0.5f, 0, 0, DockBottom, 1040, DockHeight, 0.5f, 0);
+        // ------------------------------------------------------------------ Barre de navigation
+        void BuildNav()
+        {
+            // Fond : de la barre jusqu'au bas de l'écran (sous l'indicateur d'accueil de l'iPhone).
+            var bg = Ui.Image(Safe, Art.NavBar ?? Art.Pixel, Art.NavBar != null ? Color.white : ArtCache.Hex("#262A8E"), "Navigation", true);
+            var bgRt = bg.rectTransform;
+            bgRt.anchorMin = new Vector2(0, 0); bgRt.anchorMax = new Vector2(1, 0); bgRt.pivot = new Vector2(0.5f, 0);
+            bgRt.offsetMin = new Vector2(-40, -180); bgRt.offsetMax = new Vector2(40, NavHeight);
+            bg.type = Image.Type.Simple;
+            bg.raycastTarget = true;
 
-            // Le duel n'apparaît que s'il fonctionne vraiment dans cette version (jamais de bouton « bientôt » :
-            // une fonction annoncée mais absente peut faire refuser l'application).
-            var items = new List<(Icon icon, string label, Color color, Action action)>
+            var items = new List<(string key, Icon icon, Sprite pic, Action action)>
             {
-                (Icon.Heads, Loc.Get("heads"), Palette.Purple, App.ShowCollection),
-                (Icon.Target, Loc.Get("missions"), Palette.Success, App.ShowMissions),
-                (Icon.Bag, Loc.Get("shop"), Palette.Primary, () => App.ShowShop("accueil")),
-                (Icon.Trophy, Loc.Get("leaderboard"), Palette.Accent, App.ShowLeaderboard),
+                ("shop", Icon.Bag, null, () => App.ShowShop("accueil")),
+                ("heads", Icon.Heads, null, App.ShowCollection),
+                ("home", Icon.Home, null, null),
             };
-            if (App.DuelAvailable) items.Add((Icon.Swords, Loc.Get("duel"), Palette.Secondary, App.OpenDuel));
-            var row = items.ToArray();
-            float spacing = row.Length >= 5 ? 204f : 250f;
-            for (int i = 0; i < row.Length; i++)
+            if (App.DuelAvailable) items.Add(("duel", Icon.Swords, null, App.OpenDuel));
+            items.Add(("leaderboard", Icon.Trophy, Art.Trophy, App.ShowLeaderboard));
+            // L'onglet Accueil reste au milieu : avec quatre onglets seulement (pas de duel), il est le troisième de quatre.
+            float slot = 1080f / items.Count;
+            for (int i = 0; i < items.Count; i++)
             {
-                float x = (i - (row.Length - 1) * 0.5f) * spacing;
-                var b = Ui.IconButton(dockRt, row[i].icon, row[i].color, row[i].action, row[i].label);
-                Ui.Place((RectTransform)b.transform, 0.5f, 0, x, 50, 116, 122, 0.5f, 0);
-                var lbl = Ui.Title(dockRt, row[i].label, 34, Color.white, "Legende");
-                Ui.Place(lbl.rectTransform, 0.5f, 0, x, 8, 200, 44, 0.5f, 0);
-                lbl.resizeTextForBestFit = true; lbl.resizeTextMinSize = 26; lbl.resizeTextMaxSize = lbl.fontSize;
-                if (i == 4)
+                var it = items[i];
+                float x = (i - (items.Count - 1) * 0.5f) * slot;
+                if (it.key == "home")
                 {
-                    // Duel : petite pastille « EN DIRECT » qui attire l'œil.
-                    // Posée au-dessus du bouton : elle ne cache plus le haut des épées.
-                    var ring = Ui.Image(b.transform, Art.Pill, Color.white, "Direct", true);
-                    Ui.Place(ring.rectTransform, 0.5f, 1, 0, 42, 150, 50, 0.5f, 1);
-                    var live = Ui.Image(ring.transform, Art.Pill, Palette.Primary, "Fond", true);
-                    Ui.Stretch(live.rectTransform, 4, 4, 4, 4);
-                    var lt = Ui.Title(live.transform, Loc.Get("live_tag"), 30, Color.white);
-                    Ui.Stretch(lt.rectTransform, 8, 0, 8, 3);
-                    lt.fontSize = 28;
+                    var tab = Ui.Image(Safe, Art.NavTab ?? Art.Pill, Color.white, "OngletAccueil", true);
+                    Ui.Place(tab.rectTransform, 0.5f, 0, x, -180, slot, NavHeight + 230, 0.5f, 0);
+                    var home = Ui.IconButton(tab.transform, Icon.Home, Palette.Play, null, "Accueil");
+                    Ui.Place((RectTransform)home.transform, 0.5f, 1, 0, -18, 132, 138, 0.5f, 1);
+                    var hl = Ui.Title(tab.transform, Loc.Get("home"), 40, Color.white, "Legende");
+                    Ui.Place(hl.rectTransform, 0.5f, 0, 0, 180 + 10, slot - 8, 50, 0.5f, 0);
+                    continue;
                 }
-                if (i == 0) _headBadge = MetaUi.Badge(b.transform, Art, out _headBadgeGo);
-                if (i == 1) _missionBadge = MetaUi.Badge(b.transform, Art, out _missionBadgeGo);
-                if (i == 2) _shopBadge = MetaUi.Badge(b.transform, Art, out _shopBadgeGo);
-                if (i <= 2)
+                var cell = Ui.Image(Safe, Art.Pixel, new Color(0, 0, 0, 0), "Onglet_" + it.key);
+                Ui.Place(cell.rectTransform, 0.5f, 0, x, 0, slot, NavHeight, 0.5f, 0);
+                cell.raycastTarget = true;
+                var btn = cell.gameObject.AddComponent<Button>();
+                btn.transition = Selectable.Transition.None;
+                var act = it.action;
+                btn.onClick.AddListener(() => { Ui.Click?.Invoke(); act?.Invoke(); });
+                cell.gameObject.AddComponent<PressScale>();
+                var ic = Ui.Icon(cell.transform, it.pic ?? Art.IconSprite(it.icon), "Icone");
+                ic.preserveAspect = true;
+                Ui.Place(ic.rectTransform, 0.5f, 1, 0, -14, 104, 104, 0.5f, 1);
+                if (it.pic == null && it.key != "heads") ic.color = it.key == "shop" ? Palette.Accent : it.key == "duel" ? ArtCache.Hex("#8FB4FF") : Color.white;
+                if (it.key == "heads") _navHead = ic;
+                var lbl = Ui.Title(cell.transform, Loc.Get(it.key), 34, Palette.Soft, "Legende");
+                Ui.Place(lbl.rectTransform, 0.5f, 0, 0, 14, slot - 12, 46, 0.5f, 0);
+                lbl.resizeTextForBestFit = true; lbl.resizeTextMinSize = 26; lbl.resizeTextMaxSize = lbl.fontSize;
+                if (it.key == "shop" || it.key == "heads")
                 {
-                    // Pastille à l'échelle des boutons du dock.
-                    var go = i == 0 ? _headBadgeGo : i == 1 ? _missionBadgeGo : _shopBadgeGo;
-                    var t = i == 0 ? _headBadge : i == 1 ? _missionBadge : _shopBadge;
-                    // Petite pastille posée sur le coin, presque entièrement hors du bouton : l'icône reste visible.
-                    Ui.Place((RectTransform)go.transform, 1, 1, 26, 26, 50, 50, 1, 1);
+                    var t = MetaUi.Badge(ic.transform, Art, out var go);
+                    Ui.Place((RectTransform)go.transform, 1, 1, 22, 18, 52, 52, 1, 1);
                     var disc = go.GetComponent<Image>();
                     disc.sprite = Art.Circle; disc.type = Image.Type.Simple;
-                    Ui.Ring(disc, Color.white, 3.5f); // liseré blanc : la pastille rouge se détache aussi sur la Boutique rouge
+                    Ui.Ring(disc, Color.white, 3.5f);
                     t.fontSize = Mathf.RoundToInt(32 * Ui.TextScale);
                     Ui.Stretch(t.rectTransform, -4, -2, -4, 3);
+                    if (it.key == "shop") { _shopBadge = t; _shopBadgeGo = go; } else { _headBadge = t; _headBadgeGo = go; }
+                }
+                if (it.key == "duel")
+                {
+                    // Duel : petite pastille « EN DIRECT ».
+                    var live = Ui.Image(cell.transform, Art.Pill, Palette.Primary, "Direct", true);
+                    Ui.Place(live.rectTransform, 0.5f, 1, 0, 18, 140, 44, 0.5f, 1);
+                    Ui.Ring(live, Color.white, 3f);
+                    var lt = Ui.Title(live.transform, Loc.Get("live_tag"), 28, Color.white);
+                    Ui.Stretch(lt.rectTransform, 8, 0, 8, 3);
                 }
             }
         }
@@ -238,25 +336,35 @@ namespace Bascule.UI
             var p = App.Profile;
             _best.text = p.bestScore > 0 ? Loc.Format("best", Loc.FormatScore(p.bestScore)) : Loc.Get("hint_short");
             _bestIcon.SetActive(p.bestScore > 0);
-            _resume.gameObject.SetActive(App.HasSavedRun);
-            string today = App.TodayKey;
-            int streak = Daily.CurrentStreak(p.daily, today);
-            var label = Ui.ButtonLabel(_daily);
-            if (label != null) label.text = Loc.Get("daily");
+            bool resume = App.HasSavedRun;
+            _resume.gameObject.SetActive(resume);
+            _dock = resume ? (RectTransform)_resume.transform : _levelBar;
 
-            _level.text = Loc.Format("level", p.level);
+            _name.text = string.IsNullOrEmpty(p.pseudo) ? Loc.Get("home_player") : p.pseudo;
+            _levelText.text = Loc.Format("level", p.level);
+            _levelNum.text = p.level.ToString();
+            _levelBarText.text = Loc.Format("level", p.level);
+            int need = Levels.XpToNext(App.Tuning.economy, p.level);
+            _xpText.text = Loc.Format("xp_of", Loc.FormatScore(Math.Min(p.xp, need)), Loc.FormatScore(need));
             MetaUi.SetFill(_xpFill, Levels.Fraction(App.Tuning.economy, p));
+            if (_shownHead != p.selectedHead)
+            {
+                _shownHead = p.selectedHead;
+                var head = HeadCatalog.Get(p.selectedHead);
+                _portrait.sprite = Art.Portrait(head);
+                if (_navHead != null) _navHead.sprite = _portrait.sprite;
+            }
+
             Missions.Refresh(p, App.LocalDay);
             int left = p.missions.list.FindAll(m => !m.done).Count;
             _missionBadgeGo.SetActive(left > 0);
             _missionBadge.text = left.ToString();
-            // Têtes gagnées pas encore regardées.
             int fresh = HeadNews.Count(p);
             _headBadgeGo.SetActive(fresh > 0);
             _headBadge.text = fresh > 9 ? "9+" : fresh.ToString();
-            bool starter = Offers.StarterActive(p, App.Now);
-            _shopBadgeGo.SetActive(starter);
+            _shopBadgeGo.SetActive(Offers.StarterActive(p, App.Now));
             _shopBadge.text = "!";
+            _dailyBadge.SetActive(!Daily.PlayedToday(p.daily, App.TodayKey));
             var next = SpecialRun.Next(p);
             _specialGo.SetActive(next != SpecialKind.None);
             if (next != SpecialKind.None) _special.text = Loc.Get("special_short_" + next);
@@ -268,38 +376,27 @@ namespace Bascule.UI
         void RefreshWidgets()
         {
             var p = App.Profile;
-            bool free = Wheel.FreeReady(p.wheel, App.Now);
-            _wheelW.Badge.SetActive(free);
-            // Événement : avancement de la semaine en anneau ; pastille tant qu'un palier reste à gagner et rien n'est fait.
+            _wheelBadge.SetActive(Wheel.FreeReady(p.wheel, App.Now));
             var ev = App.CurrentEvent;
             WeeklyEvent.Roll(p.week, ev.Week);
-            _eventW.Ring.fillAmount = ev.Target > 0 ? p.week.progress / (float)ev.Target : 0f;
-            _eventW.Badge.SetActive(p.week.progress == 0 && p.gamesPlayed >= 1);
-            // Quête du débutant : seulement tant qu'elle n'est pas finie.
+            _eventBadge.SetActive(p.week.progress == 0 && p.gamesPlayed >= 1);
             bool quest = BeginnerQuest.Active(p);
-            _questW.Root.gameObject.SetActive(quest);
-            _eventW.MoveTo(1, quest ? SideWidget.Row2 : SideWidget.Row1);
-            if (quest)
-            {
-                _questW.Label.text = Loc.Format("quest_short", p.quest.done, BeginnerQuest.Steps.Length);
-                _questW.Ring.fillAmount = p.quest.done / (float)BeginnerQuest.Steps.Length;
-                _questW.Badge.SetActive(p.quest.done == 0);
-            }
+            _questTile.SetActive(quest);
+            _questBadge.SetActive(quest && p.quest.done == 0);
         }
 
         public override void Tick(float dt)
         {
-            // Basile se tient au-dessus de la barre du bas : on remonte le monde juste ce qu'il faut (rien sur les écrans où il y a la place).
+            // Basile se tient au-dessus de la pile du bas : on remonte le monde juste ce qu'il faut.
             var s = App.Session;
             if (s != null && _dock != null)
             {
                 _dock.GetWorldCorners(_corners); // canvas en superposition : coordonnées = pixels de l'écran
                 float need = _corners[1].y + 24f - s.FeetScreenY;
-                s.HomeLift = Mathf.Clamp(need / Mathf.Max(1f, s.PixelsPerUnit), 0f, 1.2f);
+                s.HomeLift = Mathf.Clamp(need / Mathf.Max(1f, s.PixelsPerUnit), 0f, 1.6f);
             }
-            // La roue devient prête pendant que l'accueil est affiché : la pastille apparaît.
             _widgetClock += dt;
-            if (_widgetClock >= 5f) { _widgetClock = 0f; _wheelW.Badge.SetActive(Wheel.FreeReady(App.Profile.wheel, App.Now)); }
+            if (_widgetClock >= 5f) { _widgetClock = 0f; _wheelBadge.SetActive(Wheel.FreeReady(App.Profile.wheel, App.Now)); }
             int c = App.Profile.coins;
             if (c == _shownCoins) return;
             _shownCoins = c;
@@ -439,7 +536,7 @@ namespace Bascule.UI
             _nextLabel = Ui.Label(box.transform, Loc.Get("next"), 40, Palette.Ink);
             _nextWeight = Ui.Icon(box.transform, null, "Poids");
             PlaceNext(false);
-            _next = Ui.Label(_nextWeight.transform, "1", 44, Palette.Ink);
+            _next = Ui.Label(_nextWeight.transform, "1", 44, Palette.InkDark);
             _next.resizeTextForBestFit = true; _next.resizeTextMinSize = 20; _next.resizeTextMaxSize = 60;
 
             // Conseil : un texte cerné qui flotte au-dessus de la planche, sans panneau (plus léger, ne cache rien).
@@ -821,7 +918,7 @@ namespace Bascule.UI
             var title = Ui.Title(card.transform, Loc.Get("pause"), 100, Palette.Accent);
             Ui.Place(title.rectTransform, 0.5f, 1, 0, -110, 700, 150);
             // Où en est la partie : le score et le record à battre.
-            _score = Ui.Label(card.transform, "", 46, Palette.Muted);
+            _score = Ui.Label(card.transform, "", 46, Palette.Soft);
             Ui.Place(_score.rectTransform, 0.5f, 1, 0, -215, 720, 60);
             var col = Ui.Rect("Menu", card.transform);
             Ui.Place(col, 0.5f, 0.5f, 0, -100, 660, 560);
@@ -897,7 +994,7 @@ namespace Bascule.UI
             _card = card.rectTransform;
             Ui.Place(_card, 0.5f, 1, 0, -220, 940, 860, 0.5f, 1);
             card.gameObject.AddComponent<PopIn>();
-            var lbl = Ui.Label(card.transform, Loc.Get("score_label"), 46, Palette.Muted);
+            var lbl = Ui.Label(card.transform, Loc.Get("score_label"), 46, Palette.Soft);
             Ui.Place(lbl.rectTransform, 0.5f, 1, 0, -58, 600, 56);
             _scoreLabel = lbl.gameObject;
             var tag = Ui.Image(card.transform, Art.Pill, Palette.Play, "Classement", true);
@@ -931,7 +1028,7 @@ namespace Bascule.UI
             _xpFill = MetaUi.Bar(card.transform, Art, Palette.Play, "XP");
             Ui.Place((RectTransform)_xpFill.parent, 0, 1, 230, -418, 470, 38, 0, 0.5f);
             _xpFillImage = _xpFill.GetComponent<Image>();
-            _xp = Ui.Label(card.transform, "", 44, Palette.Muted, TextAnchor.MiddleLeft);
+            _xp = Ui.Label(card.transform, "", 44, Palette.Soft, TextAnchor.MiddleLeft);
             Ui.Place(_xp.rectTransform, 0, 1, 714, -418, 220, 60, 0, 0.5f);
             _xp.horizontalOverflow = HorizontalWrapMode.Overflow;
             // Récompense d'un niveau : « Niv. 7  +150 » (pièce dorée) qui jaillit du bout de la barre et monte en s'effaçant.
@@ -1405,7 +1502,7 @@ namespace Bascule.UI
             Ui.Place(_wornHalo.rectTransform, 0, 0.5f, 10, 0, 280, 280, 0, 0.5f);
             _wornPortrait = Ui.Icon(hero.transform, null, "Portrait");
             Ui.Place(_wornPortrait.rectTransform, 0, 0.5f, 40, 0, 220, 220, 0, 0.5f);
-            var label = Ui.Label(hero.transform, Loc.Get("worn_head"), 38, Palette.Muted, TextAnchor.MiddleLeft);
+            var label = Ui.Label(hero.transform, Loc.Get("worn_head"), 38, Palette.Soft, TextAnchor.MiddleLeft);
             Ui.Place(label.rectTransform, 0, 1, 300, -48, 420, 50, 0, 0.5f);
             _wornName = Ui.Title(hero.transform, "", 62, Color.white);
             Ui.Place(_wornName.rectTransform, 0, 1, 300, -104, 440, 76, 0, 0.5f);
@@ -1415,7 +1512,7 @@ namespace Bascule.UI
             _wornRarity = Ui.Title(_wornChip.transform, "", 36);
             Ui.Stretch(_wornRarity.rectTransform, 12, 0, 12, 4);
             // Tête au hasard : un interrupteur en haut à droite de la carte.
-            var rnd = Ui.Label(hero.transform, Loc.Get("random_head"), 36, Palette.Muted, TextAnchor.MiddleRight);
+            var rnd = Ui.Label(hero.transform, Loc.Get("random_head"), 36, Palette.Soft, TextAnchor.MiddleRight);
             Ui.Place(rnd.rectTransform, 1, 1, -36, -46, 230, 48, 1, 0.5f);
             _random = UiSwitch.Create(hero.transform, Art, App.Profile.randomHead);
             Ui.Place((RectTransform)_random.transform, 1, 1, -36, -112, 140, 78, 1, 0.5f);
@@ -1592,7 +1689,8 @@ namespace Bascule.UI
             var rarity = HeadCatalog.RarityOf(h);
             var rc = RarityColor(rarity);
             var cell = Ui.Card(parent, "Tete" + h.Id);
-            cell.color = worn ? ArtCache.Hex("#FFE9A8") : owned ? Color.white : affordable ? ArtCache.Hex("#FFF4D6") : new Color(0.8f, 0.81f, 0.87f, 1f);
+            Ui.Surface(cell, worn ? Palette.Highlight : (Color?)null);
+            if (!worn && !owned && !affordable) cell.color = new Color(0.72f, 0.72f, 0.84f, 1f);
             cell.raycastTarget = true;
             var b = cell.gameObject.AddComponent<Button>();
             b.onClick.AddListener(() => { Ui.Click?.Invoke(); if (owned) App.SelectHead(h.Id); else App.TapLockedHead(h); });
@@ -1658,13 +1756,13 @@ namespace Bascule.UI
                 var coin = Ui.Icon(price, Art.IconSprite(Icon.Coin));
                 coin.color = Palette.Accent;
                 Ui.Size(coin, 48, 48);
-                var pt = Ui.Label(price, Loc.FormatScore(h.UnlockValue), 42, affordable ? Palette.Success : Palette.Dark);
+                var pt = Ui.Label(price, Loc.FormatScore(h.UnlockValue), 42, affordable ? Palette.Play : Palette.Soft);
                 pt.horizontalOverflow = HorizontalWrapMode.Overflow;
                 return;
             }
             string sub = owned ? "" : Loc.UnlockText(h);
             // « Avoir un ami réciproque », « Jackpot de la roue » : sur deux lignes dans la carte plutôt que d'en déborder.
-            var cond = Ui.Label(cell.transform, sub, 30, Palette.Dark);
+            var cond = Ui.Label(cell.transform, sub, 30, Palette.Soft);
             Ui.Place(cond.rectTransform, 0.5f, 0, 0, 58, 296, 76);
             cond.horizontalOverflow = HorizontalWrapMode.Wrap;
             cond.lineSpacing = 0.9f;
@@ -1723,7 +1821,7 @@ namespace Bascule.UI
             Ui.Column(_list, 14);
 
             // Ta place, toujours visible en bas (classements mondial et du jour).
-            var me = Ui.Image(Safe, Art.Panel, ArtCache.Hex("#FFE9A8"), "MaPlace", true);
+            var me = Ui.Image(Safe, Art.Panel, Palette.Highlight, "MaPlace", true);
             _meBar = me.rectTransform;
             Ui.Place(_meBar, 0.5f, 0, 0, 265, 1008, 136);
             // Le rang dans une pastille rouge à gauche, centrée dans le bloc ; « Ta place » au-dessus du pseudo.
@@ -1733,7 +1831,7 @@ namespace Bascule.UI
             Ui.Stretch(_meRank.rectTransform, 12, 2, 12, 0);
             _meFace = Ui.Icon(me.transform, null, "Tete");
             Ui.Place(_meFace.rectTransform, 0, 0.5f, 196, 0, 106, 106, 0, 0.5f);
-            var meTag = Ui.Plain(Ui.Label(me.transform, Loc.Get("lb_your_place"), 30, Palette.Muted, TextAnchor.MiddleLeft));
+            var meTag = Ui.Plain(Ui.Label(me.transform, Loc.Get("lb_your_place"), 30, Palette.Soft, TextAnchor.MiddleLeft));
             Ui.Place(meTag.rectTransform, 0, 1, 316, -12, 380, 36, 0, 1);
             _meName = Ui.Plain(Ui.Label(me.transform, "", 46, Palette.Ink, TextAnchor.MiddleLeft));
             Ui.Place(_meName.rectTransform, 0, 0.5f, 316, -16, 390, 70, 0, 0.5f);
@@ -1972,14 +2070,14 @@ namespace Bascule.UI
                 string id = pid, who = App.RequestName(pid);
                 int head = App.RequestHead(pid);
                 var row = Ui.Card(_list, "Demande");
-                row.color = ArtCache.Hex("#FFE3EC");
+                Ui.Surface(row, ArtCache.Hex("#A8407E"));
                 Ui.Size(row, 150);
                 var icon = Ui.Icon(row.transform, Art.PortraitIfLoaded(HeadCatalog.Get(head), false));
                 if (icon.sprite == null) { icon.sprite = Art.SoftDisc; icon.color = new Color(0.17f, 0.18f, 0.26f, 0.12f); _pending.Add((icon, head)); }
                 Ui.Place(icon.rectTransform, 0, 0.5f, 26, 0, 124, 124, 0, 0.5f);
                 var n = Ui.Plain(Ui.Label(row.transform, who, 46, Palette.Ink, TextAnchor.MiddleLeft));
                 Ui.Place(n.rectTransform, 0, 0.5f, 170, 20, 480, 64, 0, 0.5f);
-                var w = Ui.Plain(Ui.Label(row.transform, Loc.Get("profile_wants"), 32, Palette.Muted, TextAnchor.MiddleLeft));
+                var w = Ui.Plain(Ui.Label(row.transform, Loc.Get("profile_wants"), 32, Palette.Soft, TextAnchor.MiddleLeft));
                 Ui.Place(w.rectTransform, 0, 0.5f, 170, -34, 480, 44, 0, 0.5f);
                 var yes = Ui.Button(row.transform, "", Palette.Play, () => App.AcceptFriendRequest(id), Icon.Check, 40, "Accepter");
                 Ui.Place((RectTransform)yes.transform, 1, 0.5f, -150, 0, 120, 112, 1, 0.5f);
@@ -2002,14 +2100,13 @@ namespace Bascule.UI
                 string id = pid, who = App.RequestName(pid);
                 int head = App.RequestHead(pid);
                 var row = Ui.Card(_list, "DemandeEnvoyee");
-                row.color = ArtCache.Hex("#E9EEF8");
                 Ui.Size(row, 130);
                 var icon = Ui.Icon(row.transform, Art.PortraitIfLoaded(HeadCatalog.Get(head), false));
                 if (icon.sprite == null) { icon.sprite = Art.SoftDisc; icon.color = new Color(0.17f, 0.18f, 0.26f, 0.12f); _pending.Add((icon, head)); }
                 Ui.Place(icon.rectTransform, 0, 0.5f, 26, 0, 104, 104, 0, 0.5f);
                 var n = Ui.Plain(Ui.Label(row.transform, who, 42, Palette.Ink, TextAnchor.MiddleLeft));
                 Ui.Place(n.rectTransform, 0, 0.5f, 150, 18, 480, 56, 0, 0.5f);
-                var w = Ui.Plain(Ui.Label(row.transform, Loc.Get("freq_sent_wait"), 30, Palette.Muted, TextAnchor.MiddleLeft));
+                var w = Ui.Plain(Ui.Label(row.transform, Loc.Get("freq_sent_wait"), 30, Palette.Soft, TextAnchor.MiddleLeft));
                 Ui.Place(w.rectTransform, 0, 0.5f, 150, -30, 480, 40, 0, 0.5f);
                 var cancel = Ui.Button(row.transform, Loc.Get("freq_cancel"), Palette.Muted, () => App.CancelFriendRequest(id), null, 36, "Annuler");
                 Ui.Place((RectTransform)cancel.transform, 1, 0.5f, -18, 0, 230, 100, 1, 0.5f);
@@ -2143,7 +2240,7 @@ namespace Bascule.UI
             bool report = !me && !string.IsNullOrEmpty(playerId);
             bool challenge = friend && report && App.DuelAvailable;
             var row = Ui.Card(_list, "Ligne");
-            row.color = me ? ArtCache.Hex("#FFE9A8") : Color.white;
+            Ui.Surface(row, me ? Palette.Highlight : (Color?)null);
             Ui.Size(row, 140);
             var medal = rank >= 1 && rank <= 3;
             if (medal)
@@ -2416,13 +2513,13 @@ namespace Bascule.UI
             _title = Ui.Label(card.transform, "", 56, Palette.Ink);
             Ui.Place(_title.rectTransform, 0.5f, 1, 0, -110, 860, 140);
             // Règles (pseudo) : sous le titre ; la fenêtre s'agrandit seulement quand il y en a.
-            _note = Ui.Label(card.transform, "", 44, Palette.Muted);
+            _note = Ui.Label(card.transform, "", 44, Palette.Soft);
             Ui.Place(_note.rectTransform, 0.5f, 1, 0, -255, 860, 170);
 
             var field = Ui.Image(card.transform, Art.Pill, Color.white, "Champ", true);
             field.raycastTarget = true;
             Ui.Place(field.rectTransform, 0.5f, 0.5f, 0, 30, 800, 150);
-            var text = Ui.Label(field.transform, "", 60, Palette.Ink, TextAnchor.MiddleCenter);
+            var text = Ui.Label(field.transform, "", 60, Palette.InkDark, TextAnchor.MiddleCenter);
             Ui.Stretch(text.rectTransform, 50, 10, 50, 10);
             var placeholder = Ui.Label(field.transform, "...", 60, Palette.Muted, TextAnchor.MiddleCenter);
             Ui.Stretch(placeholder.rectTransform, 50, 10, 50, 10);
@@ -2435,7 +2532,7 @@ namespace Bascule.UI
             _input.shouldHideMobileInput = true;
             // Curseur bien visible et sélection colorée (sinon on ne voit pas où l'on écrit).
             _input.customCaretColor = true;
-            _input.caretColor = Palette.Ink;
+            _input.caretColor = Palette.InkDark;
             _input.caretWidth = 4;
             _input.caretBlinkRate = 1.2f;
             _input.selectionColor = new Color(0.29f, 0.61f, 1f, 0.35f);
@@ -2479,7 +2576,7 @@ namespace Bascule.UI
 
         protected override void Build()
         {
-            var card = Ui.Image(Safe, Art.Panel, ArtCache.Hex("#2B1B54"), "Fenetre", true);
+            var card = Ui.Image(Safe, Art.Deep, Color.white, "Fenetre", true);
             _card = card;
             Ui.Place(card.rectTransform, 0.5f, 0.52f, 0, 0, 940, 1110);
             card.gameObject.AddComponent<PopIn>();
@@ -2535,7 +2632,7 @@ namespace Bascule.UI
             Ui.Place(dot.rectTransform, 0, 0.5f, 70, 0, 92, 92);
             var ic = Ui.Icon(dot.transform, Art.IconSprite(icon), "Icone");
             Ui.Stretch(ic.rectTransform, 18, 18, 18, 18);
-            var l = Ui.Plain(Ui.Label(tile.transform, label, 32, Palette.Muted, TextAnchor.MiddleLeft));
+            var l = Ui.Plain(Ui.Label(tile.transform, label, 32, Palette.Soft, TextAnchor.MiddleLeft));
             Ui.Place(l.rectTransform, 0, 0.5f, 136, 36, 270, 44, 0, 0.5f);
             labelText = l;
             var v = Ui.Plain(Ui.Label(tile.transform, "", 54, Palette.Ink, TextAnchor.MiddleLeft));
@@ -2588,7 +2685,7 @@ namespace Bascule.UI
 
         protected override void Build()
         {
-            var card = Ui.Image(Safe, Art.Panel, ArtCache.Hex("#2B1B54"), "Fenetre", true);
+            var card = Ui.Image(Safe, Art.Deep, Color.white, "Fenetre", true);
             Ui.Place(card.rectTransform, 0.5f, 0.52f, 0, 0, 960, 1160);
             card.gameObject.AddComponent<PopIn>();
             var clip = DuelUi.Rounded(card.transform, Color.white, 52, "Decoupe");
@@ -2715,7 +2812,7 @@ namespace Bascule.UI
             Ui.Place(_pillDisc.rectTransform, 0, 0.5f, 14, 0, 88, 88, 0, 0.5f);
             _pillIcon = Ui.Icon(_pillDisc.transform, null, "Icone");
             Ui.Place(_pillIcon.rectTransform, 0.5f, 0.5f, 0, 0, 60, 60);
-            _text = Ui.Label(pill.transform, "", 46, Palette.Ink, TextAnchor.MiddleLeft);
+            _text = Ui.Label(pill.transform, "", 46, Palette.InkDark, TextAnchor.MiddleLeft);
             Ui.Stretch(_text.rectTransform, 120, 8, 36, 8);
             _text.resizeTextForBestFit = true; _text.resizeTextMinSize = Ui.MinFont; _text.resizeTextMaxSize = _text.fontSize;
 

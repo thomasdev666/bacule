@@ -281,7 +281,7 @@ namespace Bascule.UI
 
         void BuildOdds()
         {
-            var panel = Ui.Image(Safe, Art.Panel, Deep, "Chances", true);
+            var panel = Ui.Image(Safe, Art.Deep, Color.white, "Chances", true);
             _odds = panel.rectTransform;
             Ui.Place(_odds, 0.5f, 0.5f, 0, 60, 880, 1060);
             panel.raycastTarget = true;
@@ -322,7 +322,7 @@ namespace Bascule.UI
         void BuildCard()
         {
             // Le lot gagné, en grand, au-dessus de la roue.
-            var card = Ui.Image(Safe, Art.Panel, Deep, "Lot", true);
+            var card = Ui.Image(Safe, Art.Deep, Color.white, "Lot", true);
             _card = card.rectTransform;
             Ui.Place(_card, 0.5f, 0.5f, 0, 60, 860, 820);
             card.raycastTarget = true;
@@ -595,7 +595,7 @@ namespace Bascule.UI
 
         protected override void Build()
         {
-            var card = Ui.Image(Safe, Art.Panel, ArtCache.Hex("#2B1B54"), "Fenetre", true);
+            var card = Ui.Image(Safe, Art.Deep, Color.white, "Fenetre", true);
             Ui.Place(card.rectTransform, 0.5f, 0.5f, 0, 20, 980, 1300);
             card.gameObject.AddComponent<PopIn>();
             card.gameObject.AddComponent<RectMask2D>();
@@ -669,7 +669,7 @@ namespace Bascule.UI
 
         protected override void Build()
         {
-            var card = Ui.Image(Safe, Art.Panel, ArtCache.Hex("#2B1B54"), "Fenetre", true);
+            var card = Ui.Image(Safe, Art.Deep, Color.white, "Fenetre", true);
             Ui.Place(card.rectTransform, 0.5f, 0.5f, 0, 20, 980, 1400);
             card.gameObject.AddComponent<PopIn>();
             card.gameObject.AddComponent<RectMask2D>();

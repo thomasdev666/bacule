@@ -79,7 +79,7 @@ namespace Bascule.UI
             Header(Loc.Get("league_title"));
 
             // ---- Ma division.
-            var mine = Ui.Image(Safe, Art.Panel, ArtCache.Hex("#2B1B54"), "MaLigue", true);
+            var mine = Ui.Image(Safe, Art.Deep, Color.white, "MaLigue", true);
             Ui.Place(mine.rectTransform, 0.5f, 1, 0, -250, 1000, 250, 0.5f, 1);
             var rays = Ui.Image(DuelUi.RaysClip(mine.transform), Art.Rays, new Color(1f, 0.85f, 0.4f, 0.18f), "Rayons");
             Ui.Place(rays.rectTransform, 0, 0.5f, 150, 0, 520, 520);
@@ -122,7 +122,7 @@ namespace Bascule.UI
             Ui.Place(chip.rectTransform, 0.5f, 1, (i - 1) * 336, -522, 322, 176, 0.5f, 1);
             var top = Ui.Image(chip.transform, Art.Pill, LeagueUi.Tint(d), "Nom", true);
             Ui.Place(top.rectTransform, 0.5f, 1, 0, -12, 290, 52, 0.5f, 1);
-            var name = Ui.Title(top.transform, LeagueUi.Name(d), 34, Palette.Ink);
+            var name = Ui.Title(top.transform, LeagueUi.Name(d), 34, Palette.InkDark);
             Ui.Plain(name);
             Ui.Stretch(name.rectTransform, 12, 0, 12, 0);
             var places = Ui.Label(chip.transform, Loc.Format("league_places", from, to), 28, new Color(1, 1, 1, 0.85f));
@@ -243,7 +243,7 @@ namespace Bascule.UI
         void Row(Division d, LeaderboardEntry e)
         {
             var row = Ui.Card(_list, "Ligne");
-            row.color = e.IsMe ? ArtCache.Hex("#FFE9A8") : Color.white;
+            Ui.Surface(row, e.IsMe ? Palette.Highlight : (Color?)null);
             Ui.Size(row, d == Division.Legend ? 156 : 136);
             if (e.Rank >= 1 && e.Rank <= 3)
             {
@@ -304,7 +304,7 @@ namespace Bascule.UI
 
         protected override void Build()
         {
-            var card = Ui.Image(Safe, Art.Panel, ArtCache.Hex("#2B1B54"), "Fenetre", true);
+            var card = Ui.Image(Safe, Art.Deep, Color.white, "Fenetre", true);
             Ui.Place(card.rectTransform, 0.5f, 0.52f, 0, 0, 960, 1200);
             card.gameObject.AddComponent<PopIn>();
             card.gameObject.AddComponent<RectMask2D>();

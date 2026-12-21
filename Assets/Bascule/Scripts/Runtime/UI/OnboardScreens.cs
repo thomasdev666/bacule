@@ -40,7 +40,7 @@ namespace Bascule.UI
         protected override void Build()
         {
             // Même style que le duel et l'invitation : fenêtre violet nuit, rayons qui tournent, verre et pastilles.
-            var card = Ui.Image(Safe, Art.Panel, Deep, "Fenetre", true);
+            var card = Ui.Image(Safe, Art.Deep, Color.white, "Fenetre", true);
             Ui.Place(card.rectTransform, 0.5f, 0.5f, 0, 20, 980, 1560);
             card.gameObject.AddComponent<PopIn>();
             card.gameObject.AddComponent<RectMask2D>();
@@ -90,7 +90,7 @@ namespace Bascule.UI
             var field = Ui.Image(rim.transform, Art.Pill, Color.white, "Champ", true);
             Ui.Stretch(field.rectTransform, 7, 7, 7, 7);
             field.raycastTarget = true;
-            var text = Ui.Label(field.transform, "", 58, Palette.Ink, TextAnchor.MiddleCenter);
+            var text = Ui.Label(field.transform, "", 58, Palette.InkDark, TextAnchor.MiddleCenter);
             Ui.Stretch(text.rectTransform, 40, 8, 40, 8);
             var placeholder = Ui.Label(field.transform, Loc.Get("onboard_pseudo_placeholder"), 50, Palette.Muted, TextAnchor.MiddleCenter);
             Ui.Stretch(placeholder.rectTransform, 40, 8, 40, 8);
@@ -101,7 +101,7 @@ namespace Bascule.UI
             _input.lineType = InputField.LineType.SingleLine;
             _input.shouldHideMobileInput = true;
             _input.customCaretColor = true;
-            _input.caretColor = Palette.Ink;
+            _input.caretColor = Palette.InkDark;
             _input.caretWidth = 4;
             _input.selectionColor = new Color(0.29f, 0.61f, 1f, 0.35f);
             _input.onValueChanged.AddListener(v => { _pseudoError.text = ""; ShowTag(v); });

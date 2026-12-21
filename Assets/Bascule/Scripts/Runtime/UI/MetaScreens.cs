@@ -56,7 +56,8 @@ namespace Bascule.UI
         /// <summary>Pastille « pièces » : icône dorée + montant.</summary>
         public static Text CoinPill(Transform parent, ArtCache art, out RectTransform rt, int fontSize = 52, Action onClick = null)
         {
-            var pill = Ui.Glass(parent, "Pieces");
+            // Puce bleu nuit (direction premium), comme la maquette.
+            var pill = Ui.Image(parent, art.Chip ?? art.Pill, Color.white, "Pieces", true);
             rt = pill.rectTransform;
             var row = pill.gameObject.AddComponent<HorizontalLayoutGroup>();
             row.childAlignment = TextAnchor.MiddleCenter; row.spacing = 10; row.padding = new RectOffset(18, 26, 4, 4);
@@ -217,7 +218,7 @@ namespace Bascule.UI
             card.gameObject.AddComponent<PopIn>();
             var title = Ui.Title(card.transform, Loc.Get("daily"), 84, Palette.Accent);
             Ui.Place(title.rectTransform, 0.5f, 1, 0, -92, 880, 120);
-            _sub = Ui.Label(card.transform, "", 38, Palette.Muted);
+            _sub = Ui.Label(card.transform, "", 38, Palette.Soft);
             Ui.Place(_sub.rectTransform, 0.5f, 1, 0, -172, 880, 56);
 
             // Carte du défi (violette), avec halo et cible.
@@ -246,7 +247,7 @@ namespace Bascule.UI
             _best = StatTile(card.transform, -0.5f, Icon.Trophy, Palette.Accent, Loc.Get("daily_best_label"));
             _streak = StatTile(card.transform, 0.5f, Icon.Flame, Palette.Primary, Loc.Get("daily_streak_label"));
 
-            var rule = Ui.Label(card.transform, Loc.Get("daily_rule_short"), 34, Palette.Muted);
+            var rule = Ui.Label(card.transform, Loc.Get("daily_rule_short"), 34, Palette.Soft);
             Ui.Place(rule.rectTransform, 0.5f, 1, 0, -1000, 840, 100);
 
             _play = Ui.Button(card.transform, Loc.Get("play"), Palette.Play, () => { Hide(); App.Play(GameMode.Daily); }, Icon.Play, 60, "Jouer");
@@ -257,7 +258,7 @@ namespace Bascule.UI
 
         Text StatTile(Transform parent, float side, Icon icon, Color tint, string caption)
         {
-            var tile = Ui.Image(parent, Art.Pill, new Color(1f, 1f, 1f, 0.75f), "Tuile", true);
+            var tile = Ui.Image(parent, Art.Well ?? Art.Pill, Color.white, "Tuile", true);
             Ui.Place(tile.rectTransform, 0.5f, 1, side * 430f, -700, 410, 200, 0.5f, 1);
             var ic = Ui.Icon(tile.transform, Art.IconSprite(icon), "Icone");
             ic.color = tint;
@@ -265,7 +266,7 @@ namespace Bascule.UI
             // Texte simple, sans contour : un titre foncé cerné de foncé devient une tache illisible.
             var value = Ui.Label(tile.transform, "0", 60, Palette.Ink);
             Ui.Place(value.rectTransform, 0.5f, 0.5f, 40, 26, 270, 84);
-            var cap = Ui.Label(tile.transform, caption, 32, Palette.Muted);
+            var cap = Ui.Label(tile.transform, caption, 32, Palette.Soft);
             Ui.Place(cap.rectTransform, 0.5f, 0, 0, 22, 370, 54, 0.5f, 0);
             return value;
         }
@@ -350,7 +351,7 @@ namespace Bascule.UI
             if (App.DuelAvailable) Feature(card.transform, 3, Icon.Swords, Palette.Primary, Loc.Get("welcome_f4"));
             else Feature(card.transform, 3, Icon.Trophy, Palette.Primary, Loc.Get("welcome_f4_solo"));
 
-            var note = Ui.Label(card.transform, Loc.Get("welcome_note"), 36, Palette.Muted);
+            var note = Ui.Label(card.transform, Loc.Get("welcome_note"), 36, Palette.Soft);
             Ui.Place(note.rectTransform, 0.5f, 1, 0, -1178, 840, 100);
 
             var go = Ui.Button(card.transform, Loc.Get("welcome_ok"), Palette.Play, () => { Hide(); App.AfterWelcome(); }, Icon.Play, 62, "Partir");
@@ -360,7 +361,7 @@ namespace Bascule.UI
 
         void Feature(Transform parent, int i, Icon icon, Color tint, string text)
         {
-            var row = Ui.Image(parent, Art.Pill, new Color(1f, 1f, 1f, 0.75f), "Atout", true);
+            var row = Ui.Image(parent, Art.Well ?? Art.Pill, Color.white, "Atout", true);
             Ui.Place(row.rectTransform, 0.5f, 1, 0, -650 - i * 120, 860, 104, 0.5f, 1);
             var dot = Ui.Image(row.transform, Art.Circle, tint, "Pastille");
             Ui.Place(dot.rectTransform, 0, 0.5f, 62, 0, 80, 80);
@@ -391,7 +392,7 @@ namespace Bascule.UI
             card.gameObject.AddComponent<PopIn>();
             var title = Ui.Title(card.transform, Loc.Get("gift_title"), 84, Palette.Accent);
             Ui.Place(title.rectTransform, 0.5f, 1, 0, -92, 880, 120);
-            _sub = Ui.Label(card.transform, "", 40, Palette.Muted);
+            _sub = Ui.Label(card.transform, "", 40, Palette.Soft);
             Ui.Place(_sub.rectTransform, 0.5f, 1, 0, -176, 860, 56);
             _days = Ui.Rect("Jours", card.transform);
             Ui.Place(_days, 0.5f, 1, 0, -220, 880, 840, 0.5f, 1);
@@ -439,7 +440,7 @@ namespace Bascule.UI
             }
             var tile = Ui.Card(holder, "Tuile");
             Ui.Stretch(tile.rectTransform);
-            tile.color = done ? new Color(0.78f, 0.93f, 0.82f) : now ? new Color(1f, 0.93f, 0.66f) : Color.white;
+            Ui.Surface(tile, done ? Palette.Done : now ? Palette.Now : (Color?)null);
             // En haut de la tuile : « Jour N », ou une étiquette « Aujourd'hui » / « Demain » à sa place (dans la tuile :
             // elle ne déborde jamais sur la voisine).
             if ((now || next) && !big)
@@ -598,7 +599,7 @@ namespace Bascule.UI
         void Row(int index, Mission m, bool rerolled)
         {
             var row = Ui.Card(_list, "Mission");
-            row.color = m.done ? ArtCache.Hex("#D8F7E3") : Color.white;
+            Ui.Surface(row, m.done ? Palette.Done : (Color?)null);
             Ui.Size(row, 250);
             // Pastille de couleur avec l'icône du type de mission ; un « fabrique un 64 » montre le vrai poids.
             var disc = Ui.Image(row.transform, Art.Circle, m.done ? Palette.Success : MetaUi.MissionColor(m.kind), "Pastille");
@@ -607,7 +608,7 @@ namespace Bascule.UI
             {
                 var wimg = Ui.Icon(disc.transform, Art.Weight(m.target));
                 Ui.Place(wimg.rectTransform, 0.5f, 0.5f, 0, 4, 104, 104);
-                var num = Ui.Label(wimg.transform, m.target.ToString(), 44, Palette.Ink);
+                var num = Ui.Label(wimg.transform, m.target.ToString(), 44, Palette.InkDark);
                 Ui.Place(num.rectTransform, 0.5f, 0.5f, 0, (WeightArtist.PlateCenterY - 0.5f) * 104, 80, 50);
                 num.resizeTextForBestFit = true; num.resizeTextMinSize = 20; num.resizeTextMaxSize = 40;
             }
@@ -623,7 +624,7 @@ namespace Bascule.UI
             Ui.Place((RectTransform)fill.parent, 0, 0, 170, 60, 360, 40, 0, 0.5f);
             MetaUi.SetFill(fill, m.target > 0 ? m.progress / (float)m.target : 0);
             bool big = m.kind == MissionKind.ScoreInGame || m.kind == MissionKind.TotalScore || m.kind == MissionKind.NoHeartLost;
-            var prog = Ui.Label(row.transform, big ? Loc.FormatScore(m.progress) : $"{m.progress}/{m.target}", 44, Palette.Muted, TextAnchor.MiddleLeft);
+            var prog = Ui.Label(row.transform, big ? Loc.FormatScore(m.progress) : $"{m.progress}/{m.target}", 44, Palette.Soft, TextAnchor.MiddleLeft);
             Ui.Place(prog.rectTransform, 0, 0, 548, 60, 160, 56, 0, 0.5f);
             prog.horizontalOverflow = HorizontalWrapMode.Overflow;
 
@@ -752,7 +753,7 @@ namespace Bascule.UI
             Ui.Place(fi.rectTransform, 0, 0.5f, 34, 0, 130, 130, 0, 0.5f);
             var ft = Ui.Label(free.transform, Loc.Format("free_coins", App.Tuning.ads.freeCoinsAmount), 52, Palette.Ink, TextAnchor.MiddleLeft);
             Ui.Place(ft.rectTransform, 0, 0.5f, 190, 34, 480, 80, 0, 0.5f);
-            _freeLeft = Ui.Label(free.transform, left > 0 ? Loc.Format("free_coins_left", left) : Loc.Get("free_coins_none"), 44, Palette.Muted, TextAnchor.MiddleLeft);
+            _freeLeft = Ui.Label(free.transform, left > 0 ? Loc.Format("free_coins_left", left) : Loc.Get("free_coins_none"), 44, Palette.Soft, TextAnchor.MiddleLeft);
             Ui.Place(_freeLeft.rectTransform, 0, 0.5f, 190, -40, 480, 60, 0, 0.5f);
             var fb = Ui.Button(free.transform, "", left > 0 ? Palette.Play : Palette.Muted, App.WatchFreeCoins, Icon.Play, 50, "Voir");
             Ui.Place((RectTransform)fb.transform, 1, 0.5f, -30, 0, 220, 150, 1, 0.5f);
@@ -823,7 +824,7 @@ namespace Bascule.UI
             var ct = Ui.Label(card.transform, Loc.Get("video_chest_title"), 52, Palette.Ink, TextAnchor.MiddleLeft);
             ct.fontStyle = FontStyle.Bold;
             Ui.Place(ct.rectTransform, 0, 0.5f, 230, 36, 450, 80, 0, 0.5f);
-            var cl = Ui.Label(card.transform, chests > 0 ? Loc.Format("video_chest_left", chests) : Loc.Format("video_chest_none", t.adChestsPerDay), 40, Palette.Muted, TextAnchor.MiddleLeft);
+            var cl = Ui.Label(card.transform, chests > 0 ? Loc.Format("video_chest_left", chests) : Loc.Format("video_chest_none", t.adChestsPerDay), 40, Palette.Soft, TextAnchor.MiddleLeft);
             Ui.Place(cl.rectTransform, 0, 0.5f, 230, -40, 450, 64, 0, 0.5f);
             var cb = Ui.Button(card.transform, "", chests > 0 ? Palette.Play : Palette.Muted, App.WatchForChest, Icon.Film, 50, "Voir");
             Ui.Place((RectTransform)cb.transform, 1, 0.5f, -30, 0, 220, 150, 1, 0.5f);
@@ -1026,7 +1027,7 @@ namespace Bascule.UI
             {
                 bool owned = Cosmetics.OwnsPlank(p, s.Id), worn = p.selectedPlank == s.Id;
                 var cell = Ui.Card(gridRt, "Planche" + s.Id);
-                if (worn) cell.color = ArtCache.Hex("#FFF1C2");
+                if (worn) Ui.Surface(cell, Palette.Highlight);
                 var img = Ui.Icon(cell.transform, PlankSprite(s), "Apercu");
                 Ui.Place(img.rectTransform, 0.5f, 1, 0, -60, 420, 92, 0.5f, 0.5f);
                 img.preserveAspect = true;
@@ -1062,7 +1063,7 @@ namespace Bascule.UI
             var t = Ui.Title(card.transform, Loc.Get("shield_title"), 54, Palette.Accent);
             Ui.Place(t.rectTransform, 0, 1, 190, -62, 460, 76, 0, 0.5f);
             t.alignment = TextAnchor.MiddleLeft;
-            var stock = Ui.Label(card.transform, Loc.Format("shield_stock", p.streakShields, StreakShield.Max), 40, Palette.Muted, TextAnchor.MiddleLeft);
+            var stock = Ui.Label(card.transform, Loc.Format("shield_stock", p.streakShields, StreakShield.Max), 40, Palette.Soft, TextAnchor.MiddleLeft);
             Ui.Place(stock.rectTransform, 0, 1, 190, -122, 460, 56, 0, 0.5f);
             var d = Ui.Label(card.transform, Loc.Get("shield_desc"), 38, Palette.Ink, TextAnchor.UpperLeft);
             Ui.Place(d.rectTransform, 0, 1, 190, -156, 440, 76, 0, 1);
@@ -1391,9 +1392,9 @@ namespace Bascule.UI
             Ui.Place(shadow.rectTransform, 0.5f, 0.5f, 0, -8, W, H);
             var rim = Ui.Image(holder, Art.Pill, Palette.Outline, "Bord", true);
             Ui.Place(rim.rectTransform, 0.5f, 0.5f, 0, 0, W, H);
-            var row = Ui.Image(rim.transform, Art.Pill, Palette.Paper, "Fond", true);
+            var row = Ui.Image(rim.transform, Art.Pill, ArtCache.Hex("#3138A8"), "Fond", true);
             Ui.Stretch(row.rectTransform, 6, 6, 6, 6);
-            var shine = Ui.Image(row.transform, Art.Pill, new Color(1, 1, 1, 0.55f), "Reflet", true);
+            var shine = Ui.Image(row.transform, Art.Pill, new Color(1, 1, 1, 0.12f), "Reflet", true);
             var srt = shine.rectTransform;
             srt.anchorMin = new Vector2(0, 0.6f); srt.anchorMax = new Vector2(1, 0.92f);
             srt.offsetMin = new Vector2(60, 0); srt.offsetMax = new Vector2(-60, 0);
@@ -1410,7 +1411,7 @@ namespace Bascule.UI
             t.rectTransform.offsetMin = new Vector2(126, two ? -4 : 0); t.rectTransform.offsetMax = new Vector2(-right, two ? -6 : 0);
             if (two)
             {
-                var dt = Ui.Label(row.transform, detail, 34, Palette.Muted, TextAnchor.MiddleLeft);
+                var dt = Ui.Label(row.transform, detail, 34, Palette.Soft, TextAnchor.MiddleLeft);
                 dt.rectTransform.anchorMin = new Vector2(0, 0); dt.rectTransform.anchorMax = new Vector2(1, 0.5f);
                 dt.rectTransform.offsetMin = new Vector2(126, 10); dt.rectTransform.offsetMax = new Vector2(-right, 2);
             }

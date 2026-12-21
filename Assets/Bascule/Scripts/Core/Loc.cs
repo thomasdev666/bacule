@@ -63,6 +63,11 @@ namespace Bascule.Core
             ["continue"] = new[] { "Continuer", "Continue" },
             ["restart"] = new[] { "Recommencer", "Restart" },
             ["home"] = new[] { "Accueil", "Home" },
+            // Accueil 1.8 (direction premium)
+            ["tile_daily"] = new[] { "Défi", "Daily" },
+            ["tile_quest"] = new[] { "Quête", "Quest" },
+            ["home_player"] = new[] { "Joueur", "Player" },
+            ["xp_of"] = new[] { "{0} / {1}", "{0} / {1}" },
 
             // Fin de partie
             ["game_over"] = new[] { "{0} a lâché !", "{0} let go!" },

@@ -73,7 +73,7 @@ namespace Bascule.UI
         /// <summary>Ligne d'ami : portrait cerclé, pseudo, et un bouton d'action à droite.</summary>
         public static void FriendRow(GameApp app, RectTransform col, string id, string name, int head, string action, Color color, System.Action<Button> onTap)
         {
-            var row = Ui.Image(col, Ui.Art.Pill, new Color(1f, 1f, 1f, 0.9f), "Ami", true);
+            var row = Ui.Image(col, Ui.Art.Well ?? Ui.Art.Pill, Color.white, "Ami", true);
             Ui.Size(row, 132);
             var face = Portrait(row.transform, Palette.Secondary, 108, "Tete");
             face.sprite = Ui.Art.Portrait(HeadCatalog.Get(head));
@@ -114,7 +114,7 @@ namespace Bascule.UI
             card.gameObject.AddComponent<PopIn>();
             var title = Ui.Title(card.transform, Loc.Get("duel_friends_title"), 72, Palette.Accent);
             Ui.Place(title.rectTransform, 0.5f, 1, 0, -90, 880, 110);
-            _status = Ui.Label(card.transform, "", 40, Palette.Muted);
+            _status = Ui.Label(card.transform, "", 40, Palette.Soft);
             Ui.Place(_status.rectTransform, 0.5f, 1, 0, -400, 840, 200);
             var area = Ui.Rect("Liste", card.transform);
             Ui.Place(area, 0.5f, 1, 0, -170, 880, 900, 0.5f, 1);
@@ -172,7 +172,7 @@ namespace Bascule.UI
             Header(Loc.Get("duel_title"));
 
             // ---- Bannière VS (commune aux trois états)
-            var banner = Ui.Image(Safe, Art.Panel, ArtCache.Hex("#2B1B54"), "Banniere", true);
+            var banner = Ui.Image(Safe, Art.Deep, Color.white, "Banniere", true);
             Ui.Place(banner.rectTransform, 0.5f, 1, 0, -250, 1000, 450, 0.5f, 1);
             // Bleu, rouge et rayons découpés aux coins arrondis du panneau (un RectMask2D les coupait en rectangle :
             // les coins de la carte étaient carrés).
@@ -231,7 +231,7 @@ namespace Bascule.UI
             // règles, les amis à défier, puis le code tout en bas. La progression était collée aux boutons du code.
 
             // ---- Ma ligue (1.5) : écusson de ma division, ma place, mes points, et le classement.
-            var league = Ui.Image(_choice, Art.Panel, ArtCache.Hex("#2B1B54"), "Ligue", true);
+            var league = Ui.Image(_choice, Art.Deep, Color.white, "Ligue", true);
             Ui.Place(league.rectTransform, 0.5f, 1, 0, -722, 1000, 190, 0.5f, 1);
             _leagueBadge = LeagueUi.MakeBadge(league.transform, 140);
             Ui.Place(_leagueBadge.Root, 0, 0.5f, 106, 0, 140, 140);
@@ -418,7 +418,7 @@ namespace Bascule.UI
             float tile = Mathf.Min(140f, (940f - (n - 1) * 14f) / n), x0 = -(n * tile + (n - 1) * 14f) * 0.5f + tile * 0.5f;
             for (int i = 0; i < n; i++)
             {
-                var t = Ui.Image(_codeTiles, Art.Panel, Color.white, "Tuile", true);
+                var t = Ui.Image(_codeTiles, Art.Deep, Color.white, "Tuile", true);
                 // Petit écart au milieu : « K7Q M2X » se lit en deux moitiés.
                 float gap = n == 6 ? (i < 3 ? -12f : 12f) : 0f;
                 Ui.Place(t.rectTransform, 0.5f, 0.5f, x0 + i * (tile + 14f) + gap, 0, tile, 160);
@@ -462,7 +462,7 @@ namespace Bascule.UI
 
         protected override void Build()
         {
-            var card = Ui.Image(Safe, Art.Panel, ArtCache.Hex("#2B1B54"), "Fenetre", true);
+            var card = Ui.Image(Safe, Art.Deep, Color.white, "Fenetre", true);
             Ui.Place(card.rectTransform, 0.5f, 0.5f, 0, 40, 980, 1180);
             card.gameObject.AddComponent<PopIn>();
             card.gameObject.AddComponent<RectMask2D>();
@@ -1144,7 +1144,7 @@ namespace Bascule.UI
             Ui.Stretch(_timeTag.rectTransform, 24, 2, 24, 0);
 
             // ---- Carte VS : bleu à gauche, rouge à droite, rayons, découpés aux coins arrondis.
-            var card = Ui.Image(Safe, Art.Panel, ArtCache.Hex("#2B1B54"), "Duel", true);
+            var card = Ui.Image(Safe, Art.Deep, Color.white, "Duel", true);
             Ui.Place(card.rectTransform, 0.5f, 1, 0, CardTop, 1000, CardHeight, 0.5f, 1);
             var clip = DuelUi.Rounded(card.transform, Color.white, 52, "Decoupe");
             Ui.Stretch(clip.rectTransform, 10, 10, 10, 10);
@@ -1179,7 +1179,7 @@ namespace Bascule.UI
 
             // ---- Vers la tête Challenger (même bandeau que l'entrée du duel).
             // ---- Duel classé : les points de ligue gagnés, le total de la semaine, ma place et ma division.
-            var lg = Ui.Image(Safe, Art.Panel, ArtCache.Hex("#2B1B54"), "Ligue", true);
+            var lg = Ui.Image(Safe, Art.Deep, Color.white, "Ligue", true);
             Ui.Place(lg.rectTransform, 0.5f, 1, 0, CardTop - CardHeight - 184, 1000, 150, 0.5f, 1);
             _leagueBand = lg.gameObject;
             _leagueBadge = LeagueUi.MakeBadge(lg.transform, 116);
@@ -1436,7 +1436,7 @@ namespace Bascule.UI
 
         protected override void Build()
         {
-            var card = Ui.Image(Safe, Art.Panel, ArtCache.Hex("#2B1B54"), "Fenetre", true);
+            var card = Ui.Image(Safe, Art.Deep, Color.white, "Fenetre", true);
             Ui.Place(card.rectTransform, 0.5f, 0.52f, 0, 0, 960, 1080);
             card.gameObject.AddComponent<PopIn>();
             var rays = Ui.Image(DuelUi.RaysClip(card.transform), Art.Rays, new Color(1f, 0.45f, 0.45f, 0.22f), "Rayons");

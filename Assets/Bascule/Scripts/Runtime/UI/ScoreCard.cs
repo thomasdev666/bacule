@@ -93,7 +93,7 @@ namespace Bascule.UI
             Ui.Place(_head.rectTransform, 0.5f, 1, 0, -680, 640, 640);
 
             // Polaroïd : la vraie photo de la chute, légèrement de travers.
-            var frame = Ui.Card(root, "Polaroid");
+            var frame = Ui.Image(root, Ui.Art.Panel, Color.white, "Polaroid", true);
             _polaroid = frame.gameObject;
             Ui.Place(frame.rectTransform, 0.5f, 1, 0, -230, PhotoW + 60, PhotoH + 150, 0.5f, 1);
             frame.rectTransform.localRotation = Quaternion.Euler(0, 0, -2.5f);
@@ -102,7 +102,7 @@ namespace Bascule.UI
             _photo = photoGo.AddComponent<RawImage>();
             _photo.raycastTarget = false;
             Ui.Place(_photo.rectTransform, 0.5f, 1, 0, -30, PhotoW, PhotoH, 0.5f, 1);
-            _caption = Ui.Label(frame.transform, "", 52, Palette.Ink);
+            _caption = Ui.Label(frame.transform, "", 52, Palette.InkDark);
             Ui.Place(_caption.rectTransform, 0.5f, 0, -70, 14, PhotoW - 200, 96, 0.5f, 0);
             _caption.resizeTextForBestFit = true; _caption.resizeTextMinSize = 34; _caption.resizeTextMaxSize = 52;
             _caption.fontStyle = FontStyle.Bold;

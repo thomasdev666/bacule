@@ -10,7 +10,17 @@ namespace Bascule.UI
     /// <summary>Palette de l'interface.</summary>
     public static class Palette
     {
-        public static readonly Color Ink = ArtCache.Hex("#2B2D42");
+        public static readonly Color Ink = ArtCache.Hex("#F1EEFF");   // texte sur panneau bleu nuit (direction premium)
+        /// <summary>Texte foncé, seulement sur une surface claire (champ de saisie, étiquette crème, poids, carte de partage).</summary>
+        public static readonly Color InkDark = ArtCache.Hex("#2B2D42");
+        /// <summary>Texte secondaire sur panneau bleu nuit.</summary>
+        public static readonly Color Soft = ArtCache.Hex("#B8BEEA");
+        /// <summary>Mise en avant d'une carte : ma ligne, objet porté.</summary>
+        public static readonly Color Highlight = ArtCache.Hex("#7B5CFF");
+        /// <summary>Carte terminée (mission faite, jour reçu).</summary>
+        public static readonly Color Done = ArtCache.Hex("#2E9E62");
+        /// <summary>Carte du jour (cadeau d'aujourd'hui).</summary>
+        public static readonly Color Now = ArtCache.Hex("#E08A1E");
         public static readonly Color Outline = ArtCache.Hex("#2A1E3D");
         public static readonly Color Paper = ArtCache.Hex("#FFF6E5");
         public static readonly Color White = Color.white;
@@ -90,8 +100,18 @@ namespace Bascule.UI
         /// <summary>Verre liquide (pastilles, dock, score, onglets) : translucide, liseré et reflets, sans teinte.</summary>
         public static Image Glass(Transform parent, string name = "Verre") => Image(parent, Art.Glass ?? Art.Pill, Art.Glass != null ? Color.white : Palette.Glass, name, true);
 
-        /// <summary>Carte crème à contour (fenêtres, cellules).</summary>
-        public static Image Card(Transform parent, string name = "Carte") => Image(parent, Art.Panel, Color.white, name, true);
+        /// <summary>Panneau bleu nuit (fenêtres, cellules, lignes) : lumière en haut, lèvre sombre dessous.</summary>
+        public static Image Card(Transform parent, string name = "Carte") => Image(parent, Art.Deep ?? Art.Deep, Color.white, name, true);
+
+        /// <summary>
+        /// Couleur de fond d'une carte : null = panneau bleu nuit ; une couleur = carte pleine de cette couleur (mise en
+        /// avant). Le panneau bleu est déjà sombre : le teinter l'assombrirait sans le colorer, d'où le changement d'image.
+        /// </summary>
+        public static void Surface(Image card, Color? accent)
+        {
+            card.sprite = accent.HasValue ? Art.Panel : (Art.Deep ?? Art.Panel);
+            card.color = accent ?? Color.white;
+        }
 
         public static Text Label(Transform parent, string text, int size, Color color, TextAnchor align = TextAnchor.MiddleCenter, string name = "Text")
         {
