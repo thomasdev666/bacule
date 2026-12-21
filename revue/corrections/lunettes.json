@@ -1,0 +1,123 @@
+{
+ "atelier": "lunettes",
+ "remarques": "",
+ "defauts": [
+  {
+   "id": "lunettes_details_combinaisons-2",
+   "image": "X28_Cowboy+SpaceBuns+StarGlasses+FullBeard.png",
+   "element": "Verres opaques : étoiles, cœurs, solaires, aviateur, 3D",
+   "probleme": "Les yeux sont plus hauts que les verres et dépassent derrière : croissants blancs cernés de noir sous les pointes des étoiles, arcs sombres dans le creux du haut des cœurs (X66, X14, X27), au-dessus des solaires, au-dessus et au-dessous du carton 3D (X58, X71), sous les verres d'aviateur (X30, X56). Sur l'aviateur et la 3D, le verre à 90 % laisse en plus voir l'œil en anneaux fantômes. Visible aussi sur les têtes de base 7lunettes_StarGlasses / HeartGlasses / Sunglasses / Glasses3D / Aviators.",
+   "ou": "Juste sous et au-dessus de chaque verre, au niveau des yeux",
+   "gravite": "bloquant",
+   "correction": "Quand le verre est opaque, ne pas dessiner les yeux (ni les cils) dessous : masquer le calque des yeux avec la forme du verre agrandie de l'épaisseur de la monture, ou ne pas le dessiner du tout pour ces lunettes. À défaut, agrandir les verres pour couvrir tout l'œil (environ 0,30 rayon de demi-hauteur, contre 0,17 à 0,21 aujourd'hui). Passer la teinte des verres aviateur et 3D à 100 % d'opacité pour supprimer les anneaux fantômes.",
+   "code": "/home/user/bacule/Assets/Bascule/Scripts/Core/EyewearArt.cs (case Sunglasses, Aviators, HeartGlasses, Glasses3D) et /home/user/bacule/Assets/Bascule/Scripts/Core/Art.cs case Accessory.StarGlasses (l. 793) ; les yeux sont sur un autre calque, à masquer lors de l'empilement",
+   "controle": "confirmé",
+   "gravite_controle": "important",
+   "note_controle": "Confirmé sur les têtes de base 7lunettes_* et sur X28, X14, X58, X30, X56 : les yeux dépassent des verres opaques. On voit des croissants blancs cernés de noir sous les étoiles (nets sur X28, peau foncée), des arcs sombres dans le creux et sous les cœurs, des bosses sombres au-dessus des solaires, des aviateurs et du carton 3D. Les anneaux de l'œil se devinent aussi à travers les verres aviateur et 3D en zoomant. Le défaut touche les 5 paires sur toutes les têtes, mais les morceaux sont petits (quelques pixels à 300 px, presque rien à 150 px) : aspect bâclé plutôt que cassé. Gravité ramenée de bloquant à important."
+  },
+  {
+   "id": "lunettes_details_combinaisons-5",
+   "image": "X35_Beanie+None+EyePatch+Mustache+Bandage.png",
+   "element": "Cache-œil",
+   "probleme": "L'œil caché dépasse du cache : croissant blanc cerné de noir sous la boule grise et arc sombre au-dessus. La sangle est un simple trait droit qui ne fait pas le tour de la tête : elle commence en plein front et s'arrête sur la joue avant le bord du visage, avec un bout rond dans le vide (pareil sur 7lunettes_EyePatch.png où elle finit au milieu des mèches, et sur X22).",
+   "ou": "Œil droit du personnage, et les deux extrémités de la sangle",
+   "gravite": "important",
+   "correction": "Agrandir le cache pour couvrir tout l'œil (environ 0,27 × 0,32 rayon, forme en écusson arrondi) ou ne pas dessiner l'œil dessous. Redessiner la sangle comme un ruban qui suit l'arrondi du crâne d'un bord de la tête à l'autre (courbe, pas une droite), découpé par la silhouette tête + cheveux, épaisseur 0,05 rayon avec contour et petit reflet, et qui passe sous les mèches latérales.",
+   "code": "/home/user/bacule/Assets/Bascule/Scripts/Core/FaceArt.cs, DrawAccessoryExtra, case Accessory.EyePatch (l. 350-353)",
+   "controle": "confirmé",
+   "gravite_controle": "important",
+   "note_controle": "Confirmé sur X35, 7lunettes_EyePatch et W10a : l'œil caché dépasse nettement du cache (croissant blanc cerné de noir dessous, arc sombre dessus), visible même à taille réelle. La sangle est un trait droit à bouts ronds qui ne fait pas le tour de la tête : elle s'arrête juste avant le bord du visage sur X35 et dans les mèches sur la tête de base."
+  },
+  {
+   "id": "lunettes_details_combinaisons-6",
+   "image": "7lunettes_Monocle.png",
+   "element": "Monocle (chaînette)",
+   "probleme": "La chaînette est une file de 9 petits points dorés séparés qui sort du visage et se termine dans le vide, sur le fond, à droite du menton. Ça se lit comme des miettes ou des pixels parasites, pas comme une chaîne. Même chose sur X12, X38, X51, X64 et sur l'icône I14_acc-Monocle.png (les points tombent hors du monocle, qui du coup est décentré en haut de sa carte).",
+   "ou": "Du bas droit du monocle jusqu'à l'extérieur de la joue droite",
+   "gravite": "important",
+   "correction": "Dessiner une vraie chaînette continue : cordon doré de 0,02 rayon avec contour sombre, ou maillons qui se touchent, qui part du cerclage, fait une courbe sur la joue et remonte vers l'oreille (ou disparaît derrière la mâchoire). Elle doit rester dans la silhouette de la tête ; terminer par un petit anneau si elle pend.",
+   "code": "/home/user/bacule/Assets/Bascule/Scripts/Core/FaceArt.cs, DrawAccessoryExtra, case Accessory.Monocle (l. 339-349, boucle des 9 cercles)",
+   "controle": "confirmé",
+   "gravite_controle": "important",
+   "note_controle": "Confirmé sur 7lunettes_Monocle, X12, X38, X51, X64 : la chaînette est une file de petits points dorés séparés qui sort de la silhouette et finit dans le vide. Sur la tête ce sont des points de 2 à 3 px, discrets à taille réelle. Le problème se voit surtout sur la carte de boutique (ecrans/basile_accessoires_lunettes.png) : le monocle est repoussé tout en haut, son cerclage dépasse du bord supérieur de la carte, et les points descendent seuls vers le bas à droite."
+  },
+  {
+   "id": "lunettes_details_combinaisons-7",
+   "image": "7lunettes_StarGlasses.png",
+   "element": "Lunettes étoiles",
+   "probleme": "Aucune branche : les deux étoiles flottent sur le visage, reliées seulement par un petit pont rose, alors que toutes les autres lunettes ont des branches jusqu'aux oreilles. Dessin plus pauvre que le reste (pas de filet clair sur la monture, pas de pont dessiné comme les autres). Visible aussi sur X02, X15, X28, X54, X67.",
+   "ou": "De chaque côté des étoiles, entre la monture et les oreilles",
+   "gravite": "important",
+   "correction": "Passer cette paire dans le même gabarit que les autres lunettes : branches roses avec contour de la monture jusqu'aux oreilles, pont arqué sur le nez, cerclage avec filet clair. Garder la forme en étoile pour le verre et l'étincelle dorée.",
+   "code": "/home/user/bacule/Assets/Bascule/Scripts/Core/Art.cs, case Accessory.StarGlasses (l. 793-812) ; à déplacer dans EyewearArt.cs en utilisant Frames() avec StarShape comme verre",
+   "controle": "confirmé",
+   "gravite_controle": "mineur",
+   "note_controle": "Vrai : sur 7lunettes_StarGlasses, X02, X15, X54, X67, les étoiles n'ont aucune branche, seulement un petit pont rose, alors que les cœurs, le 3D et les aviateurs en ont. L'objet reste lisible comme « lunettes étoiles » et un joueur n'y verrait pas un bug : c'est un manque de cohérence et de finition. Gravité ramenée d'important à mineur. Les bouts d'yeux sous les étoiles relèvent du défaut 2."
+  },
+  {
+   "id": "lunettes_details_combinaisons-10",
+   "image": "I15_acc-Bandage.png",
+   "element": "Icônes des détails du visage (médaillons)",
+   "probleme": "Le médaillon cadre trop serré : le pansement est coupé par le bord (on n'en voit que la moitié), l'étoile peinte (I15_acc-StarPaint.png) et les traits de guerre (I15_acc-WarPaint.png) touchent ou passent sous le cercle, des paillettes sont rognées. Le bord intérieur du cercle est crénelé (escaliers de pixels). Et le grain de beauté (I15_acc-Mole.png) ou les paillettes sont si petits que l'icône ressemble à un visage sans rien.",
+   "ou": "Bord gauche et droit du médaillon ; tout le pourtour pour le crénelage",
+   "gravite": "important",
+   "correction": "Élargir le cadrage pour montrer toute la largeur du visage (rayon du médaillon 0,84 vers 1,0 rayon de tête), ou centrer le médaillon sur la joue où se trouve le détail pour le montrer entier et plus gros (pour le grain de beauté : zoom sur le coin de la bouche). Lisser le médaillon : échantillonnage adouci au lieu du pixel le plus proche, et bord de l'anneau en dégradé d'un pixel.",
+   "code": "/home/user/bacule/Assets/Bascule/Scripts/Core/ItemArt.cs, ItemIcon case AvatarTab.Mark « Medallion(a, n, 0f, -0.1f, 0.84f, …) » (l. 58-61) et Medallion() (l. 327-352 : « (int)(sx + dx * scale) » et « if (d > rad - ring) »)",
+   "controle": "confirmé",
+   "gravite_controle": "important",
+   "note_controle": "Confirmé sur les icônes I15 : le pansement est coupé par le cercle (on n'en voit qu'une moitié), l'étoile peinte passe sous l'anneau, les traits de guerre touchent le bord, des paillettes sont rognées. Le bord intérieur de l'anneau est crénelé, visible dès le zoom ×2. L'icône du grain de beauté ressemble à un visage sans rien, avec un point de 3 px. Pansement et étoile sont peu lisibles dans une carte de boutique."
+  },
+  {
+   "id": "lunettes_details_combinaisons-11",
+   "image": "X36_Bow+SidePart+Visor.png",
+   "element": "Visière du futur",
+   "probleme": "Aucune branche ni sangle : un bloc sombre posé sur le visage, qui s'arrête au bord des joues, les oreilles restent nues. Pièce plate, sans retour sur les côtés ni appui sur le nez, pour un objet « légendaire ». Même effet sur X62 et 7lunettes_Visor.png. L'icône I14_acc-Visor.png (rectangle arrondi avec une barre lumineuse) se lit comme un bouton ou une pile.",
+   "ou": "Extrémités gauche et droite de la visière, vers les oreilles",
+   "gravite": "important",
+   "correction": "Ajouter deux branches épaisses (0,06 rayon, métal sombre avec contour) de la visière aux oreilles, ou un bandeau qui fait le tour. Donner du galbe : extrémités qui s'affinent et tournent vers l'arrière, petite encoche pour le nez en bas au centre, liseré clair sur l'arête du haut. L'icône gagnera les branches et deviendra lisible.",
+   "code": "/home/user/bacule/Assets/Bascule/Scripts/Core/FaceArt.cs, DrawAccessoryExtra, case Accessory.Visor (l. 366-378)",
+   "controle": "confirmé",
+   "gravite_controle": "mineur",
+   "note_controle": "Vrai : la visière n'a ni branches ni sangle. Sur X62 et X36 elle s'arrête au bord des joues et les oreilles restent nues ; sur 7lunettes_Visor les mèches cachent les extrémités et cela ne se voit pas. La pièce reste propre (arrondie, brillante, barre lumineuse) et se lit sans hésitation comme une visière : un joueur n'y verrait pas un défaut. C'est une amélioration de finition, pas une erreur. Gravité ramenée d'important à mineur. L'icône en capsule est un peu abstraite mais acceptable avec son libellé."
+  },
+  {
+   "id": "lunettes_details_combinaisons-13",
+   "image": "X59_BunnyEars+None+SkiGoggles+LongBeard.png",
+   "element": "Masque de ski (sangle)",
+   "probleme": "La sangle est une bande droite et plate découpée par un cercle fixe : sur cette tête étroite, deux pattes grises à coins carrés dépassent de la silhouette à gauche et à droite. Sur X07 elle s'arrête avant les oreilles, sur X20 elle se mélange aux pattes de barbe. Aplat gris sans boucle ni couture, plus pauvre que le masque lui-même.",
+   "ou": "Extrémités gauche et droite de la sangle, au niveau des tempes",
+   "gravite": "mineur",
+   "correction": "Découper la sangle par la vraie silhouette de la tête et des cheveux (légèrement agrandie) au lieu d'un cercle fixe, lui donner une légère courbe qui remonte vers l'arrière, arrondir ses bouts, et ajouter une boucle de réglage et une ligne de couture.",
+   "code": "/home/user/bacule/Assets/Bascule/Scripts/Core/FaceArt.cs, DrawAccessoryExtra, case Accessory.SkiGoggles (l. 354-365), forme « strap »",
+   "controle": "confirmé",
+   "gravite_controle": "mineur",
+   "note_controle": "Confirmé sur X59 : sur cette tête étroite, la sangle grise dépasse de la silhouette avec un coin carré, net à gauche. Sur X07 elle s'arrête au bord du visage avant les oreilles, sur X20 elle se mêle aux pattes. Aplat gris sans détail. Petit et peu gênant à la taille du jeu : mineur."
+  },
+  {
+   "id": "lunettes_details_combinaisons-14",
+   "image": "8detail_Bandage.png",
+   "element": "Pansement (et nez rouge) : détails dessinés sous les yeux",
+   "probleme": "Le pansement est beige couleur peau (#F2C9A1) avec un contour deux fois plus fin que le reste du dessin : peu lisible, presque invisible sur peau claire (X35). Il est glissé sous le contour de l'œil et sous le coin de la bouche, qui le recouvrent. Même cause pour le nez rouge (8detail_RedNose.png) : les deux yeux mordent sur la boule, qui paraît derrière eux au lieu d'être devant.",
+   "ou": "Joue gauche, entre l'œil et le coin de la bouche",
+   "gravite": "mineur",
+   "correction": "Pansement : couleur franche qui tranche sur toutes les peaux (crème clair avec compresse blanche, ou pansement coloré), contour de la même épaisseur que les autres pièces, posé plus bas et plus à l'extérieur sur la joue pour ne toucher ni l'œil ni la bouche. Nez rouge : le dessiner devant les yeux, ou le réduire (rayon 0,20 vers 0,16) et le descendre un peu pour qu'il ne touche plus les yeux.",
+   "code": "/home/user/bacule/Assets/Bascule/Scripts/Core/FaceArt.cs, DrawMark, case Accessory.Bandage (l. 94-104) et case Accessory.RedNose (l. 130-133) ; appelés depuis Back() dans Art.cs (l. 93), calque arrière",
+   "controle": "confirmé",
+   "gravite_controle": "mineur",
+   "note_controle": "Confirmé en zoomant sur 8detail_Bandage : le pansement est beige rosé, proche de la peau, avec un contour plus fin que le reste, et il passe sous le contour de l'œil. Il est très peu visible sur la peau claire de X35. Nez rouge (8detail_RedNose, X45) : les contours des deux yeux mordent sur la boule, qui paraît derrière eux. Petits défauts de finition : mineur."
+  },
+  {
+   "id": "ecrans-4",
+   "image": "basile_accessoires_lunettes.png",
+   "element": "Icône « Monocle » dans sa carte",
+   "probleme": "Le verre du monocle est collé en haut à gauche et son cerclage doré dépasse le bord supérieur de la carte violette, alors que toutes les autres lunettes sont centrées ; la chaînette en pointillés descend seule dans le vide jusqu'au nom. L'icône paraît mal placée et coupée.",
+   "ou": "3e rangée, 3e carte : verre x 612-692, y 1683-1760 (haut de la carte visible vers y 1687)",
+   "gravite": "important",
+   "correction": "Recadrer le dessin du monocle : verre centré et plus gros (environ 45 % du carré), chaînette courte partant en bas à droite, 12 % de marge autour (l'image seule I14_acc-Monocle.png occupe y 6-186 sur 192). Côté écran, ne pas donner un carré de 176 px collé au haut de la carte : boîte 176 x 120 centrée vers -84 pour les lunettes.",
+   "code": "ItemArt.cs AccessoryOnly() l.266 (cadrage de l'icône) ; AvatarScreen.cs Card() l.634-635 (`box = Eyewear ? 176 : 156`, placé à y -88)",
+   "controle": "confirmé",
+   "gravite_controle": "important",
+   "note_controle": "Confirmé sur basile_accessoires_lunettes.png (3e rangée, 3e carte) : le verre du monocle est collé en haut à gauche, son cerclage doré dépasse le bord supérieur de la carte violette de quelques pixels, et la chaînette en pointillés descend seule jusqu'au nom, alors que les trois autres icônes de la rangée sont centrées. Vérifié sur l'image seule I14_acc-Monocle.png : le dessin occupe y 6-185 sur 192 (les autres lunettes y 65-127), donc il remplit toute la hauteur de la boîte de 176 px posée en haut de la carte. Une seule pièce concernée, mais le débord hors du cadre se voit nettement."
+  }
+ ]
+}

@@ -1,0 +1,97 @@
+{
+ "atelier": "barbes_visage",
+ "remarques": "Hors liste, signalé par le relecteur : la mouche est posée sur le bord du menton (6barbe_SoulPatch.png) ; la barbe blanche sort grise sous des cheveux ivoire (6barbf_FullBeard.png).",
+ "defauts": [
+  {
+   "id": "visage_cheveux_barbes-1",
+   "image": "6barbe_ThinMustache.png",
+   "element": "Moustaches (fine, classique, guidon, et celles du bouc, de la barbe complète et de la barbe longue)",
+   "probleme": "La moustache est posée SUR la bouche : elle recouvre la lèvre du haut et presque toute la rangée de dents (il ne reste qu'un éclat blanc de 2-3 px au centre), et son bord haut mord sur le bas du nez. Le grand sourire de Basile devient un trou sombre sans dents. Même défaut visible sur 6barbe_Mustache.png, 6barbe_Handlebar.png, 6barbe_Goatee.png, 6barbe_FullBeard.png, 6barbe_LongBeard.png.",
+   "ou": "Centre du visage, entre le nez et la bouche (bord haut de la bouche).",
+   "gravite": "bloquant",
+   "correction": "Faire tenir la moustache dans l'espace nez-lèvre : remonter son axe d'environ 0,05 r, limiter son bord bas à 0,02 r AU-DESSUS du trait de la lèvre (les pointes ne descendent plus sous le coin de la bouche), l'amincir (épaisseur 0,06 r au lieu de 0,085-0,09 r) et agrandir le creux sous le nez pour que le nez reste entier. Si la place manque, descendre la bouche de 0,05 r quand une moustache est portée. Contrôle : la barre de dents doit rester entièrement visible sur les 6 pièces.",
+   "code": "/home/user/bacule/Assets/Bascule/Scripts/Core/BeardArt.cs : MustacheShape (ovale à cy − 0,285 r, pointes à −(0,33 + droop) r alors que le haut de la bouche est à −0,38 r) et DrawBeard, cases Mustache / ThinMustache / Handlebar / Goatee / FullBeard / LongBeard (partie !back).",
+   "controle": "confirmé",
+   "gravite_controle": "important",
+   "note_controle": "Confirmé sur les 6 pièces (6barbe_ThinMustache, Mustache, Handlebar, Goatee, FullBeard, LongBeard) : la barre de dents bien visible sur 5bouche_0_Normal.png disparaît, il ne reste qu'un éclat blanc de 2-3 px au centre (ou un mince filet pour la fine), et le bord haut de la moustache mord sur le bas du nez. Sur l'écran /tmp/claude-0/s/367082239100/scratchpad/revue/ecrans/basile_cheveux_barbe.png, la bouche du Basile du podium (barbe pleine) disparaît complètement sous la moustache. Gravité ramenée à « important » : à la taille du jeu (cartes Bouc, Guidon, Barbe pleine) le visage reste lisible et se lit comme une moustache de dessin animé posée sur la lèvre ; rien n'a l'air cassé, mais on perd le sourire et les bouches fermées."
+  },
+  {
+   "id": "visage_cheveux_barbes-9",
+   "image": "6barbf_Sideburns.png",
+   "element": "Favoris (Sideburns)",
+   "probleme": "Chaque favori est un triangle aux bords droits, coupé en biais, comme une lame de carton plantée dans la joue ; sa pointe basse touche ou dépasse le contour du visage. Le rose des joues est peint PAR-DESSUS les poils : halo rose-violet très visible sur le gris (et sur le brun de 6barbe_Sideburns.png). La teinte grise ne correspond pas aux mèches ivoire des tempes juste au-dessus.",
+   "ou": "Les deux joues, de l'oreille au coin de la bouche.",
+   "gravite": "important",
+   "correction": "Donner aux favoris la forme d'une patte : bande de largeur à peu près constante (0,14-0,17 r) qui prolonge la mèche de tempe, longe le bord du visage et s'arrête en arrondi ou en pointe courte à hauteur de la bouche, bord bas en petites mèches (Tufted) et non en coupe droite. Arrêter le rose des joues au bord des poils (comme pour la barbe complète) et reprendre la teinte exacte des mèches de tempe en haut, avec dégradé vers le bas.",
+   "code": "/home/user/bacule/Assets/Bascule/Scripts/Core/BeardArt.cs : DrawBeard, case Accessory.Sideburns (Tapered ∩ HalfPlane en biais) ; CoversCheeks ne couvre que FullBeard / LongBeard.",
+   "controle": "confirmé",
+   "gravite_controle": "important",
+   "note_controle": "Confirmé sur 6barbf_Sideburns.png et 6barbe_Sideburns.png : triangles à bords droits coupés en biais, rose des joues peint par-dessus les poils (halo rose-violet net sur le gris), gris qui ne correspond pas aux mèches ivoire des tempes. Reste visible à la taille des cartes (carte « Favoris » de basile_cheveux_barbe.png : deux lames sombres sur les joues). Gravité correcte."
+  },
+  {
+   "id": "visage_cheveux_barbes-10",
+   "image": "6barbe_Goatee.png",
+   "element": "Bouc (Goatee)",
+   "probleme": "Un trait violacé horizontal avec deux coins dépasse de chaque côté de la moustache, sur le rose des joues : c'est le bord supérieur, coupé droit, de l'anneau de barbe qui ressort au-dessus des pointes tombantes de la moustache. Visible aussi sur 6barbf_Goatee.png. On dirait un cadre ou un bug d'affichage.",
+   "ou": "De part et d'autre de la moustache, juste sous les joues.",
+   "gravite": "important",
+   "correction": "Supprimer la coupe droite : le haut de l'anneau doit passer SOUS la moustache et se fondre avec ses pointes (couper l'anneau vers −0,36 r au lieu de −0,27 r, ou soustraire tout ce qui est au-dessus du bord bas de la moustache, puis réunir en douceur anneau et pointes). Aucun contour ni ombre de l'anneau ne doit dépasser au-dessus de la moustache.",
+   "code": "/home/user/bacule/Assets/Bascule/Scripts/Core/BeardArt.cs : DrawBeard, case Accessory.Goatee (partie back) : ring = Intersect(ring, HalfPlane(0, 1, Y(-0.27f))) ; l'ombre portée violette vient de Fur.",
+   "controle": "confirmé",
+   "gravite_controle": "mineur",
+   "note_controle": "Le défaut existe : sur 6barbe_Goatee.png et 6barbf_Goatee.png agrandis, un bord violacé coupé droit avec deux coins dépasse de chaque côté, au-dessus des pointes de la moustache. Mais il fait environ 10 px de long sur 2 px à la taille native : à l'échelle du podium (tête de 300 px) on le devine à peine, et à 150 px il est invisible (carte « Bouc » de l'écran barbe). Gravité ramenée à « mineur » (correction simple, à faire au passage)."
+  },
+  {
+   "id": "visage_cheveux_barbes-11",
+   "image": "xexpr_6_Effort.png",
+   "element": "Gouttes de sueur des expressions Effort, Grimace et Tendu",
+   "probleme": "Les gouttes sont dessinées aux tempes, exactement là où passent les mèches de devant : elles sont presque entièrement cachées et il ne reste qu'un éclat bleu de quelques pixels qui dépasse de la mèche, à gauche et à droite. On croit à un pixel parasite. Même chose sur xexpr_5_Grimace.png et xexpr_4_Tense.png.",
+   "ou": "Tempes gauche et droite, au bord des mèches de devant.",
+   "gravite": "important",
+   "correction": "Sortir les gouttes de sous les cheveux : soit les déplacer sur la peau libre (haut de la joue, vers cx ± 0,62 r, cy + 0,3 r), soit les faire gicler à l'extérieur de la tête (cx ± 1,2 r), soit les dessiner dans le calque posé par-dessus les cheveux. Une goutte doit être entière, avec son contour et son reflet.",
+   "code": "/home/user/bacule/Assets/Bascule/Scripts/Core/Art.cs : appels Drop(img, cx ± 0,86-0,9 r, cy + 0,3-0,58 r, ...) des cases Expression.Tense / Grimace / Effort (lignes 270-282), recouverts par les mèches de tempe dessinées à cx ± 0,97 r.",
+   "controle": "confirmé",
+   "gravite_controle": "mineur",
+   "note_controle": "Confirmé sur xexpr_6_Effort, xexpr_5_Grimace et xexpr_4_Tense : les gouttes sont dessinées dans le calque du visage (Art.cs, Drop à cx ± 0,86-0,9 r) et recouvertes par les mèches de tempe ; il ne reste qu'un éclat bleu de quelques pixels (une demi-goutte à gauche sur Effort). Gravité ramenée à « mineur » : à l'échelle du jeu l'éclat est minuscule et l'expression reste parfaitement lisible grâce aux sourcils et aux dents ; c'est un détail perdu, pas un défaut qui saute aux yeux. La veine de l'effort « sur le front » (même case) est cachée de la même façon. Ne concerne que les coiffures avec mèches de tempe."
+  },
+  {
+   "id": "visage_cheveux_barbes-13",
+   "image": "1forme_2_Square.png",
+   "element": "Forme de visage « Carré »",
+   "probleme": "Le visage n'est pas carré : le crâne reste rond et la mâchoire, plus étroite que lui, se resserre sous les oreilles avant de finir à plat. On obtient une forme de dent ou de pot, avec un pincement visible de chaque côté. C'est la forme la moins harmonieuse des cinq, et les barbes qui suivent ce contour (6barbe_Stubble.png, 6barbe_Sideburns.png) héritent du pincement.",
+   "ou": "Contour du visage sous les oreilles et angles de la mâchoire.",
+   "gravite": "important",
+   "correction": "Élargir la mâchoire à la largeur des pommettes : boîte de demi-largeur 0,94 r (au lieu de 0,78 r), coins arrondis à 0,22 r, fondue plus court (0,12 r) pour garder deux angles de mâchoire lisibles et des côtés presque verticaux de l'oreille au menton, sans pincement.",
+   "code": "/home/user/bacule/Assets/Bascule/Scripts/Core/FaceArt.cs : FaceOutline, case FaceShape.Square (Box(cx, cy − 0,48 r, 0,78 r, 0,48 r, 0,3 r) fondue à 0,2 r).",
+   "controle": "confirmé",
+   "gravite_controle": "mineur",
+   "note_controle": "La forme décrite est bien visible sur 1forme_2_Square.png (crâne rond, mâchoire plus étroite qui se resserre sous les oreilles, fond plat : forme de pot), surtout tête chauve à l'échelle du podium. Mais avec des cheveux (6barbe_Stubble.png, 6barbe_Sideburns.png) les mèches de tempe cachent le pincement et on lit une mâchoire carrée acceptable. Une seule forme sur cinq, rien de cassé : affaire d'harmonie de silhouette, gravité ramenée à « mineur »."
+  },
+  {
+   "id": "visage_cheveux_barbes-14",
+   "image": "I11_nose-4.png",
+   "element": "Icônes de nez (I11_nose-0 à 6) et médaillons zoomés du visage",
+   "probleme": "Dans sa propre icône, le nez est l'élément le moins visible : beige sur beige, coincé entre deux yeux coupés par le cercle et surmontés d'épaisses paupières bleu nuit (expression Endormi) qui attirent tout le regard ; on lit un visage masqué, pas un nez. Le nez pointu (nose-4) ressemble à un cône clair posé de travers, le nez trait (nose-6) fait 10 px. Sur tous les médaillons (nez, bouches, yeux, sourcils), le bord intérieur de l'anneau est crénelé en escalier, et les icônes de sourcils montrent un arc clair parasite en haut (le dessus du crâne).",
+   "ou": "Centre de l'icône pour le nez ; bord intérieur du cercle sur tout le pourtour.",
+   "gravite": "important",
+   "correction": "Icônes de nez : cadrer plus serré sur le nez (yeux hors cadre ou simple amorce en bas des yeux ouverts, sans paupières sombres), bouche réduite à un petit trait, et renforcer le nez (ombre sous le nez plus marquée, léger contour ton peau foncé). Nez pointu : arête plus courte avec une vraie pointe et son ombre d'un seul côté. Médaillon : lisser le bord intérieur de l'anneau (transition sur 1 px, échantillonnage lissé) et cadrer pour que le haut du crâne ne rentre pas dans le cercle.",
+   "code": "/home/user/bacule/Assets/Bascule/Scripts/Core/ItemArt.cs : ItemIcon, case AvatarTab.Nose (Medallion(a, n, 0f, -0.14f, 0.52f, Expression.Sleepy)) et Medallion (seuil dur « if (d > rad - ring) », lecture au pixel le plus proche) ; nez pointu dans FaceArt.cs : DrawNose, case NoseShape.Pointed.",
+   "controle": "confirmé",
+   "gravite_controle": "mineur",
+   "note_controle": "Constats exacts sur I11_nose-0 à 6 : les yeux coupés avec leurs épaisses paupières bleu nuit (expression Endormi) dominent l'icône, et le bord intérieur de l'anneau est crénelé à l'agrandissement ; arc clair en haut des icônes I10_brows. Mais rendus à la taille du jeu (140 px), les sept nez restent visibles et distincts (rond, petit, narines, large, pointu, long, trait), et le crénelage ne se voit plus (médaillons des yeux dans basile_visage_yeux.png). Question de cadrage et de finition, pas de lisibilité : gravité ramenée à « mineur »."
+  },
+  {
+   "id": "lunettes_details_combinaisons-9",
+   "image": "X37_Flower+Curly+Goatee.png",
+   "element": "Bouc (barbe) dans les combinaisons",
+   "probleme": "Le haut du bouc est coupé par une ligne droite horizontale : une bande floue à bord rectiligne dépasse à gauche et à droite de la moustache, sur les joues, comme une étiquette derrière la moustache. Visible aussi sur X67, X17 et X47.",
+   "ou": "Juste au-dessus de la bouche, de chaque côté de la moustache",
+   "gravite": "important",
+   "correction": "Remplacer la coupe droite par un haut arrondi : les deux bras du bouc doivent se terminer en pointe douce sous les bouts de la moustache (retirer un ovale au-dessus de la moustache ou effiler les extrémités), sans aucun bord horizontal ni ombre qui dépasse.",
+   "code": "/home/user/bacule/Assets/Bascule/Scripts/Core/BeardArt.cs, DrawBeard, case Accessory.Goatee calque arrière (l. 177-186), ligne « Shape.Intersect(ring, Shape.HalfPlane(0, 1, Y(-0.27f))) »",
+   "controle": "confirmé",
+   "gravite_controle": "mineur",
+   "note_controle": "Confirmé en zoomant sur X37, X67, X17 et sur la barbe de base 6barbe_Goatee : le haut du bouc est coupé à l'horizontale, avec une petite bande rosée à bord droit de chaque côté de la moustache. À taille réelle, c'est un liseré d'environ 12 × 4 px, peu contrasté et noyé dans le rose des joues : on le trouve si on le cherche. Gravité ramenée d'important à mineur. La correction est simple et le défaut touche la barbe de base, pas seulement les combinaisons."
+  }
+ ]
+}
