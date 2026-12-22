@@ -323,8 +323,9 @@ namespace Bascule.Core
             BrowPose(e, out float lift, out float tilt, out float tiltR);
             // De grands yeux poussent les sourcils un peu plus haut.
             if (look != null && (look.Eyes == EyeShape.Big || look.Eyes == EyeShape.Sparkle)) lift += 0.05f;
-            BrowAt(img, cx - ex, ey + (0.38f + lift) * r, r, tilt, -1, look);
-            BrowAt(img, cx + ex, ey + (0.38f + lift) * r, r, tiltR, 1, look);
+            // Le sourcil qu'une grande mèche recouvre n'est pas dessiné (sinon il flotterait sur les cheveux).
+            if (look == null || look.HiddenBrow >= 0) BrowAt(img, cx - ex, ey + (0.38f + lift) * r, r, tilt, -1, look);
+            if (look == null || look.HiddenBrow <= 0) BrowAt(img, cx + ex, ey + (0.38f + lift) * r, r, tiltR, 1, look);
             return img;
         }
 

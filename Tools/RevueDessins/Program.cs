@@ -3,7 +3,7 @@ string outDir = args[0]; Directory.CreateDirectory(outDir);
 int N = args.Length > 1 ? int.Parse(args[1]) : 256; string only = args.Length > 2 ? args[2] : "";
 HeadDef Base() => new HeadDef { Id = 1, Skin = "#F1C27D", Hair = HairStyle.Short, HairColor = "#6B3E26", Expression = Expression.Grin, Look = new FaceLook() };
 var jobs = new List<(string name, Func<Raster> draw)>();
-void Add(string name, Action<HeadDef> edit, Expression e = Expression.Grin) => jobs.Add((name, () => { var h = Base(); edit(h); return HeadArtist.Portrait(h, N, e); }));
+void Add(string name, Action<HeadDef> edit, Expression e = Expression.Grin) => jobs.Add((name, () => { var h = Base(); edit(h); if (h.Look != null) h.Look.HiddenBrow = HeadArtist.CoveredBrow(h.Hair); return HeadArtist.Portrait(h, N, e); }));
 FaceLook L(Action<FaceLook> f) { var l = new FaceLook(); f(l); return l; }
 foreach (Expression x in Enum.GetValues(typeof(Expression))) { var v = x; Add("xexpr_" + (int)v + "_" + v, h => { h.Hair = (int)v % 2 == 0 ? HairStyle.Short : HairStyle.Bangs; h.Look = L(l => { l.Brows = (int)v % 3 == 0 ? BrowShape.Normal : (int)v % 3 == 1 ? BrowShape.Thick : BrowShape.Arched; }); }, v); }
 foreach (FaceShape s in Enum.GetValues(typeof(FaceShape))) { var v = s; Add("1forme_" + (int)v + "_" + v, h => { h.Shape = v; h.Hair = HairStyle.None; }); }

@@ -717,6 +717,9 @@ namespace Bascule.Core
             // Les sourcils montent un peu avec les grands yeux : c'est une autre image.
             bool high = eyes == EyeShape.Big || eyes == EyeShape.Sparkle;
             look.BrowKey = a.brows == 0 && a.browColor == 0 && !high ? "d" : $"{a.brows}_{a.browColor}_{(high ? 1 : 0)}";
+            // Une grande mèche sur l'œil cache un sourcil : c'est encore une autre image.
+            look.HiddenBrow = HeadArtist.CoveredBrow((HairStyle)a.hair);
+            if (look.HiddenBrow != 0) look.BrowKey += look.HiddenBrow < 0 ? "_g" : "_dr";
             // Calques du fond et de devant : tout sauf les yeux, les sourcils et la bouche.
             string layers = $"{a.skin}-{a.hair}-{a.hairColor}-{a.accessory}-{a.eyewear}-{a.beard}-{a.mark}-{a.hatColor}-{a.face}-{a.nose}";
             return new HeadDef

@@ -213,6 +213,12 @@ namespace Bascule.Core
 
         // ================================================================== Aiguillage
 
+        /// <summary>
+        /// Sourcil entièrement recouvert par la coiffure (−1 : celui de gauche à l'image, +1 : celui de droite, 0 : aucun).
+        /// Les sourcils sont un calque posé par-dessus les cheveux : celui-là ne doit pas être dessiné.
+        /// </summary>
+        public static int CoveredBrow(HairStyle hair) => hair == HairStyle.Emo ? -1 : 0;
+
         /// <summary>Cheveux derrière la tête (calque arrière, avant les oreilles et le visage).</summary>
         static void DrawHairBack(Raster img, HeadDef h, float cx, float cy, float r, Rgba hair, Shape cut)
         {
@@ -273,9 +279,9 @@ namespace Bascule.Core
         {
             var s = Shape.Subtract(p.Dome(), p.Window(0.82f));
             // Frange : trois mèches pointues qui partent de la raie (à gauche) et retombent sur le front.
-            s = Shape.Smooth(s, p.Lock(-0.62f, 0.98f, 0.2f, -0.5f, 0.8f, -0.3f, 0.69f, 0.035f), p.L(0.06f));
-            s = Shape.Smooth(s, p.Lock(-0.3f, 1.0f, 0.22f, -0.1f, 0.8f, 0.12f, 0.67f, 0.035f), p.L(0.06f));
-            s = Shape.Smooth(s, p.Lock(0.12f, 0.98f, 0.2f, 0.36f, 0.82f, 0.5f, 0.71f, 0.035f), p.L(0.06f));
+            s = Shape.Smooth(s, p.Lock(-0.62f, 0.98f, 0.2f, -0.5f, 0.86f, -0.3f, 0.77f, 0.035f), p.L(0.06f));
+            s = Shape.Smooth(s, p.Lock(-0.3f, 1.0f, 0.22f, -0.1f, 0.86f, 0.12f, 0.755f, 0.035f), p.L(0.06f));
+            s = Shape.Smooth(s, p.Lock(0.12f, 0.98f, 0.2f, 0.36f, 0.88f, 0.5f, 0.78f, 0.035f), p.L(0.06f));
             // Épi.
             s = Shape.Smooth(s, p.Lock(0.1f, 1.2f, 0.16f, 0.3f, 1.4f, 0.52f, 1.42f, 0.03f), p.L(0.08f));
             s = Shape.Smooth(s, p.Lock(0.3f, 1.14f, 0.16f, 0.52f, 1.3f, 0.72f, 1.27f, 0.03f), p.L(0.08f));
@@ -299,6 +305,8 @@ namespace Bascule.Core
             // La grande mèche.
             var s = p.Blob(-0.56f, 0.95f, -0.56f, 0.95f, -0.62f, 1.18f, -0.42f, 1.38f, 0.0f, 1.47f, 0.46f, 1.42f, 0.86f, 1.22f, 1.12f, 1.06f, 1.42f, 1.12f, 1.42f, 1.12f,
                 1.28f, 0.84f, 1.02f, 0.63f, 0.7f, 0.6f, 0.34f, 0.67f, -0.04f, 0.79f);
+            // Sous un chapeau, la pointe relevée est rentrée : rien ne dépasse du bord.
+            if (p.Cut != null) s = Shape.Intersect(s, p.Skull(0.07f));
             var c = p.Part(s);
             p.Strand(c, -0.44f, 1.08f, 0.2f, 1.12f, 1.1f, 0.88f, 0.026f);
             p.Strand(c, -0.3f, 0.97f, 0.24f, 0.86f, 0.86f, 0.75f, 0.022f);
@@ -309,70 +317,86 @@ namespace Bascule.Core
         /// <summary>Hérissé : une couronne de pics inégaux tournés vers le haut, un second rang devant, petite frange en pointes.</summary>
         static void SpikyFront(HairPen p)
         {
-            var s = p.Blob(-0.9f, 0.16f, -0.9f, 0.16f, -1.0f, 0.44f, -1.02f, 0.74f, -1.26f, 1.06f, -1.26f, 1.06f, -0.93f, 1.1f, -1.0f, 1.44f, -1.0f, 1.44f, -0.62f, 1.32f,
-                -0.5f, 1.68f, -0.5f, 1.68f, -0.2f, 1.42f, 0.06f, 1.78f, 0.06f, 1.78f, 0.24f, 1.4f, 0.6f, 1.64f, 0.6f, 1.64f, 0.64f, 1.28f, 1.06f, 1.38f, 1.06f, 1.38f, 0.94f, 1.05f,
-                1.26f, 0.98f, 1.26f, 0.98f, 1.02f, 0.7f, 1.0f, 0.44f, 0.9f, 0.16f, 0.9f, 0.16f, 0.8f, 0.52f, 0.74f, 0.74f, 0.5f, 0.68f, 0.5f, 0.68f, 0.36f, 0.86f,
-                0.1f, 0.68f, 0.1f, 0.68f, -0.02f, 0.87f, -0.28f, 0.68f, -0.28f, 0.68f, -0.36f, 0.86f, -0.6f, 0.7f, -0.6f, 0.7f, -0.72f, 0.76f, -0.8f, 0.52f);
+            var s = p.Blob(-0.89f, 0.3f, -0.89f, 0.3f, -1.0f, 0.5f, -1.02f, 0.8f, -1.2f, 1.2f, -1.2f, 1.2f, -0.94f, 1.14f, -1.0f, 1.5f, -1.0f, 1.5f, -0.64f, 1.32f,
+                -0.5f, 1.7f, -0.5f, 1.7f, -0.2f, 1.42f, 0.06f, 1.8f, 0.06f, 1.8f, 0.26f, 1.4f, 0.62f, 1.66f, 0.62f, 1.66f, 0.66f, 1.3f, 1.06f, 1.44f, 1.06f, 1.44f, 0.95f, 1.1f,
+                1.2f, 1.14f, 1.2f, 1.14f, 1.02f, 0.78f, 1.0f, 0.5f, 0.89f, 0.3f, 0.89f, 0.3f, 0.81f, 0.58f, 0.74f, 0.84f, 0.52f, 0.77f, 0.52f, 0.77f, 0.36f, 0.92f,
+                0.1f, 0.75f, 0.1f, 0.75f, -0.04f, 0.93f, -0.28f, 0.76f, -0.28f, 0.76f, -0.38f, 0.92f, -0.6f, 0.78f, -0.6f, 0.78f, -0.74f, 0.84f, -0.81f, 0.58f);
+            // Sous un chapeau, les pics des côtés sont plaqués : rien ne dépasse du bord.
+            if (p.Cut != null) s = Shape.Intersect(s, p.Skull(0.07f));
             var c = p.Part(s);
-            // Second rang de pics, devant.
+            // Chaque pic a sa nervure, du pied à la pointe.
+            p.Strand(c, -0.8f, 1.06f, -0.9f, 1.22f, -0.96f, 1.4f, 0.02f, 0.6f);
+            p.Strand(c, -0.46f, 1.26f, -0.5f, 1.42f, -0.5f, 1.6f, 0.02f, 0.6f);
+            p.Strand(c, 0.02f, 1.3f, 0.04f, 1.5f, 0.06f, 1.7f, 0.02f, 0.6f);
+            p.Strand(c, 0.5f, 1.26f, 0.56f, 1.42f, 0.6f, 1.56f, 0.02f, 0.6f);
+            p.Strand(c, 0.84f, 1.06f, 0.94f, 1.2f, 1.02f, 1.36f, 0.02f, 0.6f);
+            // Second rang, devant : des pics dessinés par leurs deux arêtes, face éclairée à gauche (pas de pièce rapportée).
             void Pic(float x, float w, float tx, float ty)
             {
-                var t = p.Part(p.Blob(x - w, 0.98f, x - w * 0.9f, 1.12f, tx, ty, tx, ty, x + w * 0.9f, 1.08f, x + w, 0.96f, x, 0.9f), p.Tuft);
-                p.Sheen(t, x - w * 0.55f, 1.06f, x - w * 0.4f, 1.16f, tx - w * 0.12f, ty - 0.14f, 0.026f, 0.55f);
+                var face = p.Blob(x - w, 0.98f, tx, ty, tx, ty, x + w * 0.1f, 1.0f, x - w * 0.4f, 0.94f);
+                Detail(p.Img, c, face, Paint.Linear(p.Glow.WithAlpha(0f), 0, p.Y(0.98f), p.Glow.WithAlpha(0.5f), 0, p.Y(ty)), p.L(0.015f) + 1f);
+                var back = p.Blob(x + w * 0.1f, 1.0f, tx, ty, tx, ty, x + w, 0.98f, x + w * 0.5f, 0.94f);
+                Detail(p.Img, c, back, Paint.Linear(p.Dark.WithAlpha(0f), 0, p.Y(0.98f), p.Dark.WithAlpha(0.3f), 0, p.Y(ty)), p.L(0.015f) + 1f);
+                Detail(p.Img, c, Shape.Union(p.Lock(x - w, 1.0f, 0.008f, x - w * 0.7f, 1.0f + (ty - 1.0f) * 0.5f, tx, ty, 0.02f, 5), p.Lock(tx, ty, 0.02f, x + w * 0.7f, 1.0f + (ty - 1.0f) * 0.5f, x + w, 0.98f, 0.008f, 5)), p.Dark.WithAlpha(0.8f));
             }
-            Pic(-0.66f, 0.2f, -0.82f, 1.3f);
-            Pic(0.68f, 0.2f, 0.82f, 1.26f);
-            Pic(-0.24f, 0.22f, -0.3f, 1.46f);
-            Pic(0.24f, 0.22f, 0.32f, 1.44f);
-            // Raccord des pics avec la masse.
-            p.Shadow(c, Shape.Box(p.X(0f), p.Y(0.94f), p.L(0.9f), p.L(0.05f), p.L(0.05f)), 0.001f);
+            Pic(-0.68f, 0.2f, -0.8f, 1.3f);
+            Pic(0.7f, 0.2f, 0.8f, 1.28f);
+            Pic(-0.24f, 0.22f, -0.28f, 1.44f);
+            Pic(0.24f, 0.22f, 0.32f, 1.42f);
+            p.Sheen(c, -0.9f, 0.8f, -0.96f, 0.96f, -0.9f, 1.1f, 0.035f, 0.5f);
         }
 
-        /// <summary>Tondeuse : la forme commune des coupes rases (ligne de front nette, golfes aux tempes, pattes).</summary>
-        static Shape Shaved(HairPen p, float front, float to = 0.24f)
+        /// <summary>
+        /// Tondeuse : la forme commune des coupes rases. La ligne de front (à <paramref name="front"/> au milieu) suit
+        /// l'arrondi du crâne, tourne aux tempes et descend en patte effilée devant l'oreille jusqu'à <paramref name="to"/>.
+        /// </summary>
+        static Shape Shaved(HairPen p, float front, float to = 0.22f)
         {
-            var s = Shape.Subtract(Shape.Intersect(p.Skull(0.035f), Shape.HalfPlane(0, -1, -p.Y(to))), p.Window(front, 0.79f, 0.2f));
-            return s;
+            float f = front;
+            var face = p.Blob(0f, f, 0.3f, f - 0.005f, 0.55f, f - 0.04f, 0.72f, f - 0.14f, 0.8f, f - 0.32f, 0.84f, to + 0.12f, 0.9f, to - 0.04f, 0.9f, to - 0.04f, 1.3f, to - 0.1f, 1.3f, -1f, -1.3f, -1f,
+                -1.3f, to - 0.1f, -0.9f, to - 0.04f, -0.9f, to - 0.04f, -0.84f, to + 0.12f, -0.8f, f - 0.32f, -0.72f, f - 0.14f, -0.55f, f - 0.04f, -0.3f, f - 0.005f);
+            return Shape.Subtract(p.Skull(0.035f), face);
         }
 
         /// <summary>Grain du rasé : pointillé de deux tons, régulier, assez gros pour rester lisible en petit.</summary>
         static void Stipple(HairPen p, Shape c, float alpha, uint seed)
         {
             var rng = new GameRng(seed);
-            for (int row = 0; row < 9; row++)
+            for (int row = 0; row < 10; row++)
                 for (int i = -11; i <= 11; i++)
                 {
-                    float x = (i + (row % 2) * 0.5f) * 0.092f + (rng.NextFloat() - 0.5f) * 0.035f, y = 0.3f + row * 0.09f + (rng.NextFloat() - 0.5f) * 0.03f;
+                    float x = (i + (row % 2) * 0.5f) * 0.092f + (rng.NextFloat() - 0.5f) * 0.035f, y = 0.22f + row * 0.09f + (rng.NextFloat() - 0.5f) * 0.03f;
                     bool light = (i + row) % 3 == 0;
                     Detail(p.Img, c, Shape.Circle(p.X(x), p.Y(y), p.L(light ? 0.015f : 0.017f)), (light ? p.Glow : p.Dark).WithAlpha(light ? alpha * 0.8f : alpha));
                 }
         }
 
-        /// <summary>Très court : le crâne tondu, ligne de front bien nette, pattes rases devant les oreilles.</summary>
+        /// <summary>Très court : le crâne tondu, ligne de front nette et arrondie, pattes rases devant les oreilles.</summary>
         static void BuzzFront(HairPen p)
         {
-            var c = p.Part(Shaved(p, 0.72f), new Toon.Style { Outline = 0.022f, Shade = 0.1f, Soft = 0.12f, Rim = 0f, Specular = false }, 2f, p.Hair.Shade(0.88f));
+            var c = p.Part(Shaved(p, 0.78f), new Toon.Style { Outline = 0.024f, Shade = 0.1f, Soft = 0.12f, Rim = 0f, Specular = false }, 2f, p.Hair.Shade(0.88f));
             Detail(p.Img, c, Shape.Ellipse(p.X(-0.34f), p.Y(0.98f), p.L(0.34f), p.L(0.13f), 24f), p.Glow.WithAlpha(0.4f), p.L(0.14f));
             Stipple(p, c, 0.4f, 11);
         }
 
-        /// <summary>Iroquoise : côtés rasés (la peau se devine), et une crête en éventail plantée sur le haut du crâne.</summary>
+        /// <summary>Iroquoise : côtés rasés (la peau se devine), et une crête haute et droite plantée au sommet du crâne.</summary>
         static void MohawkFront(HairPen p)
         {
-            var sides = p.Bake(p.Cut == null ? Shaved(p, 0.76f) : Shape.Subtract(Shaved(p, 0.76f), p.Cut));
+            var sides = p.Bake(p.Cut == null ? Shaved(p, 0.8f) : Shape.Subtract(Shaved(p, 0.8f), p.Cut));
             Detail(p.Img, sides.Grow(p.L(0.03f)), Shape.Subtract(sides.Grow(p.L(0.03f)), sides), p.Hair.Outline().WithAlpha(0.75f));
-            p.Img.Fill(sides, p.Hair.Shade(0.72f).WithAlpha(0.55f));
+            p.Img.Fill(sides, p.Hair.Shade(0.72f).WithAlpha(0.6f));
             Stipple(p, sides, 0.45f, 5);
             if (p.Cut != null) return; // toute la crête est rentrée sous le chapeau
-            var s = p.Blob(-0.24f, 0.86f, -0.33f, 1.04f, -0.66f, 1.22f, -0.66f, 1.22f, -0.42f, 1.3f, -0.56f, 1.58f, -0.56f, 1.58f, -0.24f, 1.48f, -0.18f, 1.8f, -0.18f, 1.8f,
-                0.02f, 1.55f, 0.24f, 1.78f, 0.24f, 1.78f, 0.28f, 1.46f, 0.6f, 1.52f, 0.6f, 1.52f, 0.42f, 1.26f, 0.68f, 1.16f, 0.68f, 1.16f, 0.33f, 1.02f, 0.24f, 0.86f, 0f, 0.82f);
+            // La crête : une bande dressée, plus large en haut, aux mèches taillées en pointes qui penchent un peu à droite.
+            var s = p.Blob(0f, 0.84f, -0.25f, 0.9f, -0.35f, 1.1f, -0.4f, 1.28f, -0.5f, 1.5f, -0.5f, 1.5f, -0.3f, 1.48f, -0.3f, 1.7f, -0.3f, 1.7f, -0.12f, 1.56f, 0.04f, 1.82f, 0.04f, 1.82f,
+                0.16f, 1.58f, 0.38f, 1.73f, 0.38f, 1.73f, 0.36f, 1.5f, 0.58f, 1.52f, 0.58f, 1.52f, 0.43f, 1.28f, 0.36f, 1.1f, 0.25f, 0.9f);
             var c = p.Part(s);
-            p.Strand(c, -0.1f, 0.92f, -0.2f, 1.12f, -0.44f, 1.42f, 0.026f);
-            p.Strand(c, -0.02f, 0.94f, -0.06f, 1.2f, -0.14f, 1.62f, 0.026f);
-            p.Strand(c, 0.06f, 0.94f, 0.1f, 1.2f, 0.2f, 1.6f, 0.026f);
-            p.Strand(c, 0.14f, 0.92f, 0.22f, 1.1f, 0.48f, 1.38f, 0.026f);
-            p.Sheen(c, -0.22f, 1.02f, -0.3f, 1.2f, -0.46f, 1.46f, 0.032f);
-            p.Sheen(c, -0.14f, 1.36f, -0.16f, 1.5f, -0.17f, 1.66f, 0.026f);
+            p.Shadow(c, Shape.Oval(p.X(0f), p.Y(0.86f), p.L(0.4f), p.L(0.2f)), 0.45f, 0.14f);
+            p.Strand(c, -0.14f, 0.96f, -0.2f, 1.26f, -0.26f, 1.56f, 0.026f);
+            p.Strand(c, -0.02f, 0.96f, -0.02f, 1.3f, 0.02f, 1.68f, 0.026f);
+            p.Strand(c, 0.12f, 0.96f, 0.18f, 1.26f, 0.3f, 1.6f, 0.026f);
+            p.Sheen(c, -0.24f, 1.04f, -0.3f, 1.24f, -0.4f, 1.42f, 0.04f);
+            p.Sheen(c, -0.12f, 1.42f, -0.15f, 1.52f, -0.22f, 1.62f, 0.026f, 0.5f);
         }
 
         /// <summary>Côtés courts et dégradés, sous un gros volume (raie sur le côté, banane, brosse).</summary>
@@ -424,7 +448,7 @@ namespace Bascule.Core
         {
             FadedSides(p);
             // Dessus : une surface plate vue légèrement par-dessus, puis la face avant.
-            var s = p.Blob(-0.78f, 0.8f, -0.9f, 1.0f, -0.97f, 1.3f, -0.98f, 1.5f, -0.98f, 1.5f, -0.5f, 1.56f, 0f, 1.58f, 0.5f, 1.56f, 0.98f, 1.5f, 0.98f, 1.5f, 0.97f, 1.3f, 0.9f, 1.0f, 0.78f, 0.8f,
+            var s = p.Blob(-0.82f, 0.8f, -0.9f, 1.0f, -0.94f, 1.3f, -0.95f, 1.5f, -0.95f, 1.5f, -0.5f, 1.56f, 0f, 1.58f, 0.5f, 1.56f, 0.95f, 1.5f, 0.95f, 1.5f, 0.94f, 1.3f, 0.9f, 1.0f, 0.82f, 0.8f,
                 0.4f, 0.86f, 0f, 0.88f, -0.4f, 0.86f);
             var c = p.Part(s);
             var top = Shape.Subtract(c, Shape.Oval(p.X(0f), p.Y(0.5f), p.L(1.9f), p.L(0.93f)));
@@ -451,7 +475,7 @@ namespace Bascule.Core
                 double a = (188 - i * 24.5) * Math.PI / 180;
                 B((float)Math.Cos(a) * 0.86f, 1.08f + (float)Math.Sin(a) * 0.5f, 0.24f);
             }
-            for (int i = -3; i <= 3; i++) B(i * 0.235f, 0.83f - 0.008f * i * i, 0.13f);
+            for (int i = -3; i <= 3; i++) B(i * 0.235f, 0.89f - 0.008f * i * i, 0.13f);
             for (int sd = -1; sd <= 1; sd += 2) { B(sd * 0.92f, 0.72f, 0.18f); B(sd * 0.95f, 0.46f, 0.14f); B(sd * 0.92f, 0.25f, 0.09f); }
             var c = p.Part(s);
             // Frisettes : petits crochets sombres et leur reflet, en quinconce.
@@ -491,7 +515,7 @@ namespace Bascule.Core
                 double a = i * 2 * Math.PI / 22;
                 s = Shape.Union(s, Shape.Circle(p.X((float)Math.Cos(a) * 1.22f), p.Y(0.42f + (float)Math.Sin(a) * 1.22f), p.L(0.17f)));
             }
-            var c = p.Part(s);
+            var c = p.Part(s, new Toon.Style { Outline = 0.03f, Shade = 0.11f, Soft = 0.1f, Rim = 0.035f, RimOpacity = 0.3f, Specular = false });
             // Texture : petites boucles en couronne.
             for (int ring = 0; ring < 2; ring++)
                 for (int i = 0; i < 18; i++)
@@ -513,12 +537,26 @@ namespace Bascule.Core
                 double a = (90 - i * 19) * Math.PI / 180;
                 s = Shape.Union(s, Shape.Circle(p.X((float)Math.Cos(a) * 0.88f), p.Y(0.1f + (float)Math.Sin(a) * 0.82f), p.L(0.125f)));
             }
-            for (int sd = -1; sd <= 1; sd += 2) s = Shape.Union(s, Shape.Circle(p.X(sd * 0.95f), p.Y(0.3f), p.L(0.11f)));
+            var ends = new System.Collections.Generic.List<(float, float)>();
+            for (int i = -4; i <= 4; i++)
+            {
+                if (Math.Abs(i) < 3) continue;
+                double a = (90 - i * 19) * Math.PI / 180;
+                ends.Add(((float)Math.Cos(a) * 0.88f, 0.1f + (float)Math.Sin(a) * 0.82f));
+            }
             // Pas de trait en haut : seul le bord du front est cerné, le dessus se fond dans la boule de derrière.
             var c = p.Bake(p.Cut == null ? s : Shape.Subtract(s, p.Cut));
             var low = Shape.HalfPlane(0, 1, p.Y(1.02f));
             p.Img.Fill(Shape.Intersect(c.Grow(p.L(0.055f)), low), p.Hair.Outline());
-            p.Img.Fill(c, p.Hair);
+            // Opaque sur le front, la couleur s'efface vers le haut : aucune limite visible avec la boule.
+            p.Img.Fill(c, Paint.Linear(p.Hair, 0, p.Y(1.0f), p.Hair.WithAlpha(0f), 0, p.Y(1.4f)));
+            p.Shadow(c, Shape.Box(p.X(0f), p.Y(0.74f), p.L(1.2f), p.L(0.1f), 0f), 0.35f, 0.1f);
+            // Les boucles des tempes ont leur frisette et leur éclat, comme les autres.
+            foreach (var (bx, by) in ends)
+            {
+                Detail(p.Img, c, Shape.Arc(p.X(bx), p.Y(by), p.L(0.055f), 200f, 400f, p.L(0.03f)), p.Dark.WithAlpha(0.5f));
+                Detail(p.Img, c, Shape.Arc(p.X(bx), p.Y(by), p.L(0.085f), 95f, 165f, p.L(0.024f)), p.Glow.WithAlpha(0.45f));
+            }
             for (int row = 0; row < 3; row++)
                 for (int i = -3; i <= 3; i++)
                 {
@@ -743,10 +781,10 @@ namespace Bascule.Core
                 p.Strand(m, sd * 1.06f, 0.5f, sd * 1.11f, 0.0f, sd * 1.1f, -0.66f, 0.02f);
             }
             // Dôme et frange droite, au ras des sourcils.
-            var s = p.Blob(-0.86f, 0.62f, -0.86f, 0.62f, -1.02f, 0.72f, -0.96f, 1.0f, -0.6f, 1.28f, 0f, 1.37f, 0.6f, 1.28f, 0.96f, 1.0f, 1.02f, 0.72f, 0.86f, 0.62f, 0.86f, 0.62f, 0.45f, 0.68f, 0f, 0.7f, -0.45f, 0.68f);
+            var s = p.Blob(-0.86f, 0.7f, -0.86f, 0.7f, -1.02f, 0.76f, -0.96f, 1.0f, -0.6f, 1.28f, 0f, 1.37f, 0.6f, 1.28f, 0.96f, 1.0f, 1.02f, 0.76f, 0.86f, 0.7f, 0.86f, 0.7f, 0.45f, 0.765f, 0f, 0.78f, -0.45f, 0.765f);
             var c = p.Part(s);
             for (int i = -3; i <= 3; i++)
-                p.Strand(c, i * 0.09f, 1.22f - 0.012f * i * i, i * 0.24f, 1.06f, i * 0.235f, 0.7f, 0.02f, 0.65f);
+                p.Strand(c, i * 0.09f, 1.22f - 0.012f * i * i, i * 0.24f, 1.06f, i * 0.235f, 0.78f, 0.02f, 0.65f);
             // Anneau de lumière des cheveux raides.
             for (int i = -3; i <= 2; i++)
                 p.Sheen(c, (i + 0.28f) * 0.245f, 1.0f - 0.012f * i * i, (i + 0.5f) * 0.245f, 1.03f - 0.012f * i * i, (i + 0.72f) * 0.245f, 1.0f - 0.012f * i * i, 0.05f, 0.5f);
