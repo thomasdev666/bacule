@@ -254,6 +254,7 @@ namespace Bascule.UI
 
             // ---- Duel classé : le gros bouton, un adversaire trouvé tout seul.
             var ranked = Ui.Button(_choice, Loc.Get("ranked_button"), Palette.Play, App.DuelRanked, Icon.Swords, 70, "DuelClasse");
+            Juice.Sheen(ranked, 3.2f, 1.2f);
             Ui.Place((RectTransform)ranked.transform, 0.5f, 1, 0, -936, 1000, 180, 0.5f, 1);
             ranked.gameObject.AddComponent<Pulse>().Amount = 0.02f;
             var rankedSub = Ui.Title(_choice, Loc.Format("ranked_sub", App.Tuning.league.winPoints), 34, ArtCache.Hex("#D8E9FF"));
@@ -1210,6 +1211,7 @@ namespace Bascule.UI
             _record.alignment = TextAnchor.MiddleLeft;
 
             _rematch = Ui.Button(Safe, Loc.Get("duel_rematch"), Palette.Play, App.DuelRematchOrRanked, Icon.Replay, 60, "Revanche");
+            Juice.Sheen(_rematch, 3.2f, 1.2f);
             Ui.Place((RectTransform)_rematch.transform, 0.5f, 0, 0, 300, 860, 180, 0.5f, 0);
             _rematch.gameObject.AddComponent<Pulse>().Amount = 0.02f;
             var home = Ui.Button(Safe, Loc.Get("home"), Palette.Muted, App.DuelHome, Icon.Home, 50, "Accueil");

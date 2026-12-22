@@ -230,8 +230,14 @@ namespace Bascule.Core.Tests
             CollectionAssert.AreEqual(a.Select(i => i.Key), b.Select(i => i.Key));
             Assert.AreEqual(a.Count, a.Select(i => i.Key).Distinct().Count());
             foreach (var it in a) { Assert.AreEqual(ItemUnlock.Coins, it.Unlock); Assert.IsFalse(it.IsColor); }
+            // Un achat ne change pas les offres du jour : la pièce reste affichée (« Acheté »), les autres ne bougent pas.
             AvatarCatalog.Grant(p, a[0].Key);
-            Assert.IsFalse(DailyShop.Offers(p, "2026-12-21").Any(i => i.Key == a[0].Key), "plus proposée une fois à lui");
+            CollectionAssert.AreEqual(a.Select(i => i.Key), DailyShop.Offers(p, "2026-12-21").Select(i => i.Key));
+            Assert.IsTrue(DailyShop.AnyLeft(p, "2026-12-21"));
+            // Le lendemain : un nouveau tirage, sans la pièce déjà possédée.
+            var next = DailyShop.Offers(p, "2026-12-22");
+            Assert.AreEqual(DailyShop.Size, next.Count);
+            Assert.IsFalse(next.Any(i => i.Key == a[0].Key), "plus proposée une fois à lui");
         }
 
         [Test]

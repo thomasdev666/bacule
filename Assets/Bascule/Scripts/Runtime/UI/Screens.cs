@@ -14,7 +14,8 @@ namespace Bascule.UI
         protected ArtCache Art => App.Art;
         public RectTransform Root { get; private set; }
         protected RectTransform Safe;
-        public bool Visible => Root != null && Root.gameObject.activeSelf;
+        public bool Visible => Root != null && Root.gameObject.activeSelf && (_intro == null || !_intro.Leaving);
+        ScreenIntro _intro;
 
         public void Create(GameApp app, Transform canvas, Color? background)
         {
@@ -29,7 +30,7 @@ namespace Bascule.UI
             Safe = Ui.Stretch(Ui.Rect("Zone", Root));
             Safe.gameObject.AddComponent<SafeArea>();
             // Les menus (avec un fond) s'ouvrent en fondu ; l'accueil, la partie et les messages apparaissent tout de suite.
-            if (background.HasValue) Root.gameObject.AddComponent<ScreenIntro>().Content = Safe;
+            if (background.HasValue) { _intro = Root.gameObject.AddComponent<ScreenIntro>(); _intro.Content = Safe; }
             Build();
             Root.gameObject.SetActive(false);
         }
@@ -37,6 +38,9 @@ namespace Bascule.UI
         protected abstract void Build();
         public virtual void Show()
         {
+            // Un menu qui s'ouvre s'entend (pas un simple rafraîchissement d'un écran déjà ouvert).
+            if (_intro != null && !Visible) Ui.Sound?.Invoke(Sfx.Open);
+            if (_intro != null && _intro.Leaving) _intro.Enter(); // rouvert pendant son fondu de sortie
             Root.gameObject.SetActive(true);
             Root.SetAsLastSibling();
             Opening = true;
@@ -48,13 +52,18 @@ namespace Bascule.UI
 
         /// <summary>Poussières de lumière dans le fond de l'écran, derrière le contenu.</summary>
         protected void Ambient(Color? color = null, int count = 16) => Juice.Ambient(Root, Safe, color ?? new Color(0.78f, 0.84f, 1f, 0.5f), count);
-        public virtual void Hide() { if (Root != null) Root.gameObject.SetActive(false); }
+        /// <summary>Ferme l'écran. Les menus (avec un fond) s'effacent en fondu au lieu de disparaître d'un coup.</summary>
+        public virtual void Hide()
+        {
+            if (Root == null || !Root.gameObject.activeSelf) return;
+            if (_intro != null) _intro.Leave(); else Root.gameObject.SetActive(false);
+        }
         public virtual void Refresh() { }
         public virtual void Tick(float dt) { }
 
         protected Button BackButton(Action onBack)
         {
-            var b = Ui.IconButton(Safe, Icon.Back, Palette.Dark, onBack, "Retour");
+            var b = Ui.IconButton(Safe, Icon.Back, Palette.Dark, () => { Ui.Sound?.Invoke(Sfx.Back); onBack(); }, "Retour");
             Ui.Place((RectTransform)b.transform, 0, 1, 36, -36, 150, 156, 0, 1);
             return b;
         }
@@ -162,6 +171,10 @@ namespace Bascule.UI
 
             _coins = MetaUi.CoinPill(Safe, Art, out var coinsRt, 50, () => App.ShowShop("accueil"));
             Ui.Place(coinsRt, 1, 1, -28, -40, 340, 104, 1, 1);
+
+            // Réglages : un engrenage bien visible entre le profil et les pièces (couper le son se trouve en un geste).
+            var gear = Ui.IconButton(Safe, Icon.Gear, Palette.Dark, App.ShowSettings, "Reglages");
+            Ui.Place((RectTransform)gear.transform, 0, 1, 532, -38, 112, 112, 0, 1);
         }
 
         // ------------------------------------------------------------------ Logo (inchangé : les lettres se balancent)
@@ -962,6 +975,7 @@ namespace Bascule.UI
     public sealed class PauseScreen : UiScreen
     {
         Text _score;
+        RectTransform _menu;
 
         protected override void Build()
         {
@@ -976,7 +990,10 @@ namespace Bascule.UI
             var col = Ui.Rect("Menu", card.transform);
             Ui.Place(col, 0.5f, 0.5f, 0, -100, 660, 560);
             Ui.Column(col, 30);
-            Ui.Size(Ui.Button(col, Loc.Get("continue"), Palette.Play, App.ResumeGame, Icon.Play, 62), 170);
+            var go = Ui.Button(col, Loc.Get("continue"), Palette.Play, App.ResumeGame, Icon.Play, 62);
+            Ui.Size(go, 170);
+            Juice.Sheen(go, 3.2f, 1f);
+            _menu = col;
             Ui.Size(Ui.Button(col, Loc.Get("restart"), Palette.Accent, App.RestartRun, Icon.Replay, 56), 150);
             Ui.Size(Ui.Button(col, Loc.Get("home"), Palette.Dark, App.GoHome, Icon.Home, 56), 150);
         }
@@ -985,6 +1002,7 @@ namespace Bascule.UI
         {
             var s = App.Session;
             _score.text = Loc.Format("pause_score", Loc.FormatScore(s.Score), Loc.FormatScore(Mathf.Max(App.Profile.bestScore, s.Score)));
+            if (Opening) Juice.Cascade(_menu, 0, 0.06f, 3, 0.08f);
         }
     }
 
@@ -1135,7 +1153,7 @@ namespace Bascule.UI
             _nextText = Ui.Label(nb, "", 46, Palette.Ink, TextAnchor.MiddleLeft);
             Ui.Place(_nextText.rectTransform, 0, 0.5f, 260, 58, 580, 84, 0, 0.5f);
             _nextText.resizeTextForBestFit = true; _nextText.resizeTextMinSize = 38; _nextText.resizeTextMaxSize = _nextText.fontSize;
-            var track = Ui.Image(nb, Art.Pill, new Color(0.17f, 0.18f, 0.26f, 0.2f), "Barre", true);
+            var track = Ui.Image(nb, Art.Pill, Palette.Track, "Barre", true);
             Ui.Place(track.rectTransform, 0, 0.5f, 260, -50, 560, 44, 0, 0.5f);
             CapsuleSlice.Attach(track);
             _nextTrack = track.gameObject;
@@ -1422,8 +1440,21 @@ namespace Bascule.UI
         {
             var p = App.Profile;
             var next = SeasonPath.Next(p);
-            _nextBlock.SetActive(next != null);
-            if (next == null) return;
+            bool waiting = SeasonPath.Unclaimed(p) > 0;
+            _nextBlock.SetActive(next != null || waiting);
+            if (next == null)
+            {
+                // Parcours fini, mais des paliers attendent encore : on le dit, au lieu de cacher le bloc.
+                if (!waiting) return;
+                _nextPortrait.sprite = Art.IconSprite(Icon.Gift);
+                _nextPortrait.preserveAspect = true;
+                _nextTrack.SetActive(true);
+                _nextBuy.gameObject.SetActive(false);
+                _nextText.text = Loc.Get("season_to_claim");
+                _nextFill.color = Palette.Accent;
+                _nextFill.rectTransform.sizeDelta = new Vector2(560f, 0);
+                return;
+            }
             var item = next.Item != null ? AvatarCatalog.Get(next.Item) : null;
             _nextPortrait.sprite = item != null ? (Art.ItemIcon(item) ?? Art.IconSprite(Icon.Star)) : Art.CoinPile(next.Coins >= 400 ? 6 : 3);
             _nextPortrait.preserveAspect = true;
@@ -1807,7 +1838,7 @@ namespace Bascule.UI
             if (icon.sprite == null)
             {
                 icon.sprite = Art.SoftDisc;
-                icon.color = new Color(0.17f, 0.18f, 0.26f, 0.12f);
+                icon.color = Palette.Placeholder;
                 _pending.Add((icon, h, locked));
             }
             // Portrait un peu plus petit qu'avant (236) : le nom, la rareté et la condition ont leur place dessous.
@@ -2181,7 +2212,7 @@ namespace Bascule.UI
                 Ui.Surface(row, ArtCache.Hex("#A8407E"));
                 Ui.Size(row, 150);
                 var icon = Ui.Icon(row.transform, Art.PortraitIfLoaded(HeadCatalog.Get(head), false));
-                if (icon.sprite == null) { icon.sprite = Art.SoftDisc; icon.color = new Color(0.17f, 0.18f, 0.26f, 0.12f); _pending.Add((icon, head)); }
+                if (icon.sprite == null) { icon.sprite = Art.SoftDisc; icon.color = Palette.Placeholder; _pending.Add((icon, head)); }
                 Ui.Place(icon.rectTransform, 0, 0.5f, 26, 0, 124, 124, 0, 0.5f);
                 var n = Ui.Plain(Ui.Label(row.transform, who, 46, Palette.Ink, TextAnchor.MiddleLeft));
                 Ui.Place(n.rectTransform, 0, 0.5f, 170, 20, 480, 64, 0, 0.5f);
@@ -2210,7 +2241,7 @@ namespace Bascule.UI
                 var row = Ui.Card(_list, "DemandeEnvoyee");
                 Ui.Size(row, 130);
                 var icon = Ui.Icon(row.transform, Art.PortraitIfLoaded(HeadCatalog.Get(head), false));
-                if (icon.sprite == null) { icon.sprite = Art.SoftDisc; icon.color = new Color(0.17f, 0.18f, 0.26f, 0.12f); _pending.Add((icon, head)); }
+                if (icon.sprite == null) { icon.sprite = Art.SoftDisc; icon.color = Palette.Placeholder; _pending.Add((icon, head)); }
                 Ui.Place(icon.rectTransform, 0, 0.5f, 26, 0, 104, 104, 0, 0.5f);
                 var n = Ui.Plain(Ui.Label(row.transform, who, 42, Palette.Ink, TextAnchor.MiddleLeft));
                 Ui.Place(n.rectTransform, 0, 0.5f, 150, 18, 480, 56, 0, 0.5f);
@@ -2316,7 +2347,7 @@ namespace Bascule.UI
                 Ui.Place(inner.rectTransform, 0.5f, 0.5f, 0, 0, size - 18, size - 18);
                 var face = Ui.Icon(ring.transform, Art.PortraitIfLoaded(HeadCatalog.Get(e.Head), false), "Tete");
                 Ui.Place(face.rectTransform, 0.5f, 0.5f, 0, 2, size - 24, size - 24);
-                if (face.sprite == null) { face.sprite = Art.SoftDisc; face.color = new Color(0.17f, 0.18f, 0.26f, 0.12f); _pending.Add((face, e.Head)); }
+                if (face.sprite == null) { face.sprite = Art.SoftDisc; face.color = Palette.Placeholder; _pending.Add((face, e.Head)); }
                 var badge = Ui.Image(ring.transform, Art.Circle, medals[i], "Place");
                 Ui.Place(badge.rectTransform, 1, 0, -18, 18, 76, 76);
                 var badgeRim = Ui.Image(badge.transform, Art.Ring, Color.white, "Bord");
@@ -2370,7 +2401,7 @@ namespace Bascule.UI
             var frameIn = Ui.Image(frame.transform, Art.Circle, NightSoft, "Fond");
             Ui.Place(frameIn.rectTransform, 0.5f, 0.5f, 0, 0, 108, 108);
             var icon = Ui.Icon(row.transform, Art.PortraitIfLoaded(HeadCatalog.Get(head), false));
-            if (icon.sprite == null) { icon.sprite = Art.SoftDisc; icon.color = new Color(0.17f, 0.18f, 0.26f, 0.12f); _pending.Add((icon, head)); }
+            if (icon.sprite == null) { icon.sprite = Art.SoftDisc; icon.color = Palette.Placeholder; _pending.Add((icon, head)); }
             Ui.Place(icon.rectTransform, 0, 0.5f, 152, 1, 108, 108, 0, 0.5f);
             float nameW = challenge ? 300 : report ? 330 : 400;
             var n = Ui.Plain(Ui.Label(row.transform, string.IsNullOrEmpty(name) ? "-" : name, 46, Palette.Ink, TextAnchor.MiddleLeft));
@@ -2531,7 +2562,7 @@ namespace Bascule.UI
             row.anchoredPosition = new Vector2(0, -Pad - index * RowH);
             if (index > 0)
             {
-                var line = Ui.Image(row, null, new Color(0.17f, 0.18f, 0.26f, 0.08f), "Separation");
+                var line = Ui.Image(row, null, Palette.Divider, "Separation");
                 line.rectTransform.anchorMin = new Vector2(0, 1); line.rectTransform.anchorMax = new Vector2(1, 1);
                 line.rectTransform.pivot = new Vector2(0.5f, 0.5f);
                 line.rectTransform.sizeDelta = new Vector2(-126, 3);
@@ -2541,7 +2572,8 @@ namespace Bascule.UI
             Ui.Place(disc.rectTransform, 0, 0.5f, 6, 0, 92, 92, 0, 0.5f);
             var ic = Ui.Icon(disc.transform, Art.IconSprite(icon), "Icone");
             Ui.Place(ic.rectTransform, 0.5f, 0.5f, 0, 0, 58, 58);
-            var text = Ui.Label(row, label, 44, danger ? Palette.Primary : Palette.Ink, TextAnchor.MiddleLeft, "Libelle");
+            // Rouge clair : le rouge vif ne se lisait pas sur le panneau bleu nuit.
+            var text = Ui.Label(row, label, 44, danger ? ArtCache.Hex("#FF9A9E") : Palette.Ink, TextAnchor.MiddleLeft, "Libelle");
             text.rectTransform.anchorMin = new Vector2(0, 0); text.rectTransform.anchorMax = new Vector2(1, 1);
             text.rectTransform.offsetMin = new Vector2(124, 0); text.rectTransform.offsetMax = new Vector2(-190, 0);
             text.resizeTextForBestFit = true; text.resizeTextMinSize = 32; text.resizeTextMaxSize = text.fontSize;
@@ -2553,6 +2585,8 @@ namespace Bascule.UI
                 var b = row.gameObject.AddComponent<Button>();
                 b.transition = Selectable.Transition.None;
                 b.onClick.AddListener(() => { Ui.Click?.Invoke(); onTap(); });
+                // La ligne réagit au doigt, comme un bouton.
+                row.gameObject.AddComponent<PressScale>().Depth = 0.97f;
             }
             return row;
         }
@@ -2560,7 +2594,7 @@ namespace Bascule.UI
         void SwitchRow(RectTransform card, int index, Icon icon, Color color, string label, bool value, Action<bool> set)
         {
             UiSwitch sw = null;
-            var row = Row(card, index, icon, color, label, () => { sw.On = !sw.On; set(sw.On); });
+            var row = Row(card, index, icon, color, label, () => { sw.On = !sw.On; set(sw.On); Ui.Sound?.Invoke(Sfx.Toggle); });
             sw = UiSwitch.Create(row, Art, value);
             Ui.Place((RectTransform)sw.transform, 1, 0.5f, 0, 0, 150, 84, 1, 0.5f);
         }
@@ -2587,7 +2621,7 @@ namespace Bascule.UI
             {
                 float sc = scales[i];
                 bool on = Mathf.Abs(s.textScale - sc) < 0.05f;
-                var b = Ui.Image(row, Art.Pill, on ? Palette.Secondary : new Color(0.17f, 0.18f, 0.26f, 0.1f), "Taille", true);
+                var b = Ui.Image(row, Art.Pill, on ? Palette.Secondary : Palette.Idle, "Taille", true);
                 Ui.Place(b.rectTransform, 1, 0.5f, -(2 - i) * 104, 0, 96, 84, 1, 0.5f);
                 b.raycastTarget = true;
                 var t = Ui.Label(b.transform, "A", 44, on ? Color.white : Palette.Ink);
@@ -2916,7 +2950,8 @@ namespace Bascule.UI
 
         protected override void Build()
         {
-            var pill = Ui.Image(Safe, Art.Pill, Palette.Paper, "Message", true);
+            var pill = Ui.Image(Safe, Art.Pill, ArtCache.Hex("#2B2A7A"), "Message", true);
+            Ui.Ring(pill, new Color(1f, 1f, 1f, 0.35f), 3f);
             _pill = pill.rectTransform;
             pill.gameObject.AddComponent<PopIn>();
             _pillImg = pill;
@@ -2926,7 +2961,7 @@ namespace Bascule.UI
             Ui.Place(_pillDisc.rectTransform, 0, 0.5f, 14, 0, 88, 88, 0, 0.5f);
             _pillIcon = Ui.Icon(_pillDisc.transform, null, "Icone");
             Ui.Place(_pillIcon.rectTransform, 0.5f, 0.5f, 0, 0, 60, 60);
-            _text = Ui.Label(pill.transform, "", 46, Palette.InkDark, TextAnchor.MiddleLeft);
+            _text = Ui.Label(pill.transform, "", 46, Palette.Ink, TextAnchor.MiddleLeft);
             Ui.Stretch(_text.rectTransform, 120, 8, 36, 8);
             _text.resizeTextForBestFit = true; _text.resizeTextMinSize = Ui.MinFont; _text.resizeTextMaxSize = _text.fontSize;
 

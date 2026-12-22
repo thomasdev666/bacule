@@ -231,8 +231,8 @@ namespace Bascule.UI
             Point(_adsRt, 1, Icon.Gift, Palette.Play, Loc.Get("onboard_ads_p2"));
             Point(_adsRt, 2, Icon.Gear, Palette.Secondary, Loc.Get("onboard_ads_p3"));
 
-            // Accepter et refuser : même taille, même importance (CNIL : refuser doit être aussi simple qu'accepter).
-            var yes = Ui.Button(_adsRt, Loc.Get("onboard_ads_yes"), Palette.Play, () => ChooseAds(true), Icon.Check, 52, "Accepter");
+            // Accepter et refuser : même taille, même couleur, même importance (CNIL : refuser doit être aussi simple qu'accepter).
+            var yes = Ui.Button(_adsRt, Loc.Get("onboard_ads_yes"), Palette.Secondary, () => ChooseAds(true), Icon.Check, 52, "Accepter");
             Ui.Place((RectTransform)yes.transform, 0.5f, 0, 222, 210, 424, 156);
             var no = Ui.Button(_adsRt, Loc.Get("onboard_ads_no"), Palette.Secondary, () => ChooseAds(false), Icon.Close, 52, "Refuser");
             Ui.Place((RectTransform)no.transform, 0.5f, 0, -222, 210, 424, 156);

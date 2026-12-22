@@ -166,6 +166,37 @@ namespace Bascule.Core
         public static float[] Click() =>
             Render(0.05f, (t, i) => (float)(Math.Sin(2 * Math.PI * 1568 * t) * 0.3 + Math.Sin(2 * Math.PI * 784 * t) * 0.2) * (float)Math.Exp(-t * 110f));
 
+        // ------------------------------------------------------------------ Sons d'interface (courts et doux)
+
+        static float Note(float t, float start, float freq, float decay, float gain)
+        {
+            float u = t - start;
+            if (u < 0f) return 0f;
+            return (float)(Math.Sin(2 * Math.PI * freq * u) * gain * Math.Exp(-u * decay)) * Math.Min(1f, u / 0.003f);
+        }
+
+        /// <summary>Un écran s'ouvre : deux notes douces qui montent.</summary>
+        public static float[] UiOpen() => Render(0.16f, (t, i) => Note(t, 0f, 587.33f, 38f, 0.2f) + Note(t, 0.045f, 880f, 30f, 0.2f));
+
+        /// <summary>Retour : les deux mêmes notes, qui descendent.</summary>
+        public static float[] UiBack() => Render(0.16f, (t, i) => Note(t, 0f, 783.99f, 38f, 0.2f) + Note(t, 0.045f, 523.25f, 30f, 0.2f));
+
+        /// <summary>Interrupteur : un « toc » net.</summary>
+        public static float[] UiToggle() => Render(0.07f, (t, i) => Note(t, 0f, 1174.66f, 80f, 0.28f) + Note(t, 0f, 587.33f, 70f, 0.14f));
+
+        /// <summary>Achat réussi : trois notes qui montent, comme des pièces qui tombent dans la caisse.</summary>
+        public static float[] UiBuy() => Render(0.5f, (t, i) =>
+            Note(t, 0f, 1046.5f, 14f, 0.26f) + Note(t, 0.07f, 1318.5f, 13f, 0.26f) + Note(t, 0.14f, 1568f, 9f, 0.3f)
+            + Note(t, 0.14f, 3136f, 16f, 0.07f));
+
+        /// <summary>Refus (pas assez de pièces) : deux notes graves et sourdes, sans agressivité.</summary>
+        public static float[] UiDeny() => Render(0.24f, (t, i) => Note(t, 0f, 196f, 26f, 0.34f) + Note(t, 0.09f, 164.81f, 22f, 0.34f));
+
+        /// <summary>Pièce enfilée sur Basile : un « pop » qui monte.</summary>
+        public static float[] UiEquip() => Render(0.14f, (t, i) =>
+            // Glissé de 420 à 780 Hz environ, puis une petite note claire.
+            (float)(Math.Sin(2 * Math.PI * (420f * t + 1300f * t * t)) * 0.3 * Math.Exp(-t * 26f)) * Math.Min(1f, t / 0.003f) + Note(t, 0.05f, 1046.5f, 40f, 0.12f));
+
         static float[] Render(float seconds, Func<float, int, float> f)
         {
             int n = (int)(seconds * SampleRate);

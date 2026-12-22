@@ -260,7 +260,7 @@ namespace Bascule.UI
             }
             float face = d == Division.Legend ? 128 : 112;
             var icon = Ui.Icon(row.transform, Art.PortraitIfLoaded(HeadCatalog.Get(e.Head), false));
-            if (icon.sprite == null) { icon.sprite = Art.SoftDisc; icon.color = new Color(0.17f, 0.18f, 0.26f, 0.12f); _pending.Add((icon, e.Head)); }
+            if (icon.sprite == null) { icon.sprite = Art.SoftDisc; icon.color = Palette.Placeholder; _pending.Add((icon, e.Head)); }
             Ui.Place(icon.rectTransform, 0, 0.5f, 154, 0, face, face, 0, 0.5f);
             if (e.Rank == 1)
             {
@@ -329,6 +329,7 @@ namespace Bascule.UI
             var next = Ui.Label(card.transform, Loc.Get("league_end_next"), 36, ArtCache.Hex("#BFE0FF"));
             Ui.Place(next.rectTransform, 0.5f, 0, 0, 250, 860, 60);
             var ok = Ui.Button(card.transform, Loc.Get("league_end_ok"), Palette.Play, Hide, Icon.Check, 58, "Ok");
+            Juice.Sheen(ok, 3.2f, 1.2f);
             Ui.Place((RectTransform)ok.transform, 0.5f, 0, 0, 110, 700, 160);
         }
 

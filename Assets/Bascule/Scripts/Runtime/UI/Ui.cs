@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Bascule.Core;
+using Bascule.Services;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -34,6 +35,14 @@ namespace Bascule.UI
         public static readonly Color Dark = ArtCache.Hex("#3D3B5C");
         public static readonly Color Shade = new Color(0.1f, 0.08f, 0.2f, 0.62f);
         public static readonly Color Glass = new Color(0.1f, 0.08f, 0.22f, 0.45f);
+        /// <summary>Rail d'une barre de progression vide, bien visible sur un panneau bleu nuit.</summary>
+        public static readonly Color Track = new Color(0.07f, 0.05f, 0.24f, 0.6f);
+        /// <summary>Trait de séparation entre deux lignes d'un panneau.</summary>
+        public static readonly Color Divider = new Color(1f, 1f, 1f, 0.12f);
+        /// <summary>Disque d'attente d'une image qui n'est pas encore chargée.</summary>
+        public static readonly Color Placeholder = new Color(1f, 1f, 1f, 0.14f);
+        /// <summary>Choix non retenu dans une rangée de pastilles.</summary>
+        public static readonly Color Idle = new Color(1f, 1f, 1f, 0.16f);
     }
 
     /// <summary>
@@ -52,6 +61,8 @@ namespace Bascule.UI
         public static ArtCache Art;
         public static float TextScale = 1f;
         public static Action Click;
+        /// <summary>Joue un son d'interface (ouvrir, retour, interrupteur, achat, refus, équiper). Relié par GameApp.</summary>
+        public static Action<Sfx> Sound;
 
         public static RectTransform Rect(string name, Transform parent)
         {
@@ -525,7 +536,9 @@ namespace Bascule.UI
     {
         float _target = 1f, _scale = 1f, _vel;
         bool _rest = true;
-        public void OnPointerDown(PointerEventData e) { _target = 0.92f; _rest = false; }
+        /// <summary>Taille pendant l'appui (0,92 pour un bouton ; plus près de 1 pour une grande ligne).</summary>
+        public float Depth = 0.92f;
+        public void OnPointerDown(PointerEventData e) { _target = Depth; _rest = false; }
         public void OnPointerUp(PointerEventData e) { _target = 1f; _rest = false; }
         public void OnPointerExit(PointerEventData e) { _target = 1f; _rest = false; }
         void OnDisable() { _target = _scale = 1f; _vel = 0f; _rest = true; transform.localScale = Vector3.one; }
@@ -550,11 +563,41 @@ namespace Bascule.UI
         CanvasGroup _group;
         float _t = 1f;
 
+        /// <summary>Vrai pendant le fondu de sortie : l'écran ne reçoit plus les touchers et compte déjà comme fermé.</summary>
+        public bool Leaving { get; private set; }
+
         void Awake() { _group = GetComponent<CanvasGroup>(); if (_group == null) _group = gameObject.AddComponent<CanvasGroup>(); }
-        void OnEnable() { _t = Juice.Calm ? 1f : 0f; Apply(); }
+        void OnEnable() { Enter(); }
+
+        /// <summary>(Re)lance l'entrée : aussi quand l'écran est rouvert pendant son fondu de sortie.</summary>
+        public void Enter()
+        {
+            bool resume = Leaving;
+            Leaving = false;
+            if (_group != null) _group.blocksRaycasts = true;
+            if (!resume) _t = Juice.Calm ? 1f : 0f;
+            Apply();
+        }
+
+        /// <summary>Fondu de sortie court, puis l'écran est désactivé. Immédiat avec « Animations réduites ».</summary>
+        public void Leave()
+        {
+            if (Leaving) return;
+            if (Juice.Calm || !gameObject.activeInHierarchy) { gameObject.SetActive(false); return; }
+            Leaving = true;
+            _t = Mathf.Clamp01(_t);
+            if (_group != null) _group.blocksRaycasts = false;
+        }
 
         void Update()
         {
+            if (Leaving)
+            {
+                _t -= Time.unscaledDeltaTime / 0.13f;
+                if (_t <= 0f) { Leaving = false; _t = 1f; gameObject.SetActive(false); return; }
+                Apply();
+                return;
+            }
             if (_t >= 1f) return;
             _t += Time.unscaledDeltaTime / 0.22f;
             Apply();

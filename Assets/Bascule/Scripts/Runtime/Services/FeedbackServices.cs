@@ -5,7 +5,9 @@ using UnityEngine;
 
 namespace Bascule.Services
 {
-    public enum Sfx { Thud, Pop, Lift, Fall, Chime, Phew, Lost, Click, Wind }
+    public enum Sfx { Thud, Pop, Lift, Fall, Chime, Phew, Lost, Click, Wind,
+        // Sons d'interface
+        Open, Back, Toggle, Buy, Deny, Equip }
 
     /// <summary>Sons du jeu, générés au lancement par Bascule.Core.Synth (aucun fichier audio).</summary>
     public sealed class AudioService
@@ -79,6 +81,12 @@ namespace Bascule.Services
             Add("lost", Synth.Lost());
             Add("click", Synth.Click());
             Add("wind", Synth.Wind());
+            Add("ui_open", Synth.UiOpen());
+            Add("ui_back", Synth.UiBack());
+            Add("ui_toggle", Synth.UiToggle());
+            Add("ui_buy", Synth.UiBuy());
+            Add("ui_deny", Synth.UiDeny());
+            Add("ui_equip", Synth.UiEquip());
         }
 
         void Add(string name, float[] data)
@@ -102,6 +110,12 @@ namespace Bascule.Services
                 case Sfx.Phew: key = "phew"; break;
                 case Sfx.Lost: key = "lost"; break;
                 case Sfx.Wind: key = "wind"; break;
+                case Sfx.Open: key = "ui_open"; break;
+                case Sfx.Back: key = "ui_back"; break;
+                case Sfx.Toggle: key = "ui_toggle"; break;
+                case Sfx.Buy: key = "ui_buy"; break;
+                case Sfx.Deny: key = "ui_deny"; break;
+                case Sfx.Equip: key = "ui_equip"; break;
                 default: key = "click"; break;
             }
             if (!_clips.TryGetValue(key, out var clip)) return;
@@ -110,7 +124,7 @@ namespace Bascule.Services
             if (_lastPlayed.TryGetValue(key, out float last) && now - last < 0.045f) return;
             // Combos : une cascade de fusions lance des dizaines de sons dans la même image. Au-delà de 4 nouveaux sons
             // par image, les sons secondaires sont ignorés (on ne les entendrait pas, et ils faisaient saturer).
-            bool important = sfx == Sfx.Chime || sfx == Sfx.Lift || sfx == Sfx.Fall || sfx == Sfx.Lost || sfx == Sfx.Phew || sfx == Sfx.Wind;
+            bool important = sfx == Sfx.Buy || sfx == Sfx.Chime || sfx == Sfx.Lift || sfx == Sfx.Fall || sfx == Sfx.Lost || sfx == Sfx.Phew || sfx == Sfx.Wind;
             if (Time.frameCount != _frame) { _frame = Time.frameCount; _startedThisFrame = 0; }
             if (_startedThisFrame >= MaxPerFrame && !important) return;
             // Fenêtre glissante : au plus N sons lancés en 0,25 s (combos en cascade). Les sons importants passent,

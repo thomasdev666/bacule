@@ -180,6 +180,7 @@ namespace Bascule.UI
 
             // Bouton principal : tour gratuit, ou tour en plus avec une vidéo.
             _spin = Ui.Button(Safe, Loc.Get("wheel_spin"), Palette.Play, Spin, Icon.Wheel, 60, "Tourner");
+            Juice.Sheen(_spin, 3.2f, 1.2f);
             Ui.Place((RectTransform)_spin.transform, 0.5f, 0, 0, 260, 820, 170);
             _spinLabel = Ui.ButtonLabel(_spin);
             var spinIcon = _spin.transform.Find("Contenu/Icone");
@@ -639,6 +640,7 @@ namespace Bascule.UI
                 _rows[i] = (dot, num, check, text, reward);
             }
             var play = Ui.Button(card.transform, Loc.Get("play"), Palette.Play, () => { Hide(); App.Play(GameMode.Infinite); }, Icon.Play, 62, "Jouer");
+            Juice.Sheen(play, 3.2f, 1.2f);
             Ui.Place((RectTransform)play.transform, 0.5f, 0, 0, 232, 760, 166);
             play.gameObject.AddComponent<Pulse>().Amount = 0.025f;
             var back = Ui.Button(card.transform, Loc.Get("back"), Palette.Muted, Hide, null, 46, "Retour");
@@ -732,6 +734,7 @@ namespace Bascule.UI
             }
 
             var play = Ui.Button(card.transform, Loc.Get("play"), Palette.Play, () => { Hide(); App.Play(GameMode.Infinite); }, Icon.Play, 62, "Jouer");
+            Juice.Sheen(play, 3.2f, 1.2f);
             Ui.Place((RectTransform)play.transform, 0.5f, 0, 0, 232, 760, 166);
             play.gameObject.AddComponent<Pulse>().Amount = 0.025f;
             var back = Ui.Button(card.transform, Loc.Get("back"), Palette.Muted, Hide, null, 46, "Retour");

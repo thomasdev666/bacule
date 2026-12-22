@@ -366,12 +366,13 @@ namespace Bascule.Core
         }
 
         /// <summary>
-        /// Dernier tour gratuit, jamais dans le futur : si l'heure du téléphone a reculé (ou une sauvegarde vient d'un
-        /// appareil à l'heure fausse), il est ramené à maintenant et gardé ainsi : l'attente ne dépasse jamais 24 h.
+        /// Dernier tour gratuit. Si l'heure du téléphone a reculé de moins d'un jour, il est gardé tel quel : avancer
+        /// puis reculer l'horloge ne redonne pas de tour. S'il est à plus d'un jour dans le futur (sauvegarde venue d'un
+        /// appareil à l'heure fausse), il est ramené à maintenant : l'attente ne dépasse jamais 48 h.
         /// </summary>
         static double LastFree(WheelState s, double now)
         {
-            if (s.lastFree > now) s.lastFree = now;
+            if (s.lastFree > now + Cooldown) s.lastFree = now;
             return s.lastFree;
         }
 

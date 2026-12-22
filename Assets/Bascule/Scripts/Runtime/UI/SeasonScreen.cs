@@ -13,7 +13,8 @@ namespace Bascule.UI
     public sealed class SeasonScreen : UiScreen
     {
         RectTransform _col;
-        Text _tier, _xp;
+        Text _tier, _xp, _hint;
+        Button _claimAll;
         RectTransform _fill;
         ScrollRect _scroll;
         bool _scrollToCurrent;
@@ -36,7 +37,7 @@ namespace Bascule.UI
             rays.gameObject.AddComponent<Spin>().Speed = 4f;
 
             Ambient(new Color(1f, 0.95f, 0.75f, 0.5f));
-            BackButton(App.ShowAvatar);
+            BackButton(App.LeaveSeason);
             var title = Ui.Title(Safe, Loc.Format("season_title", SeasonPath.Current), 84);
             Ui.Place(title.rectTransform, 0, 1, 170, -112, 600, 120, 0, 0.5f);
             title.alignment = TextAnchor.MiddleLeft;
@@ -59,6 +60,16 @@ namespace Bascule.UI
             Ui.Place((RectTransform)_fill.parent, 0, 0.5f, 226, -8, 740, 52, 0, 0.5f);
             var hint = Ui.Label(hero.transform, Loc.Get("season_hint"), 32, Palette.Soft, TextAnchor.MiddleLeft, "Rappel");
             Ui.Place(hint.rectTransform, 0, 0, 226, 22, 760, 48, 0, 0);
+            _hint = hint;
+            // Plusieurs paliers en attente : un seul bouton les prend tous (au lieu de trente touches).
+            _claimAll = Ui.Button(hero.transform, Loc.Get("season_claim_all"), Palette.Play, () =>
+            {
+                Juice.BurstAt(Safe, _claimAll.transform, 22, new Color(1f, 0.86f, 0.32f, 1f), 900f, 60f);
+                App.ClaimAllSeasonTiers();
+            }, null, 44, "ToutRecuperer");
+            Ui.Place((RectTransform)_claimAll.transform, 0, 0, 226, 10, 520, 84, 0, 0);
+            Juice.Sheen(_claimAll, 2.6f, 0.6f);
+            _claimAll.gameObject.SetActive(false);
 
             var area = Ui.Rect("Zone", Safe);
             Ui.Stretch(area, 0, 452, 0, 0);
@@ -82,6 +93,10 @@ namespace Bascule.UI
             MetaUi.FillTo(_fill, SeasonPath.TierFraction(p));
             _xp.text = tier >= SeasonPath.Tiers ? Loc.Get("season_done")
                 : Loc.Format("season_xp_count", Math.Max(0, p.seasonXp) % SeasonPath.XpPerTier, SeasonPath.XpPerTier);
+
+            bool many = SeasonPath.Unclaimed(p) >= 2;
+            _claimAll.gameObject.SetActive(many);
+            _hint.gameObject.SetActive(!many);
 
             Ui.Clear(_col);
             foreach (var r in SeasonPath.Rewards) Row(r, p, tier);

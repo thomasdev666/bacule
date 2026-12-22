@@ -24,6 +24,9 @@ namespace Bascule.Core
         public List<string> avatarItems = new List<string>();
         /// <summary>Pièces vues dans Mon Basile (les autres possédées font la pastille « nouveau »).</summary>
         public List<string> seenItems = new List<string>();
+        /// <summary>Boutique du jour : le jour du tirage et les pièces tirées (elles ne bougent plus jusqu'à minuit).</summary>
+        public string shopDay = "";
+        public List<string> shopKeys = new List<string>();
         public int avatarSeason;
         public int seasonXp;
         public List<int> seasonClaimed = new List<int>();
@@ -180,6 +183,8 @@ namespace Bascule.Core
             if (avatar == null) avatar = new AvatarState();
             if (avatarItems == null) avatarItems = new List<string>();
             if (seenItems == null) seenItems = new List<string>();
+            if (shopDay == null) shopDay = "";
+            if (shopKeys == null) shopKeys = new List<string>();
             if (seasonClaimed == null) seasonClaimed = new List<int>();
             if (seasonXp < 0) seasonXp = 0;
             if (!unlockedHeads.Contains(selectedHead)) selectedHead = 0;
@@ -232,6 +237,8 @@ namespace Bascule.Core
             if (dailyRank < 0) dailyRank = 0;
             // Anciennes sauvegardes : les achats définitifs déjà faits gardent leurs effets.
             if (ownedProducts.Contains(Shop.RemoveAds) || ownedProducts.Contains(Shop.Starter)) adsRemoved = true;
+            // Une tenue portée sans être possédée (sauvegarde abîmée, achats de test effacés) revient à la pièce de départ.
+            if (avatarSeason >= 1) AvatarCatalog.Sanitize(this);
         }
 
         /// <summary>Retire les doublons et les identifiants inconnus, sans changer l'ordre.</summary>

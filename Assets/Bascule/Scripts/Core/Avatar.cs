@@ -879,13 +879,41 @@ namespace Bascule.Core
     }
 
     // =====================================================================================================================
-    // Boutique du jour : quatre pièces à acheter, tirées chaque jour parmi celles que le joueur n'a pas.
+    // Boutique du jour : quatre pièces à acheter, tirées une fois par jour parmi celles que le joueur n'a pas.
+    // Le tirage est gardé dans le profil : un achat ne change pas les trois autres offres, la pièce achetée reste
+    // affichée « Acheté » jusqu'à minuit.
     // =====================================================================================================================
     public static class DailyShop
     {
         public const int Size = 4;
 
+        /// <summary>Les offres du jour, tirées au premier appel de la journée puis inchangées.</summary>
         public static List<AvatarItem> Offers(Profile p, string dayKey)
+        {
+            if (p.shopKeys == null) p.shopKeys = new List<string>();
+            if (p.shopDay != dayKey)
+            {
+                p.shopDay = dayKey;
+                p.shopKeys.Clear();
+                foreach (var it in Draw(p, dayKey)) p.shopKeys.Add(it.Key);
+            }
+            var offers = new List<AvatarItem>();
+            foreach (var k in p.shopKeys)
+            {
+                var it = AvatarCatalog.Get(k);
+                if (it != null) offers.Add(it);
+            }
+            return offers;
+        }
+
+        /// <summary>Vrai s'il reste au moins une offre du jour à acheter.</summary>
+        public static bool AnyLeft(Profile p, string dayKey)
+        {
+            foreach (var it in Offers(p, dayKey)) if (!AvatarCatalog.Owns(p, it)) return true;
+            return false;
+        }
+
+        static List<AvatarItem> Draw(Profile p, string dayKey)
         {
             var pool = new List<AvatarItem>();
             foreach (var it in AvatarCatalog.All)

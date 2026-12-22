@@ -187,6 +187,7 @@ namespace Bascule
             Ui.Art = Art;
             BootCurtain.Create(_font); // même ciel et même logo que l'écran de chargement : pas de flash au démarrage
             Ui.Click = () => { _audio.Play(Sfx.Click, 1, 0.6f); _haptics.Light(); };
+            Ui.Sound = sfx => _audio.Play(sfx, 1, sfx == Sfx.Open || sfx == Sfx.Back ? 0.45f : 0.8f);
 
             _cam = Camera.main;
             if (_cam == null)
@@ -757,10 +758,42 @@ namespace Bascule
             Stats.Event("avatar_open");
         }
 
+        /// <summary>Écran d'où l'on a ouvert la saison : le bouton retour y revient (accueil ou Mon Basile).</summary>
+        UiScreen _seasonFrom;
+
+        public void LeaveSeason()
+        {
+            if (_seasonFrom == _avatar) ShowAvatar(); else GoHome();
+        }
+
+        /// <summary>Prend d'un coup tous les paliers atteints : un seul message, avec le total des pièces et des objets.</summary>
+        public void ClaimAllSeasonTiers()
+        {
+            int tiers = 0, coins = 0, items = 0;
+            string only = null;
+            for (int t = 1; t <= SeasonPath.Tier(Profile); t++)
+            {
+                var reward = SeasonPath.Rewards[Math.Max(0, Math.Min(SeasonPath.Rewards.Count - 1, t - 1))];
+                if (!SeasonPath.Claim(Profile, t)) continue;
+                tiers++;
+                if (reward.Item != null) { items++; only = AvatarCatalog.Get(reward.Item)?.Name(Loc.Language); } else coins += reward.Coins;
+                Stats.Event("season_claim", ("tier", t));
+            }
+            if (tiers == 0) return;
+            SaveProfile();
+            _toast.Reward(items > 0 ? Icon.Star : Icon.Coin, items > 0 ? Palette.Purple : Palette.Accent, Loc.Format("season_claimed_many", tiers),
+                items == 1 && only != null ? Loc.Format("av_new_item", only) : items > 0 ? Loc.Format("av_new_items", items) : "", coins);
+            _audio.Play(Sfx.Chime, 1, 0.9f);
+            _haptics.Light();
+            if (_season.Visible) _season.Refresh();
+            if (_home.Visible) _home.Refresh();
+        }
+
         public void ShowSeason()
         {
             if (Profile.avatarSeason < 1) return;
             FinalizeRun();
+            if (_current != _season) _seasonFrom = _current;
             Show(_season);
             Stats.Event("season_open", ("tier", SeasonPath.Tier(Profile)));
         }
@@ -770,6 +803,7 @@ namespace Bascule
         {
             if (!AvatarCatalog.Owns(Profile, it)) return;
             AvatarCatalog.Wear(Profile.avatar, it);
+            _audio.Play(Sfx.Equip, 1, 0.7f);
             SaveProfile();
             // Dans Mon Basile, le Basile de la partie est caché : on l'habille une seule fois, en quittant l'écran,
             // au lieu de redessiner toutes ses expressions à chaque pièce essayée.
@@ -820,7 +854,8 @@ namespace Bascule
                     Loc.Get("buy"), () =>
                     {
                         if (!AvatarCatalog.Buy(Profile, it)) return;
-                        Profile.seenItems.Add(it.Key);
+                        _audio.Play(Sfx.Buy, 1, 0.85f);
+                        if (!Profile.seenItems.Contains(it.Key)) Profile.seenItems.Add(it.Key);
                         AvatarCatalog.Wear(Profile.avatar, it);
                         SaveProfile();
                         ApplyMyLook();
@@ -849,7 +884,7 @@ namespace Bascule
             var item = reward.Item != null ? AvatarCatalog.Get(reward.Item) : null;
             if (item != null) _toast.Reward(Icon.Star, Palette.Purple, Loc.Format("season_claimed", tier), Loc.Format("av_new_item", item.Name(Loc.Language)), 0);
             else _toast.Reward(Icon.Coin, Palette.Accent, Loc.Format("season_claimed", tier), "", reward.Coins);
-            _audio.Play(Sfx.Click, 1, 0.8f);
+            _audio.Play(Sfx.Chime, 1, 0.9f);
             _haptics.Light();
             if (_season.Visible) _season.Refresh();
             if (_home.Visible) _home.Refresh();
@@ -2014,14 +2049,14 @@ namespace Bascule
         /// <summary>Pub récompensée choisie par le joueur, avec plafond quotidien.</summary>
         public void WatchRewarded(string placement, Action onReward)
         {
-            if (!AdPolicy.CanWatchRewarded(Tuning.ads, Profile.ads, LocalDay)) { _toast.Say(Loc.Get("free_coins_none")); return; }
+            if (!AdPolicy.CanWatchRewarded(Tuning.ads, Profile.ads, LocalDay)) { _toast.Say(Loc.Get("ad_cap")); return; }
             if (!_ads.CanShowRewarded) { _toast.Say(Loc.Get("ad_unavailable")); Stats.Event("ad_unavailable", ("placement", placement)); return; }
             if (AdBusy) return; // double toucher : une seule pub à la fois
             _adStarted = Time.realtimeSinceStartup;
             _ads.ShowRewarded(placement, ok =>
             {
                 _adStarted = -1f;
-                if (!ok) { _toast.Say(Loc.Get("ad_unavailable")); return; }
+                if (!ok) { _toast.Say(Loc.Get("ad_closed")); return; }
                 AdPolicy.OnRewardedWatched(Profile.ads, Now, LocalDay);
                 Stats.Event("ad_rewarded", ("placement", placement), ("today", Profile.ads.rewardedToday));
                 onReward?.Invoke();
@@ -2191,6 +2226,7 @@ namespace Bascule
                 Loc.Get("buy"), () =>
                 {
                     if (!EconomyRun.BuyHead(Profile, h)) return;
+                    _audio.Play(Sfx.Buy, 1, 0.85f);
                     Stats.Event("head_buy", ("id", h.Id), ("price", h.UnlockValue));
                     _toast.Say(Loc.Format("bought_head", h.Name(Loc.Language)), Icon.Face, Palette.Purple);
                     SelectHead(h.Id);
@@ -2203,6 +2239,7 @@ namespace Bascule
         /// <summary>Pas assez de pièces : on dit combien il manque et on propose la boutique.</summary>
         void MissingCoins(int price, Sprite image)
         {
+            _audio.Play(Sfx.Deny, 1, 0.8f);
             _confirm.Ask(Loc.Format("missing_coins", Loc.FormatScore(price - Profile.coins)), Loc.Get("p_coins_desc"), image,
                 Loc.Get("see_coins"), () => { ShowShop("manque"); _shop.ScrollToCoins(); }, Loc.Get("cancel"), null);
         }
@@ -2225,6 +2262,7 @@ namespace Bascule
                 Loc.Get("buy"), () =>
                 {
                     if (!Cosmetics.BuyPlank(Profile, s)) return;
+                    _audio.Play(Sfx.Buy, 1, 0.85f);
                     Stats.Event("plank_buy", ("id", s.Id), ("price", s.Price));
                     SaveProfile();
                     Session.SetPlank(s);
@@ -2261,7 +2299,7 @@ namespace Bascule
         {
             if (p == null) return;
             if (p.Kind == PrizeKind.Head) SelectHead(p.Head.Id);
-            else if (p.Kind == PrizeKind.Item) { WearAvatarItem(p.Item); Profile.seenItems.Add(p.Item.Key); SaveProfile(); }
+            else if (p.Kind == PrizeKind.Item) { WearAvatarItem(p.Item); if (!Profile.seenItems.Contains(p.Item.Key)) Profile.seenItems.Add(p.Item.Key); SaveProfile(); }
             else if (p.Kind == PrizeKind.Plank) TapPlank(p.Plank);
         }
 
@@ -2275,6 +2313,7 @@ namespace Bascule
                 Loc.Get("buy"), () =>
                 {
                     if (!StreakShield.Buy(Profile)) return;
+                    _audio.Play(Sfx.Buy, 1, 0.85f);
                     Stats.Event("shield_buy", ("stock", Profile.streakShields));
                     SaveProfile();
                     _toast.Say(Loc.Format("shield_stock", Profile.streakShields, StreakShield.Max), Icon.Calendar, Palette.Accent);
@@ -2402,6 +2441,9 @@ namespace Bascule
                 if (items.Count > 0 && _avatar.Visible) _avatar.Refresh();
             }
             SaveProfile();
+            // Écrit sur le disque avant de répondre au magasin : un achat payé n'est jamais perdu si l'appli est fermée
+            // juste après (le magasin considère le produit livré dès que cette fonction rend la main).
+            SaveService.Flush();
             _toast.Say(Loc.Get("thanks"), Icon.Heart, Palette.Primary);
             if (_shop.Visible) _shop.Refresh();
             if (_settings.Visible) _settings.Refresh();
@@ -3261,7 +3303,7 @@ namespace Bascule
                 else if (_current == _duelLobby) DuelCancel();
                 else if (_current == _duelResult) DuelHome();
                 else if (_current == _hud && Session.IsRunning) { if (_pause.Visible) ResumeGame(); else PauseGame(); }
-                else if (_current == _season) ShowAvatar();
+                else if (_current == _season) LeaveSeason();
                 else if (_current == _avatar || _current == _collection || _current == _leaderboard || _current == _settings || _current == _missions || _current == _shop) GoHome();
             }
         }

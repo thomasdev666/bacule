@@ -277,7 +277,12 @@ namespace Bascule.Core
         /// <summary>Pièces données au jour 7 si l'on a déjà toutes les planches.</summary>
         public const int PlankFallbackCoins = 600;
 
-        public static bool Available(GiftState g, string today) => g.lastDay != today;
+        /// <summary>
+        /// Un cadeau par jour, et seulement si la date a avancé depuis le dernier : reculer l'horloge du téléphone ne
+        /// redonne rien (on attend, on ne perd rien : la série reprend dès que la date dépasse celle du dernier cadeau).
+        /// </summary>
+        public static bool Available(GiftState g, string today) =>
+            g.lastDay != today && (string.IsNullOrEmpty(g.lastDay) || string.CompareOrdinal(today, g.lastDay) > 0);
 
         /// <summary>Protège-séries utilisés par le dernier cadeau récupéré (pour le dire au joueur).</summary>
         public static int ShieldsUsedLastClaim;

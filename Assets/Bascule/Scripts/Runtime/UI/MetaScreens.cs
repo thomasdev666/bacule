@@ -85,7 +85,7 @@ namespace Bascule.UI
         /// <summary>Barre de progression arrondie ; renvoie le remplissage (largeur à régler avec SetFill).</summary>
         public static RectTransform Bar(Transform parent, ArtCache art, Color fill, string name = "Barre")
         {
-            var track = Ui.Image(parent, art.Pill, new Color(0.17f, 0.18f, 0.26f, 0.22f), name, true);
+            var track = Ui.Image(parent, art.Pill, Palette.Track, name, true);
             CapsuleSlice.Attach(track);
             var fi = Ui.Image(track.transform, art.Pill, fill, "Remplissage", true);
             CapsuleSlice.Attach(fi);
@@ -239,6 +239,7 @@ namespace Bascule.UI
             var target = Ui.Icon(panel.transform, Art.IconSprite(Icon.Target), "Cible");
             target.color = new Color(1, 1, 1, 0.9f);
             Ui.Place(target.rectTransform, 0.5f, 1, 0, -70, 96, 96);
+            { var wg = target.gameObject.AddComponent<Wiggle>(); wg.Period = 3f; wg.Angle = 9f; }
             var label = Ui.Label(panel.transform, Loc.Get("daily_your_challenge"), 36, new Color(1, 1, 1, 0.85f));
             Ui.Place(label.rectTransform, 0.5f, 1, 0, -146, 760, 50);
             _challenge = Ui.Title(panel.transform, "", 60, Color.white);
@@ -261,6 +262,7 @@ namespace Bascule.UI
             Ui.Place(rule.rectTransform, 0.5f, 1, 0, -1000, 840, 100);
 
             _play = Ui.Button(card.transform, Loc.Get("play"), Palette.Play, () => { Hide(); App.Play(GameMode.Daily); }, Icon.Play, 60, "Jouer");
+            Juice.Sheen(_play, 3.2f, 1.2f);
             Ui.Place((RectTransform)_play.transform, 0.5f, 0, 0, 244, 760, 160);
             var back = Ui.Button(card.transform, Loc.Get("back"), Palette.Muted, Hide, null, 46, "Retour");
             Ui.Place((RectTransform)back.transform, 0.5f, 0, 0, 82, 520, 116);
@@ -365,6 +367,7 @@ namespace Bascule.UI
             Ui.Place(note.rectTransform, 0.5f, 1, 0, -1178, 840, 100);
 
             var go = Ui.Button(card.transform, Loc.Get("welcome_ok"), Palette.Play, () => { Hide(); App.AfterWelcome(); }, Icon.Play, 62, "Partir");
+            Juice.Sheen(go, 3.2f, 1.2f);
             Ui.Place((RectTransform)go.transform, 0.5f, 0, 0, 120, 760, 160);
             go.gameObject.AddComponent<Pulse>().Amount = 0.025f;
         }
@@ -410,6 +413,7 @@ namespace Bascule.UI
             Ui.Place((RectTransform)_claim.transform, 0.5f, 0, 0, 264, 760, 160);
             _double = Ui.Button(card.transform, Loc.Get("gift_double"), Palette.Purple, () => App.ClaimGift(true), Icon.Film, 52, "Doubler");
             Ui.Place((RectTransform)_double.transform, 0.5f, 0, 0, 90, 600, 132); // 30 px sous « Récupérer » (ils se touchaient)
+            Juice.Sheen(_claim, 2.8f, 0.8f);
         }
 
         public override void Refresh()
@@ -431,6 +435,8 @@ namespace Bascule.UI
                 float y = -(row * (Tile + TileGap)) - (big ? 2 * (Tile + TileGap) - row * (Tile + TileGap) : 0f);
                 DayTile(d, todayIndex, week, t, p, x, y, w, h, big);
             }
+            // À l'ouverture, les sept jours se posent l'un après l'autre.
+            if (Opening) Juice.Cascade(_days, 0, 0.05f, 8, 0.1f);
             var item = DailyGift.ItemOf(t, todayIndex, week);
             int coins = DailyGift.Amount(t, todayIndex, week);
             Ui.ButtonLabel(_claim).text = Loc.Get("gift_claim_now");
@@ -463,8 +469,9 @@ namespace Bascule.UI
             else
             {
                 string text = big ? Loc.Get("gift_big") + (now ? " · " + Loc.Get("gift_today") : next ? " · " + Loc.Get("gift_tomorrow") : "") : Loc.Format("gift_day", d);
-                var label = Ui.Title(tile.transform, text, big ? 44 : 40, now ? Palette.Primary : next ? Palette.Secondary : Palette.Ink);
-                Ui.Plain(label);
+                // Blanc cerné sur la tuile orange du jour (le rouge ne s'y lisait pas) ; clair sur le panneau bleu.
+                var label = Ui.Title(tile.transform, text, big ? 44 : 40, now ? Color.white : next ? Palette.Accent : Palette.Ink);
+                if (!now) Ui.Plain(label);
                 if (big) { label.alignment = TextAnchor.MiddleLeft; Ui.Place(label.rectTransform, 0, 1, 36, -46, 800, 56, 0, 0.5f); }
                 else Ui.Place(label.rectTransform, 0.5f, 1, 0, -40, w - 20, 52);
             }
@@ -519,7 +526,7 @@ namespace Bascule.UI
                 // Planche : large et basse ; coffre, tête ou pièces : un carré à gauche.
                 if (item == GiftItem.Plank) Ui.Place(visual, 0, 0.5f, 40, -16, 420, 130, 0, 0.5f);
                 else Ui.Place(visual, 0, 0.5f, 150, -10, 180, item == GiftItem.Chest ? 162 : 180, 0.5f, 0.5f);
-                var cap = Ui.Title(tile.transform, caption, 44, Palette.Purple);
+                var cap = Ui.Title(tile.transform, caption, 44, Palette.Ink);
                 Ui.Plain(cap);
                 cap.alignment = TextAnchor.MiddleLeft;
                 Ui.Place(cap.rectTransform, 0, 0.5f, 490, 20, 360, 60, 0, 0.5f);
@@ -552,6 +559,8 @@ namespace Bascule.UI
                     Ui.Place(cap.rectTransform, 0.5f, 0, 0, 40, w - 24, 52);
                 }
             }
+            // Le cadeau d'aujourd'hui s'agite sur sa tuile : c'est lui qu'on vient chercher.
+            if (now) { var wg = visual.gameObject.AddComponent<Wiggle>(); wg.Period = 2.2f; wg.Angle = 7f; }
             if (big && done)
             {
                 var ok = Ui.Image(tile.transform, Art.Circle, Palette.Success, "Fait");
@@ -857,9 +866,14 @@ namespace Bascule.UI
                 var item = it;
                 Color tint = it.Rarity == Rarity.Legendary ? ArtCache.Hex("#E0A21E") : it.Rarity == Rarity.Epic ? ArtCache.Hex("#8A4BE8")
                     : it.Rarity == Rarity.Rare ? ArtCache.Hex("#3A7BE0") : ArtCache.Hex("#566089");
-                var card = Ui.Image(grid, Art.Panel, tint, "Offre", true);
+                bool mine = AvatarCatalog.Owns(p, it);
+                var card = Ui.Image(grid, Art.Panel, mine ? Palette.Done : tint, "Offre", true);
                 card.raycastTarget = true;
-                card.gameObject.AddComponent<Button>().onClick.AddListener(() => { Ui.Click?.Invoke(); App.OfferAvatarItem(item, Refresh); });
+                if (!mine)
+                {
+                    card.gameObject.AddComponent<Button>().onClick.AddListener(() => { Ui.Click?.Invoke(); App.OfferAvatarItem(item, Refresh); });
+                    card.gameObject.AddComponent<PressScale>();
+                }
                 var shine = Ui.Image(card.transform, Art.SoftDisc, new Color(1, 1, 1, 0.14f), "Reflet");
                 Ui.Place(shine.rectTransform, 0.5f, 1, 0, -50, 420, 160);
                 var ic = Ui.Icon(card.transform, Art.ItemIcon(it), "Objet");
@@ -875,9 +889,9 @@ namespace Bascule.UI
                 var row = price.gameObject.AddComponent<HorizontalLayoutGroup>();
                 row.childAlignment = TextAnchor.MiddleCenter; row.spacing = 10;
                 row.childControlWidth = row.childControlHeight = true; row.childForceExpandWidth = row.childForceExpandHeight = false;
-                var coin = Ui.Icon(price.transform, Art.IconSprite(Icon.Coin));
+                var coin = Ui.Icon(price.transform, Art.IconSprite(mine ? Icon.Check : Icon.Coin));
                 Ui.Size(coin, 50, 50);
-                var pt = Ui.Title(price.transform, Loc.FormatScore(it.UnlockValue), 44, Palette.Accent);
+                var pt = Ui.Title(price.transform, mine ? Loc.Get("owned") : Loc.FormatScore(it.UnlockValue), 44, mine ? Palette.Ink : Palette.Accent);
                 Ui.Size(pt, 64, 220);
             }
         }
