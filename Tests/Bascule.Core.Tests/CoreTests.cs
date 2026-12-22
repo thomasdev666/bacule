@@ -2161,7 +2161,8 @@ namespace Bascule.Core.Tests
             Assert.True(DailyChallenge.Track(merges, new RunStats { Merges = 75 }).Done);
             Assert.AreEqual(60, DailyChallenge.Track(merges, new RunStats { Merges = 75 }).Current, "plafonné à l'objectif");
             var clean = new DailyChallenge.Def { Key = "clean_score", A = 3000, Met = r => r.Score >= 3000 && r.LostWeights == 0 };
-            Assert.True(DailyChallenge.Track(clean, new RunStats { Score = 1200, LostWeights = 1 }).Failed);
+            Assert.False(DailyChallenge.Track(clean, new RunStats { Score = 1200, LostWeights = DailyChallenge.CleanMax }).Failed, "quelques poids perdus sont permis");
+            Assert.True(DailyChallenge.Track(clean, new RunStats { Score = 1200, LostWeights = DailyChallenge.CleanMax + 1 }).Failed);
             var hold = DailyChallenge.Track(new DailyChallenge.Def { Key = "hold", A = 180, Met = r => r.Seconds >= 180 }, new RunStats { Seconds = 90.6f });
             Assert.True(hold.Time); Assert.AreEqual(90, hold.Current);
             // Chacun des 28 défis a une valeur à suivre.
@@ -2356,7 +2357,7 @@ namespace Bascule.Core.Tests
             var hold = new Mission { kind = MissionKind.HoldSeconds, target = 120 };
             Missions.Step(hold, new RunStats { Seconds = 125.4f }); Assert.AreEqual(125, hold.progress);
             var clean = new Mission { kind = MissionKind.CleanScore, target = 1500 };
-            Missions.Step(clean, new RunStats { Score = 3000, LostWeights = 1 }); Assert.AreEqual(0, clean.progress, "un poids perdu : ne compte pas");
+            Missions.Step(clean, new RunStats { Score = 3000, LostWeights = DailyChallenge.CleanMax + 1 }); Assert.AreEqual(0, clean.progress, "trop de poids perdus : ne compte pas");
             Missions.Step(clean, new RunStats { Score = 1600, LostWeights = 0 }); Assert.AreEqual(1600, clean.progress);
             Assert.AreEqual("Tiens 2 min sans faire tomber Basile", Loc.MissionText(new Mission { kind = MissionKind.HoldSeconds, target = 120 }));
             Assert.AreEqual("1 min 30", Loc.FormatDuration(90));

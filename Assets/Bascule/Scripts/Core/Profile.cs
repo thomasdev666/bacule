@@ -510,6 +510,12 @@ namespace Bascule.Core
     public static class DailyChallenge
     {
         public const int Reward = 150;
+        /// <summary>
+        /// Défis « propres » : on peut perdre au plus ce nombre de poids. « Aucun poids perdu » n'arrivait dans aucune
+        /// partie simulée : un défi jugé impossible fait décrocher du rendez-vous quotidien. Le nombre est écrit dans
+        /// les textes « dc_clean_… » et « m_CleanScore » (Loc) : garder les deux synchronisés.
+        /// </summary>
+        public const int CleanMax = 3;
 
         /// <summary>Un défi : texte (clé Loc « dc_… » et ses deux nombres) et condition de réussite.</summary>
         public sealed class Def
@@ -529,33 +535,33 @@ namespace Bascule.Core
         public static readonly Def[] All =
         {
             D("combo", 4, 0, r => r.BestChain >= 4),
-            D("clean_score", 3000, 0, r => r.Score >= 3000 && r.LostWeights == 0),
+            D("clean_score", 3000, 0, r => r.Score >= 3000 && r.LostWeights <= CleanMax),
             D("hold", 180, 0, r => r.Seconds >= 180),
             D("score", 5000, 0, r => r.Score >= 5000),
             D("balloon", 1, 0, r => r.Balloons >= 1),
             D("merges", 60, 0, r => r.Merges >= 60),
             D("save", 95, 0, r => r.BestSave >= 0.95f),
             D("score_combo", 4000, 4, r => r.Score >= 4000 && r.BestChain >= 4),
-            D("clean_value", 64, 0, r => r.MaxValue >= 64 && r.LostWeights == 0),
-            D("drops", 150, 0, r => r.Drops >= 150),
-            D("clean_hold", 150, 0, r => r.Seconds >= 150 && r.LostWeights == 0),
+            D("clean_value", 64, 0, r => r.MaxValue >= 64 && r.LostWeights <= CleanMax),
+            D("drops", 110, 0, r => r.Drops >= 110),
+            D("clean_hold", 150, 0, r => r.Seconds >= 150 && r.LostWeights <= CleanMax),
             D("combo", 5, 0, r => r.BestChain >= 5),
             D("gust", 1, 0, r => r.Gusts >= 1),
             D("score_save", 3000, 90, r => r.Score >= 3000 && r.BestSave >= 0.9f),
             D("merges", 80, 0, r => r.Merges >= 80),
-            D("clean_combo", 4, 0, r => r.BestChain >= 4 && r.LostWeights == 0),
-            D("hold", 240, 0, r => r.Seconds >= 240),
+            D("clean_combo", 4, 0, r => r.BestChain >= 4 && r.LostWeights <= CleanMax),
+            D("hold", 200, 0, r => r.Seconds >= 200),
             D("score", 6000, 0, r => r.Score >= 6000),
-            D("clean_balloon", 1, 0, r => r.Balloons >= 1 && r.LostWeights == 0),
-            D("clean_merges", 50, 0, r => r.Merges >= 50 && r.LostWeights == 0),
+            D("clean_balloon", 1, 0, r => r.Balloons >= 1 && r.LostWeights <= CleanMax),
+            D("clean_merges", 50, 0, r => r.Merges >= 50 && r.LostWeights <= CleanMax),
             D("hold_combo", 120, 4, r => r.Seconds >= 120 && r.BestChain >= 4),
             D("balloon", 2, 0, r => r.Balloons >= 2),
-            D("clean_score", 4500, 0, r => r.Score >= 4500 && r.LostWeights == 0),
-            D("drops_clean", 100, 0, r => r.Drops >= 100 && r.LostWeights == 0),
+            D("clean_score", 4500, 0, r => r.Score >= 4500 && r.LostWeights <= CleanMax),
+            D("drops_clean", 100, 0, r => r.Drops >= 100 && r.LostWeights <= CleanMax),
             D("score_save", 4500, 90, r => r.Score >= 4500 && r.BestSave >= 0.9f),
-            D("value_combo", 64, 4, r => r.MaxValue >= 64 && r.BestChain >= 4),
-            D("gust", 2, 0, r => r.Gusts >= 2),
-            D("clean_hold", 200, 0, r => r.Seconds >= 200 && r.LostWeights == 0),
+            D("value_combo", 64, 5, r => r.MaxValue >= 64 && r.BestChain >= 5),
+            D("score_combo", 3000, 5, r => r.Score >= 3000 && r.BestChain >= 5),
+            D("clean_hold", 200, 0, r => r.Seconds >= 200 && r.LostWeights <= CleanMax),
         };
 
         static readonly DateTime Origin = new DateTime(2026, 1, 1);
@@ -603,7 +609,7 @@ namespace Bascule.Core
             else if (k.Contains("save")) p.Current = (int)(r.BestSave * 100f);
             else if (k.Contains("combo")) p.Current = r.BestChain;
             p.Current = Math.Min(p.Current, p.Target);
-            p.Failed = k.Contains("clean") && r.LostWeights > 0;
+            p.Failed = k.Contains("clean") && r.LostWeights > CleanMax;
             p.Done = Met(d, r);
             if (p.Done) p.Failed = false;
             return p;

@@ -99,6 +99,20 @@ purchase("bascule.coins.large", "6 000 pièces", coins("coins_6", 680))
 purchase("bascule.legends", "Pack Légendes", legends, theme=4)
 
 
+def season_pass(img):
+    """Passe Premium de la saison : ses lots les plus marquants (icônes exportées par ArtPreview « basile »)."""
+    def item(key):
+        return sp.load(f"basile/items/{key}.png")
+    for key, (x, y, w, r) in zip(("acc_IceCrown", "acc_DragonHood", "top_41", "acc_NeonShades", "acc_Knight"),
+                                 ((215, 265, 330, 8), (809, 275, 340, -8), (225, 610, 300, -6), (800, 625, 320, 6), (512, 430, 470, 0))):
+        put(img, item(key), x, y, w, rot=r)
+    put(img, sp.load("ui/icon_Crown.png"), 512, 150, 150)
+
+
+if os.path.exists(os.path.join(ART, "basile", "items", "acc_Knight.png")):
+    purchase("bascule.pass.s1", "Passe Premium", season_pass, tint="Accent")
+
+
 # ============================================================================ Événements dans l'app
 
 def duel(w, h):

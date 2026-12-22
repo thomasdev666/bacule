@@ -523,7 +523,7 @@ namespace Bascule.Core
                     case MissionKind.Balloon: m.progress += r.Balloons; break;
                     case MissionKind.SurviveGusts: m.progress = Math.Max(m.progress, r.Gusts); break;
                     case MissionKind.HoldSeconds: m.progress = Math.Max(m.progress, (int)r.Seconds); break;
-                    case MissionKind.CleanScore: if (r.LostWeights == 0) m.progress = Math.Max(m.progress, r.Score); break;
+                    case MissionKind.CleanScore: if (r.LostWeights <= DailyChallenge.CleanMax) m.progress = Math.Max(m.progress, r.Score); break;
                 }
         }
 

@@ -157,6 +157,15 @@ namespace Bascule.Core
                 case "head_buy": Count(p, StatsProtocol.HeadBought, 1, localNow); break;
                 case "plank_buy": Count(p, StatsProtocol.PlankBought, 1, localNow); break;
                 case "surprise_open": Count(p, StatsProtocol.Surprise, 1, localNow); break;
+                case "duel_invite":
+                case "duel_invite_friend":
+                case "duel_challenge_friend":
+                case "friend_share": Count(p, StatsProtocol.Invites, 1, localNow); break;
+                case "duel_link": Count(p, StatsProtocol.LinkOpens, 1, localNow); break;
+                case "friend_add": Count(p, StatsProtocol.FriendAdds, 1, localNow); break;
+                case "pass_offer": Count(p, StatsProtocol.PassOffers, 1, localNow); break;
+                case "pass_claim":
+                case "season_claim": Count(p, StatsProtocol.SeasonClaims, 1, localNow); break;
                 case "head_unlocked": Step(p, StatsProtocol.Head2, localNow); break;
                 case "notif_permission": if (Truthy(data, "granted")) Step(p, StatsProtocol.NotifYes, localNow); break;
             }

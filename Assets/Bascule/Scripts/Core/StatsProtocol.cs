@@ -70,6 +70,9 @@ namespace Bascule.Core
         public const string ShopOpen = "shop_open", HeadsOpen = "heads_open", BoardOpen = "board_open", DuelOpen = "duel_open";
         public const string MissionsOpen = "missions_open", SettingsOpen = "settings_open", Gift = "gift", Wheel = "wheel";
         public const string HeadBought = "head_bought", PlankBought = "plank_bought", Surprise = "surprise";
+        // Bouche-à-oreille (invitations et codes envoyés, jeu ouvert par un lien, amis ajoutés) et passe de saison.
+        public const string Invites = "invites", LinkOpens = "link_opens", FriendAdds = "friend_adds";
+        public const string PassOffers = "pass_offers", SeasonClaims = "season_claims";
 
         static readonly HashSet<string> CohortNames = Build(
             new[] { Install, Welcome, PseudoDone, Game1Start, Game1End, Game1Quit, Game2Start, Game3End, Game5End, Game10End, Game25End,
@@ -80,7 +83,7 @@ namespace Bascule.Core
         {
             Dau, DauNew, Sessions, Games, GamesQuit, Minutes, Duels, DuelsRanked, Chests, AdRewarded, AdInterstitial, BannerGames,
             Buys, Revives, Shares, ShopOpen, HeadsOpen, BoardOpen, DuelOpen, MissionsOpen, SettingsOpen, Gift, Wheel,
-            HeadBought, PlankBought, Surprise,
+            HeadBought, PlankBought, Surprise, Invites, LinkOpens, FriendAdds, PassOffers, SeasonClaims,
         };
 
         static HashSet<string> Build(string[] names, int[] days, int scoreBuckets, int timeBuckets)

@@ -50,3 +50,7 @@ Vérification : `python3 Tools/verif_publication.py ../bacule-ios --rapide` doit
 ## Réglages (`bascule_tuning.json`, section `league`)
 
 Points (`winPoints`…), tailles des divisions (`legendPlaces`, `elitePlaces`, `challengerPlaces`), pièces (`legendCoins`…), temps de recherche (`searchSeconds`), fantômes (`ghostSnapshotsPerSecond`, `ghostMinSeconds`, `ghostMaxAgeDays`). Quand il y aura plus de joueurs, élargir les divisions ici (une mise à jour du jeu est nécessaire : le fichier est dans l'application).
+
+## Sablier de pose (duel)
+
+En duel (amical, classé, contre un fantôme), le poids tenu tombe tout seul au bout de `duel.holdSeconds` (6 s), là où il est. Les trois dernières secondes s'annoncent par un chiffre et un tic. Sans cette règle, la meilleure tactique était de poser deux poids puis d'attendre que l'autre tombe. Les parties solo ne changent pas ; les fantômes déjà enregistrés rejouent leurs photos telles quelles.

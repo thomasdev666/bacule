@@ -81,7 +81,15 @@
     return;
   }
   document.getElementById("code").textContent = code;
-  var store = document.getElementById("store").href;
+  // Android : le lien du Play Store quand le jeu y est public (PLAY_READY), jamais l'App Store d'Apple.
+  var PLAY_READY = false;
+  var isAndroid = /Android/i.test(navigator.userAgent || "");
+  var storeLink = document.getElementById("store");
+  if (isAndroid) {
+    if (PLAY_READY) storeLink.href = "https://play.google.com/store/apps/details?id=fr.orpheex.bascule";
+    else storeLink.style.display = "none";
+  }
+  var store = isAndroid && !PLAY_READY ? "" : storeLink.href;
 
   // Ouvre le jeu s'il est installé ; sinon (la page reste affichée), l'App Store.
   document.getElementById("open").addEventListener("click", function () {
@@ -95,7 +103,8 @@
     setTimeout(function () {
       if (!left && document.visibilityState === "visible") {
         ok.textContent = "Bascule n'est pas encore installé : installe-le puis entre le code " + code + ".";
-        location.href = store;
+        if (store) location.href = store;
+        else ok.textContent = "Bascule arrive bientôt sur Android. Garde ce code : " + code + ".";
       }
     }, 1600);
   });

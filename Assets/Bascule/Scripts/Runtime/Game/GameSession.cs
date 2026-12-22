@@ -782,6 +782,13 @@ namespace Bascule
                 case State.Losing:
                     _loseTimer -= dt;
                     if (_photoTimer > 0 && (_photoTimer -= dt) <= 0) TakePhoto();
+                    // « Encore une » : après 0,8 s (temps réel, la photo de la chute est prise), un toucher passe la chute.
+                    _loseReal += Time.unscaledDeltaTime;
+                    if (_loseReal > 0.8f && _photoTimer <= 0 && PointerInput.Read(out _, out bool skip, out _, out _) && skip)
+                    {
+                        _loseTimer = 0f;
+                        _slowMo = 0f;
+                    }
                     if (_loseTimer <= 0)
                     {
                         Current = State.Over;
@@ -806,9 +813,32 @@ namespace Bascule
         /// <summary>Duel : le poids est là mais on ne peut pas encore le lâcher (compte à rebours).</summary>
         public bool InputLocked { get; set; }
 
+        float _heldTime, _loseReal;
+        int _holdTick;
+
         void HandleAim()
         {
             if (InputLocked) { _dragging = false; return; }
+            if (Mode == GameMode.Duel && _held != null)
+            {
+                // Sablier de pose (duel) : le poids tombe tout seul au bout de holdSeconds. Les trois dernières secondes
+                // s'annoncent (chiffre et tic) : attendre que l'autre tombe n'est plus une tactique.
+                _heldTime += Time.deltaTime;
+                float left = DuelRules.HoldLeft(_heldTime, _t.duel);
+                int tick = Mathf.CeilToInt(left);
+                if (left <= 3f && tick != _holdTick && tick >= 1)
+                {
+                    _holdTick = tick;
+                    _fx.Text((Vector2)_held.transform.position + new Vector2(0, 0.9f), tick.ToString(), Color.white, 0.9f, 0.7f);
+                    _audio.Play(Sfx.Click);
+                }
+                if (DuelRules.HoldExpired(_heldTime, _t.duel))
+                {
+                    _dragging = false;
+                    Drop();
+                    return;
+                }
+            }
             if (!PointerInput.Read(out var screen, out bool pressed, out bool held, out bool released)) return;
             if (pressed && !PointerInput.OverUi(screen)) _dragging = true;
             if (!_dragging) return;
@@ -842,6 +872,8 @@ namespace Bascule
             _held = WeightBody.Create(_weightsRoot, _seq.Current, _art, _font, _t.weights, _material);
             _held.SetHeld(true);
             _held.PopIn(0.4f);
+            _heldTime = 0f;
+            _holdTick = 0;
             float hw = AimLimit(_held.Size);
             _aimX = Mathf.Clamp(_aimX, -hw, hw);
             _held.transform.position = new Vector3(_aimX, SpawnY(), 0);
@@ -1234,6 +1266,7 @@ namespace Bascule
             LoseStarted?.Invoke();
             _lossSnapshot = Capture();
             Current = State.Losing;
+            _loseReal = 0f;
             _loseTimer = 2.6f; // le temps de voir la mascotte tomber, rebondir et voir trente-six chandelles
             if (_held != null) { Destroy(_held.gameObject); _held = null; }
             _dragging = false;

@@ -55,3 +55,7 @@ Les revenus restent dans LevelPlay (pubs) et App Store Connect / Play Console (a
 2. Sa traduction dans `Core/PlayStats.OnEvent` (ou un appel direct à `PlayStats.Step` / `PlayStats.Count`).
 3. Une ligne dans `Tools/stats_report.py` (`FUNNEL` pour une étape).
 4. Redéployer le module (`Tools/deploy_push_module.py`) **avant** de publier la version du jeu qui l'envoie (sinon ce compteur est ignoré par l'ancien module, sans rien casser).
+
+## Compteurs ajoutés avec la saison 1
+
+Par jour, toujours sans identifiant : `invites` (invitations au duel et codes ami envoyés), `link_opens` (jeu ouvert par un lien d'invitation), `friend_adds` (amis ajoutés), `pass_offers` (ouvertures de la fenêtre du passe Premium), `season_claims` (lots de saison récupérés). Le rapport les affiche dans « Bouche-à-oreille et saison ». **Le module `BasculePush` doit être redéployé avant la sortie de cette version** (`python3 Tools/deploy_push_module.py`), sinon le serveur ignore ces noms.

@@ -3,14 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Bascule – Orphex</title>
-<meta name="description" content="Bascule, le jeu d'équilibre où Basile tient sa planche. Aide, contact et confidentialité.">
+<title>Bascule : pose les poids, tiens bon !</title>
+<meta name="description" content="Bascule, le jeu d'équilibre gratuit : pose les poids, fusionne-les, défie tes amis en duel en direct.">
+<!-- Bandeau « Ouvrir dans l'App Store » de Safari, et aperçu du lien dans les messageries. -->
+<meta name="apple-itunes-app" content="app-id=6831568074">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Bascule : pose les poids, tiens bon !">
+<meta property="og:description" content="Le jeu d'équilibre gratuit. Fusionne les poids, bats ton record, défie tes amis en direct.">
+<meta property="og:image" content="https://orpheex.fr/bascule/partage.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://orpheex.fr/bascule/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icone.png">
+<link rel="apple-touch-icon" href="icone.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
-  <h1>Bascule</h1>
-  <p>Aide Basile à garder sa planche en équilibre : fais tomber des poids, fusionne les poids identiques, envole le 128 et bats ton record.</p>
+  <section class="hero">
+    <img class="icon" src="icone.png" alt="" width="96" height="96">
+    <h1>Bascule</h1>
+    <p class="tagline">Pose les poids, tiens bon !</p>
+    <img class="shot" src="partage.jpg" alt="Basile tient sa planche en équilibre sous une pile de poids" width="1200" height="630">
+    <p>Aide Basile à garder sa planche en équilibre : pose les poids, fusionne les poids identiques, fais s'envoler le 128 et bats ton record. Puis défie tes amis en duel en direct.</p>
+    <p class="stores">
+      <a class="store" id="ios" href="https://apps.apple.com/app/id6831568074">Télécharger sur l'App Store</a>
+      <a class="store" id="android" href="https://play.google.com/store/apps/details?id=fr.orpheex.bascule" hidden>Disponible sur Google Play</a>
+    </p>
+    <p class="muted" id="soon" hidden>Bascule arrive bientôt sur Android.</p>
+    <p class="muted">Gratuit. Jouable hors ligne, d'une seule main.</p>
+  </section>
 
   <h2>Aide</h2>
   <ul>
@@ -31,5 +54,19 @@
   <p><a href="confidentialite.html">Politique de confidentialité de Bascule</a></p>
 </main>
 <footer>Bascule est édité par Orphex – <a href="https://orpheex.fr">orpheex.fr</a></footer>
+<script>
+(function () {
+  // Passer à true le jour où le jeu est publié (public) sur Google Play : le bouton Android apparaît.
+  var PLAY_READY = false;
+  var ua = navigator.userAgent || "";
+  var android = /Android/i.test(ua), apple = /iPhone|iPad|iPod/i.test(ua);
+  var ios = document.getElementById("ios"), play = document.getElementById("android"), soon = document.getElementById("soon");
+  if (PLAY_READY) play.hidden = false;
+  if (android) {
+    ios.hidden = true;
+    if (!PLAY_READY) soon.hidden = false;
+  } else if (apple) play.hidden = true;
+})();
+</script>
 </body>
 </html>

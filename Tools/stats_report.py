@@ -163,6 +163,16 @@ def main():
                   f"{a.get('ad_inter', 0) / dau:10.2f} {pct(a.get('banner_games', 0), games + quit_):>8} {a.get('buys', 0):6d}")
         print("(Min/j : minutes de partie par joueur actif ; Bannière : parties avec bannière)")
 
+        # Bouche-à-oreille et passe de saison (compteurs ajoutés avec la saison 1 : 0 avant).
+        print("\n=== Bouche-à-oreille et saison, par jour ===")
+        print("Jour         Partages Invitations Liens ouverts Amis ajoutés Offres passe Lots saison")
+        for d in sorted(active):
+            a = active[d]
+            print(f"{d}  {a.get('shares', 0):8d} {a.get('invites', 0):11d} {a.get('link_opens', 0):13d} {a.get('friend_adds', 0):12d} "
+                  f"{a.get('pass_offers', 0):12d} {a.get('season_claims', 0):11d}")
+        print("(Invitations : invitations au duel et codes ami envoyés ; Liens ouverts : jeu ouvert par un lien d'invitation ;")
+        print(" Offres passe : ouvertures de la fenêtre du passe Premium)")
+
     if want_csv:
         os.makedirs(os.path.join(ROOT, "Exports"), exist_ok=True)
         for kind, rows, name in (("c", cohorts, "stats_cohortes.csv"), ("j", active, "stats_jours.csv")):

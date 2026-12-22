@@ -23,6 +23,11 @@ namespace Bascule.Core
     {
         /// <summary>Compte à rebours avant le début (secondes).</summary>
         public float countdownSeconds = 3f;
+        /// <summary>
+        /// Sablier de pose : en duel, un poids tenu plus longtemps tombe tout seul là où il est. Sans lui, la meilleure
+        /// tactique serait d'attendre que l'autre tombe. 0 = pas de limite. Les duels solo et les fantômes enregistrés ne changent pas.
+        /// </summary>
+        public float holdSeconds = 6f;
         /// <summary>La planche devient plus sensible à partir de ce temps (s), de sensitivityPerMinute par minute, jusqu'à sensitivityMax.</summary>
         public float pressureFromSeconds = 20f;
         public float sensitivityPerMinute = 0.3f;
@@ -77,6 +82,13 @@ namespace Bascule.Core
 
     public static class DuelRules
     {
+        /// <summary>Secondes restantes avant que le poids tenu tombe tout seul (sablier de pose). Infini sans limite.</summary>
+        public static float HoldLeft(float heldSeconds, DuelTuning t) =>
+            t == null || t.holdSeconds <= 0f ? float.PositiveInfinity : Math.Max(0f, t.holdSeconds - Math.Max(0f, heldSeconds));
+
+        /// <summary>Le poids tenu doit tomber maintenant.</summary>
+        public static bool HoldExpired(float heldSeconds, DuelTuning t) => HoldLeft(heldSeconds, t) <= 0f;
+
         /// <summary>Sensibilité de la planche selon le temps de duel (la pression monte, même si on ne marque pas).</summary>
         public static float Sensitivity(float seconds, DuelTuning t)
         {

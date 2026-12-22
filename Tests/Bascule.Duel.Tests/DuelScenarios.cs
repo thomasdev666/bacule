@@ -81,6 +81,21 @@ namespace Bascule.DuelTests
         // ------------------------------------------------------------------ Démarrage
 
         [Test]
+        public void HeldWeightDropsByItselfSoWaitingIsNotATactic()
+        {
+            var t = new DuelTuning();
+            Assert.That(t.holdSeconds, Is.GreaterThan(0f), "le sablier de pose est actif par défaut");
+            Assert.IsFalse(DuelRules.HoldExpired(0f, t));
+            Assert.IsFalse(DuelRules.HoldExpired(t.holdSeconds - 0.1f, t));
+            Assert.IsTrue(DuelRules.HoldExpired(t.holdSeconds, t), "au bout du temps, le poids tombe");
+            Assert.That(DuelRules.HoldLeft(t.holdSeconds - 2f, t), Is.EqualTo(2f).Within(0.001f));
+            // Sur toute la durée d'un duel, un joueur immobile pose donc au moins un poids toutes les holdSeconds.
+            Assert.That(180f / t.holdSeconds, Is.GreaterThanOrEqualTo(20f));
+            t.holdSeconds = 0f;
+            Assert.IsFalse(DuelRules.HoldExpired(999f, t), "0 = pas de limite");
+        }
+
+        [Test]
         public void SideBySideSameWifiStartsFastAndEnds()
         {
             var (w, host, guest) = Pair(guestFall: 20f);

@@ -944,6 +944,9 @@ namespace Bascule.UI
 
         }
 
+        int _goalBest = -1;
+        AvatarItem _goalItem;
+
         void UpdateProgress(int score)
         {
             // Saison : les têtes de score n'existent plus. La jauge vise le record à battre, un but vrai à chaque partie.
@@ -952,6 +955,23 @@ namespace Bascule.UI
                 int best = App.Profile.bestScore;
                 _progress.SetActive(best > 0 && !(App.Duel != null && App.Duel.InMatch));
                 if (best <= 0) return;
+                // Le record battu, la jauge vise la prochaine pièce d'avatar qui se gagne au score : toujours un but en vue.
+                if (_goalBest != best)
+                {
+                    _goalBest = best;
+                    _goalItem = null;
+                    foreach (var it in AvatarCatalog.All)
+                        if (it.Unlock == ItemUnlock.Score && it.UnlockValue > best && (_goalItem == null || it.UnlockValue < _goalItem.UnlockValue)) _goalItem = it;
+                }
+                if (score >= best && _goalItem != null)
+                {
+                    float g = Mathf.Clamp01((score - best) / (float)Mathf.Max(1, _goalItem.UnlockValue - best));
+                    _progressFillRt.sizeDelta = new Vector2(Mathf.Max(34f, ProgressWidth * g), 0);
+                    var pic = Art.ItemIcon(_goalItem) ?? Art.IconSprite(Icon.Star);
+                    if (_nextHead.sprite != pic) _nextHead.sprite = pic;
+                    _nextHead.color = Color.white;
+                    return;
+                }
                 float k = Mathf.Clamp01(score / (float)best);
                 _progressFillRt.sizeDelta = new Vector2(Mathf.Max(34f, ProgressWidth * k), 0);
                 var cup = Art.IconSprite(Icon.Trophy);
