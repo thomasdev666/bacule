@@ -1726,7 +1726,9 @@ namespace Bascule
             var o = Duel.Outcome;
             int coins;
             // Victoire « creuse » en classé : l'adversaire est parti dès le début. Ni points, ni victoire comptée.
-            bool hollow = Duel.Ranked && League.HollowWin(o, Duel.ByForfeit && o == DuelOutcome.Win, Duel.MySeconds, Tuning.league);
+            // Victoire « sans jouer » (presque aucun poids posé soi-même) : même traitement.
+            bool idle = Duel.Ranked && League.IdleWin(o, Session.OwnDrops, Tuning.league);
+            bool hollow = Duel.Ranked && (idle || League.HollowWin(o, Duel.ByForfeit && o == DuelOutcome.Win, Duel.MySeconds, Tuning.league));
             // Ce qui compte comme une vraie victoire (tête « Challenger », mission « gagner un duel ») : contre un joueur,
             // dans un duel qui a vraiment eu lieu.
             var counted = (Duel.VsGhost || hollow) && o == DuelOutcome.Win ? DuelOutcome.Draw : o;
@@ -1742,7 +1744,7 @@ namespace Bascule
             if (Duel.Ranked)
             {
                 string week = League.WeekKey(DateTime.UtcNow);
-                LastLeaguePoints = League.Award(Profile.league, week, o, Duel.VsGhost, Duel.IForfeited, Duel.ByForfeit && o == DuelOutcome.Win, Duel.MySeconds, Tuning.league);
+                LastLeaguePoints = League.Award(Profile.league, week, o, Duel.VsGhost, Duel.IForfeited, idle || (Duel.ByForfeit && o == DuelOutcome.Win), idle ? 0f : Duel.MySeconds, Tuning.league);
                 if (Profile.league.points > 0) Leaderboard.Enqueue(League.Board, Profile.league.points, AvatarCatalog.LegacyHead(Profile), week);
                 Leaderboard.Flush(TodayKey);
                 Stats.Event("ranked_end", ("outcome", o.ToString()), ("ghost", Duel.VsGhost ? 1 : 0), ("points", LastLeaguePoints), ("week_points", Profile.league.points));

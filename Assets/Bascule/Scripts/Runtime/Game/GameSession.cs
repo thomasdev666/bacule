@@ -406,6 +406,7 @@ namespace Bascule
             _rescueChecks = 0; _rescueLeft = 0;
             _score = new ScoreKeeper(_t.score);
             NewNearMiss();
+            OwnDrops = 0;
             _runTime = 0;
             _tension.Clear(); _sliceTime = 0; _slicePeak = 0; HasPhoto = false;
             SetPlankLength(Difficulty.PlankLength(0, _t.plank));
@@ -814,6 +815,8 @@ namespace Bascule
         /// <summary>Duel : le poids est là mais on ne peut pas encore le lâcher (compte à rebours).</summary>
         public bool InputLocked { get; set; }
 
+        /// <summary>Poids lâchés par le joueur lui-même dans cette partie (pas ceux que le sablier du duel a fait tomber).</summary>
+        public int OwnDrops { get; private set; }
         float _heldTime, _loseReal;
         int _holdTick;
 
@@ -852,6 +855,7 @@ namespace Bascule
             if (released)
             {
                 _dragging = false;
+                OwnDrops++;
                 Drop();
             }
         }

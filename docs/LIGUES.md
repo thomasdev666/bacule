@@ -54,3 +54,7 @@ Points (`winPoints`…), tailles des divisions (`legendPlaces`, `elitePlaces`, `
 ## Sablier de pose (duel)
 
 En duel (amical, classé, contre un fantôme), le poids tenu tombe tout seul au bout de `duel.holdSeconds` (6 s), là où il est. Les trois dernières secondes s'annoncent par un chiffre et un tic. Sans cette règle, la meilleure tactique était de poser deux poids puis d'attendre que l'autre tombe. Les parties solo ne changent pas ; les fantômes déjà enregistrés rejouent leurs photos telles quelles.
+
+## Victoire sans jouer
+
+Une victoire classée ne compte que si le joueur a posé lui-même au moins `league.minDropsForWin` poids (5). Les poids que le sablier fait tomber ne comptent pas. En dessous : ni points, ni victoire comptée, les pièces d'une défaite (`League.IdleWin`, même traitement que la victoire creuse).

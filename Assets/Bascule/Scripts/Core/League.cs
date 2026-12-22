@@ -35,6 +35,8 @@ namespace Bascule.Core
         /// complices se retrouveraient dans la file et l'un abandonnerait tout de suite, encore et encore.
         /// </summary>
         public float forfeitFullAfterSeconds = 15f;
+        /// <summary>Poids à poser soi-même pour qu'une victoire classée compte (téléphone posé sur la table : rien).</summary>
+        public int minDropsForWin = 5;
         /// <summary>Places de chaque division (les suivants sont « Espoir »).</summary>
         public int legendPlaces = 3;
         public int elitePlaces = 7;
@@ -125,6 +127,12 @@ namespace Bascule.Core
         /// </summary>
         public static bool HollowWin(DuelOutcome o, bool wonByForfeit, float playedSeconds, LeagueTuning t) =>
             o == DuelOutcome.Win && wonByForfeit && playedSeconds < t.forfeitFullAfterSeconds;
+
+        /// <summary>
+        /// Victoire « sans jouer » : moins de minDropsForWin poids posés par le joueur lui-même (ceux que le sablier a fait
+        /// tomber ne comptent pas). Elle est traitée comme une victoire creuse : ni points, ni victoire comptée.
+        /// </summary>
+        public static bool IdleWin(DuelOutcome o, int ownDrops, LeagueTuning t) => o == DuelOutcome.Win && ownDrops < t.minDropsForWin;
 
         /// <summary>Nouvelle semaine : les points du profil repartent de zéro (la semaine finie reste notée pour la récompense).</summary>
         public static void Roll(LeagueState s, string weekKey)

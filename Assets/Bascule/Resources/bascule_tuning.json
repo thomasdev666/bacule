@@ -185,6 +185,7 @@
     "ghostDrawPoints": 5,
     "ghostLosePoints": 2,
     "forfeitFullAfterSeconds": 15,
+    "minDropsForWin": 5,
     "legendPlaces": 3,
     "elitePlaces": 7,
     "challengerPlaces": 20,

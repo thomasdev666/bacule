@@ -3214,6 +3214,18 @@ namespace Bascule.Core.Tests
         }
 
         [Test]
+        public void RankedWinWithoutPlayingIsNotCounted()
+        {
+            var t = new LeagueTuning();
+            Assert.True(League.IdleWin(DuelOutcome.Win, 0, t), "téléphone posé sur la table");
+            Assert.True(League.IdleWin(DuelOutcome.Win, t.minDropsForWin - 1, t));
+            Assert.False(League.IdleWin(DuelOutcome.Win, t.minDropsForWin, t));
+            Assert.False(League.IdleWin(DuelOutcome.Lose, 0, t), "une défaite reste une défaite");
+            // GameApp la passe à Award comme une victoire creuse : aucun point.
+            Assert.AreEqual(0, League.Points(DuelOutcome.Win, false, false, true, 0f, t));
+        }
+
+        [Test]
         public void TitlePicksTheMostRemarkableThing()
         {
             var b = Run();
