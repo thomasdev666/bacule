@@ -2277,8 +2277,9 @@ namespace Bascule
             if (h.Unlock != UnlockKind.Shop) { _toast.Say(Loc.UnlockText(h)); return; }
             if (Profile.coins < h.UnlockValue)
             {
-                _confirm.Ask(Loc.Format("missing_coins", Loc.FormatScore(h.UnlockValue - Profile.coins)), Loc.Get("p_coins_desc"), Art.Portrait(h),
+                _confirm.Ask(Loc.Format("missing_coins", Loc.FormatScore(h.UnlockValue - Profile.coins)), Loc.Get("missing_coins_body"), Art.Portrait(h),
                     Loc.Get("shop"), () => ShowShop("tete"), Loc.Get("cancel"), null);
+                _confirm.ShowCoins(Profile.coins, h.UnlockValue);
                 return;
             }
             _confirm.Ask(Loc.Format("buy_head", h.Name(Loc.Language)), Loc.FormatScore(h.UnlockValue), Art.Portrait(h),
@@ -2299,8 +2300,9 @@ namespace Bascule
         void MissingCoins(int price, Sprite image)
         {
             _audio.Play(Sfx.Deny, 1, 0.8f);
-            _confirm.Ask(Loc.Format("missing_coins", Loc.FormatScore(price - Profile.coins)), Loc.Get("p_coins_desc"), image,
+            _confirm.Ask(Loc.Format("missing_coins", Loc.FormatScore(price - Profile.coins)), Loc.Get("missing_coins_body"), image,
                 Loc.Get("see_coins"), () => { ShowShop("manque"); _shop.ScrollToCoins(); }, Loc.Get("cancel"), null);
+            _confirm.ShowCoins(Profile.coins, price);
         }
 
         /// <summary>Planche touchée dans la boutique : la choisir, ou l'acheter.</summary>
