@@ -31,24 +31,46 @@ foreach (var v0 in opaques) foreach (EyeShape s0 in Enum.GetValues(typeof(EyeSha
 foreach (Accessory a in Enum.GetValues(typeof(Accessory))) if (a != Accessory.None && Accessories.SlotOf(a) == AccessorySlot.Eyewear)
     foreach (var hs0 in new[] { HairStyle.None, HairStyle.Afro, HairStyle.Bob, HairStyle.Long, HairStyle.Curly })
     { var v = a; var hs = hs0; Add("7coiffe_" + v + "_" + hs, h => { h.Eyewear = v; h.Hair = hs; h.Skin = hs == HairStyle.Afro ? "#8D5524" : "#FFD9B3"; h.HairColor = hs == HairStyle.Afro ? "#1B1B24" : "#C8551E"; h.Shape = hs == HairStyle.Bob ? FaceShape.Oval : FaceShape.Round; }, Expression.Calm); }
+if (only == "enveloppe")
+{
+    // Étendue des yeux (côté droit), toutes formes et expressions confondues : sert à dimensionner les verres opaques.
+    HeadArtist.Geometry(N, out float cx, out float cy, out float r);
+    var lo = new float[30]; var hi = new float[30];
+    for (int i = 0; i < 30; i++) { lo[i] = 9; hi[i] = -9; }
+    foreach (EyeShape s in Enum.GetValues(typeof(EyeShape))) foreach (Expression x in Enum.GetValues(typeof(Expression)))
+    {
+        if (x == Expression.Grimace || x == Expression.Effort) continue;
+        var eyes = HeadArtist.Face(x, N, L(l => l.Eyes = s));
+        for (int py = 0; py < N; py++) for (int px = 0; px < N; px++)
+        {
+            float ux = (px + 0.5f - cx) / r, uy = (py + 0.5f - cy) / r - 0.12f;
+            if (ux < 0 || ux > 0.95f || uy < -0.5f || uy > 0.55f || (x == Expression.Surprised ? ux < 0.2f && uy < -0.3f : uy < -0.26f)) continue;
+            var p = eyes.Get(px, py); if (p.a < 128 || (p.b > 150 && p.b > p.r + 40)) continue;
+            int i = (int)((uy + 0.6f) / 0.04f); if (ux < lo[i]) lo[i] = ux; if (ux > hi[i]) hi[i] = ux;
+        }
+    }
+    for (int i = 29; i >= 0; i--) if (hi[i] > -9) Console.WriteLine($"uy {i * 0.04f - 0.6f:0.00}..{i * 0.04f - 0.56f:0.00} : ux {lo[i]:0.00} à {hi[i]:0.00}");
+    return;
+}
 if (only == "couverture")
 {
     // Pixels de l'œil (calque du visage) qui restent visibles autour ou à travers les verres opaques.
     foreach (var v in opaques) foreach (EyeShape s in Enum.GetValues(typeof(EyeShape))) foreach (Expression x in Enum.GetValues(typeof(Expression)))
     {
+        if (x == Expression.Grimace || x == Expression.Effort) continue; // yeux fermés : seules les dents et la veine dépasseraient
         var h = Base(); h.Eyewear = v; h.Hair = HairStyle.None; h.Look = L(l => l.Eyes = s);
         var eyes = HeadArtist.Face(x, N, h.Look); var acc = HeadArtist.Front(h, N, 2);
         HeadArtist.Geometry(N, out float cx, out float cy, out float r);
-        int bad = 0; float fx = 0, fy = 0;
+        int bad = 0; float x0 = 9, x1 = -9, y0 = 9, y1 = -9;
         for (int py = 0; py < N; py++) for (int px = 0; px < N; px++)
         {
             float ux = (px + 0.5f - cx) / r, uy = (py + 0.5f - cy) / r - 0.12f;
             if (Math.Abs(ux) > 0.86f || uy < -0.41f || uy > 0.5f || (v == Accessory.EyePatch && ux < 0)) continue;
             var p = eyes.Get(px, py); bool drop = p.b > 150 && p.b > p.r + 40; // les gouttes et larmes ont le droit de dépasser
-            bool eye = p.a > 200 && !drop && !(uy < -0.38f && Math.Abs(ux) < 0.5f && x != Expression.Surprised);
-            if (eye && acc.Get(px, py).a < 200) { bad++; fx = ux; fy = uy; }
+            bool eye = p.a > 200 && !drop && !(uy < -0.38f && Math.Abs(ux) < 0.5f && x != Expression.Surprised) && !(uy < -0.3f && Math.Abs(ux) < 0.16f);
+            if (eye && acc.Get(px, py).a < 200) { bad++; x0 = Math.Min(x0, ux); x1 = Math.Max(x1, ux); y0 = Math.Min(y0, uy); y1 = Math.Max(y1, uy); }
         }
-        if (bad > 0) Console.WriteLine($"{v} {s} {x} : {bad} pixels ({fx:0.00} ; {fy:0.00})");
+        if (bad > 0) Console.WriteLine($"{v} {s} {x} : {bad} pixels, x {x0:0.00} à {x1:0.00}, y {y0:0.00} à {y1:0.00}");
     }
     Console.WriteLine("couverture vérifiée"); return;
 }

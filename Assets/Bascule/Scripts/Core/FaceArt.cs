@@ -106,10 +106,10 @@ namespace Bascule.Core
                 {
                     // Pansement bleu (il tranche sur toutes les peaux), compresse blanche : sur la joue, entre l'œil et la bouche.
                     const float rot = 58f;
-                    float bx = cx - 0.7f * r, by = cy - 0.3f * r;
+                    float bx = cx - 0.655f * r, by = cy - 0.36f * r;
                     double ar = rot * Math.PI / 180;
                     float ux = (float)Math.Cos(ar), uy = (float)Math.Sin(ar);
-                    var strip = Shape.Box(bx, by, 0.2f * r, 0.088f * r, 0.075f * r, rot);
+                    var strip = Shape.Box(bx, by, 0.185f * r, 0.088f * r, 0.075f * r, rot);
                     img.Fill(strip.Grow(0.036f * r), Ink);
                     img.Fill(strip, Paint.Linear(Rgba.FromHex("#6FD3FF"), bx - 0.1f * r, by + 0.12f * r, Rgba.FromHex("#2F9BE8"), bx + 0.1f * r, by - 0.12f * r));
                     var pad = Shape.Box(bx, by, 0.078f * r, 0.1f * r, 0.012f * r, rot);
@@ -118,7 +118,7 @@ namespace Bascule.Core
                     for (int s = -1; s <= 1; s += 2)
                         for (int k = -1; k <= 1; k += 2)
                         {
-                            float u = s * 0.14f * r, v = k * 0.034f * r;
+                            float u = s * 0.128f * r, v = k * 0.034f * r;
                             img.FillClipped(strip, Shape.Circle(bx + u * ux - v * uy, by + u * uy + v * ux, 0.015f * r), Rgba.FromHex("#1E6FB8"), 1f);
                         }
                     break;
@@ -154,8 +154,15 @@ namespace Bascule.Core
                     // Dessiné dans le calque des objets (DrawRedNose) : devant les yeux.
                     break;
                 case Accessory.Glitter:
-                    foreach (var (gx, gy, gs, col) in new[] { (-0.62f, -0.17f, 0.085f, 0), (-0.46f, -0.31f, 0.06f, 1), (-0.76f, -0.32f, 0.05f, 2), (0.62f, -0.17f, 0.085f, 1), (0.46f, -0.31f, 0.06f, 2), (0.76f, -0.32f, 0.05f, 0) })
-                        img.Fill(Sparkle(cx + gx * r, cy + gy * r, gs * r), col == 0 ? Gold : col == 1 ? Pink : Rgba.White);
+                    // Paillettes : chaque éclat a un fin liseré foncé et un cœur blanc, pour ressortir sur toutes les peaux.
+                    foreach (var (gx, gy, gs, col) in new[] { (-0.64f, -0.21f, 0.115f, 0), (-0.45f, -0.34f, 0.075f, 1), (-0.8f, -0.36f, 0.065f, 2), (0.64f, -0.21f, 0.115f, 1), (0.45f, -0.34f, 0.075f, 2), (0.8f, -0.36f, 0.065f, 0) })
+                    {
+                        var c = col == 0 ? Gold : col == 1 ? Pink : Rgba.White;
+                        var sp = Sparkle(cx + gx * r, cy + gy * r, gs * r);
+                        img.Fill(sp.Grow(0.014f * r), (col == 2 ? Pink : c).Shade(0.6f).WithAlpha(0.75f));
+                        img.Fill(sp, c);
+                        img.Fill(Shape.Circle(cx + gx * r, cy + gy * r, gs * 0.2f * r), Rgba.White.WithAlpha(0.9f));
+                    }
                     break;
                 case Accessory.Whiskers:
                     for (int sd = -1; sd <= 1; sd += 2)
@@ -405,8 +412,8 @@ namespace Bascule.Core
                         back.FillClipped(edge, strap, leather.Light(1.35f), 1f);
                         back.FillClipped(Shape.Intersect(strap, edge), Ribbon(ax, ay + 0.018f * r, bx, by + 0.018f * r, dx, dy + 0.018f * r, 0.01f * r), Rgba.White.WithAlpha(0.3f), 1f);
                     });
-                    float px = cx + ex + 0.01f * r;
-                    var patch = Shape.Smooth(Shape.Box(px, ey + 0.17f * r, 0.31f * r, 0.17f * r, 0.13f * r), Shape.Oval(px, ey - 0.06f * r, 0.285f * r, 0.3f * r), 0.08f * r);
+                    float px = cx + ex + 0.035f * r;
+                    var patch = Shape.Smooth(Shape.Box(px, ey + 0.14f * r, 0.37f * r, 0.2f * r, 0.13f * r), Shape.Oval(px, ey - 0.06f * r, 0.31f * r, 0.3f * r), 0.08f * r);
                     img.Fill(patch.Grow(0.05f * r), Ink);
                     img.Fill(patch, Paint.Radial(leather.Light(1.75f), px - 0.1f * r, ey + 0.12f * r, leather, 0.42f * r));
                     // Couture tout autour, puis un reflet.
@@ -431,7 +438,7 @@ namespace Bascule.Core
                                 back.FillClipped(band, Ribbon(ax, ay + k * 0.07f * r, bx, by + k * 0.07f * r, dx, dy + k * 0.07f * r, 0.012f * r), Rgba.FromHex("#FFB703"), 1f);
                         }
                     });
-                    var shell = Shape.Subtract(Shape.Box(cx, ey, 0.78f * r, 0.365f * r, 0.25f * r), Shape.Circle(cx, ey - 0.5f * r, 0.17f * r));
+                    var shell = Shape.Subtract(Shape.Box(cx, ey - 0.01f * r, 0.78f * r, 0.385f * r, 0.25f * r), Shape.Circle(cx, ey - 0.53f * r, 0.17f * r));
                     Toon.Part(img, shell, Rgba.FromHex("#FFFDF7"), r, acc);
                     var lens = Shape.Subtract(Shape.Box(cx, ey + 0.01f * r, 0.685f * r, 0.265f * r, 0.19f * r), Shape.Circle(cx, ey - 0.46f * r, 0.23f * r));
                     img.Fill(lens.Grow(0.025f * r), Ink);

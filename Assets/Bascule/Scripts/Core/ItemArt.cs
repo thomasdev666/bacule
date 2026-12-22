@@ -314,11 +314,12 @@ namespace Bascule.Core
         {
             switch (mark)
             {
-                case Accessory.Bandage: x = -0.56f; y = -0.2f; k = 0.52f; break;
-                case Accessory.HeartPaint: x = -0.56f; y = -0.2f; k = 0.52f; break;
-                case Accessory.StarPaint: x = 0.56f; y = -0.2f; k = 0.52f; break;
-                case Accessory.Scar: x = 0.56f; y = -0.2f; k = 0.52f; break;
-                case Accessory.Mole: x = 0.46f; y = -0.4f; k = 0.46f; break;
+                case Accessory.Bandage: x = -0.4f; y = -0.2f; k = 0.68f; break;
+                case Accessory.HeartPaint: x = -0.4f; y = -0.16f; k = 0.68f; break;
+                case Accessory.StarPaint: x = 0.4f; y = -0.16f; k = 0.68f; break;
+                case Accessory.Scar: x = 0.4f; y = -0.16f; k = 0.68f; break;
+                case Accessory.Mole: x = 0.36f; y = -0.3f; k = 0.62f; break;
+                case Accessory.Glitter: x = -0.42f; y = -0.14f; k = 0.66f; break;
                 case Accessory.RedNose: x = 0.02f; y = -0.08f; k = 0.66f; break;
                 default: x = 0f; y = -0.06f; k = 1.0f; break;
             }

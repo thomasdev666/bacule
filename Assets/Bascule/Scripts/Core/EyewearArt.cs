@@ -161,7 +161,7 @@ namespace Bascule.Core
                 case Accessory.Sunglasses:
                 {
                     // Lunettes de soleil : grosse monture noire, haut presque droit, bas arrondi, un rivet argenté à chaque charnière.
-                    Shape Lens(int sd) => Shape.Smooth(Shape.Box(WX(sd), ey + 0.14f * r, 0.325f * r, 0.18f * r, 0.09f * r), Shape.Oval(WX(sd), ey - 0.03f * r, 0.285f * r, 0.295f * r), 0.06f * r);
+                    Shape Lens(int sd) => Shape.Smooth(Shape.Box(WX(sd), ey + 0.14f * r, 0.325f * r, 0.18f * r, 0.09f * r), Shape.Oval(WX(sd) - sd * 0.02f * r, ey - 0.06f * r, 0.3f * r, 0.31f * r), 0.06f * r);
                     var frame = Rgba.FromHex("#2A2A42");
                     Frames(img, h, cx, cy, ey, r, Lens, frame, 0.055f, sd => frame, 0f, 0.76f, false, 0.14f, wideX, 0.045f, 0.1f);
                     for (int sd = -1; sd <= 1; sd += 2)
@@ -174,7 +174,7 @@ namespace Bascule.Core
                 case Accessory.Aviators:
                 {
                     // Aviateur : verres en goutte qui tombent vers les joues, fine monture dorée, double pont.
-                    Shape Lens(int sd) => Shape.Smooth(Shape.Oval(WX(sd), ey + 0.12f * r, 0.33f * r, 0.225f * r), Shape.Oval(WX(sd) + sd * 0.03f * r, ey - 0.12f * r, 0.245f * r, 0.225f * r), 0.16f * r);
+                    Shape Lens(int sd) => Side(sd, Shape.Smooth(Shape.Box(WX(sd), ey + 0.15f * r, 0.365f * r, 0.245f * r, 0.21f * r), Shape.Oval(WX(sd) - sd * 0.015f * r, ey - 0.12f * r, 0.305f * r, 0.275f * r), 0.22f * r), 0.03f);
                     Frames(img, h, cx, cy, ey, r, Lens, Gold, 0.034f, sd => Gold, 0f, 0.76f, true, 0.15f, wideX, 0.03f, 0.0f);
                     for (int sd = -1; sd <= 1; sd += 2)
                         DarkGlass(img, Lens(sd), WX(sd), ey, r, Rgba.FromHex("#2F7D5B"), Rgba.FromHex("#C9A24C"));
@@ -185,10 +185,11 @@ namespace Bascule.Core
                     // Cœurs : deux gros cœurs dodus qui partagent leur monture au-dessus du nez.
                     Shape Lens(int sd)
                     {
-                        float x = WX(sd), y = ey;
-                        var lobes = Shape.Smooth(Shape.Circle(x - 0.165f * r, y + 0.14f * r, 0.215f * r), Shape.Circle(x + 0.165f * r, y + 0.14f * r, 0.215f * r), 0.05f * r);
-                        var tip = Shape.Poly(x - 0.27f * r, y + 0.06f * r, x + 0.27f * r, y + 0.06f * r, x + 0.02f * r, y - 0.36f * r, x - 0.02f * r, y - 0.36f * r).Grow(0.05f * r);
-                        return Side(sd, Shape.Smooth(lobes, tip, 0.08f * r), 0.028f);
+                        float x = WX(sd) - sd * 0.02f * r, y = ey;
+                        var lobes = Shape.Smooth(Shape.Circle(x - 0.165f * r, y + 0.2f * r, 0.225f * r), Shape.Circle(x + 0.165f * r, y + 0.2f * r, 0.225f * r), 0.05f * r);
+                        var belly = Shape.Oval(x, y - 0.03f * r, 0.35f * r, 0.3f * r);
+                        var tip = Shape.Poly(x - 0.24f * r, y - 0.18f * r, x + 0.24f * r, y - 0.18f * r, x + 0.02f * r, y - 0.44f * r, x - 0.02f * r, y - 0.44f * r).Grow(0.04f * r);
+                        return Side(sd, Shape.Smooth(Shape.Smooth(lobes, belly, 0.2f * r), tip, 0.1f * r), 0.028f);
                     }
                     var frame = Rgba.FromHex("#E63946");
                     Frames(img, h, cx, cy, ey, r, Lens, frame, 0.055f, sd => frame, 0f, 0.78f, false, 0.14f, wideX, 0.036f, 0.04f);
@@ -199,7 +200,7 @@ namespace Bascule.Core
                 case Accessory.StarGlasses:
                 {
                     // Superstar : deux grosses étoiles rondes, monture rose, verres violet nuit, une étincelle dorée au coin.
-                    Shape Lens(int sd) => Side(sd, StarShape(WX(sd) + sd * 0.03f * r, ey - 0.01f * r, 0.5f * r, 0.27f * r, -sd * 4f).Grow(0.05f * r), 0.028f);
+                    Shape Lens(int sd) => Side(sd, StarShape(WX(sd) + sd * 0.03f * r, ey - 0.01f * r, 0.5f * r, 0.275f * r, -sd * 4f).Grow(0.055f * r), 0.028f);
                     var frame = Rgba.FromHex("#FF4FA3");
                     Frames(img, h, cx, cy, ey, r, Lens, frame, 0.058f, sd => frame, 0f, 0.86f, false, 0.14f, wideX, 0.036f, 0.04f);
                     for (int sd = -1; sd <= 1; sd += 2)
