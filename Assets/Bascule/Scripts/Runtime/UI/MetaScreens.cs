@@ -657,10 +657,15 @@ namespace Bascule.UI
             }
         }
 
+        int _shownSecond = -1;
+
         public override void Tick(float dt)
         {
-            var tomorrow = DateTime.Now.Date.AddDays(1);
-            _timer.text = Loc.Format("missions_new_in", Loc.Duration((tomorrow - DateTime.Now).TotalSeconds));
+            var now = DateTime.Now;
+            int second = now.Hour * 3600 + now.Minute * 60 + now.Second;
+            if (second == _shownSecond) return; // une fois par seconde suffit
+            _shownSecond = second;
+            _timer.text = Loc.Format("missions_new_in", Loc.Duration((now.Date.AddDays(1) - now).TotalSeconds));
         }
     }
 
@@ -737,6 +742,7 @@ namespace Bascule.UI
             _coins.text = Loc.FormatScore(p.coins);
             Ui.Clear(_col);
             _starterTimer = null;
+            _shownSecond = -1; // les minuteurs sont recréés : à remplir dès la prochaine image
             var purchases = App.Purchases;
             JumpBar();
 
@@ -1185,16 +1191,21 @@ namespace Bascule.UI
             Ui.Place((RectTransform)buy.transform, 0.5f, 0, 0, 24, 280, 130, 0.5f, 0);
         }
 
+        int _shownCoins = -1, _shownSecond = -1;
+
         public override void Tick(float dt)
         {
-            _coins.text = Loc.FormatScore(App.Profile.coins);
+            // Les textes ne sont réécrits que quand leur valeur change (pas de chaîne créée à chaque image).
+            int coins = App.Profile.coins;
+            if (coins != _shownCoins) { _shownCoins = coins; _coins.text = Loc.FormatScore(coins); }
+            var now = DateTime.Now;
+            int second = now.Hour * 3600 + now.Minute * 60 + now.Second;
+            if (second == _shownSecond) return;
+            _shownSecond = second;
             if (_starterTimer != null)
                 _starterTimer.text = Loc.Format("offer_ends", Loc.Duration(Offers.StarterSecondsLeft(App.Profile, App.Now)));
             if (_dailyTimer != null && _dailyTimer.gameObject.activeInHierarchy)
-            {
-                var now = DateTime.Now;
                 _dailyTimer.text = Loc.Format("offer_ends", Loc.Duration((now.Date.AddDays(1) - now).TotalSeconds));
-            }
         }
     }
 }
