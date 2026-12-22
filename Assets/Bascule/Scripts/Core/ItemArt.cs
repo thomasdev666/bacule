@@ -132,8 +132,9 @@ namespace Bascule.Core
             try
             {
                 g = BuildOutfit(new Rgba(224, 172, 105, 0), o);
-                foreach (var key in new[] { "torso", "upperArm", "forearm" })
-                    if (g.TryGetValue(key, out var p) && p != null) g[key + LineSuffix] = LinePart(p, Frame.Line * U);
+                // Robe de fête : sa jupe (la pièce « shorts ») fait partie du vêtement, l'icône montre la robe entière.
+                foreach (var key in new[] { "torso", "upperArm", "forearm", "shorts" })
+                    if ((key != "shorts" || o.Top == Top.Dress) && g.TryGetValue(key, out var p) && p != null) g[key + LineSuffix] = LinePart(p, Frame.Line * U);
             }
             finally { _frame = keep; _only = keepOnly; }
             Part G(string k) => g.TryGetValue(k, out var p) ? p : null;
@@ -153,6 +154,7 @@ namespace Bascule.Core
                 }
             }
             // Comme dans le jeu : les traits sous les pièces de leur groupe, le contour ne coupe ni l'épaule ni le coude.
+            if (o.Top == Top.Dress) { b.Put(G("shorts" + LineSuffix), 0f, MascotRig.ShortsY); b.Put(G("shorts"), 0f, MascotRig.ShortsY); }
             b.Put(G("torso" + LineSuffix), 0f, MascotRig.TorsoY);
             Arms("upperArm", LineSuffix);
             b.Put(G("torso"), 0f, MascotRig.TorsoY);

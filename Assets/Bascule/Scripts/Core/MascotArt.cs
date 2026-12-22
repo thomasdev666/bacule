@@ -119,7 +119,7 @@ namespace Bascule.Core
         /// trait ne fait que l'épaissir, dans la même couleur, pour arriver à la même épaisseur que le reste du corps (un seul
         /// contour net, au lieu de deux traits de deux couleurs l'un autour de l'autre).
         /// </summary>
-        const float LineTint = 0.86f, OwnLine = 0.018f;
+        const float LineTint = 0.86f, OwnLine = 0.012f;
         static bool HasOwnLine(string part) => part == "shoe" || part == "hand" || part == "handOpen";
 
         /// <summary>
@@ -132,17 +132,27 @@ namespace Bascule.Core
         {
             var keep = _frame;
             Frame = GameFrame();
-            _trimThigh = _trimShin = _trimHips = _lineShin = null;
+            _trimThigh = _trimShin = _lineShin = _shoeUnder = null;
             try
             {
                 var parts = Build(bodyKey);
                 float line = Frame.Line * U;
                 AddTrim(parts, "thigh", _trimThigh);
                 AddTrim(parts, "shin", _trimShin);
-                AddTrim(parts, "shorts", _trimHips);
                 foreach (var key in LinedParts)
                     if (parts.TryGetValue(key, out var p) && p != null)
                     {
+                        if (key == "shoe" && _shoeUnder != null && _shoeUnder.Pixels.Length == p.Image.Pixels.Length)
+                        {
+                            // Chaussure : son image « trait » passe sous la jambe. Elle porte donc aussi l'arrière du col et
+                            // l'intérieur de la chaussure : la jambe descend entre l'arrière et le devant du col.
+                            var whole = _shoeUnder.Clone();
+                            whole.Composite(p.Image);
+                            var under = LinePart(new Part { Image = whole, PivotX = p.PivotX, PivotY = p.PivotY, PixelsPerUnit = p.PixelsPerUnit }, OwnLine * U, 0f);
+                            under.Image.CompositeAt(_shoeUnder, (int)(under.PivotX - p.PivotX), (int)(under.PivotY - p.PivotY));
+                            parts[key + LineSuffix] = under;
+                            continue;
+                        }
                         if (HasOwnLine(key)) { parts[key + LineSuffix] = LinePart(p, OwnLine * U, 0f); continue; }
                         var src = key == "shin" && _lineShin != null && _lineShin.Pixels.Length == p.Image.Pixels.Length
                             ? new Part { Image = _lineShin, PivotX = p.PivotX, PivotY = p.PivotY, PixelsPerUnit = p.PixelsPerUnit } : p;
@@ -150,7 +160,7 @@ namespace Bascule.Core
                     }
                 return parts;
             }
-            finally { _frame = keep; _trimThigh = _trimShin = _trimHips = _lineShin = null; }
+            finally { _frame = keep; _trimThigh = _trimShin = _lineShin = _shoeUnder = null; }
         }
 
         /// <summary>Suffixe des pièces « garniture » : ce qui court d'une pièce à l'autre par-dessus l'articulation (bande du jogging, couture du jean).</summary>
@@ -178,40 +188,18 @@ namespace Bascule.Core
             {
                 var a = AvatarCatalog.Parse(bodyKey.Substring(av + 2));
                 if (a == null || (Bottom)a.bottom == Bottom.Shorts) return false;
-                // Robe (de fête, de magicien) : sa jupe passe par-dessus les jambes, comme un short.
+                // Robe de fête : sa jupe passe par-dessus les jambes nues, comme un short. (La robe de magicien est une
+                // seule pièce avec le buste : dessous, le bas se porte comme d'habitude.)
                 var t = AvatarCatalog.Tops[Math.Max(0, Math.Min(AvatarCatalog.Tops.Length - 1, a.top))].Top;
-                return t != Top.Dress && t != Top.Robe;
+                return t != Top.Dress;
             }
             int h = bodyKey.IndexOf("_h", StringComparison.Ordinal);
             if (h >= 0 && int.TryParse(bodyKey.Substring(h + 2), out int id))
             {
                 var o = OutfitCatalog.For(id);
-                return o != null && o.Bottom != Bottom.Shorts && o.Top != Top.Dress && o.Top != Top.Robe;
+                return o != null && o.Bottom != Bottom.Shorts && o.Top != Top.Dress;
             }
             return bodyKey.EndsWith("_suit", StringComparison.OrdinalIgnoreCase);
-        }
-
-        /// <summary>
-        /// Vrai si la chaussure se pose SOUS la jambe : dès que la jambe est couverte par un pantalon, y compris sous la robe
-        /// de magicien (dont la jupe, elle, passe par-dessus les jambes : voir <see cref="LongLegs"/>).
-        /// </summary>
-        public static bool ShoesUnder(string bodyKey)
-        {
-            if (LongLegs(bodyKey)) return true;
-            if (string.IsNullOrEmpty(bodyKey)) return false;
-            int av = bodyKey.IndexOf("_a", StringComparison.Ordinal);
-            if (av >= 0)
-            {
-                var a = AvatarCatalog.Parse(bodyKey.Substring(av + 2));
-                return a != null && AvatarCatalog.Tops[Math.Max(0, Math.Min(AvatarCatalog.Tops.Length - 1, a.top))].Top == Top.Robe;
-            }
-            int h = bodyKey.IndexOf("_h", StringComparison.Ordinal);
-            if (h >= 0 && int.TryParse(bodyKey.Substring(h + 2), out int id))
-            {
-                var o = OutfitCatalog.For(id);
-                return o != null && o.Top == Top.Robe;
-            }
-            return false;
         }
 
         /// <summary>Trait d'une pièce : sa silhouette élargie de <paramref name="width"/> pixels, couleur du bord le plus proche assombrie.</summary>
@@ -360,9 +348,9 @@ namespace Bascule.Core
             string skin = bodyKey.Substring(0, av);
             var top = AvatarCatalog.Tops[Math.Max(0, Math.Min(AvatarCatalog.Tops.Length - 1, a.top))].Top;
             // Le bas dépend du haut seulement quand il se voit dessus : chaussettes aux couleurs du haut (short), robes, costume.
-            bool lowerNeedsTop = (Bottom)a.bottom == Bottom.Shorts || top == Top.Dress || top == Top.Robe || top == Top.Suit;
+            bool lowerNeedsTop = (Bottom)a.bottom == Bottom.Shorts || top == Top.Dress || top == Top.Suit;
             // Short porté avec des ballerines : pas de chaussette (cheville nue), le bas dépend alors de la chaussure.
-            bool bareAnkle = (Bottom)a.bottom == Bottom.Shorts && top != Top.Robe && top != Top.Dress && (Core.Shoe)a.shoe == Core.Shoe.Flats;
+            bool bareAnkle = (Bottom)a.bottom == Bottom.Shorts && top != Top.Dress && (Core.Shoe)a.shoe == Core.Shoe.Flats;
             string Code(int t, int tc, int b, int bc, int s, int sc) => $"{a.skin}-0-0-{t}-{tc}-{b}-{bc}-{s}-{sc}-0";
             return new[]
             {
@@ -384,6 +372,7 @@ namespace Bascule.Core
                 ["upperArm"] = Segment(MascotRig.UpperArm, 0.24f, 0.18f, skin, null, 1),
                 ["forearm"] = Forearm(skin),
                 ["hand"] = Hand(skin),
+                ["handOpen"] = HandOpen(skin),
                 ["shoe"] = Shoe(),
                 ["cushion"] = Cushion(),
             };
@@ -704,6 +693,12 @@ namespace Bascule.Core
         [ThreadStatic] static bool _shoeWhole;
 
         /// <summary>
+        /// Ce qui passe SOUS la jambe quand la chaussure est portée : l'arrière du col et l'intérieur. BuildGame le pose sur
+        /// l'image « trait » de la chaussure (dessinée sous les jambes). Null si la chaussure a été dessinée entière.
+        /// </summary>
+        [ThreadStatic] static Raster _shoeUnder;
+
+        /// <summary>
         /// Dessine une chaussure autour de son ouverture. Portée (le jeu), elle se pose par-dessus la jambe : on ne dessine
         /// que la semelle et l'avant, dont le bord du haut est le devant du col. La jambe descend donc DANS la chaussure,
         /// serrée entre les deux côtés du col, au lieu d'être recouverte par une chaussure posée devant elle. Seule (icône,
@@ -721,14 +716,23 @@ namespace Bascule.Core
                 // Portée : le devant du col est un seul bord arrondi, d'un côté à l'autre de la chaussure. Rien ne remonte
                 // derrière la cheville (sinon deux bosses sombres apparaissent de part et d'autre de la jambe).
                 float lip = 0.03f * u;
-                above = Shape.Union(Shape.Ellipse((opening.X0 + opening.X1) * 0.5f, top, (opening.X1 - opening.X0) * 0.5f + lip, OpeningDepth(opening) + lip * 0.6f), Shape.HalfPlane(0, -1, -top));
+                above = Shape.Union(Shape.Ellipse((opening.X0 + opening.X1) * 0.5f, top, (opening.X1 - opening.X0) * 0.5f + lip, OpeningDepth(opening) + 0.05f * u), Shape.HalfPlane(0, -1, -top));
             }
             if (back) Toon.Part(img, Shape.Intersect(body, above), color.Shade(0.9f), 0.8f * u, st);
+            else if (ShoeLayer == 0)
+            {
+                // L'arrière du col et l'intérieur sombre, sur une image à part qui passera sous la jambe.
+                _shoeUnder = new Raster(img.Width, img.Height);
+                Toon.Part(_shoeUnder, body, color.Shade(0.9f), 0.8f * u, st);
+                Toon.Part(_shoeUnder, opening, open ? ShoeInside : inside, 0.3f * u, new Toon.Style { Outline = 0f, Shade = 0.4f, Soft = 0.3f, Rim = 0f, Specular = false });
+            }
             if (back || open) Toon.Part(img, opening, inside, 0.3f * u, new Toon.Style { Outline = 0f, Shade = 0.4f, Soft = 0.3f, Rim = 0f, Specular = false });
             if (ShoeLayer != 1)
             {
                 var front = Shape.Subtract(body, above);
                 Toon.Part(img, front, color, 0.8f * u, st);
+                // Portée : le trait du devant s'arrête à la hauteur du col (au-dessus, c'est l'arrière du col, sous la jambe).
+                if (!back && ShoeLayer == 0) img.Erase(Shape.HalfPlane(0, -1, -top), 1f);
                 details(front);
                 sole(body);   // par-dessus le bas de la tige, comme une semelle de basket
             }
@@ -817,6 +821,7 @@ namespace Bascule.Core
                 ["upperArm"] = Segment(MascotRig.UpperArm, 0.26f, 0.2f, Navy, (img, limb, ax, bx) => Stripes(img, limb, true, Pinstripe), 0),
                 ["forearm"] = SuitForearm(Navy, Pinstripe),
                 ["hand"] = Hand(skin),
+                ["handOpen"] = HandOpen(skin),
                 ["shoe"] = DressShoes(DressShoe),
                 ["cushion"] = Cushion(),
             };
@@ -865,6 +870,10 @@ namespace Bascule.Core
                 Shape.Poly(cx - 0.86f * u, cy + 0.7f * u, cx + 0.86f * u, cy + 0.7f * u, cx + 0.66f * u, cy + 0.05f * u, cx - 0.66f * u, cy + 0.05f * u).Grow(0.08f * u), 0.25f * u);
             var body = Shape.Poly(cx - 0.68f * u, cy + 0.4f * u, cx + 0.68f * u, cy + 0.4f * u, cx + 0.66f * u, cy - 0.98f * u, cx - 0.66f * u, cy - 0.98f * u).Grow(0.06f * u);
             var jacket = Shape.Smooth(shoulders, body, 0.2f * u);
+            // Corps du jeu : la carrure des autres hauts (le rond d'épaule est celui du bras, rien ne dépasse derrière lui).
+            // k : revers, poches et pochette resserrés d'autant, pour rester sur le buste, hors de la manche.
+            float k = 1f;
+            if (Frame.Natural) { jacket = NatBust(cx, cy, Frame.Cloth, -0.98f); k = 0.8f; }
             // Ouverture en V jusqu'au boutonnage croisé.
             var opening = Shape.Poly(cx - 0.36f * u, cy + 0.8f * u, cx + 0.36f * u, cy + 0.8f * u, cx + 0.03f * u, cy - 0.3f * u, cx - 0.03f * u, cy - 0.3f * u);
             jacket = Shape.Subtract(jacket, opening);
@@ -876,9 +885,9 @@ namespace Bascule.Core
             {
                 var lapel = Shape.Poly(
                     cx + sgn * 0.36f * u, cy + 0.8f * u,
-                    cx + sgn * 0.52f * u, cy + 0.5f * u,
-                    cx + sgn * 0.62f * u, cy + 0.56f * u, // pointe du revers
-                    cx + sgn * 0.5f * u, cy + 0.32f * u,
+                    cx + sgn * 0.52f * k * u, cy + 0.5f * u,
+                    cx + sgn * 0.62f * k * u, cy + 0.56f * u, // pointe du revers
+                    cx + sgn * 0.5f * k * u, cy + 0.32f * u,
                     cx + sgn * 0.04f * u, cy - 0.32f * u,
                     cx + sgn * 0.03f * u, cy - 0.3f * u);
                 var l = Shape.Intersect(lapel.Grow(0.01f * u), jacket.Grow(0.02f * u));
@@ -887,17 +896,18 @@ namespace Bascule.Core
             }
 
             // Plis du tissu.
-            img.FillClipped(jacket, Shape.Arc(cx - 0.42f * u, cy - 0.1f * u, 0.32f * u, 200f, 300f, 0.022f * u), Navy.Outline().WithAlpha(0.5f), 2f);
-            img.FillClipped(jacket, Shape.Arc(cx + 0.42f * u, cy - 0.1f * u, 0.32f * u, 240f, 340f, 0.022f * u), Navy.Outline().WithAlpha(0.5f), 2f);
+            img.FillClipped(jacket, Shape.Arc(cx - 0.42f * k * u, cy - 0.1f * u, 0.32f * u, 200f, 300f, 0.022f * u), Navy.Outline().WithAlpha(0.5f), 2f);
+            img.FillClipped(jacket, Shape.Arc(cx + 0.42f * k * u, cy - 0.1f * u, 0.32f * u, 240f, 340f, 0.022f * u), Navy.Outline().WithAlpha(0.5f), 2f);
 
             // Poche poitrine et pochette blanche (côté gauche du personnage, à droite de l'image).
-            float px = cx + 0.4f * u, py = cy + 0.05f * u;
+            // Corps du jeu : contre le revers, entièrement visible quand le bras tombe le long du corps.
+            float px = cx + (Frame.Natural ? 0.33f : 0.4f) * u, py = cy + (Frame.Natural ? 0.0f : 0.05f) * u;
             img.FillClipped(jacket, Shape.Box(px, py, 0.14f * u, 0.014f * u, 0.005f * u, -6f), Navy.Outline().WithAlpha(0.8f), 1f);
             Toon.Part(img, Shape.Poly(px - 0.1f * u, py + 0.02f * u, px - 0.02f * u, py + 0.11f * u, px + 0.04f * u, py + 0.04f * u, px + 0.1f * u, py + 0.1f * u, px + 0.12f * u, py + 0.02f * u),
                 Shirt, 0.3f * u, new Toon.Style { Outline = 0.06f, Shade = 0.12f, Soft = 0.2f, Rim = 0f, Specular = false });
             // Poches basses à rabat.
             for (int sgn = -1; sgn <= 1; sgn += 2)
-                img.FillClipped(jacket, Shape.Box(cx + sgn * 0.42f * u, cy - 0.66f * u, 0.17f * u, 0.016f * u, 0.006f * u), Navy.Outline().WithAlpha(0.75f), 1f);
+                img.FillClipped(jacket, Shape.Box(cx + sgn * 0.42f * k * u, cy - 0.66f * u, 0.17f * k * u, 0.016f * u, 0.006f * u), Navy.Outline().WithAlpha(0.75f), 1f);
 
             // Six boutons du croisé (deux colonnes de trois).
             for (int row = 0; row < 3; row++)

@@ -83,11 +83,11 @@ foreach (var item in AvatarCatalog.All)
 // Zoom sur le short et les chaussettes (unité 220).
 for (int z = 0; z < 4; z++) { int zz = z; jobs.Add(("Z_short_" + zz, () => { var a = new AvatarState { top = new[] { 0, 3, 5, 9 }[zz], topColor = new[] { 2, 5, 0, 8 }[zz], bottom = 0, bottomColor = new[] { 4, 1, 6, 2 }[zz], shoe = zz, shoeColor = new[] { 1, 0, 3, 5 }[zz], skin = new[] { 1, 3, 0, 4 }[zz] }; return MascotArtist.Standing(AvatarCatalog.ToHead(a), zz == 3 ? EmotePose.Relaxed : EmotePose.Standing, 220f, Expression.Grin); })); }
 // Pièces du corps seules (contrôle) : P_<pièce>, pour une tenue en short et une en pantalon.
-foreach (var pk in new[] { "thigh", "thigh_trim", "shin", "shin_line", "shoe", "shorts", "hand", "handOpen", "handOpen_line", "torso" })
-    for (int v = 0; v < 2; v++)
+foreach (var pk in new[] { "thigh", "thigh_trim", "shin", "shin_line", "shoe", "shoe_line", "shorts", "hand", "handOpen", "handOpen_line", "torso" })
+    for (int v = 0; v < 3; v++)
     {
         string key = pk; int vv = v;
-        jobs.Add(("P_" + key + "_" + vv, () => { var a = new AvatarState { top = vv == 0 ? 0 : 29, topColor = 2, bottom = vv == 0 ? 0 : 3, bottomColor = 4, shoe = vv, shoeColor = 1 }; var ps = MascotArtist.BuildGame(AvatarCatalog.ToHead(a).BodyKey); return ps.TryGetValue(key, out var p) && p != null ? p.Image : new Raster(4, 4); }));
+        jobs.Add(("P_" + key + "_" + vv, () => { var a = new AvatarState { top = vv == 0 ? 0 : 29, topColor = 2, bottom = vv == 0 ? 0 : 3, bottomColor = 4, shoe = vv, shoeColor = 1 + vv * 2 }; var ps = MascotArtist.BuildGame(AvatarCatalog.ToHead(a).BodyKey); return ps.TryGetValue(key, out var p) && p != null ? p.Image : new Raster(4, 4); }));
     }
 // Poses de jeu (jambes pliées, bras levés) : le bas du corps tel qu'il plie en partie.
 {

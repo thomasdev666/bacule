@@ -21,7 +21,7 @@ namespace Bascule.UI
         readonly Image _shadow, _torso, _back, _face, _front, _brow, _acc, _cushion, _plank;
         readonly HeadDef _head;
         Image _shorts;
-        readonly Image[] _thigh = new Image[2], _shin = new Image[2], _shoe = new Image[2], _upper = new Image[2], _fore = new Image[2], _hand = new Image[2];
+        readonly Image[] _thigh = new Image[2], _shin = new Image[2], _shoe = new Image[2], _upper = new Image[2], _fore = new Image[2], _hand = new Image[2], _handOpen = new Image[2];
         // Traits du corps d'un seul tenant : chaque trait est une image sœur posée AVANT les pièces de son groupe dans la
         // hiérarchie (donc dessinée dessous), recalée sur sa pièce après chaque pose.
         readonly List<(Image fill, Image line)> _lines = new List<(Image, Image)>();
@@ -86,11 +86,15 @@ namespace Bascule.UI
             }
             var handL = Lines("hand", 2);
             for (int i = 0; i < 2; i++) _hand[i] = Part(P("hand"), "Main");
+            // Main ouverte des emotes (saluer, hausser les épaules) : elle remplace le poing, au même endroit.
+            var openL = Lines("handOpen", 2);
+            for (int i = 0; i < 2; i++) { _handOpen[i] = Part(P("handOpen"), "MainOuverte"); _handOpen[i].enabled = false; }
             for (int i = 0; i < 2; i++)
             {
                 _lines.Add((_thigh[i], thighL[i])); _lines.Add((_shin[i], shinL[i])); _lines.Add((_shoe[i], shoeL[i]));
                 _lines.Add((_thigh[i], thighT[i])); _lines.Add((_shin[i], shinT[i]));
                 _lines.Add((_upper[i], upperL[i])); _lines.Add((_fore[i], foreL[i])); _lines.Add((_hand[i], handL[i]));
+                _lines.Add((_handOpen[i], openL[i]));
             }
             _lines.Add((_shorts, shortsL[0])); _lines.Add((_torso, torsoL[0]));
             // Côté gauche : images en miroir, comme les SpriteRenderer du jeu (flipY du bras, flipX du pied et de la main).
@@ -99,6 +103,7 @@ namespace Bascule.UI
             _shin[0].rectTransform.localScale = new Vector3(1f, -1f, 1f);
             _shoe[0].rectTransform.localScale = new Vector3(-1f, 1f, 1f);
             _hand[0].rectTransform.localScale = new Vector3(-1f, 1f, 1f);
+            _handOpen[0].rectTransform.localScale = new Vector3(-1f, 1f, 1f);
             Pose(0.06f, 0f);
         }
 
@@ -217,7 +222,13 @@ namespace Bascule.UI
                 Bone(_upper[i], shoulder, elbow, RestArm);
                 Bone(_fore[i], elbow, hand, RestArm);
                 var d = hand - elbow;
-                At(_hand[i], hand, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90f);
+                // Même main et même angle que les aperçus (MascotArtist.Standing) : ouverte pour saluer et hausser les épaules.
+                bool open = MascotArtist.OpenHand(e, side) && _handOpen[i].sprite != null;
+                float handAngle = MascotArtist.HandAngle(e, side, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+                _hand[i].enabled = !open && _hand[i].sprite != null;
+                _handOpen[i].enabled = open;
+                At(_hand[i], hand, handAngle);
+                At(_handOpen[i], hand, handAngle);
             }
             var sh = _shadow.rectTransform;
             sh.anchoredPosition = new Vector2(0, 0.05f * _u);
@@ -275,6 +286,9 @@ namespace Bascule.UI
                 Bone(_upper[i], shoulder, elbow);
                 Bone(_fore[i], elbow, hand);
                 At(_hand[i], hand, -plankAngle);
+                // La planche se tient à pleine main : toujours le poing.
+                _hand[i].enabled = _hand[i].sprite != null;
+                _handOpen[i].enabled = false;
             }
             var sh = _shadow.rectTransform;
             sh.anchoredPosition = new Vector2(0, 0.05f * _u);
