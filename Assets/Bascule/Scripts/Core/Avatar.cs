@@ -396,11 +396,11 @@ namespace Bascule.Core
             l.Add(I("emote.Strong", AvatarTab.Emote, (int)EmotePose.Strong, "Costaud", "Strong", ItemUnlock.DuelWins, 5));
             l.Add(I("emote.Crossed", AvatarTab.Emote, (int)EmotePose.Crossed, "Bras croisés", "Arms crossed", ItemUnlock.Season, 5));
             // Emotes du passe de saison (déblocages provisoires).
-            l.Add(I("emote.Peace", AvatarTab.Emote, (int)EmotePose.Peace, "Peace", "Peace", ItemUnlock.Coins, 500));
-            l.Add(I("emote.Heart", AvatarTab.Emote, (int)EmotePose.Heart, "Cœur", "Heart", ItemUnlock.Coins, 500));
-            l.Add(I("emote.Salute", AvatarTab.Emote, (int)EmotePose.Salute, "Salut", "Salute", ItemUnlock.Coins, 500));
-            l.Add(I("emote.Dab", AvatarTab.Emote, (int)EmotePose.Dab, "Dab", "Dab", ItemUnlock.Coins, 500));
-            l.Add(I("emote.Hero", AvatarTab.Emote, (int)EmotePose.Hero, "Héros", "Hero", ItemUnlock.Coins, 500));
+            l.Add(I("emote.Peace", AvatarTab.Emote, (int)EmotePose.Peace, "Peace", "Peace", ItemUnlock.Season, 18));
+            l.Add(I("emote.Heart", AvatarTab.Emote, (int)EmotePose.Heart, "Cœur", "Heart", ItemUnlock.Pass, 5));
+            l.Add(I("emote.Salute", AvatarTab.Emote, (int)EmotePose.Salute, "Salut", "Salute", ItemUnlock.Pass, 13));
+            l.Add(I("emote.Dab", AvatarTab.Emote, (int)EmotePose.Dab, "Dab", "Dab", ItemUnlock.Pass, 22));
+            l.Add(I("emote.Hero", AvatarTab.Emote, (int)EmotePose.Hero, "Héros", "Hero", ItemUnlock.Pass, 29, Rarity.Legendary));
             return l;
         }
 
