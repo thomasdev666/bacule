@@ -1315,7 +1315,7 @@ namespace Bascule.UI
             y += 12;
             if (_chestBtn.gameObject.activeSelf) { Ui.Place((RectTransform)_chestBtn.transform, 0.5f, 1, 0, -(y + 68), RowW, 136); y += 136; }
             else { Ui.Place(_chestRow, 0.5f, 1, 0, -(y + 52), RowW, 104); y += 104; }
-            if (_heads.gameObject.activeSelf) { y += 10; Ui.Place(_heads, 0.5f, 1, 0, -(y + 115), 880, 230); y += 230; }
+            if (_heads.gameObject.activeSelf) { y += 24; Ui.Place(_heads, 0.5f, 1, 0, -(y + 115), 880, 230); y += 230; }
             else if (_nextBlock.activeSelf) { y += 12; Ui.Place(_nextRt, 0.5f, 1, 0, -(y + 70), RowW, 140); y += 140; }
             y += 34;
 

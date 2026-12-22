@@ -172,7 +172,7 @@ def screen(name, xp, premium, claimed_free, claimed_paid, first_row=None):
         orb(img, (W / 2 - s / 2, my - s / 2, W / 2 + s / 2, my + s / 2), PLAY if done and reached else ACCENT if reached else ORB_BLUE,
             (255, 255, 255, 255) if reached else rgba(GOLD) if milestone else rgba(RAIL_DARK), 7 if milestone else 5)
         sp.title(img, str(f[0]), (W / 2 - s / 2, my - s / 2, W / 2 + s / 2, my + s / 2 - 4), 60 if milestone else 56 if claim else 50,
-                 color=sp.rgb(GOLD_INK) if reached and not done else (255, 255, 255), outline=not (reached and not done))
+                 color=(255, 255, 255))
         reward_card(img, row, f, -1, cy, f_claimed, f_claim, False, False)
         reward_card(img, row, p, 1, cy, p_claimed, p_claim, True, not premium)
         y += h

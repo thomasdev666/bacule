@@ -228,3 +228,45 @@ Build iOS d'essai : non fait. `bacule-ios` : pas touché.
   `StubPurchaseService.Silent`, format « iPad 12,9 pouces », commandes d'éditeur `configure` / `buildios` par
   `Temp/Autopilot/editor.txt`, actions `bot`, `tapall`, `texts`, `back`, `fps`, `fpsscroll`, `mem`, `chests`,
   `surprises`, `ghostduel` (en-tête de `Autopilot.cs`).
+
+---
+
+# T12 Fin de partie refaite — OK, une retouche (22 décembre 2026)
+
+Joué dans Unity sur les 4 formats de T5 (iPhone SE 750×1334, 15 Pro Max 1290×2796, Android 1080×2400, tablette
+2048×2732), profil de Thomas copié (sauvegardé avant, remis après), classements et duel hors ligne.
+`Tools/CompileCheck` 0 erreur après la retouche (tests Core et Duel non relancés : seule une position d'interface change).
+
+| Point demandé | Résultat |
+|---|---|
+| Partie ordinaire : trois cases, niveau, coffre, prochain lot | **OK** sur les 4 formats. Aucun trou, rien ne se chevauche ; la carte ne touche ni le titre ni les boutons (sur iPhone SE l'écart avec le titre est le plus petit, mais net). Partie à 0 point : combo et poids max affichent « – ». |
+| Sans aucune pièce gagnée | **OK** : pas de pastille, pas de « +0 ». |
+| Nouveau record | **OK** : « NOUVEAU RECORD ! » rouge qui bat, titre doré, record doré dans sa case. **Pas vu** : la pastille du classement à la place de « SCORE » (classements hors ligne pendant les essais). |
+| Coffre gagné | **OK** : bouton doré « Ouvrir le coffre ! » ; après ouverture « Coffre ouvert : +70 pièces » (aussi +100, +230) avec 3 étoiles, pastille de pièces mise à jour. |
+| Objet gagné | **OK après retouche** : l'objet (« T-shirt lune », étiquette NOUVEAU) remplace les trois cases et la ligne de saison, « Record : 9 205 » reste sous le score. L'étiquette NOUVEAU mordait de quelques pixels sur la ligne du coffre : bloc descendu de 14 (`Arrange`, 10 → 24, même valeur dans `Tools/screens_preview_fin.py`), revérifié en Android. |
+| « Revivre » absent | **OK** : après un Revivre utilisé (et après un coffre ouvert), la rangée des pièces prend sa place au-dessus de « Rejouer », la carte se recentre. |
+| Toucher « prochain lot » | **OK** : ouvre la saison ; retour → accueil. Avec un coffre en attente : le coffre s'ouvre d'abord, « Super ! » mène à la saison, retour → accueil. |
+| Barre d'XP qui passe un niveau | **OK** : « Niv. 19 » → « Niv. 20 » doré, pastille « Niv. 20 +120 » qui part de la barre et monte, compteur de pièces qui grimpe jusqu'à +120. |
+| Apparition des lignes | **OK** : le score compte, puis les lignes arrivent l'une après l'autre en une demi-seconde environ ; avec « Animations réduites », tout est là dès la première image. |
+
+Remarques (non corrigées) :
+- Niveau passé sur une partie qui ne rapporte aucune pièce (6 points) : la pastille affiche « +0 » pendant une
+  demi-seconde, avant de monter à « +120 ». Le total final décide de l'affichage, donc le « +0 » passe à l'écran.
+- Intitulés des trois cases (« RECORD », « COMBO », « POIDS MAX ») et étiquette « NOUVEAU » : taille 34 à 36, sous
+  `Ui.MinFont` (44). Lisibles sur les captures ; voulu d'après le code (taille 30 demandée).
+- Sur les grands téléphones (15 Pro Max, Android 20:9), il reste un grand vide entre la carte et les boutons : conforme
+  à la maquette (carte centrée à 45 %).
+- `python Tools/screens_preview_fin.py` sur ce PC (Windows) finit par « 1 élément trop serré » : « Prochain coffre dans
+  2 parties », zone de 596 px, taille 44 → 43. Dans Unity ce texte tient en 44. Écart de police entre ce PC et le cloud
+  sans doute ; les images `docs/apercu/fin_de_partie*.png` de ce commit ont été refaites ici.
+- Le pilote : régler `chestGames` ou `xp` sur l'écran de fin est faussé par l'enregistrement de la partie au
+  « Rejouer » ; les régler avant `Play`.
+
+Captures : `captures/T12_ordinaire_4_formats.png`, `T12_coffre_ouvert_4_formats.png`, `T12_cas.png`, `T12_niveau.png`.
+
+## Saison : numéros des paliers illisibles — corrigé (remarque de Thomas, 22 décembre 2026)
+Sur un palier atteint mais pas encore récupéré, le numéro de la pastille dorée du rail était écrit en brun foncé
+(`GoldInk`) **avec** le contour sombre des titres : une tache, pas un chiffre. La maquette, elle, le dessinait sans
+contour. **Corrigé** (`SeasonScreen.Row`) : numéro toujours blanc à contour sombre, comme sur les pastilles vertes et
+bleues ; même chose dans `Tools/screens_preview_saison.py`. Vérifié dans Unity (paliers 8, 9, 10).
+Capture : `captures/T12_numeros_saison_avant_apres.png` (avant à gauche).

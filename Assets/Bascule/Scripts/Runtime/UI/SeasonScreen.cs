@@ -326,7 +326,8 @@ namespace Bascule.UI
             Ui.Ring(disc, reached ? Color.white : milestone ? Gold : RailDark, milestone ? 7f : 5f);
             if (claim) disc.gameObject.AddComponent<Pulse>().Amount = 0.06f; // le palier à prendre bat doucement
             else if (isNext) disc.gameObject.AddComponent<Pulse>().Amount = 0.035f; // le prochain palier aussi, plus discrètement
-            var num = Ui.Title(disc.transform, free.Tier.ToString(), milestone ? 60 : claim ? 56 : 50, reached && !done ? GoldInk : Color.white);
+            // Toujours blanc à contour sombre : un chiffre brun à contour sombre sur la pastille dorée ne se lisait pas.
+            var num = Ui.Title(disc.transform, free.Tier.ToString(), milestone ? 60 : claim ? 56 : 50, Color.white);
             Ui.Stretch(num.rectTransform, 0, 0, 0, 4);
             num.horizontalOverflow = HorizontalWrapMode.Overflow;
 

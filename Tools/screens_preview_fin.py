@@ -74,7 +74,7 @@ def screen(d):
     else:
         chest_y = y + 52; y += 104
     if items:
-        y += 10; items_y = y + 115; y += 230
+        y += 24; items_y = y + 115; y += 230
     elif d.get("next"):
         y += 12; next_y = y + 70; y += 140
     y += 34
