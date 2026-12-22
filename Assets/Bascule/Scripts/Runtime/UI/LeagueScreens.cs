@@ -107,6 +107,7 @@ namespace Bascule.UI
 
             _status = Ui.Title(Safe, "", 42);
             Ui.Place(_status.rectTransform, 0.5f, 1, 0, -900, 900, 200);
+            MetaUi.LoadingRing(Safe, Art, _status, 0, -1050);
 
             var area = Ui.Rect("Liste", Safe);
             Ui.Stretch(area, 36, 720, 36, 150);
@@ -221,6 +222,8 @@ namespace Bascule.UI
                 foreach (var e in rows) Row(d, e);
                 if (last > 0 && rows.Count < last - first + 1 && shown.Count > 0) FreePlace(d, first + rows.Count);
             }
+            // Le classement de la semaine arrive ligne après ligne.
+            Juice.Cascade(_list, 0, 0.035f, 12);
         }
 
         void Section(Division d, int first, int last)
@@ -343,7 +346,14 @@ namespace Bascule.UI
             bool gain = coins > 0;
             _coinIcon.gameObject.SetActive(gain);
             _coins.gameObject.SetActive(gain);
-            if (gain) { _coins.text = Loc.Format("league_end_coins", Loc.FormatScore(coins)); _coinIcon.sprite = Art.CoinPile(coins); }
+            if (gain)
+            {
+                _coins.text = Loc.Format("league_end_coins", Loc.FormatScore(coins));
+                _coinIcon.sprite = Art.CoinPile(coins);
+                // La récompense de la semaine se fête : gerbe dorée sur les pièces et petit carillon.
+                Juice.BurstAt(Safe, _coinIcon.transform, 22, new Color(1f, 0.86f, 0.32f, 1f), 820f, 56f);
+                Ui.Sound?.Invoke(Sfx.Buy);
+            }
         }
     }
 }

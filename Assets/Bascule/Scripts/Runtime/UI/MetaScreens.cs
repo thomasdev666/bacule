@@ -10,6 +10,23 @@ namespace Bascule.UI
     /// <summary>Petits morceaux d'interface partagés par les écrans de progression.</summary>
     public static class MetaUi
     {
+        /// <summary>
+        /// Anneau qui tourne tant que <paramref name="status"/> affiche le texte « chargement » : une liste en ligne
+        /// qui arrive se voit, au lieu d'une simple phrase.
+        /// </summary>
+        public static void LoadingRing(Transform parent, ArtCache art, Text status, float x, float y, float size = 96f)
+        {
+            var holder = Ui.Rect("Chargement", parent);
+            Ui.Place(holder, 0.5f, 1, x, y, size, size);
+            var ring = Ui.Image(holder, art.Ring, new Color(1f, 1f, 1f, 0.85f), "Anneau");
+            Ui.Stretch(ring.rectTransform);
+            var dot = Ui.Image(ring.transform, art.Circle, Palette.Accent, "Point");
+            Ui.Place(dot.rectTransform, 0.5f, 1, 0, 0, size * 0.26f, size * 0.26f);
+            ring.gameObject.AddComponent<Spin>().Speed = -360f;
+            var w = holder.gameObject.AddComponent<ShowWhileText>();
+            w.Source = status; w.Match = Loc.Get("lb_loading"); w.Target = ring.gameObject;
+        }
+
         /// <summary>Icône propre à chaque type de mission (au lieu d'une cible pour toutes).</summary>
         public static Icon MissionIcon(MissionKind k)
         {
@@ -985,7 +1002,8 @@ namespace Bascule.UI
             fill.parent.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.3f);
             Canvas.ForceUpdateCanvases();
             MetaUi.SetFill(fill, needed > 0 ? progress / (float)needed : 1f);
-            var watch = Ui.Button(card.transform, Loc.Get("video_watch"), Palette.Play, action, Icon.Film, 44, "Regarder");
+            // Violet : la couleur de toutes les vidéos du jeu (le vert reste pour l'action principale).
+            var watch = Ui.Button(card.transform, Loc.Get("video_watch"), Palette.Purple, action, Icon.Film, 44, "Regarder");
             Ui.Place((RectTransform)watch.transform, 1, 0, -24, 26, 290, 130, 1, 0);
             watch.gameObject.AddComponent<Pulse>().Amount = 0.03f;
         }

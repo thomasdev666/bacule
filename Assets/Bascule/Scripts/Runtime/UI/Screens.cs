@@ -1950,6 +1950,7 @@ namespace Bascule.UI
             _status = Ui.Title(Safe, "", 44);
             Ui.Place(_status.rectTransform, 0.5f, 1, 0, -480, 920, 200); // assez haut pour un message sur trois lignes
             _status.resizeTextForBestFit = true; _status.resizeTextMinSize = 36; _status.resizeTextMaxSize = 44;
+            MetaUi.LoadingRing(Safe, Art, _status, 0, -640);
 
             _area = Ui.Rect("Liste", Safe);
             Ui.Stretch(_area, 36, 350, 36, 345);

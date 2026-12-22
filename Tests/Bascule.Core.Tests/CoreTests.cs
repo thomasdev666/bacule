@@ -1151,6 +1151,24 @@ namespace Bascule.Core.Tests
         }
 
         [Test]
+        public void TurningTheClockBackGivesNoExtraGiftOrSpin()
+        {
+            // Cadeau pris « demain » (horloge avancée), puis retour à aujourd'hui : rien à reprendre, la série est gardée.
+            var g = new GiftState { lastDay = "2027-01-16", streak = 3 };
+            Assert.False(DailyGift.Available(g, "2027-01-16"));
+            Assert.False(DailyGift.Available(g, "2027-01-15"), "date reculée : on attend");
+            Assert.True(DailyGift.Available(g, "2027-01-17"));
+            Assert.True(DailyGift.Available(new GiftState(), "2027-01-15"), "premier cadeau");
+            // Roue : tour pris avec l'horloge avancée de 12 h, puis retour : pas de nouveau tour avant le vrai délai.
+            var p = new Profile();
+            double now = 1_800_000_000;
+            Assert.NotNull(Wheel.Spin(p, false, now + 12 * 3600, "2027-01-15", 1));
+            Assert.False(Wheel.FreeReady(p.wheel, now));
+            Assert.False(Wheel.FreeReady(p.wheel, now + 24 * 3600));
+            Assert.True(Wheel.FreeReady(p.wheel, now + 36 * 3600));
+        }
+
+        [Test]
         public void WheelGivesOneFreeSpinPerDayPlusTwoWithVideos()
         {
             var p = new Profile();

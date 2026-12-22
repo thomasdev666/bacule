@@ -368,7 +368,13 @@ namespace Bascule.UI
 
         /// <param name="kicker">Petit bandeau du haut (« Code accepté ! »).</param>
         /// <param name="subtitle">Ligne sous le nom (« Offerte par le club X »).</param>
-        public void Show(HeadDef head, string kicker, string subtitle, Action onWear)
+        public void Show(HeadDef head, string kicker, string subtitle, Action onWear) => Show(head, null, kicker, subtitle, onWear);
+
+        /// <summary>
+        /// Révélation d'un objet de Mon Basile : <paramref name="head"/> est Basile qui porte déjà l'objet, et
+        /// <paramref name="title"/> le nom de l'objet (null : le nom de la tête).
+        /// </summary>
+        public void Show(HeadDef head, string title, string kicker, string subtitle, Action onWear)
         {
             Show();
             // Le personnage est reconstruit à chaque fois : ses images peuvent avoir été libérées entre-temps.
@@ -376,7 +382,7 @@ namespace Bascule.UI
             _figure = new MascotFigure(_stage, Art, head, Expression.Happy, Unit, App.Tuning.plank.thickness);
             Ui.Isolate(_figure.Root.gameObject);
             _kickerText.text = kicker;
-            _titleText.text = head.Name(Loc.Language);
+            _titleText.text = title ?? head.Name(Loc.Language);
             _subText.text = subtitle ?? "";
             _onWear = onWear;
             _t = 0f;

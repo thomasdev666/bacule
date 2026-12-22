@@ -611,6 +611,22 @@ namespace Bascule.UI
         }
     }
 
+    /// <summary>Montre <see cref="Target"/> tant que <see cref="Source"/> affiche exactement <see cref="Match"/> (anneau de chargement).</summary>
+    public sealed class ShowWhileText : MonoBehaviour
+    {
+        public Text Source;
+        public string Match;
+        public GameObject Target;
+        void OnEnable() { Apply(); }
+        void Update() { Apply(); }
+        void Apply()
+        {
+            if (Target == null || Source == null) return;
+            bool on = Source.text == Match;
+            if (Target.activeSelf != on) Target.SetActive(on);
+        }
+    }
+
     /// <summary>Interrupteur animé (réglages) : piste arrondie verte ou grise, pastille blanche qui glisse.</summary>
     public sealed class UiSwitch : MonoBehaviour
     {

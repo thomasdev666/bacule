@@ -882,7 +882,15 @@ namespace Bascule
             SaveProfile();
             Stats.Event("season_claim", ("tier", tier));
             var item = reward.Item != null ? AvatarCatalog.Get(reward.Item) : null;
-            if (item != null) _toast.Reward(Icon.Star, Palette.Purple, Loc.Format("season_claimed", tier), Loc.Format("av_new_item", item.Name(Loc.Language)), 0);
+            if (item != null && !item.IsColor && item.Tab != AvatarTab.Emote)
+            {
+                // Un objet gagné se fête : Basile arrive en le portant, avec le bouton « Porter ».
+                var look = Profile.avatar.Clone();
+                AvatarCatalog.Wear(look, item);
+                _headReveal.Show(AvatarCatalog.ToHead(look), item.Name(Loc.Language), Loc.Format("season_claimed", tier),
+                    Loc.Get(AvatarScreen.TabKey(item.Tab)), () => { WearAvatarItem(item); if (_season.Visible) _season.Refresh(); });
+            }
+            else if (item != null) _toast.Reward(Icon.Star, Palette.Purple, Loc.Format("season_claimed", tier), Loc.Format("av_new_item", item.Name(Loc.Language)), 0);
             else _toast.Reward(Icon.Coin, Palette.Accent, Loc.Format("season_claimed", tier), "", reward.Coins);
             _audio.Play(Sfx.Chime, 1, 0.9f);
             _haptics.Light();
@@ -2411,6 +2419,7 @@ namespace Bascule
         public void BuyProduct(string id)
         {
             if (!_purchases.IsAvailable) { _toast.Say(Loc.Get("store_unavailable")); return; }
+            if (_buying.Contains(id)) return; // deuxième toucher pendant que la feuille de paiement s'ouvre
             Stats.Event("iap_start", ("product", id));
             _buying.Add(id);
             _purchases.Buy(id, ok =>
