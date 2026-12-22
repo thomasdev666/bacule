@@ -96,3 +96,135 @@ dans l'éditeur), pas revue aux passages suivants.
 - `Assets/Bascule/Scripts/Runtime/Debug/Autopilot.cs` (éditeur seulement) joue un scénario texte ; `Editor/AutopilotHost.cs`
   le lance dans Unity ouvert. `Tools/Autopilot/run.ps1` dépose la demande, attend et affiche le journal ;
   `Tools/Autopilot/planche.py` assemble les captures. Scénarios : `essais.txt`, `essais_suite.txt`, `chute.txt`, `cadeau.txt`.
+
+---
+
+# Campagne « avant TestFlight » (1.7, saison 1) — 22 décembre 2026
+
+Jouée dans Unity 6000.0.85f2 avec le pilote d'essais, format Android 20:9 sauf T5. « Animations réduites » coupé sauf T9.
+Profil de l'éditeur sauvegardé avant, remis après. **Pendant les essais, classements et duel étaient hors ligne**
+(`OfflineLeaderboardService`, `OfflineDuelNetwork(true)` quand le pilote tourne) : rien n'est parti sur les classements ni
+sur le relais. Achats : `StubPurchaseService` (l'éditeur n'utilise jamais Unity IAP), pubs : `SimulatedAdService`.
+Tests après corrections : Core 287/287, Duel 281/281, `Tools/CompileCheck` 0 erreur (aussi avec `UNITY_ANDROID`).
+
+## Tableau : bloquant pour TestFlight / gênant / détail
+
+| Niveau | Quoi | État |
+|---|---|---|
+| **Bloquant** | Rien trouvé dans Unity. | — |
+| **Gênant** | T1 : un tout nouveau joueur voyait la fenêtre « Nouvelle saison ! Les têtes laissent la place à Mon Basile… » à son premier accueil. | **Corrigé** (`GameApp`), revérifié |
+| **Gênant** | T7 : le vrai duel classé (recherche d'un adversaire, relais) et le duel entre amis par code/lien n'ont **pas** été joués en ligne ici ; seul le duel contre un fantôme l'a été. | À faire sur iPhone (docs/AVANT_PUBLICATION.md) |
+| **Gênant** | T11 : pas de build iOS d'essai (plateforme active du projet : Android ; la bascule vers iOS réimporte tout). | À faire par Thomas / session cloud |
+| Détail | T7 : une victoire « sans jouer » (0 poids posé) ne donne aucun point de ligue (bien) mais donne quand même **+25 pièces** ; un abandon donne +12 pièces. | Règle d'économie : laissé à la session cloud |
+| Détail | T7 : écran de fin après abandon, l'adversaire affiche « Tenu 0:00 ». | Non corrigé (duel) |
+| Détail | T7 : sous la ligue, « Victoire +30 · Égalité +15 · Défaite +8 · Fantôme : +10 / +5 / +2 » passe sur 2 lignes, le « +2 » seul. | Non corrigé |
+| Détail | T4 : petits textes sous `Ui.MinFont` (44) après réduction : description du protège-série (23), noms des cartes de Mon Basile (28), « Porter » (32), ligue du salon de duel (34-35). Lisibles sur les captures, limites sur un petit téléphone. | Non corrigé (maquettes à resynchroniser) |
+| Détail | T4/T5 : fin de partie, « Récompense de saison à récupérer ! » dépasse sa zone de 8 px en hauteur (92 pour 84), sans chevauchement visible. | Non corrigé |
+| Détail | T3 : pastille « +0 » pièces à la fin d'une partie qui ne rapporte rien. | Non corrigé |
+| Détail | T1 : en première partie, « Record : 0 » puis le record suit le score ; lot de coffre nommé « Courts » sans dire que c'est une coiffure ; vidéo « Doubler » proposée avant que l'âge soit connu. | Avis, non corrigé |
+| Détail | Console de l'éditeur : `[InAppPurchasing] RequestFailedException` à chaque Play depuis 21 h 27. Vient de l'outil d'édition du catalogue d'Unity IAP (jeton du compte Unity de l'éditeur, `TokenExchange`), pas du jeu. | Se reconnecter dans le Unity Hub si elle reste |
+| Détail | Réglages : « Version 1.6 » tant que « Bascule > Configurer le projet » n'avait pas été lancé. | Fait (T11) : 1.7 |
+
+## T1 Nouveau joueur — OK après correction
+Profil vide. La première partie démarre seule, tutoriel affiché, poids 2, 2, 4, 1, 1…, pas de bannière. Fin : une seule
+fenêtre, « Ouvrir le coffre ! » (le coffre s'ouvre aussi si l'on touche Accueil), puis année de naissance, puis choix
+des pubs, puis accueil avec la quête du débutant (1/3). Bannière et « Revivre (pub) » à partir de la 2e partie, pseudo
+demandé au retour de la 3e (« Idée » → « MiniFusée85 »). Pièces : 390 après la 1re partie (quête + coffre), 422 à 430 après
+trois parties très courtes (36, 96 et 102 points) : les 800 du premier jour ne sont atteints qu'avec la roue, les deux
+autres missions et le palier 60, non joués ici.
+- **PAS OK puis corrigé** : fenêtre « Nouvelle saison ! » montrée à un joueur qui n'a jamais eu de tête.
+  `GameApp` : au passage en saison, un profil sans partie jouée reçoit `seasonWelcomeCoins = -1` (déjà vu).
+  `SeasonPath.Start` (Core) n'est pas touché. Revérifié : profil vide, 1 partie, relance → année de naissance, pas de
+  fenêtre de saison, `seasonWelcomeCoins = -1`.
+Capture : `captures/T1_nouveau_joueur.png`.
+
+## T2 Ancien joueur → saison 1 — OK
+Profil 1.6 fabriqué (30 têtes, sans pub + pack de départ) : fenêtre de bienvenue une seule fois, 4 350 pièces
+(1 000 → 5 350), record 9 205 et rang gardés, pas de bannière, Basile doré équipé. Relance : plus de fenêtre, 5 350 pièces.
+« Revivre (pub) » reste proposé à un joueur sans pub (vidéo choisie, normal).
+
+## T3 Vraie partie — OK
+Plusieurs parties au robot (il fusionne et équilibre), dont une de 2 204 points et une de 3 006 points en 105 s après « Revivre ». Jour → coucher →
+crépuscule → nuit, bandeau « UN 64 ! Encore un 64 = +984 points ! », « Partie spéciale ! XP doublée », phrase de
+défaite juste (« Ce 64 était trop au bord ! »). Pause : Continuer / Recommencer / Accueil, bannière cachée ; Accueil
+puis « Reprendre la partie » rend le score exact (425). Sans vidéo prête : « Pas de vidéo pour le moment. Réessaie
+plus tard ! », rien donné. Avec vidéo : Revivre reprend la partie à 2 150, « x2 » passe de +153 à +186, bouton retiré
+ensuite. Partager : « Légende copiée ». Rejouer ×5 : mémoire 423 à 431 Mo, pas de hausse. À-coups pendant ces parties :
+47 images au-dessus de 50 ms en 6 minutes, aux changements d'écran ou au démarrage de mes enregistrements vidéo, pire 209 ms (partage).
+Avis franc : la partie se lit bien, la tension monte ; la fin de partie est chargée (score, XP, coffre, saison, pièces,
+quatre boutons) mais rien ne se chevauche. Capture : `captures/T3_partie.png`.
+
+## T4 Chaque écran, chaque bouton — OK
+`tapall` a passé les 186 boutons de 17 écrans (accueil, réglages, boutique, planches, saison, classement, ligue,
+missions, défi, roue, machine à surprises, événement, quête, duel, amis, collection, Mon Basile) : chacun fait quelque
+chose. Les « sans effet » du journal étaient des interrupteurs, des défilements, une tenue déjà portée ou l'onglet
+déjà choisi (le pilote ne compare que les textes) ; revérifiés à part : vibrations, musique, peau, raccourcis de la
+boutique, « prochain lot » de la saison. Pas revérifiés un par un : son, taille du texte, statistiques anonymes, pubs
+personnalisées. Aucune clé brute (contrôle `texts`), pas de texte anglais vu sur les captures, 0 erreur dans la Console. Textes : seul dépassement, le montant de
+pièces de Mon Basile à partir de 5 chiffres (« 18 331 » : 121 px pour 87, il tient encore dans la pastille). Taille de
+texte 1,5 : aucun dépassement de plus. Touche retour : chaque écran revient à l'accueil, la fenêtre « Code du duel »
+revient au salon, en partie elle ouvre la pause. Les liens extérieurs (confidentialité, aide, noter) n'ont pas été
+touchés. Les lignes « Test : … » des réglages n'existent que dans l'éditeur et les builds de développement.
+
+## T5 Tailles d'écran — OK
+iPhone SE 750×1334, 15 Pro Max 1290×2796, Android 1080×2400, tablette 2048×2732 : accueil, partie, fin, Mon Basile,
+saison, fenêtre du passe, boutique, réglages, fenêtre de question, roue, classement, missions. Rien de coupé ni de
+chevauché. (L'app iOS est « iPhone seulement » : sur iPad elle tourne au format iPhone ; le 4:3 ne concerne
+qu'une tablette Android.) Captures : `captures/T5_accueil_4_formats.png`, `T5_fin_4_formats.png`, `T5_passe_4_formats.png`.
+
+## T6 Argent et récompenses — OK
+- Boutique qui ne répond pas (`set Purchases.Silent true`) : prix par défaut affichés (comme `UnityIapService.Price`),
+  achat refusé, `seasonPass` reste 0, « Boutique indisponible : vérifie ta connexion » pour Restaurer.
+- Achat simulé du passe : « Passe Premium activé ! Tes lots Premium sont prêts. », « Premium actif », « Tout
+  récupérer » : 12 paliers, 11 vignettes dont « 500 pièces », 101 → 601 pièces.
+- Vidéos sans pub prête (coffre, 50 pièces, tour de roue) : message « Pas de vidéo pour le moment », pièces et coffres
+  inchangés (601, 26).
+- 30 coffres : 13 communs, 11 rares, 3 épiques, 3 légendaires ; 6 rares sur 11 avec objet. Sur 4 000 coffres de profils
+  neufs : 56,0 / 28,0 / 9,3 / 6,8 % et 50 % des rares avec objet (affiché : 56/28/10/6).
+- Machine à surprises : 57 lots, chances affichées = `SurpriseBox.Odds` (somme 1,000 ; ici objets 81,3 %, pièces
+  18,8 % car toutes les planches sont déjà acquises) ; 10 tirages, 0 doublon, lot de pièces 3 000.
+- Pas de pièces en boucle : ouvrir et fermer saison, roue, missions, événement, quête ne change rien (411 → 411).
+Capture : `captures/T6_argent.png`.
+
+## T7 Duel classé — OK contre un fantôme, pas joué en ligne
+Hors ligne : « Connecte-toi à Internet pour le duel classé », « Connecte-toi à internet pour jouer en duel » pour un
+code. Duel contre un fantôme d'essai (`ghostduel`) : recherche, 3-2-1, « Partez ! », écran partagé (score adverse,
+« TU ES DERRIÈRE », chrono), « Rafale dans 0:04 · pour vous deux » puis « RAFALE ! », « K.O. ! », « Victoire ! » 812 à
+630, +30 pièces, « +10 points de ligue » (fantôme). Abandon : fenêtre « Abandonner le duel ? », puis « Défaite · Tu as
+quitté le duel », « Abandon : aucun point de ligue ». Victoire sans poser de poids : « +0 points de ligue ».
+Capture : `captures/T7_duel.png`.
+
+## T8 Performances — OK (PC de Thomas, éditeur)
+60 images/s et 0 image au-dessus de 50 ms : accueil 20 s (pire 17 ms), partie à 27 puis 36 poids (25 ms), Mon Basile
+fixe et en défilement (21 ms), saison (19 ms), boutique (19 ms). Mémoire : 407 Mo au début, 433 Mo après tous les
+écrans, 423 à 431 Mo sur six parties d'affilée. Lancement → accueil : environ 6,5 s dans l'éditeur (une seule image
+longue de 6,4 à 6,9 s, le chargement), non représentatif d'un téléphone.
+
+## T9 Animations réduites — OK
+Accueil figé, roue qui tourne sans pluie de pièces, chute sans dessin animé (Basile reste debout, triste) ;
+saison, passe, Mon Basile, boutique, fenêtre de question et coffre restent lisibles et utilisables. Réglage recoupé : les animations reviennent tout de suite.
+Capture : `captures/T9_animations_reduites.png`.
+
+## T10 Sauvegarde et cas tordus — OK
+- Quitter Play en pleine partie (396 points) : à la relance, « Reprendre la partie », reprise à 420 points (396 à ma
+  dernière lecture avant l'arrêt), puis fin normale.
+- Coffre gagné non ouvert (nouveau joueur) : à la relance le coffre est compté (1), les pièces sont là (430), ni perdu
+  ni doublé.
+- Roue quittée pendant le tour : lot déjà donné (105 → 135), tour compté, « Prochain tour gratuit dans 23 h 59 ».
+- « Tout récupérer » quitté pendant la fenêtre : 135 → 945 pièces et 8 → 11 paliers dès le toucher, identiques après.
+- Sans réseau (services hors ligne, le Wi-Fi du PC n'a pas été coupé) : classement vide sans erreur, ligue « Pas
+  d'Internet : tes scores partiront plus tard. », duel et amis avec leur message.
+Capture : `captures/T10_cas_tordus.png`.
+
+## T11 Avant le build iOS — fait en partie
+« Bascule > Configurer le projet » lancé : version 1.7, build iOS 10, code Android 51, identifiant
+`fr.orpheex.bascule`, 1 scène. Console : aucune erreur du jeu (voir la ligne `[InAppPurchasing]` du tableau).
+Build iOS d'essai : non fait. `bacule-ios` : pas touché.
+
+## Changements de code de cette campagne
+- `GameApp` : fenêtre de saison jamais montrée à un nouveau joueur (ci-dessus).
+- Pilote d'essais (éditeur seulement) : classements et duel hors ligne quand il tourne (`Autopilot.Active` ; un scénario
+  dont le nom contient `_reseau` garde le vrai relais), `OfflineDuelNetwork(true)`, `SimulatedAdService.Empty`,
+  `StubPurchaseService.Silent`, format « iPad 12,9 pouces », commandes d'éditeur `configure` / `buildios` par
+  `Temp/Autopilot/editor.txt`, actions `bot`, `tapall`, `texts`, `back`, `fps`, `fpsscroll`, `mem`, `chests`,
+  `surprises`, `ghostduel` (en-tête de `Autopilot.cs`).

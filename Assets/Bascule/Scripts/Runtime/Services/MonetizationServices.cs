@@ -55,11 +55,17 @@ namespace Bascule.Services
             _banner = banner;
         }
 
+        /// <summary>Essais : aucune pub n'est prête (comme une régie qui ne répond pas).</summary>
+        public bool Empty;
         public bool IsSimulated => true;
-        public bool CanShowRewarded => true;
-        public bool CanShowInterstitial => true;
+        public bool CanShowRewarded => !Empty;
+        public bool CanShowInterstitial => !Empty;
 
-        public void ShowRewarded(string placement, Action<bool> onDone) => _host.StartCoroutine(Run(RewardedSeconds, true, () => onDone?.Invoke(true)));
+        public void ShowRewarded(string placement, Action<bool> onDone)
+        {
+            if (Empty) { onDone?.Invoke(false); return; }
+            _host.StartCoroutine(Run(RewardedSeconds, true, () => onDone?.Invoke(true)));
+        }
         public void ShowInterstitial(Action onDone) => _host.StartCoroutine(Run(InterstitialSeconds, false, onDone));
         // Fausse bannière : un cadre gris à sa place exacte, quand la vraie s'afficherait (le monde remonte aussi).
         public bool BannerReady => true;
@@ -491,6 +497,8 @@ namespace Bascule.Services
     /// <summary>En attendant Unity IAP : l'achat est simulé dans l'éditeur, indisponible sur téléphone.</summary>
     public sealed class StubPurchaseService : IPurchaseService
     {
+        /// <summary>Essais : la boutique ne répond pas (aucun prix, achat refusé), comme un produit pas encore créé chez Apple.</summary>
+        public bool Silent;
         public bool IsAvailable => Application.isEditor;
         public event Action<string> Purchased;
 
@@ -499,7 +507,7 @@ namespace Bascule.Services
         public void Buy(string productId, Action<bool> onDone)
         {
             Debug.Log("[Bascule] Achat simulé : " + productId);
-            bool ok = Application.isEditor;
+            bool ok = Application.isEditor && !Silent;
             if (ok) Purchased?.Invoke(productId);
             onDone?.Invoke(ok);
         }

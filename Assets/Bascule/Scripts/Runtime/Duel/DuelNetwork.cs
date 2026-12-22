@@ -53,7 +53,15 @@ namespace Bascule.Duel
     /// <summary>Sans le paquet Multiplayer Services : le duel en temps réel n'est pas disponible.</summary>
     public sealed class OfflineDuelNetwork : IDuelNetwork
     {
-        public bool Available => false;
+        readonly bool _installed;
+        readonly string _error;
+        public OfflineDuelNetwork() : this(false) { }
+        /// <summary>
+        /// <paramref name="installed"/> : le duel est proposé (écrans complets, duel contre un fantôme possible), mais
+        /// aucune liaison ne part : créer, rejoindre ou chercher répond « pas de connexion ». Sert au pilote d'essais.
+        /// </summary>
+        public OfflineDuelNetwork(bool installed) { _installed = installed; _error = installed ? "duel_offline" : "duel_unavailable"; }
+        public bool Available => _installed;
         public bool IsHost => false;
         public string Code => "";
         public bool Linked => false;
@@ -62,9 +70,9 @@ namespace Bascule.Duel
         public event Action PeerLinked { add { } remove { } }
         public event Action PeerLost { add { } remove { } }
         public event Action<byte[]> Received { add { } remove { } }
-        public Task<string> HostAsync() => Task.FromResult("duel_unavailable");
-        public Task<string> JoinAsync(string code) => Task.FromResult("duel_unavailable");
-        public Task<string> QuickMatchAsync(float joinSeconds) => Task.FromResult("duel_unavailable");
+        public Task<string> HostAsync() => Task.FromResult(_error);
+        public Task<string> JoinAsync(string code) => Task.FromResult(_error);
+        public Task<string> QuickMatchAsync(float joinSeconds) => Task.FromResult(_error);
         public Task<QueueCheck> CheckQueueAsync() => Task.FromResult(QueueCheck.Alone);
         public void Send(byte[] data, bool reliable) { }
         public void Tick() { }

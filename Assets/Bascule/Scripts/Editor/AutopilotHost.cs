@@ -21,6 +21,45 @@ namespace Bascule.EditorTools
 
         static string RequestFile => Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Temp", "Autopilot", "request.txt");
 
+        static string EditorFile => Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Temp", "Autopilot", "editor.txt");
+
+        /// <summary>
+        /// Commande d'éditeur déposée dans <c>Temp/Autopilot/editor.txt</c> (ligne 1 : « configure », ou « buildios » suivi
+        /// du dossier de sortie sur la ligne 2). La réponse est écrite dans <c>editor_done.txt</c> : version, numéro de
+        /// build, plateforme active, et pour un build son résultat avec les messages « [Bascule] » de la Console.
+        /// </summary>
+        static void RunEditorCommand()
+        {
+            var lines = File.ReadAllLines(EditorFile);
+            File.Delete(EditorFile);
+            var sb = new System.Text.StringBuilder();
+            Application.LogCallback grab = (msg, stack, type) =>
+            {
+                if (type != LogType.Log || msg.StartsWith("[Bascule]") || msg.Contains("SDK")) sb.AppendLine("[" + type + "] " + msg.Split('\n')[0]);
+            };
+            Application.logMessageReceived += grab;
+            try
+            {
+                string cmd = lines.Length > 0 ? lines[0].Trim() : "";
+                if (cmd == "configure") BasculeSetup.ConfigureMenuSilent();
+                else if (cmd == "buildios" && lines.Length > 1)
+                {
+                    BasculeSetup.ConfigureMenuSilent();
+                    var scenes = new System.Collections.Generic.List<string>();
+                    foreach (var sc in EditorBuildSettings.scenes) if (sc.enabled) scenes.Add(sc.path);
+                    var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = scenes.ToArray(), locationPathName = lines[1].Trim(), target = BuildTarget.iOS, options = BuildOptions.None });
+                    sb.AppendLine("build iOS : " + report.summary.result + ", " + report.summary.totalErrors + " erreur(s), " + report.summary.totalWarnings + " avertissement(s), "
+                        + Mathf.RoundToInt((float)report.summary.totalTime.TotalSeconds) + " s, " + (report.summary.totalSize >> 20) + " Mo");
+                }
+                else sb.AppendLine("commande inconnue : " + cmd);
+            }
+            catch (System.Exception e) { sb.AppendLine("EXCEPTION " + e.GetType().Name + " : " + e.Message); }
+            Application.logMessageReceived -= grab;
+            sb.AppendLine("version " + PlayerSettings.bundleVersion + ", build iOS " + PlayerSettings.iOS.buildNumber + ", code Android " + PlayerSettings.Android.bundleVersionCode
+                + ", plateforme active " + EditorUserBuildSettings.activeBuildTarget + ", scènes " + EditorBuildSettings.scenes.Length);
+            File.WriteAllText(Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Temp", "Autopilot", "editor_done.txt"), sb.ToString());
+        }
+
         static void Poll()
         {
             if (EditorApplication.timeSinceStartup < _next) return;
@@ -33,6 +72,7 @@ namespace Bascule.EditorTools
                 return;
             }
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            if (File.Exists(EditorFile) && !EditorApplication.isCompiling && !EditorApplication.isUpdating) { RunEditorCommand(); return; }
 
             string pending = SessionState.GetString(Pending, "");
             if (pending.Length == 0)

@@ -171,7 +171,15 @@ namespace Bascule
             _save = new SaveService();
             Profile = _save.LoadProfile();
             // Saison 1 (une seule fois) : avatar personnalisable au lieu des têtes, pièces d'accueil pour les anciens joueurs.
-            if (Profile.avatarSeason < SeasonPath.Current) { SeasonPath.Start(Profile); _save.SaveProfile(Profile); }
+            if (Profile.avatarSeason < SeasonPath.Current)
+            {
+                // Décidé ici, avant la première partie : un nouveau joueur ne doit jamais voir « Nouvelle saison ! ».
+                // (Sa première partie démarre toute seule : au moment d'afficher l'accueil, il avait déjà « joué ».)
+                bool played = Profile.gamesPlayed > 0;
+                SeasonPath.Start(Profile);
+                if (!played) Profile.seasonWelcomeCoins = -1;
+                _save.SaveProfile(Profile);
+            }
             if (_save.SeasonReset) _save.ClearRun(); // la partie en cours datait de l'ancienne saison
             Stats = new Analytics();
             // Statistiques anonymes (docs/STATISTIQUES.md) : chaque événement du journal devient des compteurs du jour.
@@ -258,6 +266,10 @@ namespace Bascule
             ILeaderboardService lb = new UgsLeaderboardService();
 #else
             ILeaderboardService lb = new OfflineLeaderboardService();
+#endif
+#if UNITY_EDITOR
+            // Pilote d'essais : rien n'est envoyé aux classements, à la ligue ni aux statistiques.
+            if (Autopilot.Active) lb = new OfflineLeaderboardService();
 #endif
             Leaderboard = new LeaderboardSync(lb, Profile, SaveProfile);
             Leaderboard.RankKnown += OnRankKnown;
@@ -1053,6 +1065,10 @@ namespace Bascule
             IDuelNetwork real = new UgsDuelNetwork();
 #else
             IDuelNetwork real = new OfflineDuelNetwork();
+#endif
+#if UNITY_EDITOR
+            // Pilote d'essais : aucune partie n'est ouverte sur le vrai relais (sauf scénario « …_reseau »).
+            if (Autopilot.Active && !Autopilot.RealNetwork) real = new OfflineDuelNetwork(true);
 #endif
             // Le vrai réseau, ou un fantôme rejoué comme un adversaire (duel classé quand personne n'attend).
             var link = new DuelLink(real);
@@ -3398,6 +3414,10 @@ namespace Bascule
 
         static bool BackPressed()
         {
+#if UNITY_EDITOR
+            // Pilote d'essais : la touche retour demandée par un scénario.
+            if (Autopilot.BackRequested) { Autopilot.BackRequested = false; return true; }
+#endif
 #if BASCULE_INPUTSYSTEM && ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
             var kb = UnityEngine.InputSystem.Keyboard.current;
             return kb != null && kb.escapeKey.wasPressedThisFrame;

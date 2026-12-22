@@ -20,7 +20,7 @@ namespace Bascule
     /// Actions : <c>wait s</c>, <c>shot nom</c>, <c>burst nom n intervalle</c>, <c>call Méthode [argument]</c> (méthode
     /// publique de GameApp), <c>tap NomOuTexte [n°]</c> (bouton visible), <c>tapat x y</c> (fractions de l'écran, vrai toucher
     /// de l'interface), <c>drop x</c> (lâche un poids à cette fraction de largeur), <c>drops n</c>, <c>mark titre</c>,
-    /// <c>tree</c> (liste des boutons visibles), <c>clip Chemin</c> (dessins qui échappent au masque d'une liste), <c>fps s</c>, <c>timescale v</c>, <c>eval Chemin</c> (lit une valeur depuis
+    /// <c>tree</c> (liste des boutons visibles), <c>clip Chemin</c> (dessins qui échappent au masque d'une liste), <c>fps s</c>, <c>bot s</c> (joue une partie en équilibrant), <c>fpsscroll Chemin s</c> (fait défiler une liste en mesurant), <c>mem</c> (mémoire), <c>tapall ouverture</c> (touche chaque bouton de l'écran, un par un), <c>back</c> (touche retour), <c>texts</c> (textes qui dépassent, clés brutes), <c>chests n</c> / <c>surprises n</c> (tirages), <c>timescale v</c>, <c>eval Chemin</c> (lit une valeur depuis
     /// GameApp, ex. « Profile.coins »), <c>set Chemin valeur</c> (la change), <c>invoke Chemin.Méthode</c> (méthode sans
     /// argument, même privée, ex. « Session.BeginLose »), <c>film nom intervalle</c> / <c>film stop</c> (captures en continu).
     /// </summary>
@@ -33,12 +33,30 @@ namespace Bascule
         float _start;
         int _errors;
 
+        static string _spec = "";
+
+        /// <summary>
+        /// Un scénario est en train d'être joué. GameApp s'en sert pour couper le jeu des classements en ligne : les
+        /// parties d'essai (scores, pseudo, points de ligue, statistiques) ne doivent rien écrire chez les vrais joueurs.
+        /// </summary>
+        public static bool Active => _spec.Length > 0;
+
+        /// <summary>Scénario dont le nom contient « _reseau » : le duel garde son vrai réseau (essai du code entre amis).</summary>
+        public static bool RealNetwork => _spec.Contains("_reseau");
+
+        // Lu avant la création de GameApp (qui choisit alors ses services), effacé pour ne valoir qu'une fois.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ReadRequest()
+        {
+            _spec = UnityEditor.SessionState.GetString(SessionKey, "");
+            UnityEditor.SessionState.EraseString(SessionKey);
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
-            string spec = UnityEditor.SessionState.GetString(SessionKey, "");
+            string spec = _spec;
             if (string.IsNullOrEmpty(spec)) return;
-            UnityEditor.SessionState.EraseString(SessionKey);
             var parts = spec.Split('|');
             var go = new GameObject("Autopilot");
             DontDestroyOnLoad(go);
@@ -98,6 +116,8 @@ namespace Bascule
             {
                 string line = raw.Trim();
                 if (line.Length == 0 || line.StartsWith("#")) continue;
+                // Arrêt demandé de l'extérieur (scénario coincé) : un fichier « stop.txt » dans le dossier de sortie.
+                if (File.Exists(Path.Combine(_out, "stop.txt"))) { Note("arrêt demandé"); break; }
                 int sp = line.IndexOf(' ');
                 string cmd = sp < 0 ? line : line.Substring(0, sp);
                 string arg = sp < 0 ? "" : line.Substring(sp + 1).Trim();
@@ -143,6 +163,15 @@ namespace Bascule
                 case "drops": return Drops(int.Parse(a[0]));
                 case "tree": Tree(); return null;
                 case "clip": Clip(arg); return null;
+                case "bot": return Bot(float.Parse(a[0], inv));
+                case "fpsscroll": return FpsScroll(a[0], float.Parse(a[1], inv));
+                case "mem": Mem(); return null;
+                case "ghostduel": GhostDuel(float.Parse(a[0], inv)); return null;
+                case "texts": ScanTexts(arg.Length > 0 ? arg : _mark); return null;
+                case "tapall": return TapAll(arg);
+                case "back": BackRequested = true; Note("touche retour"); return null;
+                case "chests": Chests(int.Parse(a[0])); return null;
+                case "surprises": Surprises(int.Parse(a[0])); return null;
                 case "invoke": Note("appel " + arg + " : " + Invoke(arg)); return null;
                 case "film": if (a.Length > 0 && a[0] == "stop") { _film = null; Note("film arrêté"); } else { _film = a[0]; StartCoroutine(Film(a[0], float.Parse(a[1], inv))); } return null;
                 case "fps": return Fps(float.Parse(a[0], inv));
@@ -445,11 +474,332 @@ namespace Bascule
             Note("clip " + path + " : " + odd + " dessin(s) à part sur " + total);
         }
 
+        /// <summary>
+        /// Joue une partie « correctement » pendant au plus s secondes (ou jusqu'à la défaite) : le poids tenu va sur un
+        /// poids pareil s'il y en a un (fusion), sinon du côté qui rééquilibre la planche. Pour des parties longues.
+        /// </summary>
+        IEnumerator Bot(float seconds)
+        {
+            var session = GameApp.Instance.Session;
+            var cam = Camera.main != null ? Camera.main : FindFirstObjectByType<Camera>();
+            float end = Time.realtimeSinceStartup + seconds;
+            int n = 0;
+            while (Time.realtimeSinceStartup < end && session.HasRun && session.Current != GameSession.State.Losing && session.Current != GameSession.State.Over)
+            {
+                if (session.Paused) { Note("bot : partie en pause, j'arrête"); break; }
+                if (session.Current != GameSession.State.Aiming) { yield return null; continue; }
+                int held = session.HeldValue;
+                float torque = 0f, same = 9f;
+                foreach (var w in FindObjectsByType<WeightBody>(FindObjectsSortMode.None))
+                {
+                    if (!w.Landed || w.Merging) continue;
+                    float sx = cam.WorldToViewportPoint(w.transform.position).x - 0.5f;
+                    if (Mathf.Abs(sx) > 0.45f) continue;
+                    torque += w.Value * sx;
+                    if (w.Value == held && Mathf.Abs(sx) < Mathf.Abs(same)) same = sx;
+                }
+                float x = same < 8f ? same : -torque / Mathf.Max(1, held);
+                x = Mathf.Clamp(x, -0.3f, 0.3f);
+                var d = Drop(0.5f + x);
+                while (d.MoveNext()) yield return d.Current;
+                n++;
+                var w2 = Wait(0.55f);
+                while (w2.MoveNext()) yield return w2.Current;
+            }
+            Note("bot : " + n + " poids posés, score " + session.Score + ", " + session.RunTime.ToString("0", CultureInfo.InvariantCulture) + " s de partie, état " + session.Current);
+        }
+
+        /// <summary>Fait défiler une liste (ScrollRect, chemin depuis GameApp) du haut en bas en s secondes et mesure les images.</summary>
+        IEnumerator FpsScroll(string path, float s)
+        {
+            object cur = GameApp.Instance;
+            const BindingFlags f = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+            foreach (var part in path.Split('.'))
+            {
+                var t = cur.GetType();
+                var p = t.GetProperty(part, f);
+                cur = p != null ? p.GetValue(cur) : t.GetField(part, f)?.GetValue(cur);
+                if (cur == null) { Note("fpsscroll : introuvable " + part); yield break; }
+            }
+            var scroll = cur as ScrollRect ?? ((Component)cur).GetComponentInParent<ScrollRect>();
+            if (scroll == null) { Note("fpsscroll : pas de liste à " + path); yield break; }
+            int frames = 0, jolts = 0; float worst = 0, t0 = Time.realtimeSinceStartup;
+            while (Time.realtimeSinceStartup - t0 < s)
+            {
+                scroll.verticalNormalizedPosition = 1f - Mathf.PingPong((Time.realtimeSinceStartup - t0) / s * 2f, 1f);
+                yield return null;
+                frames++;
+                float dt = Time.unscaledDeltaTime;
+                if (dt > 0.05f) jolts++;
+                worst = Mathf.Max(worst, dt);
+            }
+            Note("défilement " + path + " : images/s " + (frames / s).ToString("0", CultureInfo.InvariantCulture) + ", pire image " + Mathf.RoundToInt(worst * 1000) + " ms, à-coups > 50 ms : " + jolts);
+        }
+
+        /// <summary>Mémoire utilisée (Mo) : total Unity, C#, textures chargées.</summary>
+        void Mem()
+        {
+            long total = UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() >> 20;
+            long mono = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() >> 20;
+            int tex = Resources.FindObjectsOfTypeAll<Texture2D>().Length;
+            int gos = FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
+            Note("mémoire (" + _mark + ") : total " + total + " Mo, C# " + mono + " Mo, textures " + tex + ", objets " + gos);
+        }
+
+        /// <summary>
+        /// Ouvre n coffres sur le profil de test (vraie règle, Core.Chest.Roll) et relève la répartition des raretés,
+        /// puis 4 000 coffres sur des profils neufs pour comparer aux chances affichées.
+        /// </summary>
+        void Chests(int n)
+        {
+            var p = GameApp.Instance.Profile;
+            int[] tiers = new int[4]; int rare = 0, rareItem = 0, coins = 0;
+            var sb = new StringBuilder();
+            for (int i = 0; i < n; i++)
+            {
+                var loot = Bascule.Core.Chest.Roll(p, Bascule.Core.GameRng.RandomSeed());
+                tiers[(int)loot.Tier]++;
+                coins += loot.Coins;
+                if (loot.Tier == Bascule.Core.Rarity.Rare) { rare++; if (loot.Item != null) rareItem++; }
+                sb.Append(loot.Tier).Append(' ').Append(loot.Coins).Append(loot.Item != null ? " + " + loot.Item.Key : "").Append(loot.Head != null ? " + tête " + loot.Head.Id : "").Append(" ; ");
+            }
+            Note("coffres ×" + n + " : commun " + tiers[0] + ", rare " + tiers[1] + ", épique " + tiers[2] + ", légendaire " + tiers[3]
+                + " ; rares avec objet " + rareItem + "/" + rare + " ; pièces " + coins + " ; affiché " + string.Join("/", Bascule.Core.Chest.TierOdds));
+            Note("détail : " + sb);
+            int[] big = new int[4]; int bigRare = 0, bigRareItem = 0; const int N = 4000;
+            for (int i = 0; i < N; i++)
+            {
+                var q = new Bascule.Core.Profile { avatarSeason = 1, chestsOpened = 5 };
+                var loot = Bascule.Core.Chest.Roll(q, Bascule.Core.GameRng.RandomSeed());
+                big[(int)loot.Tier]++;
+                if (loot.Tier == Bascule.Core.Rarity.Rare) { bigRare++; if (loot.Item != null) bigRareItem++; }
+            }
+            Note("coffres ×" + N + " (profils neufs) : " + (big[0] * 100f / N).ToString("0.0", CultureInfo.InvariantCulture) + " / " + (big[1] * 100f / N).ToString("0.0", CultureInfo.InvariantCulture)
+                + " / " + (big[2] * 100f / N).ToString("0.0", CultureInfo.InvariantCulture) + " / " + (big[3] * 100f / N).ToString("0.0", CultureInfo.InvariantCulture)
+                + " % ; rares avec objet " + (bigRareItem * 100f / Mathf.Max(1, bigRare)).ToString("0", CultureInfo.InvariantCulture) + " %");
+        }
+
+        /// <summary>n tirages de la machine à surprises sur le profil de test : lots, doublons, pièces reçues, chances affichées.</summary>
+        void Surprises(int n)
+        {
+            var p = GameApp.Instance.Profile;
+            var odds = Bascule.Core.SurpriseBox.Odds(p);
+            float sum = 0, item = 0, plank = 0, coin = 0;
+            foreach (var o in odds) { sum += o.Chance; if (o.Kind == Bascule.Core.PrizeKind.Coins) coin += o.Chance; else if (o.Kind == Bascule.Core.PrizeKind.Plank) plank += o.Chance; else item += o.Chance; }
+            Note("machine : " + odds.Count + " lots, somme des chances " + sum.ToString("0.000", CultureInfo.InvariantCulture) + " (objets " + (item * 100).ToString("0.0", CultureInfo.InvariantCulture)
+                + " %, planches " + (plank * 100).ToString("0.0", CultureInfo.InvariantCulture) + " %, pièces " + (coin * 100).ToString("0.0", CultureInfo.InvariantCulture) + " %)");
+            var seen = new HashSet<string>(); int dup = 0, minCoins = int.MaxValue; var sb = new StringBuilder();
+            for (int i = 0; i < n; i++)
+            {
+                if (p.coins < Bascule.Core.SurpriseBox.Price) p.coins += Bascule.Core.SurpriseBox.Price;
+                var w = Bascule.Core.SurpriseBox.Open(p, Bascule.Core.GameRng.RandomSeed());
+                if (w == null) { sb.Append("(rien) ; "); continue; }
+                string key = w.Kind == Bascule.Core.PrizeKind.Coins ? "pièces " + w.Coins : w.Kind == Bascule.Core.PrizeKind.Plank ? "planche " + w.Plank.Id : w.Kind == Bascule.Core.PrizeKind.Item ? w.Item.Key : "tête " + w.Head.Id;
+                if (w.Kind == Bascule.Core.PrizeKind.Coins) minCoins = Mathf.Min(minCoins, w.Coins);
+                else if (!seen.Add(key)) dup++;
+                sb.Append(key).Append(" ; ");
+            }
+            Note("machine ×" + n + " : doublons " + dup + ", plus petit lot de pièces " + (minCoins == int.MaxValue ? "aucun" : minCoins.ToString()) + " ; " + sb);
+        }
+
+        /// <summary>
+        /// Lance un duel classé contre un fantôme fabriqué sur place (il lâche après s secondes), sans passer par le
+        /// réseau : même chemin que le jeu quand personne n'attend (GameApp.StartGhostDuel).
+        /// </summary>
+        void GhostDuel(float seconds)
+        {
+            var g = new Bascule.Core.GhostRecording { Seed = Bascule.Core.GameRng.RandomSeed() | 1u, Countdown = 3f };
+            g.Who.Name = "Fantôme d'essai";
+            uint end = (uint)(seconds * 1000f);
+            for (uint t = 0; t <= end; t += 200)
+            {
+                float u = t / 1000f;
+                var snap = new Bascule.Core.DuelSnapshot { TimeMs = t, Score = (int)(u * 14f), Angle = Mathf.Sin(u * 0.9f) * 6f, Danger = 0.25f + 0.2f * Mathf.Sin(u * 0.5f), HeldValue = 2, HeldX = Mathf.Sin(u * 1.7f) * 1.2f };
+                int n = Mathf.Min(6, 1 + (int)(u / 4f));
+                for (int k = 0; k < n; k++) snap.Weights.Add(new Bascule.Core.DuelWeight { Id = (ushort)(k + 1), Value = 2 << (k % 4), X = (k - n * 0.5f) * 0.55f, Y = 0.3f, Rotation = 0f });
+                g.Snapshots.Add(snap);
+            }
+            g.FellMs = end; g.FellScore = (int)(seconds * 14f);
+            g.EndMs = end + 1500; g.FinalScore = g.FellScore; g.SurvivedMs = end;
+            var app = GameApp.Instance;
+            bool usable = g.Usable(app.Tuning.duel, app.Tuning.league);
+            var m = typeof(GameApp).GetMethod("StartGhostDuel", BindingFlags.Instance | BindingFlags.NonPublic);
+            m.Invoke(app, new object[] { g });
+            Note("duel contre un fantôme d'essai (" + seconds + " s, utilisable : " + usable + "), phase " + app.Duel.Current);
+        }
+
+        readonly HashSet<string> _textSeen = new HashSet<string>();
+
+        /// <summary>
+        /// Passe en revue les textes visibles : clé de texte brute (« av_… »), texte qui dépasse de sa zone ou qui est
+        /// coupé, texte plus petit que Ui.MinFont. Écrit <c>textes.txt</c> (chaque défaut une seule fois).
+        /// </summary>
+        void ScanTexts(string where)
+        {
+            var root = GameObject.Find("Interface");
+            if (root == null) return;
+            var sb = new StringBuilder();
+            foreach (var t in root.GetComponentsInChildren<Text>(false))
+            {
+                if (string.IsNullOrEmpty(t.text) || !t.enabled) continue;
+                var cg = t.GetComponentInParent<CanvasGroup>();
+                if (cg != null && cg.alpha < 0.05f) continue;
+                var rect = t.rectTransform.rect;
+                string flaw = null;
+                string txt = t.text.Trim();
+                if (System.Text.RegularExpressions.Regex.IsMatch(txt, "^[a-z]+(_[a-z0-9]+)+$")) flaw = "CLÉ BRUTE";
+                else if (t.horizontalOverflow == HorizontalWrapMode.Wrap && t.preferredHeight > rect.height + 6f) flaw = "DÉPASSE en hauteur (" + Mathf.RoundToInt(t.preferredHeight) + " pour " + Mathf.RoundToInt(rect.height) + ")";
+                else if (t.horizontalOverflow == HorizontalWrapMode.Overflow && t.preferredWidth > rect.width + 6f) flaw = "DÉPASSE en largeur (" + Mathf.RoundToInt(t.preferredWidth) + " pour " + Mathf.RoundToInt(rect.width) + ")";
+                else if (t.fontSize < Bascule.UI.Ui.MinFont - 1) flaw = "TROP PETIT (" + t.fontSize + ")";
+                if (flaw == null) continue;
+                string key = PathOf(t.transform) + "|" + flaw.Split(' ')[0] + "|" + txt;
+                if (!_textSeen.Add(key)) continue;
+                sb.AppendLine("  " + flaw + " : « " + txt.Replace("\n", " / ") + " »  @ " + PathOf(t.transform) + " (taille " + t.fontSize + ")");
+            }
+            if (sb.Length > 0) File.AppendAllText(Path.Combine(_out, "textes.txt"), "== " + where + "\n" + sb);
+        }
+
+        /// <summary>La touche « retour » (Échap, bouton Android) est demandée pour la prochaine image (lu par GameApp).</summary>
+        public static bool BackRequested;
+
+        /// <summary>Écran du dessus : le dernier enfant actif de Interface/Cadre qui a au moins un bouton visible.</summary>
+        static Transform TopScreen(List<Button> buttons)
+        {
+            Transform best = null;
+            foreach (var b in buttons)
+            {
+                Transform t = b.transform;
+                while (t.parent != null && t.parent.name != "Cadre") t = t.parent;
+                if (t.parent == null) continue;
+                if (best == null || t.GetSiblingIndex() > best.GetSiblingIndex()) best = t;
+            }
+            return best;
+        }
+
+        static string KeyOf(Button b, Transform screen)
+        {
+            string rel = b.name;
+            for (var t = b.transform.parent; t != null && t != screen; t = t.parent) rel = t.name + "/" + rel;
+            return rel + " « " + LabelOf(b) + " »";
+        }
+
+        /// <summary>Ce qu'on voit, résumé : écran du dessus, boutons visibles, textes (sans les chiffres : les comptes à rebours bougent tout seuls).</summary>
+        static string Signature(out string top)
+        {
+            var buttons = VisibleButtons();
+            var screen = TopScreen(buttons);
+            top = screen != null ? screen.name : "(aucun)";
+            var parts = new List<string>();
+            foreach (var b in buttons) parts.Add(PathOf(b.transform) + LabelOf(b));
+            var root = GameObject.Find("Interface");
+            if (root != null)
+                foreach (var t in root.GetComponentsInChildren<Text>(false))
+                {
+                    var cg = t.GetComponentInParent<CanvasGroup>();
+                    if (cg != null && cg.alpha < 0.05f) continue;
+                    var sb = new StringBuilder();
+                    foreach (char c in t.text) if (!char.IsDigit(c)) sb.Append(c);
+                    parts.Add(sb.ToString());
+                }
+            parts.Sort(StringComparer.Ordinal);
+            return top + "|" + string.Join("|", parts);
+        }
+
+        static readonly string[] NeverTap = { "En savoir plus", "Confidentialité", "Aide", "Assistance", "Noter", "Nous écrire", "Contact", "Signaler", "Conditions", "Site" };
+
+        /// <summary>
+        /// Touche un par un tous les boutons de l'écran du dessus. Avant chaque bouton, on revient à l'accueil et on
+        /// rejoue « ouverture » (actions séparées par « ; », ex. « call ShowSettings ; wait 1 »). Note pour chacun ce
+        /// qui a changé (autre écran, textes, pièces) ou « SANS EFFET », et prend une capture quand un écran s'ouvre.
+        /// Les boutons qui ouvrent le navigateur ou la messagerie ne sont pas touchés (liste NeverTap).
+        /// </summary>
+        IEnumerator TapAll(string opener)
+        {
+            var open = opener.Split(';');
+            IEnumerator Reopen()
+            {
+                BackRequested = false;
+                GameApp.Instance.GoHome();
+                var w0 = Wait(0.35f);
+                while (w0.MoveNext()) yield return w0.Current;
+                foreach (var raw in open)
+                {
+                    string line = raw.Trim();
+                    if (line.Length == 0) continue;
+                    int sp = line.IndexOf(' ');
+                    IEnumerator st = null;
+                    try { st = Step(sp < 0 ? line : line.Substring(0, sp), sp < 0 ? "" : line.Substring(sp + 1).Trim()); }
+                    catch (Exception e) { Note("ÉCHEC " + line + " : " + e.Message); }
+                    if (st != null) while (st.MoveNext()) yield return st.Current;
+                }
+            }
+            var r = Reopen();
+            while (r.MoveNext()) yield return r.Current;
+            var first = VisibleButtons();
+            var screen0 = TopScreen(first);
+            if (screen0 == null) { Note("tapall : aucun bouton"); yield break; }
+            string screenName = screen0.name;
+            var keys = new List<string>();
+            foreach (var b in first) if (b.transform.IsChildOf(screen0)) keys.Add(KeyOf(b, screen0));
+            Note("tapall " + screenName + " : " + keys.Count + " boutons");
+            ScanTexts(screenName);
+            var log = new StringBuilder("== " + _mark + " : " + screenName + " (" + keys.Count + " boutons)\n");
+            int none = 0;
+            for (int i = 0; i < keys.Count; i++)
+            {
+                if (File.Exists(Path.Combine(_out, "stop.txt"))) break;
+                bool skip = false;
+                foreach (var n in NeverTap) if (keys[i].IndexOf(n, StringComparison.OrdinalIgnoreCase) >= 0) skip = true;
+                if (skip) { log.AppendLine("  " + keys[i] + " : non touché (ouvre le navigateur ou la messagerie)"); continue; }
+                r = Reopen();
+                while (r.MoveNext()) yield return r.Current;
+                var now = VisibleButtons();
+                var screen = TopScreen(now);
+                Button target = null; int same = 0, want = 0;
+                for (int k = 0; k < i; k++) if (keys[k] == keys[i]) want++;
+                if (screen != null)
+                    foreach (var b in now)
+                        if (b.transform.IsChildOf(screen) && KeyOf(b, screen) == keys[i]) { if (same == want) { target = b; break; } same++; }
+                if (target == null) { log.AppendLine("  " + keys[i] + " : plus là au passage suivant"); continue; }
+                string before = Signature(out string topBefore);
+                int coins = GameApp.Instance.Profile.coins;
+                var es = EventSystem.current;
+                var data = new PointerEventData(es) { position = RectTransformUtility.WorldToScreenPoint(null, target.transform.position) };
+                ExecuteEvents.Execute(target.gameObject, data, ExecuteEvents.pointerDownHandler);
+                yield return null;
+                if (target != null)
+                {
+                    ExecuteEvents.Execute(target.gameObject, data, ExecuteEvents.pointerUpHandler);
+                    ExecuteEvents.Execute(target.gameObject, data, ExecuteEvents.pointerClickHandler);
+                }
+                var w = Wait(0.9f);
+                while (w.MoveNext()) yield return w.Current;
+                string after = Signature(out string topAfter);
+                ScanTexts(screenName + " > " + keys[i]);
+                int delta = GameApp.Instance.Profile.coins - coins;
+                string what;
+                if (after == before && delta == 0) { what = "SANS EFFET"; none++; }
+                else if (topAfter != topBefore) what = "ouvre " + topAfter;
+                else what = "change l'écran";
+                if (delta != 0) what += " (pièces " + (delta > 0 ? "+" : "") + delta + ")";
+                log.AppendLine("  " + keys[i] + " : " + what);
+                if (topAfter != topBefore || what.StartsWith("SANS"))
+                {
+                    var sh = Shot("ta_" + screenName + "_" + i.ToString("00"));
+                    while (sh.MoveNext()) yield return sh.Current;
+                }
+            }
+            File.AppendAllText(Path.Combine(_out, "tapall.txt"), log + "\n");
+            Note("tapall " + screenName + " : terminé, " + none + " sans effet");
+            GameApp.Instance.GoHome();
+        }
+
         IEnumerator Fps(float s)
         {
             int frames = 0; float worst = 0, end = Time.realtimeSinceStartup + s, t0 = Time.realtimeSinceStartup;
-            while (Time.realtimeSinceStartup < end) { yield return null; frames++; worst = Mathf.Max(worst, Time.unscaledDeltaTime); }
-            Note("images/s " + (frames / (Time.realtimeSinceStartup - t0)).ToString("0", CultureInfo.InvariantCulture) + ", pire image " + Mathf.RoundToInt(worst * 1000) + " ms");
+            int jolts = 0;
+            while (Time.realtimeSinceStartup < end) { yield return null; frames++; worst = Mathf.Max(worst, Time.unscaledDeltaTime); if (Time.unscaledDeltaTime > 0.05f) jolts++; }
+            Note("images/s (" + _mark + ") " + (frames / (Time.realtimeSinceStartup - t0)).ToString("0", CultureInfo.InvariantCulture) + ", pire image " + Mathf.RoundToInt(worst * 1000) + " ms, à-coups > 50 ms : " + jolts);
         }
     }
 }

@@ -27,6 +27,7 @@ namespace Bascule.EditorTools
             new Device { Name = "Android 20:9", W = 1080, H = 2400 },
             new Device { Name = "iPad", W = 1640, H = 2360 },
             new Device { Name = "Store iPhone 6,7 pouces", W = 1290, H = 2796 },
+            new Device { Name = "iPad 12,9 pouces", W = 2048, H = 2732 },
         };
 
         static PhoneView()
@@ -58,6 +59,7 @@ namespace Bascule.EditorTools
         [MenuItem("Bascule/Format/Android 20:9 (1080 × 2400)", priority = 13)] static void D2() => Pick(2);
         [MenuItem("Bascule/Format/iPad (1640 × 2360)", priority = 14)] static void D3() => Pick(3);
         [MenuItem("Bascule/Format/Captures App Store (1290 × 2796)", priority = 15)] static void D4() => Pick(4);
+        [MenuItem("Bascule/Format/iPad 12,9 pouces (2048 × 2732)", priority = 15)] static void D5() => Pick(5);
 
         /// <summary>Règle la vue Game sur un format de la liste, sans message (pilote d'essais).</summary>
         public static void Use(int i) => Apply(Devices[Mathf.Clamp(i, 0, Devices.Length - 1)], false);

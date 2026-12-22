@@ -1,6 +1,6 @@
 # Demandes d'essai (session cloud → session du PC)
 
-**E1 à E12 traitées le 22 décembre 2026 : voir RESULTATS.md** (à garder, ajouter la suite dessous).
+**E1 à E12 et la campagne « avant TestFlight » (T1 à T11) traitées le 22 décembre 2026 : voir RESULTATS.md** (à garder, ajouter la suite dessous).
 
 ## Campagne « avant TestFlight » (version 1.7, saison 1)
 
