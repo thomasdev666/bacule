@@ -15,7 +15,7 @@ import scene_preview as sp  # noqa: E402
 
 H = 3.6                      # ArtCache.BalloonHeight
 THROAT, BURNER = 0.335, 0.252  # BalloonArtist.ThroatY / BurnerY
-INFLATE, HOVER = 0.5, 0.65
+INFLATE, HOVER = 0.4, 0.18
 PPU = 78                     # pixels par unité du monde
 FW, FH = 400, 720
 ENV, BASKET, FLAME = (Image.open(f"{PIECES}/{n}.png").convert("RGBA") for n in ("env", "basket", "flame"))
@@ -61,11 +61,11 @@ def frame(t, seed):
     sx, sy = sx * far, sy * far
     bob = math.sin((t - INFLATE) * 7) * 0.06 * clamp01(1 - u) if t > INFLATE else 0
     sway = clamp01(u * 0.9)
-    y = clamp01((t - INFLATE) / HOVER) * 0.25 + bob + u * u * 1.25 + u * 0.5
+    y = clamp01((t - INFLATE) / HOVER) * 0.25 + bob + u * u * 1.1 + u * 1.9
     x = math.sin(u * 1.9) * 0.5 * sway
     tilt = -math.cos(u * 1.9) * 6 * sway
     swing = math.sin(u * 1.9 - 1.1) * 11 * sway + math.sin(t * 9) * 2 * clamp01(1 - u)
-    roar = t > INFLATE * 0.6 and (u < 0.5 or (u % 1.3) < 0.5)
+    roar = t > INFLATE * 0.6 and (u < 0.7 or (u % 1.3) < 0.5)
     flame = 1.0 if roar else 0.25
 
     k = PPU * H / N                         # pixels écran par pixel d'image
@@ -112,7 +112,7 @@ def frame(t, seed):
                 break
             uu = u - age
             px = FW / 2 + math.sin(uu * 1.9) * 0.5 * clamp01(uu * 0.9) * PPU + rnd.uniform(-22, 22)
-            py = FH - 90 - (uu * uu * 1.25 + uu * 0.5 + 0.25) * PPU + age * 60 + age * age * 110
+            py = FH - 90 - (uu * uu * 1.1 + uu * 1.9 + 0.25) * PPU + age * 60 + age * age * 110
             s = 9 * (1 - age / 0.95)
             col = (255, 217, 90, 255) if i % 2 else (255, 255, 255, 255)
             d.polygon((px, py - s, px + s * 0.3, py, px, py + s, px - s * 0.3, py), fill=col)
@@ -121,7 +121,7 @@ def frame(t, seed):
     return img
 
 
-TIMES = (0.12, 0.34, 0.8, 1.55, 2.35, 3.2)
+TIMES = (0.1, 0.3, 0.6, 1.0, 1.5, 2.1)
 sheet = Image.new("RGB", (FW * len(TIMES) + 10 * (len(TIMES) - 1), FH), "white")
 for i, t in enumerate(TIMES):
     sheet.paste(frame(t, i).convert("RGB"), (i * (FW + 10), 0))

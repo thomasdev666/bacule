@@ -99,6 +99,8 @@ namespace Bascule
         CollectionScreen _collection;
         AvatarScreen _avatar;
         SeasonScreen _season;
+        PassOfferScreen _passOffer;
+        LootScreen _loot;
         ChestScreen _chest;
         SurpriseScreen _surprise;
         bool _chestOpened;
@@ -533,6 +535,8 @@ namespace Bascule
             _questScreen = Make<QuestScreen>(t, Palette.Shade);
             _eventScreen = Make<EventScreen>(t, Palette.Shade);
             _confirm = Make<ConfirmScreen>(t, Palette.Shade);
+            _passOffer = Make<PassOfferScreen>(t, Palette.Shade);
+            _loot = Make<LootScreen>(t, Palette.Shade);
             _surprise = Make<SurpriseScreen>(t, new Color(0.08f, 0.05f, 0.18f, 0.985f));
             _chest = Make<ChestScreen>(t, new Color(0.08f, 0.05f, 0.18f, 0.97f)); // presque opaque : le bilan derrière ne brouille pas le coffre
             _headReveal = Make<HeadRevealScreen>(t, new Color(0.08f, 0.05f, 0.18f, 1f)); // nouvelle tête en grand (code promo)
@@ -605,7 +609,7 @@ namespace Bascule
 
         void Show(UiScreen screen)
         {
-            foreach (var s in new UiScreen[] { _home, _hud, _gameOver, _collection, _avatar, _season, _leaderboard, _settings, _pause, _missions, _shop, _gift, _confirm, _daily, _welcome, _onboard, _friendPicker, _duelInvite, _wheelScreen, _questScreen, _eventScreen, _duelLobby, _duelResult, _league })
+            foreach (var s in new UiScreen[] { _passOffer, _loot, _home, _hud, _gameOver, _collection, _avatar, _season, _leaderboard, _settings, _pause, _missions, _shop, _gift, _confirm, _daily, _welcome, _onboard, _friendPicker, _duelInvite, _wheelScreen, _questScreen, _eventScreen, _duelLobby, _duelResult, _league })
                 if (s != screen) s.Hide();
             if (_lookDirty && screen != _avatar) { _lookDirty = false; ApplyMyLook(); }
             // Le HUD du duel accompagne le HUD de jeu, juste au-dessus de lui.
@@ -771,12 +775,13 @@ namespace Bascule
         {
             int tiers = 0, coins = 0, items = 0;
             string only = null;
+            var loot = new List<LootScreen.Entry>();
             for (int t = 1; t <= SeasonPath.Tier(Profile); t++)
             {
                 var reward = SeasonPath.Rewards[Math.Max(0, Math.Min(SeasonPath.Rewards.Count - 1, t - 1))];
                 if (!SeasonPath.Claim(Profile, t)) continue;
                 tiers++;
-                if (reward.Item != null) { items++; only = AvatarCatalog.Get(reward.Item)?.Name(Loc.Language); } else coins += reward.Coins;
+                if (reward.Item != null) { items++; only = AvatarCatalog.Get(reward.Item)?.Name(Loc.Language); loot.Add(LootOf(reward.Item)); } else coins += reward.Coins;
                 Stats.Event("season_claim", ("tier", t));
             }
             // Voie Premium (si le joueur a le passe) : mêmes paliers, lots en plus.
@@ -785,12 +790,18 @@ namespace Bascule
                 var reward = SeasonPath.PremiumRewards[Math.Max(0, Math.Min(SeasonPath.PremiumRewards.Count - 1, t - 1))];
                 if (!SeasonPath.ClaimPremium(Profile, t)) continue;
                 tiers++;
-                if (reward.Item != null) { items++; only = AvatarCatalog.Get(reward.Item)?.Name(Loc.Language); } else coins += reward.Coins;
+                if (reward.Item != null) { items++; only = AvatarCatalog.Get(reward.Item)?.Name(Loc.Language); loot.Add(LootOf(reward.Item)); } else coins += reward.Coins;
                 Stats.Event("pass_claim", ("tier", t));
             }
             if (tiers == 0) return;
             SaveProfile();
-            _toast.Reward(items > 0 ? Icon.Star : Icon.Coin, items > 0 ? Palette.Purple : Palette.Accent, Loc.Format("season_claimed_many", tiers),
+            // Plusieurs lots d'un coup : une fenêtre les montre un par un. Un seul : le bandeau habituel suffit.
+            if (loot.Count + (coins > 0 ? 1 : 0) >= 2)
+            {
+                if (coins > 0) loot.Add(new LootScreen.Entry { Icon = Art.CoinPile(coins >= 400 ? 6 : coins >= 150 ? 3 : 2), Name = Loc.Format("loot_coins", Loc.FormatScore(coins)), Tint = ArtCache.Hex("#3A2E86") });
+                _loot.Open(loot, Loc.Format("season_claimed_many", tiers));
+            }
+            else _toast.Reward(items > 0 ? Icon.Star : Icon.Coin, items > 0 ? Palette.Purple : Palette.Accent, Loc.Format("season_claimed_many", tiers),
                 items == 1 && only != null ? Loc.Format("av_new_item", only) : items > 0 ? Loc.Format("av_new_items", items) : "", coins);
             _audio.Play(Sfx.Chime, 1, 0.9f);
             _haptics.Light();
@@ -890,13 +901,25 @@ namespace Bascule
             _confirm.Ask(name, AvatarScreen.Condition(it, false), pic, Loc.Get("pseudo_ok"), done, null, null);
         }
 
+        /// <summary>Vignette d'un objet gagné, pour la fenêtre « Tes récompenses ».</summary>
+        LootScreen.Entry LootOf(string key)
+        {
+            var it = AvatarCatalog.Get(key);
+            return new LootScreen.Entry
+            {
+                Icon = (it != null ? Art.ItemIcon(it) : null) ?? Art.IconSprite(Icon.Star),
+                Name = it != null ? it.Name(Loc.Language) : "",
+                Tint = it != null ? CollectionScreen.RarityColor(it.Rarity) : Palette.Purple,
+                Legendary = it != null && it.Rarity == Rarity.Legendary,
+            };
+        }
+
         /// <summary>Le passe Premium de la saison : explication, prix du magasin, achat.</summary>
         public void OfferSeasonPass()
         {
             if (SeasonPath.HasPremium(Profile)) return;
             Stats.Event("pass_offer", ("tier", SeasonPath.Tier(Profile)));
-            _confirm.Ask(Loc.Get("pass_unlock"), Loc.Get("pass_locked_body"), Art.IconSprite(Icon.Crown),
-                Loc.Get("pass_buy") + "  " + _purchases.Price(Shop.CurrentPass), () => BuyProduct(Shop.CurrentPass), Loc.Get("cancel"), null);
+            _passOffer.Open(Profile, _purchases.Price(Shop.CurrentPass), () => BuyProduct(Shop.CurrentPass));
         }
 
         /// <summary>« Récupérer » un palier de la saison (voie gratuite, ou voie Premium avec le passe).</summary>
@@ -3244,6 +3267,7 @@ namespace Bascule
         public bool CoinsDoubled => _gainDoubled;
         public bool GameOverVisible => _gameOver != null && _gameOver.Visible;
         public bool HudVisible => _hud != null && _hud.Visible;
+        public bool HomeVisible => _home != null && _home.Visible;
 
         // ------------------------------------------------------------------ Sauvegarde, cycle de vie
 

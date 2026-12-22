@@ -380,7 +380,7 @@ namespace Bascule
 
         sealed class BalloonFlight : MonoBehaviour
         {
-            const float Inflate = 0.5f, Hover = 0.65f;
+            const float Inflate = 0.4f, Hover = 0.18f;
             Effects _owner;
             Transform _body, _hang, _fire;
             SpriteRenderer _env, _glow;
@@ -414,7 +414,7 @@ namespace Bascule
                 // 2. Elle tire sur ses amarres, puis 3. monte de plus en plus vite en se balançant.
                 float bob = _t > Inflate ? Mathf.Sin((_t - Inflate) * 7f) * 0.06f * Mathf.Clamp01(1f - u) : 0f;
                 float sway = _calm ? 0f : Mathf.Clamp01(u * 0.9f);
-                float y = _start.y + Mathf.Clamp01((_t - Inflate) / Hover) * 0.25f + bob + u * u * 1.25f + u * 0.5f;
+                float y = _start.y + Mathf.Clamp01((_t - Inflate) / Hover) * 0.25f + bob + u * u * 1.1f + u * 1.9f;
                 float x = _start.x + Mathf.Sin(u * 1.9f) * 0.5f * sway;
                 transform.position = new Vector3(x, y, 0);
                 transform.rotation = Quaternion.Euler(0, 0, -Mathf.Cos(u * 1.9f) * 6f * sway);
@@ -422,7 +422,7 @@ namespace Bascule
                 _hang.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(u * 1.9f - 1.1f) * 11f * sway + Mathf.Sin(_t * 9f) * 2f * Mathf.Clamp01(1f - u));
 
                 // Brûleur : un long rugissement au départ, puis des bouffées.
-                bool roar = _t > Inflate * 0.6f && (u < 0.5f || Mathf.Repeat(u, 1.3f) < 0.5f);
+                bool roar = _t > Inflate * 0.5f && (u < 0.7f || Mathf.Repeat(u, 1.3f) < 0.5f);
                 _flame = Mathf.MoveTowards(_flame, roar ? 1f : 0.25f, dt * 6f);
                 float flick = _calm ? 1f : 1f + 0.16f * Mathf.Sin(_t * 43f) + 0.08f * Mathf.Sin(_t * 71f);
                 _fire.localScale = new Vector3(Mathf.Lerp(0.7f, 1.35f, _flame) * (2f - flick), Mathf.Lerp(0.5f, 1.9f, _flame) * flick, 1);
@@ -440,7 +440,7 @@ namespace Bascule
                     }
                 }
                 // Sortie : elle s'efface une fois loin au-dessus de l'écran.
-                float gone = Mathf.Clamp01((u - 3.4f) / 0.6f);
+                float gone = Mathf.Clamp01((u - 3f) / 0.6f);
                 if (gone > 0f)
                 {
                     foreach (var r in GetComponentsInChildren<Renderer>())
@@ -448,7 +448,7 @@ namespace Bascule
                         if (r is SpriteRenderer sr && sr != _glow) { var c = sr.color; c.a = 1f - gone; sr.color = c; }
                     }
                 }
-                if (u > 4f) Destroy(gameObject);
+                if (u > 3.6f) Destroy(gameObject);
             }
         }
     }

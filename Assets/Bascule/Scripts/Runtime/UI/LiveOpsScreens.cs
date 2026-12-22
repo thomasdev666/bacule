@@ -327,7 +327,7 @@ namespace Bascule.UI
             // Le lot gagné, en grand, au-dessus de la roue.
             var card = Ui.Image(Safe, Art.Deep, Color.white, "Lot", true);
             _card = card.rectTransform;
-            Ui.Place(_card, 0.5f, 0.5f, 0, 60, 860, 820);
+            Ui.Place(_card, 0.5f, 0.5f, 0, 60, 860, 900);
             card.raycastTarget = true;
             card.gameObject.AddComponent<PopIn>();
             card.gameObject.AddComponent<RectMask2D>();
@@ -353,7 +353,7 @@ namespace Bascule.UI
             _cardDetail = Ui.Label(card.transform, "", 40, ArtCache.Hex("#D8E9FF"));
             Ui.Place(_cardDetail.rectTransform, 0.5f, 1, 0, -590, 780, 90);
             var ok = Ui.Button(card.transform, Loc.Get("chest_ok"), Palette.Play, CloseCard, Icon.Check, 58, "Super");
-            Ui.Place((RectTransform)ok.transform, 0.5f, 0, 0, 80, 600, 150);
+            Ui.Place((RectTransform)ok.transform, 0.5f, 0, 0, 150, 600, 150);
             card.gameObject.SetActive(false);
 
             // Pluie de pièces qui jaillit du lot (hors de la carte, pour qu'elles débordent) : plus le gain est gros, plus il y en a.

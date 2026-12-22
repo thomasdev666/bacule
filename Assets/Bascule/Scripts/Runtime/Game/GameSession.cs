@@ -763,6 +763,7 @@ namespace Bascule
             // La tête rougit doucement avec le score (racine : lent au début) et avec la charge portée.
             float load = Mathf.Clamp01(_load / 220f);
             bool calm = Current == State.Idle || Current == State.Intro || Current == State.Arrival;
+            _mascot.Idle = Current == State.Idle;
             _mascot.Effort = calm ? 0f : Mathf.Clamp01(Mathf.Sqrt(Score / 60000f) * 0.8f + load * 0.35f);
             if (Current == State.Intro) UpdateIntro(dt);
             if (Current == State.Arrival) UpdateArrival(dt);
@@ -951,7 +952,13 @@ namespace Bascule
             if (Current == State.Idle || Current == State.Over)
             {
                 _torque = 0; _load = 0;
-                if (Current == State.Idle) { _plank.Step(dt, 0, 0); PlacePlank(false); }
+                if (Current == State.Idle)
+                {
+                    // Sur l'accueil, Basile vit : la planche se balance tout doucement d'un côté puis de l'autre.
+                    float sway = _fx.ReducedMotion ? 0f : Mathf.Sin(Time.time * 0.85f) * 1.5f + Mathf.Sin(Time.time * 2.1f) * 0.4f;
+                    _plank.Step(dt, sway, 0);
+                    PlacePlank(false);
+                }
                 return;
             }
             if (Current == State.Losing) { CheckLostWeights(); return; }
@@ -1284,12 +1291,12 @@ namespace Bascule
             _plankBody.bodyType = RigidbodyType2D.Dynamic;
             _plankBody.gravityScale = 1.2f;
             _plankBody.mass = 4f;
-            _plankBody.angularVelocity = -Mathf.Sign(_plank.Angle) * 220f;
+            _plankBody.angularVelocity = -Mathf.Sign(_plank.Angle) * 300f;
             if (!_fx.ReducedMotion)
             {
                 // La planche saute en vrillant et les poids giclent comme du pop-corn : la défaite fait rire.
                 // (La partie est déjà finie : plus aucun poids ne compte.)
-                _plankBody.SetVelocity(new Vector2(-Mathf.Sign(_plank.Angle) * 1.5f, 5.5f));
+                _plankBody.SetVelocity(new Vector2(Mathf.Sign(_plank.Angle) * 3f, 7f)); // elle glisse du côté qui a cédé, en vrillant
                 foreach (var w in _weights)
                 {
                     if (w == null || w.Merging) continue;

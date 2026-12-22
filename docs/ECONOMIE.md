@@ -146,3 +146,8 @@ Les nouvelles dépenses donnent toujours un objectif proche : une planche, une s
 - `Runtime/UI/MetaScreens.cs` (`ShopScreen`) : cartes Surprise, Planches et Protège-série.
 - `Runtime/GameApp.cs` : `OpenSurprise`, `ConfirmSurprise`, `TapPlank`, `BuyShield`. Les chances sont affichées avant l'achat, tête par tête (`SurpriseScreen`, dans `Runtime/UI/MetaScreens.cs`), puis un carrousel montre la tête gagnée.
 - `Tools/player_sim.py` : `DESIGNS["v17"]`, `PLANK_PRICES`, `SURPRISE_PRICE`, `SHIELD_PRICE`. Ces valeurs sont à garder synchronisées avec `Core/Cosmetics.cs`.
+
+## Coffres et machine à surprises après les tests de la saison 1
+
+- **Coffres** : Commun 56 %, Rare 28 %, Épique 10 %, Légendaire 6 % (`Chest.TierOdds`, affichées sous le coffre). Un coffre **rare** contient une fois sur deux un petit objet de la boutique (400 pièces au plus) en plus des pièces ; l'épique toujours (500 au plus) ; le légendaire un objet réservé aux coffres. Moyenne en pièces inchangée (environ 85).
+- **Machine à surprises** (1 000 pièces) : 65 % un objet, 20 % une planche, 13 % 1 200 pièces, 2 % le jackpot de 3 000. Le lot de 400 pièces est supprimé : on ne reçoit jamais moins que le prix payé.

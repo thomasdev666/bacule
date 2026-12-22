@@ -28,6 +28,7 @@ namespace Bascule
         Mood _mood = Mood.Relaxed;
         Expression _shownExpression = (Expression)(-1);
         bool _defeated;
+        float _sprawl;
         public bool ReducedMotion;
 
         /// <summary>Effort de la partie (0..1) : la tête rougit doucement à mesure que le score et la charge montent.</summary>
@@ -168,6 +169,7 @@ namespace Bascule
         public void ResetPose()
         {
             _defeated = false;
+            _sprawl = 0f;
             _fallen = false;
             _fallAngle = _fallVel = 0;
             _bounces = 0;
@@ -211,6 +213,9 @@ namespace Bascule
         /// <param name="plankAngle">Angle de la planche (degrés, positif = droite en bas).</param>
         /// <param name="danger">Danger 0..1+ (PlankModel.Danger).</param>
         /// <param name="loadRatio">Charge portée 0..1.</param>
+        /// <summary>Sur l'accueil : Basile attend, il bouge un peu tout seul.</summary>
+        public bool Idle;
+
         public void Tick(float dt, float plankAngle, float danger, float loadRatio, MascotTuning tuning)
         {
             if (_head == null) return;
@@ -227,7 +232,8 @@ namespace Bascule
             float motion = ReducedMotion ? 0.3f : 1f;
 
             // Accroupissement : charge + respiration + ressort des impacts. Plus c'est lourd, plus c'est lent.
-            float breathe = Mathf.Sin(_time * Mathf.Lerp(2.2f, 1.2f, loadRatio)) * 0.03f * motion;
+            // Au repos (accueil), il respire plus fort et fait un petit rebond de temps en temps.
+            float breathe = Mathf.Sin(_time * Mathf.Lerp(2.2f, 1.2f, loadRatio)) * (Idle ? 0.055f : 0.03f) * motion;
             float target = 0.06f + ExtraSquash + 0.24f * loadRatio + breathe + (_mood == Mood.LastEffort ? 0.08f : 0f) + (_mood == Mood.Strained ? 0.04f : 0f);
             float stiffness = Mathf.Lerp(90f, 45f, loadRatio);
             _squashVel += ((target - _squash) * stiffness - _squashVel * 9f) * dt;
@@ -235,6 +241,12 @@ namespace Bascule
 
             // Petit saut quand le 128 s'envole.
             _jump = _cheerTimer > 0.5f ? Mathf.Sin((1.1f - _cheerTimer) / 0.6f * Mathf.PI) * 0.25f * motion : 0f;
+            if (Idle && !ReducedMotion)
+            {
+                float c = Mathf.Repeat(_time, 5.2f);
+                if (c < 0.42f) _jump += Mathf.Sin(c / 0.42f * Mathf.PI) * 0.11f;
+                else if (c > 0.5f && c < 0.86f) _jump += Mathf.Sin((c - 0.5f) / 0.36f * Mathf.PI) * 0.05f;
+            }
 
             float tremble = MascotRules.Tremble(_mood) * motion;
             float shakeX = tremble * 0.05f * (Mathf.PerlinNoise(_time * 18f, 0.3f) - 0.5f) * 2f;
@@ -282,7 +294,7 @@ namespace Bascule
             _headAcc.transform.localPosition = headPos; _headAcc.transform.localRotation = rot;
 
             // Serviette et bras : les mains tiennent la planche (ou retombent à la défaite).
-            _defeatBlend = Mathf.MoveTowards(_defeatBlend, _defeated ? 1f : 0f, dt * 3f);
+            _defeatBlend = Mathf.MoveTowards(_defeatBlend, _defeated ? 1f : 0f, dt * 6f);
             float rad = -plankAngle * Mathf.Deg2Rad;
             var along = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));
             var normal = new Vector2(-along.y, along.x);
@@ -297,6 +309,16 @@ namespace Bascule
                 var onPlank = pivot + along * (side * MascotRig.HandReach) - normal * MascotRig.HandBelow;
                 var rest = shoulder + new Vector2(side * 0.45f, -1.9f);
                 if (Walking) rest += new Vector2(0, Mathf.Sin(_time * 9f + (side > 0 ? 0f : Mathf.PI)) * 0.25f);
+                if (_defeated && !ReducedMotion)
+                {
+                    // Chute : il mouline des bras pour se rattraper, puis reste étalé, les bras en croix au-dessus de la tête.
+                    float reach = (MascotRig.UpperArm + MascotRig.Forearm) * 0.86f;
+                    float spin = _time * 15f * side + (side > 0 ? 0f : 1.3f);
+                    var flail = shoulder + new Vector2(side * 0.35f + Mathf.Cos(spin) * reach * 0.8f, 0.35f + Mathf.Sin(spin) * reach * 0.8f);
+                    var sprawl = shoulder + new Vector2(side * reach * 0.72f, reach * 0.62f);
+                    _sprawl = Mathf.MoveTowards(_sprawl, _fallen ? 1f : 0f, dt * 4f);
+                    rest = Vector2.Lerp(flail, sprawl, _sprawl);
+                }
                 var handTarget = HandsOverride ? (Vector2)transform.InverseTransformPoint(side < 0 ? HandLeftWorld : HandRightWorld) : onPlank;
                 var hand = Vector2.Lerp(handTarget, rest, _defeatBlend);
                 MascotRig.TwoBone(shoulder.x, shoulder.y, hand.x, hand.y, MascotRig.UpperArm, MascotRig.Forearm, -side, out float ex, out float ey);
@@ -309,7 +331,7 @@ namespace Bascule
                 fore.transform.localScale = new Vector3(Mathf.Min(stretch, 1.25f), 1f, 1f);
                 var h = side < 0 ? _handL : _handR;
                 h.transform.localPosition = hand;
-                h.transform.localRotation = Quaternion.Euler(0, 0, Mathf.Lerp(-plankAngle, side * -70f, _defeatBlend));
+                h.transform.localRotation = Quaternion.Euler(0, 0, Mathf.Lerp(-plankAngle, _defeated && !ReducedMotion ? side * 20f : side * -70f, _defeatBlend));
             }
 
             // Ombre au sol, plus large quand elle s'accroupit.
@@ -338,7 +360,7 @@ namespace Bascule
                         _fallVel = -_fallVel * 0.42f;
                         _bounces++;
                         _impact = 1f;
-                        if (Mathf.Abs(_fallVel) < 45f || _bounces >= 4) _fallen = true;
+                        if (Mathf.Abs(_fallVel) < 45f || _bounces >= 3) _fallen = true;
                         HitGround?.Invoke(transform.TransformPoint(new Vector3(_fallDir * 3.2f, 0.3f, 0)));
                     }
                 }

@@ -113,9 +113,10 @@ namespace Bascule.Core
     {
         public const int Price = 1000;
         public const int JackpotCoins = 3000;
-        const float HeadShare = 0.55f, PlankShare = 0.15f;
-        static readonly int[] CoinPrizes = { 400, 1200, JackpotCoins };
-        static readonly float[] CoinShares = { 0.20f, 0.08f, 0.02f };
+        const float HeadShare = 0.65f, PlankShare = 0.20f;
+        // Jamais moins de pièces que le prix : payer 1 000 pour en recevoir 400 était une perte sèche, et frustrant.
+        static readonly int[] CoinPrizes = { 1200, JackpotCoins };
+        static readonly float[] CoinShares = { 0.13f, 0.02f };
 
         public static List<Prize> Odds(Profile p)
         {

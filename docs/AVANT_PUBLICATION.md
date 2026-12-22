@@ -80,7 +80,7 @@ Toujours sur le build qui sera soumis (même numéro), pas sur un autre.
 
 **Nouveautés 1.6**
 - [ ] Cadeau du jour : les 7 cases s'affichent (pièces, coffre, ticket, planche ; certains jours 7 : une tête Trésor). Le réclamer donne bien ce qui est écrit ; un jour « coffre + pièces » annonce les pièces après le coffre.
-- [ ] Coffre : le bandeau « Chances » en bas a 4 pastilles (Commun 60 %, Rare 25 %, Épique 9 %, Légendaire 6 %) ; à chaque tap, la pastille de la rareté atteinte s'allume ; le bandeau disparaît à l'ouverture.
+- [ ] Coffre : le bandeau « Chances » en bas a 4 pastilles (Commun 56 %, Rare 28 %, Épique 10 %, Légendaire 6 %) ; à chaque tap, la pastille de la rareté atteinte s'allume ; le bandeau disparaît à l'ouverture.
 - [ ] Récompense de ligue (lundi, ou en revenant dans l'appli) : elle ne s'ouvre jamais par-dessus un coffre, un cadeau ou une tête gagnée ; elle arrive après leur fermeture.
 - [ ] Boutique : raccourcis « Têtes · Planches · Pièces » en haut ; section Luxe (têtes et planches à 10 000 pièces et plus) ; les têtes Trésor n'ont pas de prix (« à gagner »).
 - [ ] Collection : carte « Ta planche » en haut, son bouton « Planches » mène aux planches de la boutique.

@@ -42,7 +42,7 @@ namespace Bascule.UI
                 case MissionKind.NearMiss: return Icon.Heart;
                 case MissionKind.PlayDaily: return Icon.Calendar;
                 case MissionKind.SurviveGusts: return Icon.Swords;
-                case MissionKind.HoldSeconds: return Icon.Hand;
+                case MissionKind.HoldSeconds: return Icon.Timer;
                 case MissionKind.CleanScore: return Icon.Check;
                 case MissionKind.PlayDuels: case MissionKind.WinDuels: return Icon.Swords;
                 default: return Icon.Target;
@@ -197,7 +197,7 @@ namespace Bascule.UI
             _image = Ui.Icon(card.transform, null, "Image");
             Ui.Place(_image.rectTransform, 0.5f, 1, 0, -330, 280, 280);
             _body = Ui.Label(card.transform, "", 46, Palette.Ink, TextAnchor.UpperCenter);
-            Ui.Stretch(_body.rectTransform, 60, 500, 60, 300);
+            Ui.Stretch(_body.rectTransform, 60, 500, 60, 370);
             // Libellé provisoire : un bouton créé sans texte n'a pas de Label à modifier ensuite.
             _ok = Ui.Button(card.transform, "OK", Palette.Play, () => { var a = _onOk; Hide(); a?.Invoke(); }, null, 56, "Oui");
             _cancel = Ui.Button(card.transform, "OK", Palette.Muted, () => { var a = _onCancel; Hide(); a?.Invoke(); }, null, 48, "Non");
@@ -489,7 +489,7 @@ namespace Bascule.UI
                 // Blanc cerné sur la tuile orange du jour (le rouge ne s'y lisait pas) ; clair sur le panneau bleu.
                 var label = Ui.Title(tile.transform, text, big ? 44 : 40, now ? Color.white : next ? Palette.Accent : Palette.Ink);
                 if (!now) Ui.Plain(label);
-                if (big) { label.alignment = TextAnchor.MiddleLeft; Ui.Place(label.rectTransform, 0, 1, 36, -46, 800, 56, 0, 0.5f); }
+                if (big) { label.alignment = TextAnchor.MiddleLeft; Ui.Place(label.rectTransform, 0, 1, 330, -46, 560, 56, 0, 0.5f); }
                 else Ui.Place(label.rectTransform, 0.5f, 1, 0, -40, w - 20, 52);
             }
 
@@ -541,20 +541,20 @@ namespace Bascule.UI
             if (big)
             {
                 // Planche : large et basse ; coffre, tête ou pièces : un carré à gauche.
-                if (item == GiftItem.Plank) Ui.Place(visual, 0, 0.5f, 40, -16, 420, 130, 0, 0.5f);
-                else Ui.Place(visual, 0, 0.5f, 150, -10, 180, item == GiftItem.Chest ? 162 : 180, 0.5f, 0.5f);
+                if (item == GiftItem.Plank) Ui.Place(visual, 0, 0.5f, 30, 0, 280, 100, 0, 0.5f);
+                else Ui.Place(visual, 0, 0.5f, 170, 0, 180, item == GiftItem.Chest ? 162 : 180, 0.5f, 0.5f);
                 var cap = Ui.Title(tile.transform, caption, 44, Palette.Ink);
                 Ui.Plain(cap);
                 cap.alignment = TextAnchor.MiddleLeft;
-                Ui.Place(cap.rectTransform, 0, 0.5f, 490, 20, 360, 60, 0, 0.5f);
+                Ui.Place(cap.rectTransform, 0, 0.5f, 330, -4, 540, 60, 0, 0.5f);
                 if (coins > 0 && ((item == GiftItem.Plank && DailyGift.NextPlank(p) != null) || (item == GiftItem.Head && DailyGift.NextHead(p) != null) || item == GiftItem.Chest))
                 {
                     var plus = Ui.Title(tile.transform, "+" + Loc.FormatScore(coins), 52, Palette.Accent);
                     plus.alignment = TextAnchor.MiddleLeft;
-                    Ui.Place(plus.rectTransform, 0, 0.5f, 560, -48, 260, 66, 0, 0.5f);
+                    Ui.Place(plus.rectTransform, 0, 0.5f, 400, -66, 260, 66, 0, 0.5f);
                     var pc = Ui.Icon(tile.transform, Art.IconSprite(Icon.Coin), "Piece");
                     pc.color = Palette.Accent;
-                    Ui.Place(pc.rectTransform, 0, 0.5f, 492, -48, 56, 56, 0, 0.5f);
+                    Ui.Place(pc.rectTransform, 0, 0.5f, 332, -66, 56, 56, 0, 0.5f);
                 }
             }
             else

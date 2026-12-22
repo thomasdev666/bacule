@@ -39,15 +39,17 @@ namespace Bascule.UI
             var halo = Ui.Image(Root, Art.SoftDisc, new Color(0.5f, 0.56f, 1f, 0.5f), "Halo");
             Ui.Place(halo.rectTransform, 0.5f, 1, 0, -700, 1500, 1300);
             halo.transform.SetSiblingIndex(1);
-            var rays = Ui.Image(Root, Art.Rays, new Color(1f, 1f, 1f, 0.07f), "Rayons");
+            var rays = Ui.Image(Root, Art.Rays, new Color(1f, 1f, 1f, 0.15f), "Rayons");
+            halo.gameObject.AddComponent<Pulse>().Amount = 0.08f;
             Ui.Place(rays.rectTransform, 0.5f, 1, 0, -700, 1900, 1900);
             rays.transform.SetSiblingIndex(2);
-            rays.gameObject.AddComponent<Spin>().Speed = 4f;
+            rays.gameObject.AddComponent<Spin>().Speed = 9f;
 
-            Ambient(new Color(1f, 0.95f, 0.75f, 0.5f));
+            // Fond vivant : beaucoup de poussières dorées qui montent, bien visibles.
+            Ambient(new Color(1f, 0.93f, 0.6f, 0.9f), 34);
             BackButton(App.LeaveSeason);
             var title = Ui.Title(Safe, Loc.Format("season_title", SeasonPath.Current), 84);
-            Ui.Place(title.rectTransform, 0, 1, 170, -112, 600, 120, 0, 0.5f);
+            Ui.Place(title.rectTransform, 0, 1, 214, -116, 600, 120, 0, 0.5f);
             title.alignment = TextAnchor.MiddleLeft;
 
             // Carte du haut : pastille ronde du palier, « 340 / 500 XP », barre dorée, rappel.
@@ -155,9 +157,9 @@ namespace Bascule.UI
             var prem = Ui.Image(_headers, Art.Pill, Gold, "Premium", true);
             Ui.Place(prem.rectTransform, 0.5f, 0.5f, CardX, 0, CardW, 68);
             Ui.Ring(prem, Color.white, 3f);
-            var premText = Ui.Title(prem.transform, Loc.Get("pass_premium"), 40, GoldInk);
+            var premText = Ui.Plain(Ui.Title(prem.transform, Loc.Get("pass_premium"), 40, GoldInk));
             Ui.Stretch(premText.rectTransform, 76, 0, 150, 2);
-            _paidCount = Ui.Title(prem.transform, "0/30", 36, GoldInk, "Compte");
+            _paidCount = Ui.Plain(Ui.Title(prem.transform, "0/30", 36, GoldInk, "Compte"));
             Ui.Place(_paidCount.rectTransform, 1, 0.5f, -22, 2, 130, 52, 1, 0.5f);
             _paidCount.alignment = TextAnchor.MiddleRight;
             var premCrown = Ui.Icon(prem.transform, Art.IconSprite(Icon.Crown), "Couronne");

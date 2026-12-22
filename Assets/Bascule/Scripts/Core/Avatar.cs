@@ -687,6 +687,8 @@ namespace Bascule.Core
         public const float ChestOnlyChance = 0.5f;
         /// <summary>Prix maximum d'un objet offert par un coffre épique.</summary>
         public const int EpicChestMaxPrice = 500;
+        /// <summary>Prix maximal de l'objet d'un coffre rare.</summary>
+        public const int RareChestMaxPrice = 400;
 
         /// <summary>
         /// L'objet d'un coffre légendaire : une fois sur deux un objet réservé aux coffres (ItemUnlock.Chest) que le joueur

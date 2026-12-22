@@ -468,7 +468,7 @@ namespace Bascule.UI
                 Art.PrepareLook(head, true, expression, false);
                 _figureWaiting = true;
                 // Un petit rond qui tourne si l'attente dépasse un instant : le toucher a bien été pris en compte.
-                _loading.gameObject.SetActive(_clock - _waitSince > 0.15f);
+                _loading.gameObject.SetActive(_clock - _waitSince > 0.45f);
                 return;
             }
             _loading.gameObject.SetActive(false);

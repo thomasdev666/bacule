@@ -174,7 +174,7 @@ namespace Bascule.UI
 
             // Réglages : un engrenage bien visible entre le profil et les pièces (couper le son se trouve en un geste).
             var gear = Ui.IconButton(Safe, Icon.Gear, Palette.Dark, App.ShowSettings, "Reglages");
-            Ui.Place((RectTransform)gear.transform, 0, 1, 532, -38, 112, 112, 0, 1);
+            Ui.Place((RectTransform)gear.transform, 1, 1, -28, -158, 100, 100, 1, 1);
         }
 
         // ------------------------------------------------------------------ Logo (inchangé : les lettres se balancent)
@@ -369,10 +369,11 @@ namespace Bascule.UI
                 {
                     // Duel : petite pastille « EN DIRECT ».
                     var live = Ui.Image(cell.transform, Art.Pill, Palette.Primary, "Direct", true);
-                    Ui.Place(live.rectTransform, 0.5f, 1, 0, 18, 140, 44, 0.5f, 1);
+                    // Dans le coin de la case, comme les pastilles de la boutique : posée au-dessus, elle était coupée.
+                    Ui.Place(live.rectTransform, 1, 1, 2, -2, 118, 40, 1, 1);
                     Ui.Ring(live, Color.white, 3f);
-                    var lt = Ui.Title(live.transform, Loc.Get("live_tag"), 28, Color.white);
-                    Ui.Stretch(lt.rectTransform, 8, 0, 8, 3);
+                    var lt = Ui.Title(live.transform, Loc.Get("live_tag"), 26, Color.white);
+                    Ui.Stretch(lt.rectTransform, 6, 0, 6, 2);
                 }
             }
         }
@@ -574,12 +575,13 @@ namespace Bascule.UI
             _progressFillRt.pivot = new Vector2(0, 0.5f);
             _progressFillRt.anchoredPosition = Vector2.zero;
             MetaUi.Shine(_progressFill);
-            var medal = Ui.Image(rim.transform, Art.Circle, Palette.Outline, "Medaillon");
+            // Médaillon du but : fond nuit cerclé d'or, pour que le trophée doré (ou l'objet à gagner) se lise d'un coup d'œil.
+            var medal = Ui.Image(rim.transform, Art.Circle, Palette.Accent, "Medaillon");
             Ui.Place(medal.rectTransform, 1, 0.5f, 40, 0, 104, 104);
-            var medalIn = Ui.Image(medal.transform, Art.Circle, Palette.Paper, "Fond");
+            var medalIn = Ui.Image(medal.transform, Art.Circle, ArtCache.Hex("#241854"), "Fond");
             Ui.Place(medalIn.rectTransform, 0.5f, 0.5f, 0, 0, 90, 90);
             _nextHead = Ui.Icon(medal.transform, null, "ProchaineTete");
-            Ui.Place(_nextHead.rectTransform, 0.5f, 0.5f, 0, 2, 84, 84);
+            Ui.Place(_nextHead.rectTransform, 0.5f, 0.5f, 0, 2, 70, 70);
 
             // Poids suivant.
             var box = Ui.Card(Safe, "Suivant");
@@ -987,7 +989,7 @@ namespace Bascule.UI
                 _progressFillRt.sizeDelta = new Vector2(Mathf.Max(34f, ProgressWidth * k), 0);
                 var cup = Art.IconSprite(Icon.Trophy);
                 if (_nextHead.sprite != cup) _nextHead.sprite = cup;
-                _nextHead.color = score >= best ? Color.white : new Color(1, 1, 1, 0.7f);
+                _nextHead.color = Palette.Accent;
                 return;
             }
             _nextHead.color = Color.white;
@@ -3062,7 +3064,8 @@ namespace Bascule.UI
             var rt = it.Reward ? _card : _pill;
             // En haut, comme une notification : ne cache ni les boutons ni la zone de jeu.
             // Pendant la partie, juste sous le score et le niveau à bulle.
-            float y = it.Y ?? (App.HudVisible ? -540f : -36f);
+            // Sur l'accueil, sous la barre du haut (profil, réglages, pièces) : dessus, le message passait derrière elle.
+            float y = it.Y ?? (App.HudVisible ? -540f : App.HomeVisible ? -176f : -36f);
             if (it.Reward)
             {
                 _disc.color = it.Color;

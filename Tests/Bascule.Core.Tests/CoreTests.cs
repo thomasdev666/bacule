@@ -3322,8 +3322,9 @@ namespace Bascule.Core.Tests
             Assert.AreEqual(1f, odds.Sum(o => o.Chance), 1e-4f);
             var heads = odds.Where(o => o.Kind == PrizeKind.Head).OrderBy(o => o.Head.UnlockValue).ToList();
             Assert.Greater(heads.First().Chance, heads.Last().Chance, "les têtes chères sont plus rares");
-            Assert.AreEqual(0.55f, heads.Sum(o => o.Chance), 1e-3f);
-            Assert.AreEqual(0.15f, odds.Where(o => o.Kind == PrizeKind.Plank).Sum(o => o.Chance), 1e-3f);
+            Assert.AreEqual(0.65f, heads.Sum(o => o.Chance), 1e-3f);
+            Assert.AreEqual(0.20f, odds.Where(o => o.Kind == PrizeKind.Plank).Sum(o => o.Chance), 1e-3f);
+            Assert.That(odds.Where(o => o.Kind == PrizeKind.Coins).Min(o => o.Coins), Is.GreaterThanOrEqualTo(SurpriseBox.Price), "jamais moins de pièces que le prix payé");
             var jackpot = odds.Single(o => o.Jackpot);
             Assert.That(jackpot.Chance, Is.LessThan(0.03f), "le jackpot est rare");
             // Valeur moyenne en pièces bien en dessous du prix : la machine n'est pas une façon de gagner des pièces.

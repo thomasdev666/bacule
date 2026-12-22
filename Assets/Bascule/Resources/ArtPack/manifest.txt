@@ -239,6 +239,7 @@ icon_SoundOff
 icon_Star
 icon_Swords
 icon_Target
+icon_Timer
 icon_Trophy
 icon_Vibrate
 icon_Wheel

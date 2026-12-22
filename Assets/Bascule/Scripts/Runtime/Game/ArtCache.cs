@@ -579,7 +579,8 @@ namespace Bascule
         readonly HashSet<string> _imgBusy = new HashSet<string>();
         readonly object _imgLock = new object();
         int _imgWorkers;
-        const int ImgWorkers = 2;
+        // Autant de fils que le téléphone en laisse de libres (2 à 4) : le préchauffage d'un onglet finit deux fois plus vite.
+        static readonly int ImgWorkers = Mathf.Clamp(SystemInfo.processorCount - 2, 2, 4);
 
         void QueueImages(List<KeyValuePair<string, System.Func<Raster>>> jobs, bool urgent)
         {
@@ -668,7 +669,7 @@ namespace Bascule
         readonly List<string> _bodyUrgent = new List<string>();
         readonly object _bodyLock = new object();
         int _bodyWorkers;
-        const int BodyWorkers = 2;
+        static readonly int BodyWorkers = Mathf.Clamp(SystemInfo.processorCount - 3, 2, 3);
 
         void PrepareBody(string key, bool urgent = false)
         {
@@ -817,7 +818,7 @@ namespace Bascule
         /// <summary>
         /// À augmenter à chaque modification des dessins (Core/*Art*.cs) : les images en cache sont alors redessinées.
         /// </summary>
-        public const int ArtVersion = 41;
+        public const int ArtVersion = 42;
 
         static string _cacheDir;
 

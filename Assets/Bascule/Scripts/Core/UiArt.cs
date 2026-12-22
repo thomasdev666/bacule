@@ -10,6 +10,8 @@ namespace Bascule.Core
         Wheel,
         // 1.5 : onglet « Têtes » du menu (une tête couronnée : des têtes à collectionner)
         Heads,
+        // Saison 1 : chronomètre (missions « tiens tant de temps »)
+        Timer,
     }
 
     /// <summary>
@@ -324,6 +326,13 @@ namespace Bascule.Core
                 case Core.Icon.Hand:
                     s = Shape.Smooth(Shape.Smooth(Shape.Box(c + 4 * u, c - 16 * u, 20 * u, 18 * u, 9 * u), Shape.Capsule(c - 6 * u, c - 4 * u, c - 6 * u, c + 34 * u, 8 * u), 4 * u),
                         Shape.Capsule(c - 22 * u, c - 6 * u, c - 30 * u, c + 8 * u, 7 * u), 4 * u); break;
+                case Core.Icon.Timer:
+                    // Chronomètre : cadran, bouton du dessus, poussoir de côté, deux aiguilles.
+                    s = Shape.Union(Shape.Subtract(Shape.Circle(c, c - 5 * u, 31 * u), Shape.Circle(c, c - 5 * u, 22 * u)),
+                        Shape.Box(c, c + 31 * u, 9 * u, 6 * u, 3 * u), Shape.Box(c, c + 26 * u, 4 * u, 5 * u, 1 * u),
+                        Shape.Capsule(c + 22 * u, c + 20 * u, c + 27 * u, c + 25 * u, 4 * u),
+                        Shape.Capsule(c, c - 5 * u, c, c + 10 * u, 3.5f * u), Shape.Capsule(c, c - 5 * u, c + 10 * u, c - 11 * u, 3.5f * u),
+                        Shape.Circle(c, c - 5 * u, 5 * u)); break;
                 case Core.Icon.Bell:
                     s = Shape.Union(Shape.Smooth(Shape.Intersect(Shape.Circle(c, c + 2 * u, 26 * u), Shape.HalfPlane(0, -1, -(c - 4 * u))), Shape.Box(c, c - 12 * u, 30 * u, 8 * u, 4 * u), 6 * u),
                         Shape.Circle(c, c - 26 * u, 8 * u), Shape.Circle(c, c + 30 * u, 5 * u)); break;

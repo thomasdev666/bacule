@@ -27,7 +27,7 @@ namespace Bascule.Core
         /// Légendaire = une tête de la boutique : environ 1 coffre sur 17 (avant la 1.5 : 1 sur 12), pour que les
         /// têtes restent à découvrir longtemps.
         /// </summary>
-        public static readonly int[] TierOdds = { 60, 25, 9, 6 };
+        public static readonly int[] TierOdds = { 56, 28, 10, 6 };
 
         /// <summary>Pièces de chaque rareté : de min à max, par pas (Légendaire : en plus de la tête).</summary>
         static readonly int[,] TierCoins = { { 40, 70, 10 }, { 90, 140, 10 }, { 170, 250, 20 }, { 60, 90, 10 } };
@@ -63,6 +63,8 @@ namespace Bascule.Core
         /// </summary>
         /// <summary>Part des coffres légendaires qui donnent une tête Trésor (s'il en reste à gagner).</summary>
         public const float TreasureChance = 0.35f;
+        /// <summary>Part des coffres rares qui contiennent aussi un petit objet (s'il en reste à gagner).</summary>
+        public const float RareItemChance = 0.5f;
 
         public static Loot Roll(Profile p, uint seed)
         {
@@ -87,6 +89,18 @@ namespace Bascule.Core
             {
                 // Coffre épique : en plus des pièces, un petit objet de la boutique que le joueur n'a pas (s'il en reste).
                 var pick = AvatarCatalog.RandomCoinItem(p, GameRng.HashSeed(seed + "|objet|" + p.chestsOpened), AvatarCatalog.EpicChestMaxPrice);
+                if (pick != null)
+                {
+                    AvatarCatalog.Grant(p, pick.Key);
+                    loot.Item = pick;
+                }
+            }
+            else if (tier == Rarity.Rare && p.avatarSeason >= 1
+                && new GameRng(GameRng.HashSeed(seed + "|rare|" + p.chestsOpened)).NextFloat() < RareItemChance)
+            {
+                // Coffre rare : une fois sur deux, un petit objet de la boutique en plus des pièces (un coffre qui ne donne
+                // que des pièces à chaque fois, c'est décevant).
+                var pick = AvatarCatalog.RandomCoinItem(p, GameRng.HashSeed(seed + "|objet|" + p.chestsOpened), AvatarCatalog.RareChestMaxPrice);
                 if (pick != null)
                 {
                     AvatarCatalog.Grant(p, pick.Key);
