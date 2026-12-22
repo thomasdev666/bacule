@@ -61,7 +61,7 @@ HYP = {
     "first_chest_after": 3,         # levier testé : premier coffre après N parties (3 aujourd'hui)            # envie de reprendre la partie avec une vidéo (hors presque-record)             # levier testé : événement de la semaine (objectif commun, récompense cosmétique)
 }
 
-PRICES = {"removeads": 2.99, "starter": 3.99, "coins_s": 0.99, "coins_m": 2.99, "coins_l": 6.99, "legends": 4.99}
+PRICES = {"removeads": 2.99, "starter": 3.99, "coins_s": 0.99, "coins_m": 2.99, "coins_l": 6.99, "legends": 4.99, "pass": 4.99}
 
 # ---------------------------------------------------------------------------------------------- versions du jeu
 OLD_SCORE = [s for s in range(500, 5001, 500)] + list(range(6000, 15001, 1000)) + list(range(17500, 35001, 2500)) + list(range(40000, 60001, 5000))
@@ -84,7 +84,7 @@ DESIGNS = {
         # première partie du joueur ; les pubs imposées restent (bannerSkipsInterstitial false).
         "banner": {"from_session_game": 1, "every": 1, "first_after": 1, "skip_interstitial": False},
         "rewarded": {"revive", "double", "gift", "reroll", "free_coins"}, "shop": True,
-        "iap": {"removeads", "starter", "coins_s", "coins_m", "coins_l", "legends"}, "tutorial": True,
+        "iap": {"removeads", "starter", "coins_s", "coins_m", "coins_l", "legends", "pass"}, "tutorial": True,
     },
 }
 # V10 : réponses aux trois grandes causes de départ (Core/Engagement.cs) : coffre toutes les 3 parties,
@@ -639,6 +639,10 @@ class Player:
             if price and self.coins < price and price - self.coins < 2200 and r() < 0.0035 * min(2, self.wtp / 3):
                 self.buy("coins_m" if self.wtp > 2.5 else "coins_s")
                 self.coins += 2200 if self.wtp > 2.5 else 600
+        # Passe Premium de la saison (Shop.PassS1) : achat unique, tenté par les joueurs déjà engagés dans la saison.
+        if "pass" in iap and not getattr(self, "season_pass", False) and self.level >= 5 and r() < 0.0020 * min(2, self.wtp / 3):
+            self.season_pass = True
+            self.buy("pass")
         if "legends" in iap and not self.legends and self.level >= 8 and r() < 0.0015 * min(2, self.wtp / 3):
             self.legends = True
             self.buy("legends")

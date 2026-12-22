@@ -64,6 +64,27 @@ Les têtes étaient trop faciles à obtenir : le joueur médian en avait 21 au b
 
 Plus les têtes sont rares, plus le modèle perd de joueurs dans la première semaine. Après 30 jours, l'écart est faible. Le réglage retenu garde quatre têtes faciles au tout début (250, 500, 1 000 et 1 500 points) pour accrocher les nouveaux joueurs. Ensuite, chaque tête demande un vrai effort. Si les premiers retours montrent trop de départs en première semaine, il suffit de baisser les premiers paliers dans `Core/HeadCatalog.cs`.
 
+## 3 ter. Le passe de saison à deux voies
+
+Le parcours de saison (30 paliers, XP des parties) a deux voies, visibles côte à côte (`UI/SeasonScreen.cs`) :
+
+- **Voie gratuite** : un lot par palier pour tout le monde (pièces ou pièce de Mon Basile).
+- **Voie Premium** : un lot de plus par palier pour qui a le **passe Premium** de la saison (`bascule.pass.s1`,
+  achat unique, non consommable, 4,99 € par défaut ; le prix affiché vient du magasin).
+
+Règles (dans `Core/Avatar.cs`, classe `SeasonPath`, testées dans `AvatarTests`) :
+
+- Le passe n'ouvre **que du style** : pièces de Mon Basile, emotes, pièces de monnaie. Rien qui change le score.
+- À l'achat, les lots Premium des paliers **déjà atteints** s'ouvrent aussi : on ne perd rien à l'acheter tard.
+- La voie gratuite ne change pas quand on achète le passe, et n'est jamais appauvrie à son profit.
+- Peaux, formes du visage et nez ne sont jamais dans la voie Premium (toujours gratuits).
+- Pas de compte à rebours, pas de fenêtre qui s'ouvre toute seule : le passe se voit dans l'écran de saison et dans la
+  boutique, et un toucher sur un lot Premium verrouillé ouvre une explication avec le prix (jamais un achat direct).
+- Une nouvelle saison = un nouveau produit (`bascule.pass.s2`…) et `SeasonPath.Current` + 1.
+
+Aperçu : `python3 Tools/screens_preview_saison.py Exports/art docs/apercu` (mêmes positions que le code, vrais
+dessins, contrôle « SERRÉ »). `Tools/player_sim.py` connaît le produit (`PRICES["pass"]`).
+
 ## 4. Ce qui est volontairement exclu
 
 - **Revivre avec des pièces** : ce serait acheter du score.

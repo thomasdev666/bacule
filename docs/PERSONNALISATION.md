@@ -46,7 +46,7 @@ Recommandations :
 2. **Mon Basile, haut** : couleur et motif choisis à part ; les vignettes montrent Basile qui porte déjà le haut.
 3. **Essai gratuit** : toucher une pièce verrouillée la met tout de suite sur Basile (« ESSAI GRATUIT »).
    On achète seulement si ça plaît ; « Garder ma tenue » annule l'essai.
-4. **Saison** : un niveau de saison qui monte avec les quêtes, un parcours de récompenses **toutes gratuites**,
+4. **Saison** : un niveau de saison qui monte avec les quêtes, un parcours de récompenses à deux voies (gratuite pour tous, Premium avec le passe : voir docs/ECONOMIE.md, 3 ter),
    les quêtes du jour et de la semaine, l'événement en cours.
 5. **Nouvelle saison** : ce qu'on garde, ce qui est nouveau, le bouton pour créer son Basile.
 

@@ -81,6 +81,7 @@ App Store Connect → Monétisation → Achats intégrés → chaque produit : n
 | `bascule.starter` | Offre de départ Bascule | Sans pub imposée, 2 000 pièces, Basile doré |
 | `bascule.removeads` | Bascule sans publicité | Plus aucune pub imposée entre les parties |
 | `bascule.legends` | Pack Légendes Bascule | 5 têtes exclusives pour habiller Basile |
+| `bascule.pass.s1` | Passe Premium Saison 1 | 30 lots exclusifs pour habiller Basile |
 | `bascule.coins.large` | 6 000 pièces Bascule | Pour des têtes, des planches et des surprises |
 | `bascule.coins.medium` | 2 200 pièces Bascule | Pour des têtes, des planches et des surprises |
 | `bascule.coins.small` | 600 pièces Bascule | Pour des têtes, des planches et des surprises |
