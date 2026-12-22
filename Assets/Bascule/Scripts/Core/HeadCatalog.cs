@@ -42,8 +42,10 @@ namespace Bascule.Core
         public bool Bearded;
         /// <summary>Nom court et stable de ce visage (nom de fichier des images en cache).</summary>
         public string Key;
-        /// <summary>Nom court et stable des sourcils (forme, couleur, hauteur).</summary>
+        /// <summary>Nom court et stable des sourcils (forme, couleur, hauteur, sourcil caché).</summary>
         public string BrowKey;
+        /// <summary>Sourcil caché sous une grande mèche (HeadArtist.CoveredBrow) : −1 celui de gauche, +1 celui de droite, 0 aucun.</summary>
+        public int HiddenBrow;
     }
 
     /// <summary>Tenue du corps : le débardeur de Basile, ou le costume croisé (tête Challenger).</summary>

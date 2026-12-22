@@ -220,31 +220,13 @@ namespace Bascule.Core
         /// qui change. Marche pour tout ce qui se pose sur la tête (chapeau, lunettes, moustache, oreilles…).
         /// </summary>
         /// <summary>
-        /// Une coiffure seule, comme une perruque (icône de l'onglet Cheveux : sans visage, on ne la confond pas avec
-        /// le portrait de l'onglet Visage).
+        /// Une coiffure seule, comme une perruque pleine (icône de l'onglet Cheveux : sans visage, on ne la confond pas
+        /// avec le portrait de l'onglet Visage). Sans halo, comme les autres icônes d'onglet.
         /// </summary>
         public static Raster HairOnly(HairStyle style, int hairColor, int n)
         {
-            var bare = new AvatarState { hair = (int)HairStyle.None, hairColor = hairColor };
-            var haired = bare.Clone();
-            haired.hair = (int)style;
-            int big = n * 2;
-            var head = AvatarCatalog.ToHead(haired);
-            var without = HeadArtist.Portrait(AvatarCatalog.ToHead(bare), big, Expression.Calm);
-            var with = HeadArtist.Portrait(head, big, Expression.Calm);
-            var layer = HeadArtist.Front(head, big, 1);
-            var only = new Raster(big, big);
-            for (int i = 0; i < with.Pixels.Length; i++)
-            {
-                var l = layer.Pixels[i];
-                if (l.a > 0) { only.Pixels[i] = l; continue; }
-                // Les cheveux derrière la tête : la différence avec la tête nue.
-                var p = with.Pixels[i];
-                var q = without.Pixels[i];
-                int d = Math.Abs(p.r - q.r) + Math.Abs(p.g - q.g) + Math.Abs(p.b - q.b) + Math.Abs(p.a - q.a) * 2;
-                if (d > 40) only.Pixels[i] = p;
-            }
-            return Halo(only.FitSquare(n, 0.06f));
+            var a = new AvatarState { hair = (int)style, hairColor = hairColor };
+            return HeadArtist.Wig(AvatarCatalog.ToHead(a), n * 2).FitSquare(n, 0.04f);
         }
 
         static Raster AccessoryOnly(AvatarState a, AvatarItem it, int n)

@@ -3,7 +3,7 @@ string outDir = args[0]; Directory.CreateDirectory(outDir);
 int N = args.Length > 1 ? int.Parse(args[1]) : 256; string only = args.Length > 2 ? args[2] : "";
 HeadDef Base() => new HeadDef { Id = 1, Skin = "#F1C27D", Hair = HairStyle.Short, HairColor = "#6B3E26", Expression = Expression.Grin, Look = new FaceLook() };
 var jobs = new List<(string name, Func<Raster> draw)>();
-void Add(string name, Action<HeadDef> edit, Expression e = Expression.Grin) => jobs.Add((name, () => { var h = Base(); edit(h); return HeadArtist.Portrait(h, N, e); }));
+void Add(string name, Action<HeadDef> edit, Expression e = Expression.Grin) => jobs.Add((name, () => { var h = Base(); edit(h); if (h.Look != null) h.Look.HiddenBrow = HeadArtist.CoveredBrow(h.Hair); return HeadArtist.Portrait(h, N, e); }));
 FaceLook L(Action<FaceLook> f) { var l = new FaceLook(); f(l); return l; }
 foreach (Expression x in Enum.GetValues(typeof(Expression))) { var v = x; Add("xexpr_" + (int)v + "_" + v, h => { h.Hair = (int)v % 2 == 0 ? HairStyle.Short : HairStyle.Bangs; h.Look = L(l => { l.Brows = (int)v % 3 == 0 ? BrowShape.Normal : (int)v % 3 == 1 ? BrowShape.Thick : BrowShape.Arched; }); }, v); }
 foreach (FaceShape s in Enum.GetValues(typeof(FaceShape))) { var v = s; Add("1forme_" + (int)v + "_" + v, h => { h.Shape = v; h.Hair = HairStyle.None; }); }
@@ -26,6 +26,13 @@ foreach (Accessory a in Enum.GetValues(typeof(Accessory)))
 foreach (var v0 in new[] { Accessory.Cap, Accessory.Beanie, Accessory.Headband, Accessory.Bow, Accessory.PartyHat, Accessory.Pirate, Accessory.Wizard, Accessory.Headphones, Accessory.TopHat, Accessory.Beret, Accessory.Cowboy, Accessory.BucketHat, Accessory.Bandana, Accessory.BackCap, Accessory.StrawHat, Accessory.Tiara })
 { var v = v0; Add("9teinte_" + v, h => { h.Accessory = v; h.HatColor = "#7B2CBF"; }); }
 foreach (HairStyle s in Enum.GetValues(typeof(HairStyle))) { var v = s; Add("0coiffure_" + ((int)v).ToString("00") + "_" + v, h => { h.Hair = v; h.HairColor = (int)v % 3 == 0 ? "#1B1B24" : (int)v % 3 == 1 ? "#C8551E" : "#F4C430"; h.Shape = (int)v % 2 == 0 ? FaceShape.Oval : FaceShape.Round; }); }
+// Coiffures : en brun sur le visage de départ (les sourcils restent-ils lisibles ?), en noir sur peau foncée, en clair et en couleur vive.
+foreach (HairStyle s in Enum.GetValues(typeof(HairStyle))) { var v = s; string id = ((int)v).ToString("00") + "_" + v;
+  Add("0coifbrun_" + id, h => { h.Hair = v; }, Expression.Calm);
+  Add("0coifnoir_" + id, h => { h.Hair = v; h.HairColor = "#1B1B24"; h.Skin = "#8D5524"; h.Shape = FaceShape.Square; h.Look = L(l => { l.Brows = BrowShape.Thick; l.BrowColor = "#1B1B24"; }); }, Expression.Happy);
+  Add("0coifclair_" + id, h => { h.Hair = v; h.HairColor = (int)v % 2 == 0 ? "#F2EAD8" : "#F25CA2"; h.Skin = "#FFD9B3"; h.Shape = FaceShape.Heart; h.Look = L(l => { l.Eyes = EyeShape.Big; l.Brows = BrowShape.Arched; }); }, Expression.Surprised); }
+// Anciennes têtes du catalogue (elles portent les mêmes coiffures, sourcils dans le calque du visage).
+foreach (var head in HeadCatalog.All) { var hd = head; jobs.Add(("K" + hd.Id.ToString("000") + "_" + hd.Hair + "_" + hd.Accessory, () => HeadArtist.Portrait(hd, N))); }
 // Mélanges
 Add("zmix_1", h => { h.Skin = "#8D5524"; h.Hair = HairStyle.Dreads; h.HairColor = "#1B1B24"; h.Beard = Accessory.Goatee; h.Eyewear = Accessory.RoundGlasses; h.Shape = FaceShape.Oval; h.Nose = NoseShape.Wide; h.Look = L(l => { l.Eyes = EyeShape.Almond; l.Brows = BrowShape.Thick; l.BrowColor = "#1B1B24"; l.EyeColor = "#4A2C1A"; }); });
 Add("zmix_2", h => { h.Skin = "#FFE7D1"; h.Hair = HairStyle.SpaceBuns; h.HairColor = "#F25CA2"; h.Mark = Accessory.Glitter; h.Shape = FaceShape.Heart; h.Nose = NoseShape.Button; h.Look = L(l => { l.Eyes = EyeShape.Sparkle; l.EyeColor = "#9B5DE5"; l.Brows = BrowShape.Thin; l.BrowColor = "#F25CA2"; l.LipColor = "#E63973"; }); });
