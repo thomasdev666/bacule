@@ -187,7 +187,7 @@ namespace Bascule.Core
             if (av >= 0)
             {
                 var a = AvatarCatalog.Parse(bodyKey.Substring(av + 2));
-                if (a == null || (Bottom)a.bottom == Bottom.Shorts) return false;
+                if (a == null || BareLegs((Bottom)a.bottom)) return false;
                 // Robe de fête : sa jupe passe par-dessus les jambes nues, comme un short. (La robe de magicien est une
                 // seule pièce avec le buste : dessous, le bas se porte comme d'habitude.)
                 var t = AvatarCatalog.Tops[Math.Max(0, Math.Min(AvatarCatalog.Tops.Length - 1, a.top))].Top;
@@ -197,10 +197,16 @@ namespace Bascule.Core
             if (h >= 0 && int.TryParse(bodyKey.Substring(h + 2), out int id))
             {
                 var o = OutfitCatalog.For(id);
-                return o != null && o.Bottom != Bottom.Shorts && o.Top != Top.Dress;
+                return o != null && !BareLegs(o.Bottom) && o.Top != Top.Dress;
             }
             return bodyKey.EndsWith("_suit", StringComparison.OrdinalIgnoreCase);
         }
+
+        /// <summary>Bas porté jambes nues (short, jupe, bermuda) : la chaussure passe par-dessus la jambe, le mollet se voit.</summary>
+        public static bool BareLegs(Bottom b) => b == Bottom.Shorts || b == Bottom.Skirt || b == Bottom.Cargo;
+
+        /// <summary>Chaussures portées pieds nus (ballerines, claquettes) ou qui cachent la chaussette (bottes de pluie).</summary>
+        static bool BareAnkles(Core.Shoe s) => s == Core.Shoe.Flats || s == Core.Shoe.Slides || s == Core.Shoe.RainBoots;
 
         /// <summary>Trait d'une pièce : sa silhouette élargie de <paramref name="width"/> pixels, couleur du bord le plus proche assombrie.</summary>
         static Part LinePart(Part p, float width, float tint = LineTint)
@@ -348,14 +354,17 @@ namespace Bascule.Core
             string skin = bodyKey.Substring(0, av);
             var top = AvatarCatalog.Tops[Math.Max(0, Math.Min(AvatarCatalog.Tops.Length - 1, a.top))].Top;
             // Le bas dépend du haut seulement quand il se voit dessus : chaussettes aux couleurs du haut (short), robes, costume.
-            bool lowerNeedsTop = (Bottom)a.bottom == Bottom.Shorts || top == Top.Dress || top == Top.Suit;
-            // Short porté avec des ballerines : pas de chaussette (cheville nue), le bas dépend alors de la chaussure.
-            bool bareAnkle = (Bottom)a.bottom == Bottom.Shorts && top != Top.Dress && (Core.Shoe)a.shoe == Core.Shoe.Flats;
+            // (la jupe se resserre aussi sous une robe de magicien, voir SkirtPart ; c'est une jambe nue.)
+            bool lowerNeedsTop = BareLegs((Bottom)a.bottom) || top == Top.Dress || top == Top.Suit;
+            // Jambe nue avec des ballerines ou des claquettes : pas de chaussette, le bas dépend alors de la chaussure.
+            bool bareAnkle = BareLegs((Bottom)a.bottom) && top != Top.Dress && BareAnkles((Core.Shoe)a.shoe);
+            // Bottes de pluie : leur tige est dessinée sur la jambe (BootShaft), dans la couleur de la chaussure.
+            bool shaft = (Core.Shoe)a.shoe == Core.Shoe.RainBoots;
             string Code(int t, int tc, int b, int bc, int s, int sc) => $"{a.skin}-0-0-{t}-{tc}-{b}-{bc}-{s}-{sc}-0";
             return new[]
             {
                 skin + "_gU" + Code(a.top, a.topColor, 0, 0, 0, 0),
-                skin + "_gL" + Code(lowerNeedsTop ? a.top : 0, lowerNeedsTop ? a.topColor : 0, a.bottom, a.bottomColor, bareAnkle ? a.shoe : 0, 0),
+                skin + "_gL" + Code(lowerNeedsTop ? a.top : 0, lowerNeedsTop ? a.topColor : 0, a.bottom, a.bottomColor, bareAnkle || shaft ? a.shoe : 0, shaft ? a.shoeColor : 0),
                 skin + "_gS" + Code(0, 0, 0, 0, a.shoe, a.shoeColor),
             };
         }
@@ -421,7 +430,7 @@ namespace Bascule.Core
             }
             tank = Shape.Subtract(tank, Shape.Ellipse(cx, cy + 0.62f * u, 0.3f * u, 0.36f * u));
             tank = Cloth(img, tank, Tank);
-            ApplyMotif(img, tank, motif, Tank, accent, false);
+            ApplyMotif(img, tank, motif, Tank, accent, false, cy - 0.95f * u);
             // Liseré blanc autour de l'encolure (par-dessus le motif), jusqu'au bord du tissu.
             img.FillClipped(tank, Shape.Ellipse(cx, cy + 0.62f * u, 0.37f * u, 0.43f * u), trim, 1f);
             Folds(img, tank, Tank, cx, cy);

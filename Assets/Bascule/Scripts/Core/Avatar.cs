@@ -149,6 +149,19 @@ namespace Bascule.Core
             new TopDef { Top = Top.Jersey, Emblem = Emblem.Heart },                  // 32 Maillot cœur
             new TopDef { Top = Top.Space, Emblem = Emblem.Star },                    // 33 Combinaison étoile
             new TopDef { Top = Top.TShirt, Emblem = Emblem.Moon },                   // 34 T-shirt lune
+            // Passes de saison : nouveaux motifs (chevrons, camouflage, flammes) et nouveaux écussons.
+            new TopDef { Top = Top.TShirt, Motif = Motif.Flames },                   // 35 T-shirt flammes
+            new TopDef { Top = Top.Hoodie, Motif = Motif.Camo },                     // 36 Sweat camouflage
+            new TopDef { Top = Top.Sweater, Motif = Motif.Zigzag },                  // 37 Pull zigzag
+            new TopDef { Top = Top.Jersey, Motif = Motif.Flames },                   // 38 Maillot flammes
+            new TopDef { Top = Top.Jacket, Motif = Motif.Camo },                     // 39 Veste camouflage
+            new TopDef { Top = Top.Hoodie, Emblem = Emblem.Flame },                  // 40 Sweat flamme
+            new TopDef { Top = Top.TShirt, Emblem = Emblem.Diamond },                // 41 T-shirt diamant
+            new TopDef { Top = Top.Sweater, Emblem = Emblem.Planet },                // 42 Pull planète
+            new TopDef { Top = Top.Space, Emblem = Emblem.Planet },                  // 43 Tenue planète
+            new TopDef { Top = Top.Shirt, Motif = Motif.Zigzag },                    // 44 Chemise zigzag
+            new TopDef { Top = Top.Robe, Motif = Motif.Flames },                     // 45 Robe de feu
+            new TopDef { Top = Top.Tank, Motif = Motif.Zigzag },                     // 46 Débardeur zigzag
         };
 
         // ------------------------------------------------------------------ Pièces
@@ -236,12 +249,27 @@ namespace Bascule.Core
             l.Add(I("top.32", AvatarTab.Top, 32, "Maillot cœur", "Heart jersey", ItemUnlock.Season, 19));
             l.Add(I("top.33", AvatarTab.Top, 33, "Tenue étoilée", "Star space suit", ItemUnlock.Season, 28, Rarity.Legendary));
             l.Add(I("top.30", AvatarTab.Top, 30, "Robe lunaire", "Moon robe", ItemUnlock.Chest));
+            l.Add(I("top.35", AvatarTab.Top, 35, "T-shirt flammes", "Flame tee", ItemUnlock.Coins, 500));
+            l.Add(I("top.36", AvatarTab.Top, 36, "Sweat camouflage", "Camo hoodie", ItemUnlock.Coins, 500));
+            l.Add(I("top.37", AvatarTab.Top, 37, "Pull zigzag", "Zigzag sweater", ItemUnlock.Coins, 500));
+            l.Add(I("top.38", AvatarTab.Top, 38, "Maillot flammes", "Flame jersey", ItemUnlock.Coins, 500));
+            l.Add(I("top.39", AvatarTab.Top, 39, "Veste camouflage", "Camo jacket", ItemUnlock.Coins, 500));
+            l.Add(I("top.40", AvatarTab.Top, 40, "Sweat flamme", "Flame hoodie", ItemUnlock.Coins, 500));
+            l.Add(I("top.41", AvatarTab.Top, 41, "T-shirt diamant", "Diamond tee", ItemUnlock.Coins, 500));
+            l.Add(I("top.42", AvatarTab.Top, 42, "Pull planète", "Planet sweater", ItemUnlock.Coins, 500));
+            l.Add(I("top.43", AvatarTab.Top, 43, "Tenue planète", "Planet suit", ItemUnlock.Coins, 500));
+            l.Add(I("top.44", AvatarTab.Top, 44, "Chemise zigzag", "Zigzag shirt", ItemUnlock.Coins, 500));
+            l.Add(I("top.45", AvatarTab.Top, 45, "Robe de feu", "Fire robe", ItemUnlock.Coins, 500));
+            l.Add(I("top.46", AvatarTab.Top, 46, "Débardeur zigzag", "Zigzag tank", ItemUnlock.Coins, 500));
 
             // Bas (valeur = Bottom).
             l.Add(I("bottom.Shorts", AvatarTab.Bottom, (int)Bottom.Shorts, "Short", "Shorts"));
             l.Add(I("bottom.Joggers", AvatarTab.Bottom, (int)Bottom.Joggers, "Jogging", "Joggers"));
             l.Add(I("bottom.Jeans", AvatarTab.Bottom, (int)Bottom.Jeans, "Jean", "Jeans", ItemUnlock.Coins, 400));
             l.Add(I("bottom.Trousers", AvatarTab.Bottom, (int)Bottom.Trousers, "Pantalon", "Trousers", ItemUnlock.Coins, 500));
+            l.Add(I("bottom.Skirt", AvatarTab.Bottom, (int)Bottom.Skirt, "Jupe plissée", "Pleated skirt", ItemUnlock.Coins, 500));
+            l.Add(I("bottom.Cargo", AvatarTab.Bottom, (int)Bottom.Cargo, "Bermuda cargo", "Cargo shorts", ItemUnlock.Coins, 500));
+            l.Add(I("bottom.Baggy", AvatarTab.Bottom, (int)Bottom.Baggy, "Pantalon large", "Baggy pants", ItemUnlock.Coins, 500));
 
             // Chaussures (valeur = Shoe).
             l.Add(I("shoe.Sneakers", AvatarTab.Shoes, (int)Shoe.Sneakers, "Baskets", "Sneakers"));
@@ -249,6 +277,9 @@ namespace Bascule.Core
             l.Add(I("shoe.Flats", AvatarTab.Shoes, (int)Shoe.Flats, "Ballerines", "Flats", ItemUnlock.Coins, 500));
             l.Add(I("shoe.Dress", AvatarTab.Shoes, (int)Shoe.Dress, "Souliers", "Dress shoes", ItemUnlock.Coins, 600));
             l.Add(I("shoe.Boots", AvatarTab.Shoes, (int)Shoe.Boots, "Bottes", "Boots", ItemUnlock.Coins, 700));
+            l.Add(I("shoe.Slides", AvatarTab.Shoes, (int)Shoe.Slides, "Claquettes", "Slides", ItemUnlock.Coins, 500));
+            l.Add(I("shoe.RainBoots", AvatarTab.Shoes, (int)Shoe.RainBoots, "Bottes de pluie", "Rain boots", ItemUnlock.Coins, 500));
+            l.Add(I("shoe.Runners", AvatarTab.Shoes, (int)Shoe.Runners, "Running", "Running shoes", ItemUnlock.Coins, 500));
 
             // Chapeaux et coiffes (valeur = Accessory). Les clés gardent « acc. » : elles sont sauvegardées.
             l.Add(I("acc.None", AvatarTab.Accessory, (int)Accessory.None, "Aucun", "None"));

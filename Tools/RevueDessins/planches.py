@@ -55,6 +55,10 @@ THEMES = {
     + planches('tenues_bas_chaussures', ['V_bas_', 'V_chaussure_'], 5, 2, 300, (0.2, 0.5, 0.8, 1.0))
     + planches('tenues_emotes', ['V_emote_'], 4, 2, 384) + planches('tenues_zoom_jambes', ['Z_short_'], 4, 1, 420, (0.27, 0.6, 0.73, 1.0))
     + planches('tenues_poses_de_jeu', ['G_pose_'], 6, 2, 300, (0.2, 0.5, 0.8, 1.0)) + planches('icones_tenues', ['I02', 'I03', 'I04'], 7, 4, 192),
+    # Vêtements des passes de saison : debout, puis dans les poses de jeu.
+    'nouveautes': lambda: planches('nouveautes_bas', ['N_bas_'], 4, 6, 380, (0.18, 0.56, 0.82, 1.0)) + planches('nouveautes_chaussures', ['N_chaussure_'], 4, 6, 380, (0.18, 0.56, 0.82, 1.0))
+    + planches('nouveautes_melanges', ['N_mele_'], 4, 6, 380, (0.1, 0.3, 0.9, 1.0)) + planches('nouveautes_hauts', ['N_haut_'], 6, 3, 330, (0.1, 0.05, 0.9, 0.85))
+    + planches('nouveautes_icones', ['I02_top-3[5-9]', 'I02_top-4[0-9]', 'I03', 'I04'], 7, 4, 200),
 }
 
 os.makedirs(OUT, exist_ok=True)

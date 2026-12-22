@@ -69,7 +69,7 @@ namespace Bascule.Core
                 case AvatarTab.Eyewear:
                 case AvatarTab.Accessory:
                     return AccessoryOnly(a, it, n);
-                case AvatarTab.Top: a.top = it.Value; a.topColor = it.Value == 13 ? AvatarCatalog.GoldColor : TopShow[it.Value % TopShow.Length]; return Halo(WithUnit(() => TopOnly(a)).FitSquare(n));
+                case AvatarTab.Top: a.top = it.Value; a.topColor = TopColorShown(it.Value); return Halo(WithUnit(() => TopOnly(a)).FitSquare(n));
                 case AvatarTab.Bottom: a.bottom = it.Value; a.bottomColor = BottomShow[it.Value % BottomShow.Length]; return Halo(WithUnit(() => BottomOnly(a)).FitSquare(n));
                 case AvatarTab.Shoes: a.shoe = it.Value; a.shoeColor = ShoeShow[it.Value % ShoeShow.Length]; return Halo(WithUnit(() => ShoesOnly(a)).FitSquare(n, 0.1f));
                 default: return new Raster(n, n);
@@ -79,8 +79,13 @@ namespace Bascule.Core
         // Couleur de présentation de chaque vêtement : la grille de Mon Basile n'est pas d'une seule couleur (le joueur
         // choisit ensuite la sienne dans la ligne de couleurs).
         static readonly int[] TopShow = { 0, 1, 2, 3, 7, 8, 9, 12, 13, 14, 15, 10, 5, 6 };
-        static readonly int[] BottomShow = { 1, 10, 0, 7 };
-        static readonly int[] ShoeShow = { 0, 1, 3, 8, 2 };
+        static readonly int[] BottomShow = { 1, 10, 0, 7, 12, 6, 13 };
+        static readonly int[] ShoeShow = { 0, 1, 3, 8, 2, 12, 14, 1 };
+        // Hauts de la saison des passes (35 et suivants) : une couleur choisie pour chaque motif ou écusson.
+        static readonly int[] TopShowNew = { 4, 14, 13, 7, 10, 0, 12, 15, 1, 2, 4, 9 };
+        /// <summary>Couleur de présentation d'un haut sur sa carte.</summary>
+        public static int TopColorShown(int top) => top == 13 ? AvatarCatalog.GoldColor
+            : top >= 35 ? TopShowNew[(top - 35) % TopShowNew.Length] : TopShow[top % TopShow.Length];
 
         /// <summary>Lueur claire derrière l'objet : un vêtement sombre reste lisible sur une carte sombre.</summary>
         static Raster Halo(Raster img)
@@ -94,7 +99,7 @@ namespace Bascule.Core
         /// <summary>Un haut à plat, dans sa couleur de présentation, sans lueur (icône de l'onglet Tenue, posée sur un bouton bleu).</summary>
         public static Raster TopFlat(int top, int n)
         {
-            var a = new AvatarState { top = top, topColor = TopShow[top % TopShow.Length] };
+            var a = new AvatarState { top = top, topColor = TopColorShown(top) };
             return WithUnit(() => TopOnly(a)).FitSquare(n);
         }
 
@@ -176,8 +181,9 @@ namespace Bascule.Core
         /// <summary>Le bas seul, tel que Basile le porte debout : le short (bassin et jambes du short), ou le pantalon jusqu'aux chevilles.</summary>
         static Raster BottomOnly(AvatarState a)
         {
+            a.shoe = 0;   // l'icône montre le bas seul, jamais rentré dans des bottes
             var o = AvatarCatalog.OutfitOf(a);
-            bool shorts = o.Bottom == Bottom.Shorts;
+            bool shorts = BareLegs(o.Bottom), skirt = o.Bottom == Bottom.Skirt;
             var b = new Board();
             // Le bas du jeu : une seule pièce, jambes droites, bande continue. La peau n'est pas dessinée (transparente).
             var keep = _frame; char keepOnly = _only;
@@ -187,6 +193,7 @@ namespace Bascule.Core
             {
                 g = BuildOutfit(new Rgba(224, 172, 105, 0), o);
                 if (shorts) g.Remove("shin");   // jambe nue : la chaussette n'est pas le short
+                if (skirt) g.Remove("thigh");   // la jupe est une seule pièce : son bassin suffit
                 AddTrim(g, "thigh", _trimThigh);
                 AddTrim(g, "shin", _trimShin);
                 foreach (var key in new[] { "shorts", "thigh", "shin" })
@@ -226,8 +233,10 @@ namespace Bascule.Core
             finally { _shoeWhole = keepWhole; }
             var b = new Board();
             // En quinconce, celle de derrière un peu plus haut : une paire bien groupée, presque carrée.
-            b.Put(shoe, -0.16f, 0.86f, 0f, flipX: true);
-            b.Put(shoe, 0.16f, 0.6f);
+            // (claquettes : plus basses, donc plus serrées.)
+            bool low = o.Shoe == Core.Shoe.Slides;
+            b.Put(shoe, low ? -0.09f : -0.16f, low ? 0.84f : 0.86f, 0f, flipX: true);
+            b.Put(shoe, low ? 0.09f : 0.16f, 0.6f);
             return b.Img;
         }
 
