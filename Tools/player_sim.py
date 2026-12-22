@@ -125,7 +125,7 @@ def game_xp(score):
 
 
 def game_coins(score):
-    return score // 40
+    return score // 90  # economy.scorePerCoin
 
 
 # ---------------------------------------------------------------------------------------------- joueur
@@ -256,7 +256,7 @@ class Player:
         if goal and score >= goal:
             ev["goal"] = True
             if self.d["coins"]:
-                self.coins += 25
+                self.coins += 15
         if self.d.get("chest"):
             self.chest_games += 2 if special == "chest" else 1
             need = HYP["first_chest_after"] if self.chests == 0 else 3
@@ -449,9 +449,9 @@ class Player:
             # Cadeau du jour V20 (bascule_tuning.json : dailyGift et dailyGiftItems) : pièces, coffre, surprise
             # gratuite, planche au jour 7 (sinon 600 pièces).
             k = (self.gift_streak - 1) % 7
-            gift = [50, 0, 120, 0, 200, 0, 300][k]
+            gift = [40, 0, 80, 0, 120, 0, 200][k]
             if k in (1, 5):
-                gift += 60 + 10 * int(self.rng.random() * 15)
+                gift += 40 + 10 * int(self.rng.random() * 9)
                 if self.rng.random() < 0.08 and self.shop_owned < len(self.shop_prices):
                     self.shop_owned += 1
                     self.heads += 1
@@ -467,7 +467,7 @@ class Player:
                 self.coins += gift
             self.reward("cadeau", 0.01)
         if "free_coins" in self.d["rewarded"] and self.rng.random() < 0.12 and self.watch_rewarded():
-            self.coins += 60
+            self.coins += 50
         if self.d.get("v13"):
             self.video_shop()
         missions = self.d["missions"]
@@ -508,7 +508,7 @@ class Player:
                 self.reward("speciale", 0.012)
             if mission_left and self.rng.random() < 0.38:
                 mission_left -= 1
-                self.coins += 60
+                self.coins += 40
                 self.xp += 40
                 self.reward("mission", 0.022 if mission_left == 0 else 0.008)
                 gained_goal = True
@@ -571,7 +571,7 @@ class Player:
             for _ in range(3):
                 if not self.watch_rewarded():
                     break
-                self.coins += 60 + 10 * int(self.rng.random() * 15)
+                self.coins += 40 + 10 * int(self.rng.random() * 9)
                 self.reward("coffre_video", 0.012)
                 if self.rng.random() < 0.5:
                     break

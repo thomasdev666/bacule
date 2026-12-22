@@ -1025,8 +1025,8 @@ namespace Bascule.Core.Tests
             p.gamesPlayed = 1; p.bestScore = 200;
             var r = BeginnerQuest.OnRun(p, 1);
             Assert.AreEqual(1, r.Count);
-            Assert.AreEqual(150, r[0].Coins);
-            Assert.AreEqual(150, p.coins);
+            Assert.AreEqual(300, r[0].Coins);
+            Assert.AreEqual(300, p.coins);
             Assert.AreEqual(0, BeginnerQuest.OnRun(p, 2).Count, "rien de plus sans progrès");
             // Un gros score et 5 parties d'un coup : les deux étapes suivantes, dans l'ordre.
             p.gamesPlayed = 5; p.bestScore = 800;
@@ -2507,7 +2507,7 @@ namespace Bascule.Core.Tests
             }
             for (int t = 0; t < 4; t++)
                 Assert.That(count[t] * 100.0 / N, Is.EqualTo(Chest.TierOdds[t]).Within(2.0), $"rareté {(Rarity)t}");
-            Assert.That(coins / N, Is.InRange(120, 150), "autant de pièces en moyenne qu'avant la 1.5 (130)");
+            Assert.That(coins / N, Is.InRange(70, 95), "pièces d'un coffre en moyenne (économie de la saison 1 : environ 80)");
         }
 
         [Test]

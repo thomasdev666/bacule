@@ -64,6 +64,35 @@ Les têtes étaient trop faciles à obtenir : le joueur médian en avait 21 au b
 
 Plus les têtes sont rares, plus le modèle perd de joueurs dans la première semaine. Après 30 jours, l'écart est faible. Le réglage retenu garde quatre têtes faciles au tout début (250, 500, 1 000 et 1 500 points) pour accrocher les nouveaux joueurs. Ensuite, chaque tête demande un vrai effort. Si les premiers retours montrent trop de départs en première semaine, il suffit de baisser les premiers paliers dans `Core/HeadCatalog.cs`.
 
+## 3 bis-2. Rééquilibrage de la saison 1 : des pièces plus rares
+
+Constat : un joueur régulier (10 parties par jour) gagnait environ 1 200 à 1 600 pièces par jour, soit 2 à 3 objets
+par jour, et tout le catalogue (environ 65 000 pièces) en un mois et demi. Trop vite : plus rien à désirer.
+
+Principe : **un départ généreux, puis un rythme d'environ un objet tous les un à deux jours.**
+
+| Source | Avant | Maintenant |
+|---|---|---|
+| Partie | 1 pièce pour 40 points | 1 pièce pour 90 points (`economy.scorePerCoin`) |
+| Passage du niveau n | 40 + 8 × n | 40 + 4 × n (les premiers niveaux, fréquents, restent généreux) |
+| Mission du jour | 50 à 150 | 30 à 90 ; bonus des trois missions 100 → 60 |
+| Objectif de la partie | 25 | 15 |
+| Cadeau du jour | 50 à 350 | 40 à 220 |
+| Roue | 50 / 100 / 250, gros lot 1 500 | 30 / 60 / 150, gros lot 1 000 |
+| Coffre | 130 en moyenne | 80 en moyenne |
+| Vidéos « pièces gratuites » | 5 × 60 par jour | 3 × 50 par jour |
+| Défi de la semaine | 150 par palier | 100 par palier |
+| Passe, voie gratuite (paliers sans objet) | 100 / 150 / 400 | 60 / 100 / 250 |
+| Passe, voie Premium (paliers sans objet) | – | 250 / 600 / 1 000 |
+| Quête du débutant (1er jour) | 150 puis 300 | **300 puis 400** (plus généreux) |
+
+Estimation pour un joueur régulier sans vidéo : environ 400 pièces par jour (500 à 600 avec les vidéos), contre
+800 et plus le tout premier jour (quête, premiers niveaux, premier coffre). Les prix des objets ne changent pas.
+Ce sont des estimations faites à la main, à vérifier avec les statistiques réelles (`Tools/stats_report.py`).
+Le modèle `Tools/player_sim.py` (mêmes montants) ne montre pas d'écart de rétention au-delà de son bruit.
+
+Les pièces n'achètent toujours que du style : gagner moins de pièces ne rend jamais une partie plus difficile.
+
 ## 3 ter. Le passe de saison à deux voies
 
 Le parcours de saison (30 paliers, XP des parties) a deux voies, visibles côte à côte (`UI/SeasonScreen.cs`) :
