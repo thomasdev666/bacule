@@ -779,6 +779,15 @@ namespace Bascule
                 if (reward.Item != null) { items++; only = AvatarCatalog.Get(reward.Item)?.Name(Loc.Language); } else coins += reward.Coins;
                 Stats.Event("season_claim", ("tier", t));
             }
+            // Voie Premium (si le joueur a le passe) : mêmes paliers, lots en plus.
+            for (int t = 1; t <= SeasonPath.Tier(Profile); t++)
+            {
+                var reward = SeasonPath.PremiumRewards[Math.Max(0, Math.Min(SeasonPath.PremiumRewards.Count - 1, t - 1))];
+                if (!SeasonPath.ClaimPremium(Profile, t)) continue;
+                tiers++;
+                if (reward.Item != null) { items++; only = AvatarCatalog.Get(reward.Item)?.Name(Loc.Language); } else coins += reward.Coins;
+                Stats.Event("pass_claim", ("tier", t));
+            }
             if (tiers == 0) return;
             SaveProfile();
             _toast.Reward(items > 0 ? Icon.Star : Icon.Coin, items > 0 ? Palette.Purple : Palette.Accent, Loc.Format("season_claimed_many", tiers),
@@ -874,13 +883,23 @@ namespace Bascule
             _confirm.Ask(name, AvatarScreen.Condition(it, false), pic, Loc.Get("pseudo_ok"), done, null, null);
         }
 
-        /// <summary>« Récupérer » un palier de la saison.</summary>
-        public void ClaimSeasonTier(int tier)
+        /// <summary>Le passe Premium de la saison : explication, prix du magasin, achat.</summary>
+        public void OfferSeasonPass()
         {
-            var reward = SeasonPath.Rewards[Math.Max(0, Math.Min(SeasonPath.Rewards.Count - 1, tier - 1))];
-            if (!SeasonPath.Claim(Profile, tier)) return;
+            if (SeasonPath.HasPremium(Profile)) return;
+            Stats.Event("pass_offer", ("tier", SeasonPath.Tier(Profile)));
+            _confirm.Ask(Loc.Get("pass_unlock"), Loc.Get("pass_locked_body"), Art.IconSprite(Icon.Crown),
+                Loc.Get("pass_buy") + "  " + _purchases.Price(Shop.CurrentPass), () => BuyProduct(Shop.CurrentPass), Loc.Get("cancel"), null);
+        }
+
+        /// <summary>« Récupérer » un palier de la saison (voie gratuite, ou voie Premium avec le passe).</summary>
+        public void ClaimSeasonTier(int tier, bool premium = false)
+        {
+            var track = premium ? SeasonPath.PremiumRewards : SeasonPath.Rewards;
+            var reward = track[Math.Max(0, Math.Min(track.Count - 1, tier - 1))];
+            if (premium ? !SeasonPath.ClaimPremium(Profile, tier) : !SeasonPath.Claim(Profile, tier)) return;
             SaveProfile();
-            Stats.Event("season_claim", ("tier", tier));
+            Stats.Event(premium ? "pass_claim" : "season_claim", ("tier", tier));
             var item = reward.Item != null ? AvatarCatalog.Get(reward.Item) : null;
             if (item != null && !item.IsColor && item.Tab != AvatarTab.Emote)
             {
@@ -2453,7 +2472,13 @@ namespace Bascule
             // Écrit sur le disque avant de répondre au magasin : un achat payé n'est jamais perdu si l'appli est fermée
             // juste après (le magasin considère le produit livré dès que cette fonction rend la main).
             SaveService.Flush();
-            _toast.Say(Loc.Get("thanks"), Icon.Heart, Palette.Primary);
+            if (id == Shop.CurrentPass)
+            {
+                _toast.Reward(Icon.Crown, Palette.Accent, Loc.Get("pass_thanks"), Loc.Get("pass_thanks_sub"), 0);
+                _audio.Play(Sfx.Buy, 1, 0.9f);
+                if (_season.Visible) _season.Refresh();
+            }
+            else _toast.Say(Loc.Get("thanks"), Icon.Heart, Palette.Primary);
             if (_shop.Visible) _shop.Refresh();
             if (_settings.Visible) _settings.Refresh();
             if (_home.Visible) _home.Refresh();

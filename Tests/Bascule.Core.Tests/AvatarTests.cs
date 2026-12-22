@@ -179,6 +179,73 @@ namespace Bascule.Core.Tests
         }
 
         [Test]
+        public void PremiumTrackNeedsThePassAndIsClaimedOncePerTier()
+        {
+            var p = InSeason();
+            SeasonPath.AddXp(p, SeasonPath.XpPerTier * 3 + 5);
+            Assert.AreEqual(3, SeasonPath.Tier(p));
+            // Sans le passe : la voie gratuite seule compte, les lots Premium attendent.
+            Assert.IsFalse(SeasonPath.HasPremium(p));
+            Assert.AreEqual(3, SeasonPath.Unclaimed(p));
+            Assert.AreEqual(3, SeasonPath.PremiumWaiting(p));
+            Assert.IsFalse(SeasonPath.ClaimPremium(p, 1), "pas de lot Premium sans le passe");
+            Assert.IsTrue(SeasonPath.Claim(p, 1), "la voie gratuite reste ouverte à tous");
+
+            // Achat du passe : les paliers déjà atteints s'ouvrent aussi.
+            int coins = p.coins;
+            Assert.IsTrue(Shop.Grant(p, Shop.CurrentPass));
+            Assert.IsTrue(SeasonPath.HasPremium(p));
+            Assert.AreEqual(coins, p.coins, "le passe ne donne rien d'autre que la voie Premium");
+            Assert.AreEqual(2 + 3, SeasonPath.Unclaimed(p));
+            var first = SeasonPath.PremiumRewards[0];
+            int items = p.avatarItems.Count;
+            Assert.IsTrue(SeasonPath.ClaimPremium(p, 1));
+            if (first.Item != null) { Assert.AreEqual(items + 1, p.avatarItems.Count); Assert.IsTrue(AvatarCatalog.Owns(p, first.Item)); }
+            else Assert.AreEqual(coins + first.Coins, p.coins);
+            Assert.IsFalse(SeasonPath.ClaimPremium(p, 1), "une seule fois");
+            Assert.IsFalse(SeasonPath.ClaimPremium(p, 4), "palier pas encore atteint");
+            // Restauration : le passe n'est donné qu'une fois, et rien n'est remis à zéro.
+            Assert.IsFalse(Shop.Grant(p, Shop.CurrentPass));
+            Assert.IsTrue(p.seasonClaimedPremium.Contains(1));
+        }
+
+        [Test]
+        public void BothTracksGiveSomethingAtEveryTierAndOnlyStyle()
+        {
+            Assert.AreEqual(SeasonPath.Tiers, SeasonPath.Rewards.Count);
+            Assert.AreEqual(SeasonPath.Tiers, SeasonPath.PremiumRewards.Count);
+            int premiumItems = 0;
+            var seen = new HashSet<string>();
+            for (int i = 0; i < SeasonPath.Tiers; i++)
+            {
+                foreach (var r in new[] { SeasonPath.Rewards[i], SeasonPath.PremiumRewards[i] })
+                {
+                    Assert.AreEqual(i + 1, r.Tier);
+                    Assert.IsTrue(r.Item != null || r.Coins > 0, "palier " + r.Tier + " vide");
+                    if (r.Item == null) continue;
+                    Assert.NotNull(AvatarCatalog.Get(r.Item), r.Item);
+                    Assert.IsTrue(seen.Add(r.Item), r.Item + " donné deux fois");
+                }
+                if (SeasonPath.PremiumRewards[i].Item != null) premiumItems++;
+                // Le lot Premium d'un palier vaut au moins celui de la voie gratuite quand ce sont des pièces.
+                if (SeasonPath.PremiumRewards[i].Item == null && SeasonPath.Rewards[i].Item == null)
+                    Assert.GreaterOrEqual(SeasonPath.PremiumRewards[i].Coins, SeasonPath.Rewards[i].Coins);
+            }
+            // Une pièce de la voie Premium ne peut s'obtenir que par le passe (ni boutique, ni coffre).
+            foreach (var it in AvatarCatalog.All)
+                if (it.Unlock == ItemUnlock.Pass) Assert.IsTrue(it.UnlockValue >= 1 && it.UnlockValue <= SeasonPath.Tiers, it.Key);
+            // Peaux, formes du visage et nez restent gratuits : jamais dans la voie payante.
+            foreach (var it in AvatarCatalog.All)
+                if (it.Tab == AvatarTab.Skin || it.Tab == AvatarTab.Face || it.Tab == AvatarTab.Nose) Assert.AreNotEqual(ItemUnlock.Pass, it.Unlock, it.Key);
+            var pass = Shop.Get(Shop.CurrentPass);
+            Assert.NotNull(pass);
+            Assert.AreEqual(ProductKind.NonConsumable, pass.Kind);
+            Assert.AreEqual(SeasonPath.Current, pass.SeasonPass);
+            Assert.AreEqual(0, pass.Coins);
+            Assert.IsFalse(pass.RemovesAds);
+        }
+
+        [Test]
         public void SeasonPathIsClaimedOncePerTier()
         {
             var p = InSeason();

@@ -30,6 +30,10 @@ namespace Bascule.Core
         public int avatarSeason;
         public int seasonXp;
         public List<int> seasonClaimed = new List<int>();
+        /// <summary>Passe Premium : numéro de la dernière saison dont le joueur a acheté la voie Premium (0 : aucune).</summary>
+        public int seasonPass;
+        /// <summary>Paliers de la voie Premium déjà récupérés.</summary>
+        public List<int> seasonClaimedPremium = new List<int>();
         /// <summary>Pièces offertes au début de la saison (message de bienvenue, une fois) ; -1 = message déjà montré.</summary>
         public int seasonWelcomeCoins = -1;
         /// <summary>Têtes déjà vues dans la collection (les autres têtes débloquées font la pastille « nouveau »).</summary>
@@ -186,6 +190,8 @@ namespace Bascule.Core
             if (shopDay == null) shopDay = "";
             if (shopKeys == null) shopKeys = new List<string>();
             if (seasonClaimed == null) seasonClaimed = new List<int>();
+            if (seasonClaimedPremium == null) seasonClaimedPremium = new List<int>();
+            if (seasonPass < 0) seasonPass = 0;
             if (seasonXp < 0) seasonXp = 0;
             if (!unlockedHeads.Contains(selectedHead)) selectedHead = 0;
             if (string.IsNullOrEmpty(playerId)) playerId = Guid.NewGuid().ToString("N");

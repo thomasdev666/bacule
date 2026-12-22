@@ -2947,7 +2947,7 @@ namespace Bascule.Core.Tests
                 if (prod.BadgeKey != null) Assert.True(Loc.HasKey(prod.BadgeKey));
             }
             var fields = typeof(ProductDef).GetFields().Select(f => f.Name).ToList();
-            CollectionAssert.AreEquivalent(new[] { "Id", "Kind", "TitleKey", "DescKey", "DefaultPrice", "Coins", "RemovesAds", "HeadsProduct", "BadgeKey" }, fields,
+            CollectionAssert.AreEquivalent(new[] { "Id", "Kind", "TitleKey", "DescKey", "DefaultPrice", "Coins", "RemovesAds", "HeadsProduct", "SeasonPass", "BadgeKey" }, fields,
                 "un nouveau champ de produit doit rester cosmétique : vérifier puis mettre ce test à jour");
         }
 

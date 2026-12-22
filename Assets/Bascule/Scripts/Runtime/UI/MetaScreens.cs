@@ -818,6 +818,9 @@ namespace Bascule.UI
             h.spacing = 18; h.childControlWidth = h.childControlHeight = true; h.childForceExpandWidth = h.childForceExpandHeight = true;
             foreach (var id in new[] { Shop.CoinsSmall, Shop.CoinsMedium, Shop.CoinsLarge }) CoinPack(row, Shop.Get(id), purchases.Price(id));
 
+            // Passe Premium de la saison (voie payante du passe : que du style).
+            if (p.avatarSeason >= 1 && !SeasonPath.HasPremium(p)) Offer(Shop.Get(Shop.CurrentPass), 300, Palette.Accent, null, Icon.Crown);
+
             if (!p.adsRemoved) Offer(Shop.Get(Shop.RemoveAds), 300, Palette.Purple, null, Icon.Film);
 
             if (!Offers.Owns(p, Shop.Legends))

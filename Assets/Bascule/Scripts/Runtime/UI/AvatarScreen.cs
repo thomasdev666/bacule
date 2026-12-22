@@ -833,6 +833,7 @@ namespace Bascule.UI
                 case ItemUnlock.Golden: k = "av_cond_golden"; break;
                 case ItemUnlock.Legends: k = "av_cond_legends"; break;
                 case ItemUnlock.Chest: k = "av_cond_chest"; break;
+                case ItemUnlock.Pass: k = "av_cond_pass"; break;
                 default: return "";
             }
             if (!shortText) k += "_long";

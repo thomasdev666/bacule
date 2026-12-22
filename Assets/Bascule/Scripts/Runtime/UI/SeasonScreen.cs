@@ -7,20 +7,24 @@ using UnityEngine.UI;
 namespace Bascule.UI
 {
     /// <summary>
-    /// Parcours de la saison : 30 paliers gagnés avec l'XP des parties, entièrement gratuits (aucun passe payant).
-    /// Chaque palier donne des pièces ou une pièce d'avatar exclusive ; « Récupérer » quand il est atteint.
+    /// Passe de saison à deux voies : 30 paliers gagnés avec l'XP des parties. À gauche la voie gratuite (pour tout le
+    /// monde), à droite la voie Premium (achat unique par saison, que du style). Chaque palier donne des pièces ou une
+    /// pièce d'avatar ; « Récupérer » quand il est atteint.
     /// </summary>
     public sealed class SeasonScreen : UiScreen
     {
-        RectTransform _col;
-        Text _tier, _xp, _hint;
-        Button _claimAll;
+        RectTransform _col, _headers, _area;
+        Text _tier, _xp, _hint, _passSub, _passPrice;
+        Button _claimAll, _passBuy;
+        GameObject _passOffer, _passActive, _premiumLock;
         RectTransform _fill;
         ScrollRect _scroll;
         bool _scrollToCurrent;
 
         const float RowH = 286f, RowClaimH = 386f, CardW = 424f, CardH = 250f, CardX = 292f;
         static readonly Color RailDark = ArtCache.Hex("#17134A"), OrbBlue = ArtCache.Hex("#3B3FC4"), CoinCard = ArtCache.Hex("#4F7BFF");
+        // Voie Premium : or chaud (bandeau, liseré des cartes) et violet profond (cartes de pièces).
+        static readonly Color Gold = ArtCache.Hex("#FFC93C"), GoldDeep = ArtCache.Hex("#E08A00"), PremiumCard = ArtCache.Hex("#7A3FE0"), GoldInk = ArtCache.Hex("#4A2A00");
 
         protected override void Build()
         {
@@ -71,7 +75,60 @@ namespace Bascule.UI
             Juice.Sheen(_claimAll, 2.6f, 0.6f);
             _claimAll.gameObject.SetActive(false);
 
-            var area = Ui.Rect("Zone", Safe);
+            // Bandeau du passe Premium : couronne, ce qu'il apporte, prix du magasin. Une fois acheté : « Premium actif ».
+            var offer = Ui.Image(Safe, Art.Panel, GoldDeep, "PassePremium", true);
+            Ui.Place(offer.rectTransform, 0.5f, 1, 0, -452, 1008, 168, 0.5f, 1);
+            _passOffer = offer.gameObject;
+            var offerShine = Ui.Image(offer.transform, Art.Pill, new Color(1f, 1f, 1f, 0.22f), "Reflet", true);
+            Ui.Place(offerShine.rectTransform, 0.5f, 1, 0, -10, 980, 66, 0.5f, 1);
+            var crownDisc = Ui.Image(offer.transform, Art.Orb ?? Art.Circle, Gold, "Couronne");
+            Ui.Place(crownDisc.rectTransform, 0, 0.5f, 24, 0, 124, 124, 0, 0.5f);
+            Ui.Ring(crownDisc, Color.white, 4f);
+            var crown = Ui.Icon(crownDisc.transform, Art.IconSprite(Icon.Crown), "Icone");
+            Ui.Place(crown.rectTransform, 0.5f, 0.5f, 0, 2, 78, 78);
+            crown.color = GoldInk;
+            var wig = crownDisc.gameObject.AddComponent<Wiggle>(); wig.Period = 3.4f; wig.Angle = 6f;
+            var passTitle = Ui.Title(offer.transform, Loc.Get("pass_unlock"), 56, Color.white, "Titre");
+            Ui.Place(passTitle.rectTransform, 0, 1, 170, -20, 470, 68, 0, 1);
+            passTitle.alignment = TextAnchor.MiddleLeft;
+            _passSub = Ui.Label(offer.transform, Loc.Get("pass_unlock_sub"), 34, new Color(1f, 0.97f, 0.86f, 1f), TextAnchor.MiddleLeft, "Detail");
+            Ui.Place(_passSub.rectTransform, 0, 0, 170, 22, 480, 52, 0, 0);
+            _passBuy = Ui.Button(offer.transform, "4,99 €", Palette.Play, App.OfferSeasonPass, null, 54, "Acheter");
+            Ui.Place((RectTransform)_passBuy.transform, 1, 0.5f, -24, 0, 316, 132, 1, 0.5f);
+            _passPrice = Ui.ButtonLabel(_passBuy);
+            Juice.Sheen(_passBuy, 2.8f, 0.9f);
+            _passBuy.gameObject.AddComponent<Pulse>().Amount = 0.03f;
+
+            var active = Ui.Image(Safe, Art.Pill, GoldDeep, "PremiumActif", true);
+            Ui.Place(active.rectTransform, 0.5f, 1, 0, -452, 1008, 84, 0.5f, 1);
+            _passActive = active.gameObject;
+            var activeIcon = Ui.Icon(active.transform, Art.IconSprite(Icon.Crown), "Icone");
+            Ui.Place(activeIcon.rectTransform, 0.5f, 0.5f, -190, 0, 56, 56);
+            var activeText = Ui.Title(active.transform, Loc.Get("pass_active"), 44, Color.white, "Texte");
+            Ui.Place(activeText.rectTransform, 0.5f, 0.5f, 30, 0, 380, 60);
+
+            // En-têtes des deux voies, au-dessus de la liste (leur position suit la hauteur du bandeau : voir Refresh).
+            _headers = Ui.Rect("Voies", Safe);
+            var free = Ui.Image(_headers, Art.Pill, OrbBlue, "Gratuit", true);
+            Ui.Place(free.rectTransform, 0.5f, 0.5f, -CardX, 0, CardW, 68);
+            Ui.Ring(free, new Color(1f, 1f, 1f, 0.5f), 3f);
+            var freeText = Ui.Title(free.transform, Loc.Get("pass_free"), 40, Color.white);
+            Ui.Stretch(freeText.rectTransform, 12, 0, 12, 2);
+            var prem = Ui.Image(_headers, Art.Pill, Gold, "Premium", true);
+            Ui.Place(prem.rectTransform, 0.5f, 0.5f, CardX, 0, CardW, 68);
+            Ui.Ring(prem, Color.white, 3f);
+            var premText = Ui.Title(prem.transform, Loc.Get("pass_premium"), 40, GoldInk);
+            Ui.Stretch(premText.rectTransform, 70, 0, 70, 2);
+            var premCrown = Ui.Icon(prem.transform, Art.IconSprite(Icon.Crown), "Couronne");
+            Ui.Place(premCrown.rectTransform, 0, 0.5f, 22, 0, 44, 44, 0, 0.5f);
+            premCrown.color = GoldInk;
+            var premLock = Ui.Icon(prem.transform, Art.IconSprite(Icon.Lock), "Cadenas");
+            Ui.Place(premLock.rectTransform, 1, 0.5f, -22, 0, 38, 38, 1, 0.5f);
+            premLock.color = GoldInk;
+            _premiumLock = premLock.gameObject;
+
+            _area = Ui.Rect("Zone", Safe);
+            var area = _area;
             Ui.Stretch(area, 0, 452, 0, 0);
             _col = Ui.Scroll(area, out _scroll);
             Ui.Column(_col, 0);
@@ -98,8 +155,24 @@ namespace Bascule.UI
             _claimAll.gameObject.SetActive(many);
             _hint.gameObject.SetActive(!many);
 
+            // Passe Premium : l'offre (avec le vrai prix du magasin) ou la bande « Premium actif », plus fine.
+            bool premium = SeasonPath.HasPremium(p);
+            _passOffer.SetActive(!premium);
+            _passActive.SetActive(premium);
+            _premiumLock.SetActive(!premium);
+            if (!premium)
+            {
+                int waiting = SeasonPath.PremiumWaiting(p);
+                _passSub.text = waiting > 0 ? Loc.Format("pass_waiting", waiting) : Loc.Get("pass_unlock_sub");
+                string price = App.Purchases.Price(Shop.CurrentPass);
+                if (_passPrice != null && !string.IsNullOrEmpty(price)) _passPrice.text = price;
+            }
+            float top = 452f + (premium ? 84f : 168f) + 14f;
+            Ui.Place(_headers, 0.5f, 1, 0, -top, 1008, 68, 0.5f, 1);
+            Ui.Stretch(_area, 0, top + 78f, 0, 0);
+
             Ui.Clear(_col);
-            foreach (var r in SeasonPath.Rewards) Row(r, p, tier);
+            for (int i = 0; i < SeasonPath.Rewards.Count; i++) Row(SeasonPath.Rewards[i], SeasonPath.PremiumRewards[i], p, tier, premium);
             // À l'ouverture, les paliers visibles (à partir du palier en cours) arrivent l'un après l'autre.
             if (Opening) Juice.Cascade(_col, Math.Max(0, tier - 2), 0.07f, 7, 0.1f);
         }
@@ -115,51 +188,55 @@ namespace Bascule.UI
         }
 
         /// <summary>
-        /// Un palier du chemin : le rail au centre avec sa pastille numérotée (verte et cochée une fois récupéré, dorée
-        /// quand il est à prendre), et la carte de la récompense tantôt à gauche, tantôt à droite, dans la couleur de sa
-        /// rareté. L'objet est montré seul, en grand.
+        /// Un palier du chemin : le rail au centre avec sa pastille numérotée (dorée quand il est atteint), le lot de la
+        /// voie gratuite à gauche et celui de la voie Premium à droite, chacun dans la couleur de sa rareté.
         /// </summary>
-        void Row(SeasonPath.Reward r, Profile p, int tier)
+        void Row(SeasonPath.Reward free, SeasonPath.Reward paid, Profile p, int tier, bool premium)
         {
-            bool reached = r.Tier <= tier, claimed = p.seasonClaimed.Contains(r.Tier), claim = reached && !claimed;
-            var item = r.Item != null ? AvatarCatalog.Get(r.Item) : null;
+            bool reached = free.Tier <= tier;
+            bool freeClaimed = p.seasonClaimed.Contains(free.Tier), paidClaimed = p.seasonClaimedPremium.Contains(paid.Tier);
+            bool freeClaim = reached && !freeClaimed, paidClaim = reached && premium && !paidClaimed;
+            bool claim = freeClaim || paidClaim;
             float h = claim ? RowClaimH : RowH;
-            var row = Ui.Rect("Palier" + r.Tier, _col);
+            var row = Ui.Rect("Palier" + free.Tier, _col);
             var le = row.gameObject.AddComponent<LayoutElement>();
             le.minHeight = le.preferredHeight = h;
 
             // Rail : doré jusqu'au palier atteint, sombre ensuite.
-            var rail = Ui.Image(row, Art.Pixel, r.Tier <= tier ? Palette.Accent : RailDark, "Rail");
-            Ui.Place(rail.rectTransform, 0.5f, 0.5f, 0, 0, 26, h + 2);
-            float cy = h * 0.5f - RowH * 0.5f; // la pastille et la carte restent en haut d'une ligne plus haute
-            var disc = Ui.Image(row, Art.Orb ?? Art.Circle, claimed ? Palette.Play : claim ? Palette.Accent : OrbBlue, "Numero");
-            Ui.Place(disc.rectTransform, 0.5f, 0.5f, 0, cy, claim ? 136 : 116, claim ? 136 : 116);
-            Ui.Ring(disc, claim ? Color.white : RailDark, 5f);
+            var rail = Ui.Image(row, Art.Pixel, reached ? Palette.Accent : RailDark, "Rail");
+            Ui.Place(rail.rectTransform, 0.5f, 0.5f, 0, 0, 22, h + 2);
+            float cy = h * 0.5f - RowH * 0.5f; // la pastille et les cartes restent en haut d'une ligne plus haute
+            bool done = freeClaimed && (paidClaimed || !premium);
+            var disc = Ui.Image(row, Art.Orb ?? Art.Circle, done && reached ? Palette.Play : reached ? Palette.Accent : OrbBlue, "Numero");
+            Ui.Place(disc.rectTransform, 0.5f, 0.5f, 0, cy, claim ? 112 : 100, claim ? 112 : 100);
+            Ui.Ring(disc, reached ? Color.white : RailDark, 5f);
             if (claim) disc.gameObject.AddComponent<Pulse>().Amount = 0.06f; // le palier à prendre bat doucement
-            if (claimed)
-            {
-                var ok = Ui.Icon(disc.transform, Art.IconSprite(Icon.Check), "Fait");
-                Ui.Place(ok.rectTransform, 0.5f, 0.5f, 0, 0, 64, 64);
-            }
-            else
-            {
-                var num = Ui.Title(disc.transform, r.Tier.ToString(), claim ? 68 : 58, Color.white);
-                Ui.Stretch(num.rectTransform, 0, 0, 0, 4);
-                num.horizontalOverflow = HorizontalWrapMode.Overflow;
-            }
+            var num = Ui.Title(disc.transform, free.Tier.ToString(), claim ? 56 : 50, reached && !done ? GoldInk : Color.white);
+            Ui.Stretch(num.rectTransform, 0, 0, 0, 4);
+            num.horizontalOverflow = HorizontalWrapMode.Overflow;
 
-            // Carte de la récompense.
-            float side = r.Tier % 2 == 1 ? -1f : 1f;
-            var card = Ui.Card(row, "Carte");
+            RewardCard(row, free, -1f, cy, freeClaimed, freeClaim, false, false);
+            RewardCard(row, paid, 1f, cy, paidClaimed, paidClaim, true, !premium);
+        }
+
+        /// <summary>
+        /// La carte d'un lot. Premium : liseré doré et petite couronne ; sans le passe, la carte reste bien visible (on
+        /// voit ce qu'on gagnerait) avec un cadenas doré, et un toucher ouvre l'offre du passe.
+        /// </summary>
+        void RewardCard(RectTransform row, SeasonPath.Reward r, float side, float cy, bool claimed, bool claim, bool premiumTrack, bool passLocked)
+        {
+            var item = r.Item != null ? AvatarCatalog.Get(r.Item) : null;
+            var card = Ui.Card(row, premiumTrack ? "CartePremium" : "Carte");
             Ui.Place(card.rectTransform, 0.5f, 0.5f, side * CardX, cy, CardW, CardH);
-            Color tint = item != null ? CollectionScreen.RarityColor(item.Rarity) : CoinCard;
+            Color tint = item != null ? CollectionScreen.RarityColor(item.Rarity) : premiumTrack ? PremiumCard : CoinCard;
             if (claimed) tint = Color.Lerp(tint, ArtCache.Hex("#2A2C6E"), 0.72f);
             Ui.Surface(card, tint);
+            if (premiumTrack) Ui.Ring(card, claimed ? new Color(1f, 0.79f, 0.24f, 0.45f) : Gold, 5f);
             Sprite icon = item != null ? (Art.ItemIcon(item) ?? Art.IconSprite(Icon.Star)) : Art.CoinPile(r.Coins >= 400 ? 6 : r.Coins >= 150 ? 3 : 2);
             // Du relief : un reflet clair sur le haut de la carte et une lueur derrière l'objet, montré en grand.
             var shine = Ui.Image(card.transform, Art.Pill, new Color(1, 1, 1, claimed ? 0.05f : 0.16f), "Reflet", true);
             Ui.Place(shine.rectTransform, 0.5f, 1, 0, -10, CardW - 28, CardH * 0.42f, 0.5f, 1);
-            var glow = Ui.Image(card.transform, Art.SoftDisc, new Color(1, 1, 1, claimed ? 0.06f : 0.28f), "Lueur");
+            var glow = Ui.Image(card.transform, Art.SoftDisc, premiumTrack ? new Color(1f, 0.9f, 0.55f, claimed ? 0.06f : 0.36f) : new Color(1, 1, 1, claimed ? 0.06f : 0.28f), "Lueur");
             Ui.Place(glow.rectTransform, 0.5f, 1, 0, 6, 250, 190, 0.5f, 1);
             var ic = Ui.Icon(card.transform, icon, "Recompense");
             ic.preserveAspect = true;
@@ -169,6 +246,17 @@ namespace Bascule.UI
             var t = Ui.Title(card.transform, label, 44, claimed ? new Color(1, 1, 1, 0.55f) : Color.white, "Nom");
             Ui.Place(t.rectTransform, 0.5f, 0, 0, 16, CardW - 36, 56, 0.5f, 0);
 
+            if (premiumTrack && !claimed)
+            {
+                // Petite couronne dans le coin : ce lot vient de la voie Premium.
+                var cr = Ui.Image(card.transform, Art.Orb ?? Art.Circle, Gold, "Premium");
+                Ui.Place(cr.rectTransform, 1, 1, 12, 12, 62, 62, 1, 1);
+                Ui.Ring(cr, Color.white, 3f);
+                var ci = Ui.Icon(cr.transform, Art.IconSprite(Icon.Crown), "Couronne");
+                Ui.Place(ci.rectTransform, 0.5f, 0.5f, 0, 1, 38, 38);
+                ci.color = GoldInk;
+            }
+
             if (claimed)
             {
                 var ok = Ui.Icon(card.transform, Art.IconSprite(Icon.Check), "Recupere");
@@ -176,16 +264,13 @@ namespace Bascule.UI
             }
             else if (claim)
             {
-                var bt = MetaUi.Badge(card.transform, Art, out var badge);
-                Ui.Place((RectTransform)badge.transform, 1, 1, 14, 14, 58, 58, 1, 1);
-                bt.text = "!";
                 int tierNo = r.Tier;
                 Button b = null;
                 b = Ui.Button(row, Loc.Get("season_claim"), Palette.Play, () =>
                 {
                     // Gerbe dorée à l'endroit de la carte, posée sur l'écran (la ligne est reconstruite juste après).
                     Juice.BurstAt(Safe, card.transform, 16, new Color(1f, 0.86f, 0.32f, 1f), 760f, 54f);
-                    App.ClaimSeasonTier(tierNo);
+                    App.ClaimSeasonTier(tierNo, premiumTrack);
                 }, null, 44, "Recuperer");
                 Juice.Sheen(b, 2.6f, 0.6f);
                 // La récompense à prendre s'agite sur sa carte.
@@ -195,11 +280,22 @@ namespace Bascule.UI
             }
             else
             {
-                var lk = Ui.Image(card.transform, Art.Orb ?? Art.Circle, OrbBlue, "Verrou");
+                // Pas encore atteint, ou voie Premium sans le passe : un cadenas (doré pour le Premium).
+                var lk = Ui.Image(card.transform, Art.Orb ?? Art.Circle, passLocked ? GoldDeep : OrbBlue, "Verrou");
                 Ui.Place(lk.rectTransform, 0, 1, -12, 12, 62, 62, 0, 1);
                 Ui.Ring(lk, Color.white, 3f);
                 var li = Ui.Icon(lk.transform, Art.IconSprite(Icon.Lock), "Cadenas");
                 Ui.Place(li.rectTransform, 0.5f, 0.5f, 0, 0, 34, 34);
+            }
+            if (passLocked)
+            {
+                // Toucher un lot Premium sans le passe : l'offre s'ouvre (explication et prix), rien n'est acheté d'un toucher.
+                card.raycastTarget = true;
+                var open = card.gameObject.AddComponent<Button>();
+                var nav = open.navigation; nav.mode = Navigation.Mode.None; open.navigation = nav;
+                open.transition = Selectable.Transition.None;
+                open.onClick.AddListener(() => { Ui.Click?.Invoke(); App.OfferSeasonPass(); });
+                card.gameObject.AddComponent<PressScale>().Depth = 0.96f;
             }
         }
     }

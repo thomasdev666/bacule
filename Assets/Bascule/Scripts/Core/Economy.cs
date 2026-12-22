@@ -762,6 +762,8 @@ namespace Bascule.Core
         public bool RemovesAds;
         /// <summary>Têtes « Premium » liées à ce produit.</summary>
         public string HeadsProduct;
+        /// <summary>Passe de saison : numéro de la saison dont ce produit ouvre la voie Premium (0 : aucun). Que du style.</summary>
+        public int SeasonPass;
         /// <summary>Badge « -60 % », « +20 % »… (clé de texte).</summary>
         public string BadgeKey;
     }
@@ -778,6 +780,10 @@ namespace Bascule.Core
         public const string CoinsMedium = "bascule.coins.medium";
         public const string CoinsLarge = "bascule.coins.large";
         public const string Legends = "bascule.legends";
+        /// <summary>Passe Premium de la saison 1 (achat unique, non consommable). Une nouvelle saison = un nouvel identifiant.</summary>
+        public const string PassS1 = "bascule.pass.s1";
+        /// <summary>Produit du passe de la saison en cours.</summary>
+        public static string CurrentPass => PassS1;
 
         public static readonly IReadOnlyList<ProductDef> Products = new List<ProductDef>
         {
@@ -787,6 +793,7 @@ namespace Bascule.Core
             new ProductDef { Id = CoinsMedium, Kind = ProductKind.Consumable, TitleKey = "p_coins_m", DescKey = "p_coins_desc", DefaultPrice = "2,99 €", Coins = 2200, BadgeKey = "badge_plus20" },
             new ProductDef { Id = CoinsLarge, Kind = ProductKind.Consumable, TitleKey = "p_coins_l", DescKey = "p_coins_desc", DefaultPrice = "6,99 €", Coins = 6000, BadgeKey = "badge_plus40" },
             new ProductDef { Id = Legends, Kind = ProductKind.NonConsumable, TitleKey = "p_legends", DescKey = "p_legends_desc", DefaultPrice = "4,99 €", HeadsProduct = Legends },
+            new ProductDef { Id = PassS1, Kind = ProductKind.NonConsumable, TitleKey = "p_pass", DescKey = "p_pass_desc", DefaultPrice = "4,99 €", SeasonPass = 1, BadgeKey = "badge_season" },
         };
 
         public static ProductDef Get(string id)
@@ -806,6 +813,7 @@ namespace Bascule.Core
                 p.ownedProducts.Add(def.Id);
             }
             if (def.RemovesAds) p.adsRemoved = true;
+            if (def.SeasonPass > p.seasonPass) p.seasonPass = def.SeasonPass;
             if (def.Coins > 0) { p.coins += def.Coins; p.coinsBought += def.Coins; }
             if (!string.IsNullOrEmpty(def.HeadsProduct))
                 foreach (var h in HeadCatalog.All)
@@ -826,6 +834,7 @@ namespace Bascule.Core
             bool changed = p.ownedProducts.Count > 0 || p.adsRemoved || !p.testPurchasesCleared;
             p.ownedProducts.Clear();
             p.adsRemoved = false;
+            p.seasonPass = 0;
             int coins = Seasons.UnspentBoughtCoins(p);
             if (coins > 0) { p.coins -= coins; changed = true; }
             p.coinsBought = 0;

@@ -33,6 +33,7 @@ namespace Bascule.Core
         Golden,    // offre de départ (achat « Basile doré »)
         Legends,   // pack « Légendes »
         Chest,     // seulement dans les coffres légendaires
+        Pass,      // palier UnlockValue de la voie Premium du passe de saison
     }
 
     public sealed class AvatarItem
@@ -792,19 +793,53 @@ namespace Bascule.Core
             public string Item;   // clé d'AvatarItem, ou null
         }
 
-        static readonly List<Reward> _rewards = BuildRewards();
+        static readonly List<Reward> _rewards = BuildRewards(ItemUnlock.Season);
+        static readonly List<Reward> _premium = BuildRewards(ItemUnlock.Pass);
+        /// <summary>Voie gratuite : un lot par palier, pour tout le monde.</summary>
         public static IReadOnlyList<Reward> Rewards => _rewards;
+        /// <summary>
+        /// Voie Premium : un lot de plus par palier pour qui a le passe de la saison (achat unique). Uniquement du style
+        /// et des pièces : jamais rien qui change le score.
+        /// </summary>
+        public static IReadOnlyList<Reward> PremiumRewards => _premium;
 
-        static List<Reward> BuildRewards()
+        static List<Reward> BuildRewards(ItemUnlock track)
         {
+            bool premium = track == ItemUnlock.Pass;
             var l = new List<Reward>();
             for (int t = 1; t <= Tiers; t++)
             {
                 string item = null;
-                foreach (var it in AvatarCatalog.All) if (it.Unlock == ItemUnlock.Season && it.UnlockValue == t) item = it.Key;
-                l.Add(new Reward { Tier = t, Item = item, Coins = item != null ? 0 : (t % 5 == 0 ? 400 : t % 2 == 0 ? 150 : 100) });
+                foreach (var it in AvatarCatalog.All) if (it.Unlock == track && it.UnlockValue == t) item = it.Key;
+                int coins = premium ? (t % 10 == 0 ? 1000 : t % 5 == 0 ? 600 : 250) : (t % 5 == 0 ? 400 : t % 2 == 0 ? 150 : 100);
+                l.Add(new Reward { Tier = t, Item = item, Coins = item != null ? 0 : coins });
             }
             return l;
+        }
+
+        /// <summary>Le joueur a le passe Premium de la saison en cours.</summary>
+        public static bool HasPremium(Profile p) => p != null && p.seasonPass >= Current;
+
+        public static bool CanClaimPremium(Profile p, int tier) =>
+            HasPremium(p) && tier >= 1 && tier <= Tier(p) && !p.seasonClaimedPremium.Contains(tier);
+
+        /// <summary>Lots Premium déjà atteints et pas encore pris (qu'on ait le passe ou non : ils attendent le joueur).</summary>
+        public static int PremiumWaiting(Profile p)
+        {
+            int n = 0;
+            for (int t = 1; t <= Tier(p); t++) if (!p.seasonClaimedPremium.Contains(t)) n++;
+            return n;
+        }
+
+        /// <summary>Prend le lot Premium d'un palier atteint. Faux sans le passe, si déjà pris ou pas encore atteint.</summary>
+        public static bool ClaimPremium(Profile p, int tier)
+        {
+            if (!CanClaimPremium(p, tier)) return false;
+            var r = _premium[tier - 1];
+            p.seasonClaimedPremium.Add(tier);
+            if (r.Coins > 0) Wallet.Add(p, r.Coins);
+            if (r.Item != null) AvatarCatalog.Grant(p, r.Item);
+            return true;
         }
 
         public static int Tier(Profile p) => Math.Min(Tiers, Math.Max(0, p.seasonXp) / XpPerTier);
@@ -823,6 +858,7 @@ namespace Bascule.Core
         {
             int n = 0;
             for (int t = 1; t <= Tier(p); t++) if (!p.seasonClaimed.Contains(t)) n++;
+            if (HasPremium(p)) n += PremiumWaiting(p);
             return n;
         }
 
@@ -849,6 +885,7 @@ namespace Bascule.Core
             p.avatarSeason = Current;
             p.seasonXp = 0;
             p.seasonClaimed.Clear();
+            p.seasonClaimedPremium.Clear();
             if (p.avatarItems == null) p.avatarItems = new List<string>();
             p.avatar = AvatarCatalog.Default;
             int heads = p.unlockedHeads != null ? Math.Max(0, p.unlockedHeads.Count - 1) : 0;
