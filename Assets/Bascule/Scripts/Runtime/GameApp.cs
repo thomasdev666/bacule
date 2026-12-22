@@ -3055,6 +3055,7 @@ namespace Bascule
                 Stats.Event("online_data_deleted");
                 _toast.Say(Loc.Get("delete_done"));
             }, Loc.Get("cancel"), null);
+            _confirm.MarkDanger();
         }
 
         public void OpenSupport() => Application.OpenURL(SupportUrl);

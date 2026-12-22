@@ -25,6 +25,13 @@ namespace Bascule.EditorTools
         {
             if (EditorApplication.timeSinceStartup < _next) return;
             _next = EditorApplication.timeSinceStartup + 1.0;
+            // « Error Pause » de la Console met le jeu en pause à la première erreur : le pilote attendrait sans fin.
+            // L'erreur est déjà notée dans son journal ; on relance.
+            if (EditorApplication.isPlaying && EditorApplication.isPaused && Object.FindFirstObjectByType<Bascule.Autopilot>() != null)
+            {
+                EditorApplication.isPaused = false;
+                return;
+            }
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
 
             string pending = SessionState.GetString(Pending, "");

@@ -1,0 +1,22 @@
+﻿# E9 suite : objet de coffre, fenêtre « Mes statistiques ».
+wait 6
+set Profile.settings.reducedMotion false
+call ApplySettings false
+call ShowAvatar
+wait 1
+tap Onglet_3
+wait 0.3
+tap Chapeau
+tap Oreilles d'ours
+wait 0.9
+shot E9_f_coffre
+tap Valider
+wait 0.4
+call GoHome
+wait 0.4
+call ShowSettings
+wait 0.8
+tap Mes statistiques
+wait 0.9
+shot E9_g_statistiques
+tree

@@ -1,0 +1,12 @@
+﻿# Fenêtre « Supprimer tes données en ligne ? » : bouton rouge.
+wait 6
+call ShowSettings
+wait 0.8
+tap Supprimer mes données
+wait 0.9
+shot E9_supprimer_rouge
+tap Annuler
+wait 0.4
+tap Mes statistiques
+wait 0.9
+shot E9_stats_vert

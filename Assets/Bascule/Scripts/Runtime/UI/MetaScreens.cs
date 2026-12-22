@@ -246,6 +246,7 @@ namespace Bascule.UI
         public void Ask(string title, string body, Sprite image, string okLabel, Action onOk, string cancelLabel, Action onCancel)
         {
             Show();
+            _ok.GetComponent<Image>().color = Palette.Play; // remis à chaque question (voir MarkDanger)
             _title.text = title;
             _body.text = body ?? "";
             _image.sprite = image;
@@ -260,6 +261,9 @@ namespace Bascule.UI
             if (_two) Ui.ButtonLabel(_cancel).text = cancelLabel;
             Arrange();
         }
+
+        /// <summary>À appeler après Ask quand la validation efface quelque chose : bouton rouge, pas le vert des actions sans risque.</summary>
+        public void MarkDanger() => _ok.GetComponent<Image>().color = Palette.Primary;
 
         /// <summary>À appeler après Ask quand il manque des pièces : montre la jauge « ce que j'ai / le prix ».</summary>
         public void ShowCoins(int have, int price)

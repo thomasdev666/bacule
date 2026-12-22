@@ -51,6 +51,24 @@ Capture : `captures/E4_roue.png`.
   `captures/E7_cadeau_3_formats.png`.
 - Missions : icône chronomètre sur « Tiens 2 min 30… » : OK.
 
+## E9 Fenêtres de question — OK, deux corrections
+Trop cher (jauge « 101 / 400 » lisible), payable (« Acheter Casquette ? »), objet de coffre, Supprimer mes données,
+Mes statistiques (texte long) : hauteur selon le contenu, rien ne déborde, image centrée dans le médaillon, rayons visibles.
+- **Corrigé** : « Elle se cache dans les coffres légendaires » pour « Oreilles d'ours » (pluriel) → « À trouver dans les
+  coffres légendaires. »
+- **Corrigé** : « Supprimer » (effacer les données en ligne) était vert comme une action sans risque ; il est rouge
+  (`ConfirmScreen.MarkDanger`, remis en vert à la question suivante, vérifié).
+- « Statistiques anonymes » est un interrupteur, pas une fenêtre.
+- Capture : `captures/E9_fenetres_question.png`.
+
+## E10 Coffre de la roue sous la partie — expliqué
+C'est **le pilote d'essais** qui l'a provoqué (Thomas l'a vu passer à l'écran pendant les essais) : après « Super ! » sur
+la roue, le coffre s'ouvre normalement (vérifié), mais le scénario est revenu à l'accueil par le code (`GoHome`) sans
+le toucher ; le coffre en attente est revenu au début de la partie suivante. Un joueur ne peut pas faire ce geste.
+Avec StartRun qui ferme les fenêtres restées ouvertes, la partie démarre propre (vérifié).
+Au passage : une fois, une erreur « [InAppPurchasing] RequestFailedException » au lancement (réseau des services Unity
+dans l'éditeur), pas revue aux passages suivants.
+
 ## Remarqué en passant (non corrigé)
 - Saison sans Premium : le haut des cartes de la liste passe sous les pastilles « GRATUIT / PREMIUM » en défilant (bord net,
   pas de fondu).

@@ -122,7 +122,7 @@ namespace Bascule.Core
             ["av_cond_chest"] = new[] { "Coffres", "Chests" },
             ["av_cond_pass"] = new[] { "Premium {0}", "Premium {0}" },
             ["av_cond_pass_long"] = new[] { "Palier {0} de la voie Premium du passe de saison.", "Tier {0} of the season pass Premium track." },
-            ["av_cond_chest_long"] = new[] { "Elle se cache dans les coffres légendaires.", "It hides in legendary chests." },
+            ["av_cond_chest_long"] = new[] { "À trouver dans les coffres légendaires.", "Found in legendary chests." }, // « Elle se cache » ne va pas aux objets au pluriel (Oreilles d'ours)
             ["av_cond_level_long"] = new[] { "Atteins le niveau {0} pour la gagner.", "Reach level {0} to earn it." },
             ["av_cond_score_long"] = new[] { "Fais un record de {0} points pour la gagner.", "Score {0} points to earn it." },
             ["av_cond_duels_long"] = new[] { "Gagne {0} duels pour la gagner.", "Win {0} duels to earn it." },
