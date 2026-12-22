@@ -41,7 +41,7 @@ Jeu mobile Unity 6 (portrait, Android/iOS). Le cahier des charges et les choix f
 - Textes : chaque `Text` créé par `Ui.Label` reçoit `FitText`, qui réduit la taille jusqu'à ce que le texte tienne dans sa zone. Les libellés de boutons restent sur une ligne.
 - Partage (docs/PARTAGE.md) : titres, frise de tension et résumé dans `Core/Brag.cs` ; carte 9:16 dans `Runtime/UI/ScoreCard.cs`, recopiée dans `Tools/scene_preview.py` (`share_card`, image `docs/apercu/carte_partage.png`) : garder les positions synchronisées.
 
-- Bande-annonce de saison (film dans la forêt, 1080 × 1920, 40 s) : `dotnet run --project Tools/Trailer/Export -c Release -- <travail> Tools/Trailer/tenues.txt 180` (personnages : poses, marche, pose du jeu ; sons du jeu), puis `python3 Tools/Trailer/bande_annonce.py Exports/art <travail> Exports/video/bande_annonce_saison1.mp4` (ajouter `planche 1.5,9,22` pour des images de contrôle). La vidéo n'est pas dans le dépôt.
+- Bande-annonce de saison (film dans la forêt, marche de profil, 1080 × 1920, 32 s) : `dotnet run --project Tools/Trailer/Export -c Release -- <travail> Tools/Trailer/tenues.txt 180` (personnages : poses, têtes de trois quarts, pose du jeu ; sons du jeu), puis `python3 Tools/Trailer/bande_annonce.py Exports/art <travail> Exports/video/bande_annonce_saison1.mp4` (ajouter `planche 1.5,9,22` pour des images de contrôle). La vidéo n'est pas dans le dépôt.
 
 ## Conventions
 - Textes visibles : toujours via `Loc.Get` (FR et EN dans `Core/Loc.cs`), jamais en dur.

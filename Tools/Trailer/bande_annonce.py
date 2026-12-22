@@ -9,8 +9,9 @@ les vrais dessins et les vrais sons du jeu. Montage calé sur la musique du jeu 
   python3 Tools/Trailer/bande_annonce.py Exports/art <travail> <sortie.mp4>
   python3 Tools/Trailer/bande_annonce.py Exports/art <travail> <planche.jpg> planche 1.0,6.5,9.0   (images de contrôle)
 
-L'histoire (en temps de musique) : 0 la balade · 8 le coffre, vu de dos · 16 les nouveaux styles · 24 au fond des bois ·
-32 le duel · 46 toute la bande · 56 l'écran final. La forêt est dessinée ici (build_decor), le reste vient du jeu.
+L'histoire (en temps de musique, 52 temps = 32,5 s) : 0 la marche de profil · 6 le coffre · 10 les essayages · 18 plus
+loin dans les bois · 24 le duel et la foule · 38 toute la bande · 44 l'écran final. La forêt et le corps de profil sont
+dessinés ici (build_decor, profile_im) ; les têtes, les tenues, la planche, les poids et le coffre viennent du jeu.
 """
 import functools
 import json
@@ -34,7 +35,7 @@ import scene_preview as sp  # noqa: E402
 
 W, H, FPS = 1080, 1920, 30
 BEAT = 0.625
-DURATION = 64 * BEAT
+DURATION = 52 * BEAT
 FONT_TITLE = os.path.join(ROOT, "Assets/Bascule/Resources/Fonts/LilitaOne-Regular.ttf")
 FONT_LOGO = os.path.join(ROOT, "Assets/Bascule/Resources/Fonts/Fredoka-Bold.ttf")
 INK = (34, 24, 74)
@@ -559,13 +560,13 @@ def duelist(name, angle, landed, falling=()):
 
 
 # Les poids de chaque joueur : (instant où il se pose, valeur, position). Temps du duel : 0 = début de la scène « duel » ;
-# la scène « au fond des bois » commence 5 s avant.
+# l'approche de la caméra se passe juste avant.
 DROPS = {
-    "viking": [(-4.0, 4, -2.6), (-2.8, 16, -1.45), (-1.6, 8, 0.5), (0.6, 2, -0.4), (1.3, 4, 1.45), (6.55, 64, 2.72)],
-    "ninja": [(-9, 4, 1.6), (-9, 2, -2.2), (2.5, 8, -1.2), (3.15, 16, 0.3), (5.2, 4, 2.5)],
+    "viking": [(-9, 4, -2.6), (-1.2, 16, -1.45), (-0.5, 8, 0.5), (0.35, 2, -0.4), (0.9, 4, 1.45), (5.3, 64, 2.72)],
+    "ninja": [(-9, 4, 1.6), (-9, 2, -2.2), (-0.8, 8, -1.2), (1.6, 16, 0.3), (2.1, 4, 2.5)],
 }
-FALL = 0.5          # durée de la chute d'un poids avant qu'il se pose
-TIP = 7.5           # la planche du viking part
+FALL = 0.42         # durée de la chute d'un poids avant qu'il se pose
+TIP = 6.4           # la planche du viking part
 
 
 @functools.lru_cache(maxsize=None)
@@ -581,7 +582,7 @@ def angles(name):
         for tl, val, lx in DROPS[name]:
             if abs(t - tl) < dt / 2:
                 v += (1 if lx > 0 else -1) * val ** 0.5 * 9
-        if name == "viking" and t > 6.55:
+        if name == "viking" and t > 5.3:
             target = 16
         v += ((target - a) * 34 - v * 5.5) * dt
         a += v * dt
@@ -609,33 +610,237 @@ def put_duel(img, im, cx, feet):
     comp(img, im, cx - FEET[0] * k, feet - FEET[1] * k)
 
 
+@functools.lru_cache(maxsize=None)
+def blurred(camx, mood, color, a):
+    img = forest(camx, mood).filter(ImageFilter.GaussianBlur(9))
+    img.alpha_composite(Image.new("RGBA", (W, H), rgb(color) + (a,)))
+    return img
+
+
+
+# ---------------------------------------------------------------------------------------------------- Le personnage de profil
+# Le jeu ne dessine ses personnages que de face. Pour la marche, le corps est donc dessiné ici, de profil, avec les
+# proportions du squelette du jeu et les couleurs de la tenue ; la tête est celle du jeu, tournée de trois quarts.
+PROFILES = {
+    "depart": dict(head="p_depart", skin="#EDC281", shirt="#E5484D", sleeve=True, long=False, legs="#23263F", sock="#FFFFFF", shoe="#417DDE"),
+    "heros": dict(head="p_heros", skin="#EDC281", shirt="#EFF3EC", sleeve=True, long=True, legs="#6C757D", sock="#FFFFFF", shoe="#E8C04A"),
+}
+PW, PH, POX, POY = int(5.4 * U), int(6.5 * U), int(2.4 * U), int(6.5 * U) - int(0.22 * U)     # toile et position des pieds
+
+
+def two_bone(a, b, l1, l2, sign):
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    d = clamp(math.hypot(dx, dy), abs(l1 - l2) + 1e-3, l1 + l2 - 1e-3)
+    ang = math.atan2(dy, dx) + sign * math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1))
+    return a[0] + l1 * math.cos(ang), a[1] + l1 * math.sin(ang)
+
+
+def profile_pose(u, mode):
+    """Les articulations d'un pas : u de 0 à 1 (un cycle), mode « walk », « run », « stand », « brake » ou « cheer »."""
+    run = mode == "run"
+    S, lift = (0.8, 0.5) if run else (0.52, 0.24)
+    lean = math.radians(15 if run else 6)
+    hip_y = 1.42 - (0.07 if run else 0.04) * math.cos(4 * math.pi * u) + (0.1 * abs(math.sin(2 * math.pi * u)) if run else 0)
+    feet = []
+    for k in (0, 1):
+        v = (u + 0.5 * k) % 1
+        if v < 0.5:                                           # appui : le pied recule sous le corps, le talon se lève à la fin
+            heel = in_out((v - 0.36) / 0.14)
+            feet.append((S * (1 - 4 * v), 0.14 + 0.1 * heel, -32 * heel))
+        else:                                                 # envol : le pied passe devant
+            w = (v - 0.5) / 0.5
+            feet.append((-S + 2 * S * in_out(w), 0.14 + lift * math.sin(math.pi * w) + 0.1 * (1 - w), -32 + 50 * w))
+    A = 52 if run else 30
+    arms = [(-A * math.cos(2 * math.pi * u), 88 if run else 22 + 20 * (0.5 - 0.5 * math.cos(2 * math.pi * u))),
+            (A * math.cos(2 * math.pi * u), 88 if run else 22 + 20 * (0.5 + 0.5 * math.cos(2 * math.pi * u)))]
+    if mode == "stand":
+        lean, hip_y, feet, arms = math.radians(2), 1.46, [(0.16, 0.14, 0), (-0.14, 0.14, 0)], [(-6, 14), (8, 14)]
+    elif mode == "brake":                                     # il freine : pieds en avant, corps en arrière, bras écartés
+        lean, hip_y, feet, arms = math.radians(-12), 1.3, [(0.62, 0.14, 14), (-0.12, 0.14, 0)], [(60, 40), (-70, 30)]
+    elif mode == "cheer":                                     # bras tendus de joie, devant et derrière
+        lean, hip_y, feet, arms = math.radians(0), 1.46, [(0.18, 0.14, 0), (-0.16, 0.14, 0)], [(104, 8), (-118, -12)]
+    return lean, hip_y, feet, arms
+
+
+@functools.lru_cache(maxsize=160)
+def profile_im(look, step, mode, head):
+    """Le personnage de profil, tourné vers la droite. step : le pas, en 24e de cycle."""
+    cfg = PROFILES[look]
+    lean, hip_y, feet, arms = profile_pose(step / 24, mode)
+    S2 = 2
+    im = Image.new("RGBA", (PW * S2, PH * S2), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    px = lambda p: ((POX + p[0] * U) * S2, (POY - p[1] * U) * S2)
+    ow = 0.036
+
+    def seg(a, b, w, col):
+        r = w * U * S2 / 2
+        (x0, y0), (x1, y1) = px(a), px(b)
+        d.line((x0, y0, x1, y1), fill=col, width=int(2 * r))
+        for x, y in ((x0, y0), (x1, y1)):
+            d.ellipse((x - r, y - r, x + r, y + r), fill=col)
+
+    dark = lambda c, k: tuple(int(v * k) for v in rgb(c))
+    up = (math.sin(lean), math.cos(lean))
+    hip = (0.0, hip_y)
+    at = lambda h: (hip[0] + up[0] * h, hip[1] + up[1] * h)
+
+    def leg(k, shade, dx):
+        fx, fy, fa = feet[k]
+        h, ankle = (hip[0] + dx, hip[1]), (fx + dx, fy)
+        knee = two_bone(h, ankle, 0.72, 0.7, 1)
+        fr = math.radians(fa)
+        rot = lambda x, y: (ankle[0] + x * math.cos(fr) - y * math.sin(fr), ankle[1] + x * math.sin(fr) + y * math.cos(fr))
+        heel, toe = rot(-0.06, -0.01), rot(0.34, -0.03)
+        legc = dark(cfg["legs"] if cfg["long"] else cfg["skin"], shade)
+        seg(h, knee, 0.44 + 2 * ow, LINE); seg(knee, ankle, 0.34 + 2 * ow, LINE); seg(heel, toe, 0.27 + 2 * ow, LINE)
+        seg(h, knee, 0.44, legc); seg(knee, ankle, 0.34, legc)
+        if not cfg["long"]:
+            mid = (ankle[0] + (knee[0] - ankle[0]) * 0.45, ankle[1] + (knee[1] - ankle[1]) * 0.45)
+            seg(ankle, mid, 0.34, dark(cfg["sock"], shade))
+            short = (h[0] + (knee[0] - h[0]) * 0.62, h[1] + (knee[1] - h[1]) * 0.62)
+            seg(h, short, 0.5 + 2 * ow, LINE); seg(h, short, 0.5, dark(cfg["legs"], shade))
+        seg(heel, toe, 0.27, dark(cfg["shoe"], shade))
+        seg(rot(-0.14, -0.13), rot(0.4, -0.14), 0.06, dark("#FFFFFF", shade))
+
+    def arm(k, shade, dx):
+        a1, bend = arms[k]
+        s = at(1.36)
+        s = (s[0] + dx, s[1])
+        t1, t2 = math.radians(a1) + lean, math.radians(a1 + bend) + lean
+        elbow = (s[0] + 0.56 * math.sin(t1), s[1] - 0.56 * math.cos(t1))
+        hand = (elbow[0] + 0.54 * math.sin(t2), elbow[1] - 0.54 * math.cos(t2))
+        skin = dark(cfg["skin"], shade)
+        seg(s, elbow, 0.31 + 2 * ow, LINE); seg(elbow, hand, 0.27 + 2 * ow, LINE); seg(hand, hand, 0.36 + 2 * ow, LINE)
+        seg(s, elbow, 0.31, skin); seg(elbow, hand, 0.27, skin); seg(hand, hand, 0.36, skin)
+        if cfg["sleeve"]:
+            half = (s[0] + (elbow[0] - s[0]) * 0.6, s[1] + (elbow[1] - s[1]) * 0.6)
+            seg(s, half, 0.36 + 2 * ow, LINE); seg(s, half, 0.36, dark(cfg["shirt"], shade))
+
+    arm(1, 0.76, -0.05)
+    leg(1, 0.78, -0.07)
+    leg(0, 1.0, 0.05)
+    seg(at(0.02), at(1.3), 0.98 + 2 * ow, LINE)
+    seg(at(0.02), at(0.3), 0.98, rgb(cfg["legs"]))
+    seg(at(0.5), at(1.3), 0.98, rgb(cfg["shirt"]))
+    r = 0.49 * U * S2
+    c = px(at(0.5))
+    d.rectangle((c[0] - r, c[1], c[0] + r, c[1] + 0.12 * U * S2), fill=rgb(cfg["shirt"]))
+    d.line((c[0] - r, c[1] + 0.12 * U * S2, c[0] + r, c[1] + 0.12 * U * S2), fill=LINE, width=int(ow * U * S2))
+    im = im.resize((PW, PH), Image.LANCZOS)
+    h = fig(head, 0)
+    hc = at(2.46)
+    stamp(im, h, POX + (hc[0] + 0.1) * U, POY - hc[1] * U, (h.width / 2, h.height / 2), -math.degrees(lean) * 0.5)
+    front = Image.new("RGBA", (PW * S2, PH * S2), (0, 0, 0, 0))
+    d = ImageDraw.Draw(front)
+    arm(0, 1.0, 0.04)
+    im.alpha_composite(front.resize((PW, PH), Image.LANCZOS))
+    return im
+
+
+@functools.lru_cache(maxsize=200)
+def profile_s(look, step, mode, head, scale):
+    im = profile_im(look, step, mode, head)
+    return im.resize((int(PW * scale), int(PH * scale)), Image.LANCZOS)
+
+
+def walker(img, look, cycles, cx, feet, scale, mode="walk", head=None, dy=0.0):
+    """Pose le personnage de profil, les pieds en (cx, feet). cycles : nombre de pas faits depuis le début."""
+    step = int(cycles * 24) % 24 if mode in ("walk", "run") else 0
+    im = profile_s(look, step, mode, head or PROFILES[look]["head"], round(scale, 3))
+    shadow(img, cx, feet, 380 * scale)
+    comp(img, im, cx - POX * scale, feet - POY * scale + dy)
+
+
+def stride(mode, scale):
+    """Distance parcourue en un cycle, en pixels : le décor doit défiler d'autant pour que les pieds ne glissent pas."""
+    return 4 * (0.8 if mode == "run" else 0.52) * U * scale
+
+
+def zoom(img, z, cx=W / 2, cy=H / 2):
+    if abs(z - 1) < 0.003:
+        return img
+    w, h = W / z, H / z
+    x0, y0 = clamp(cx - w / 2, 0, W - w), clamp(cy - h / 2, 0, H - h)
+    return img.crop((int(x0), int(y0), int(x0 + w), int(y0 + h))).resize((W, H), Image.BICUBIC)
+
+
+def punch(img, dt, amount=0.07, dur=0.22, cx=W / 2, cy=H / 2):
+    """Petit coup de zoom au début d'un plan."""
+    return zoom(img, 1 + amount * (1 - out_cubic(dt / dur)), cx, cy) if dt < dur else img
+
+
+def smear(img, k):
+    """Filé horizontal (raccord entre deux plans) : k de 0 à 1."""
+    if k <= 0.02:
+        return img
+    return img.resize((max(8, int(W / (1 + 40 * k))), H), Image.BILINEAR).resize((W, H), Image.BILINEAR)
+
+
+def speed_lines(img, t, alpha=0.5, seed=1, n=22):
+    d = ImageDraw.Draw(img)
+    rnd = random.Random(seed + int(t * 30))
+    for _ in range(n):
+        y, x, w = rnd.uniform(100, H - 100), rnd.uniform(-200, W), rnd.uniform(160, 520)
+        d.line((x, y, x + w, y), fill=(255, 255, 255, int(255 * alpha * rnd.uniform(0.3, 1))), width=rnd.choice((3, 4, 6)))
+
+
+def puff(img, cx, cy, dt, n=7, seed=2, scale=1.0):
+    """Petit nuage de poussière (freinage, atterrissage)."""
+    if dt < 0 or dt > 0.6:
+        return
+    rnd = random.Random(seed)
+    lay = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    for _ in range(n):
+        a, v, r = rnd.uniform(-0.5, 0.9), rnd.uniform(120, 420), rnd.uniform(18, 44) * scale
+        x, y = cx + math.cos(a) * v * dt * scale * (1 if rnd.random() < 0.7 else -0.5), cy - abs(math.sin(a)) * v * dt * 0.5 * scale
+        rr = r * (0.5 + dt * 1.6)
+        d.ellipse((x - rr, y - rr, x + rr, y + rr), fill=(246, 236, 205, int(210 * (1 - dt / 0.6))))
+    img.alpha_composite(lay)
+
+
 # ---------------------------------------------------------------------------------------------------- Scènes
-TRIO = [("amie", 330, 1475, 0.56, 0.3), ("depart", 560, 1545, 0.66, 0.0), ("ami", 800, 1505, 0.6, 0.55)]
+B = BEAT
 
 
 def scene_walk(t):
-    """La balade : trois amis marchent dans la forêt. La caméra les suit, puis ils s'arrêtent : une lueur, là-bas."""
-    stop = 4.0
-    camx = -420 + 165 * (min(t, stop) + 0.25 * out_cubic((t - stop) / 0.5))
-    img = forest(camx)
-    glow = clamp((t - 3.2) / 1.2)
-    if glow > 0:
-        put(img, glow_im(), 1010, 1330, 2.2 + 0.2 * math.sin(t * 7), 0, 0.8 * glow)
-    dust(img, t)
-    for k, (name, x, feet, sc, ph) in enumerate(sorted(TRIO, key=lambda a: a[2])):
-        x += 40 * out_cubic(t / 4)
-        if t < stop + k * 0.08:
-            actor(img, name + "_marche", walk_frame(t, ph), x, feet, sc)
+    """La marche : Basile avance d'un bon pas dans les bois, de profil. Plan large, plan serré, puis il freine net."""
+    if t < 2 * B:                                             # plan large
+        sc, x, feet, f = 0.66, 470, 1560, 2.1
+        img = forest(-560 + stride("walk", sc) * f * t)
+        dust(img, t)
+        walker(img, "depart", f * t, x, feet, sc)
+        foreground(img, -560 + stride("walk", sc) * f * t)
+        pop_text(img, t, 0.2, "Un matin, dans les bois…", 64, W / 2, 300, WHITE, chip=NIGHT)
+        img = smear(img, clamp((t - (2 * B - 0.1)) / 0.1))
+    elif t < 4 * B:                                           # plan serré : la caméra court à côté de lui
+        dt = t - 2 * B
+        sc, f = 1.28, 2.1
+        img = forest(-900 + stride("walk", sc) * f * t * 0.62, z=1.5)
+        speed_lines(img, t, 0.28)
+        walker(img, "depart", f * t, 520, 2180, sc)
+        img = smear(img, clamp(1 - dt / 0.1) + clamp((t - (4 * B - 0.1)) / 0.1))
+    else:                                                     # il voit la lueur et freine
+        dt = t - 4 * B
+        sc, x, feet, f = 0.66, 420, 1560, 2.1
+        stop = 0.5
+        run_t = min(dt, stop)
+        camx = -80 + stride("walk", sc) * f * (4 * B * 0 + run_t) + 60 * out_cubic((dt - stop) / 0.4)
+        img = forest(camx)
+        put(img, glow_im(), 1010, 1330, 2.3 + 0.2 * math.sin(t * 8), 0, clamp(dt / 0.4) * 0.85)
+        dust(img, t)
+        if dt < stop:
+            walker(img, "depart", f * t, x, feet, sc)
         else:
-            dt = t - stop - k * 0.08
-            sx, sy = squash(dt, 0.14, 0.32)
-            actor(img, name, 0, x, feet - 26 * math.sin(clamp(dt / 0.28) * math.pi), sc, sx, sy)
-    if t > stop + 0.1:
-        put(img, text_im("!", 150, GOLD), 610, 770, 0.3 + 0.7 * out_back((t - stop - 0.1) / 0.22), 8)
-    foreground(img, camx)
-    pop_text(img, t, 0.5, "Quelque part dans la forêt…", 62, W / 2, 300, WHITE, until=3.6, chip=NIGHT)
-    if t < 0.5:
-        flash(img, 1 - t / 0.5, (10, 8, 30))
+            d2 = dt - stop
+            walker(img, "depart", 0, x + 46 * out_cubic(d2 / 0.3), feet, sc, "brake" if d2 < 0.5 else "stand", "p_depart_surpris")
+            puff(img, x + 120, feet - 6, d2)
+            put(img, text_im("!", 170, GOLD), x + 60, 830, 0.3 + 0.7 * out_back((d2 - 0.05) / 0.2), 8) if d2 > 0.05 else None
+        foreground(img, camx)
+        img = smear(img, clamp(1 - dt / 0.1))
+    if t < 0.4:
+        flash(img, 1 - t / 0.4, (10, 8, 30))
     return img
 
 
@@ -665,18 +870,19 @@ def chest(img, cx, bottom, w, opened=0.0, rot=0.0, scale=1.0):
 
 @functools.lru_cache(maxsize=None)
 def stump_im(w):
-    S = 2
-    im = Image.new("RGBA", (w * S, int(w * 0.62) * S), (0, 0, 0, 0))
+    S2 = 2
+    im = Image.new("RGBA", (w * S2, int(w * 0.62) * S2), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     h = im.height
-    d.rounded_rectangle((w * 0.1 * S, h * 0.22, w * 0.9 * S, h - 6), w * 0.08 * S, fill=rgb(PAL["trunk"]), outline=LINE, width=6 * S)
-    d.rectangle((w * 0.62 * S, h * 0.3, w * 0.87 * S, h - 14), fill=rgb(PAL["trunk_dark"]))
-    d.ellipse((w * 0.04 * S, 4, w * 0.96 * S, h * 0.5), fill=rgb("#E9C48E"), outline=LINE, width=6 * S)
-    d.ellipse((w * 0.26 * S, h * 0.13, w * 0.74 * S, h * 0.37), outline=rgb("#CDA06A"), width=4 * S)
+    d.rounded_rectangle((w * 0.1 * S2, h * 0.22, w * 0.9 * S2, h - 6), w * 0.08 * S2, fill=rgb(PAL["trunk"]), outline=LINE, width=6 * S2)
+    d.rectangle((w * 0.62 * S2, h * 0.3, w * 0.87 * S2, h - 14), fill=rgb(PAL["trunk_dark"]))
+    d.ellipse((w * 0.04 * S2, 4, w * 0.96 * S2, h * 0.5), fill=rgb("#E9C48E"), outline=LINE, width=6 * S2)
+    d.ellipse((w * 0.26 * S2, h * 0.13, w * 0.74 * S2, h * 0.37), outline=rgb("#CDA06A"), width=4 * S2)
     return im.resize((w, int(w * 0.62)), Image.LANCZOS)
 
 
-LOOT = ["acc_IceCrown", "acc_NeonShades", "top_41", "acc_Wizard", "acc_Viking", "top_35", "acc_DragonHood", "shoe_HighTops", "acc_Pirate", "hair_Afro"]
+LOOT = ["acc_IceCrown", "acc_NeonShades", "top_41", "acc_Wizard", "acc_Viking", "top_35", "acc_DragonHood", "shoe_HighTops", "acc_Pirate", "hair_Afro",
+        "acc_Cowboy", "acc_Crown"]
 
 
 @functools.lru_cache(maxsize=None)
@@ -688,62 +894,79 @@ def item_im(key, size):
 
 
 def scene_chest(t):
-    """Le coffre : on est derrière les trois amis. Il tremble, s'ouvre, les objets jaillissent."""
+    """Le coffre : Basile court jusqu'à lui, le coffre tremble de plus en plus fort, puis éclate en objets."""
     camx = 250
-    open_t = 6 * BEAT
+    open_t = 3 * B
+    cx, by = 760, 1560
     img = forest(camx, beams=0.7)
-    cx, by = 540, 1330
     grow = clamp(t / open_t)
-    op = out_back((t - open_t) / 0.3, 1.2) if t > open_t else 0.0
-    put(img, glow_im(), cx, by - 110, 1.6 + 1.4 * grow + 2.2 * op + 0.12 * math.sin(t * 8), 0, 0.5 + 0.5 * grow)
-    rays(img, cx, by - 120, t * 30, 1700 + int(900 * op), 0.16 + 0.3 * op, "#FFF0B0")
-    st = stump_im(330)
-    comp(img, st, cx - st.width / 2, by - 26)
-    shiver = clamp((t - 1.6) / (open_t - 1.6)) if t < open_t else 0.0
-    hop = 34 * abs(math.sin(t * 15)) * shiver ** 2
-    chest(img, cx, by + 6 - hop, 300, op, math.sin(t * 44) * 9 * shiver ** 1.5, 1 + 0.06 * shiver)
+    op = out_back((t - open_t) / 0.25, 1.2) if t > open_t else 0.0
+    put(img, glow_im(), cx, by - 130, 1.7 + 1.5 * grow + 2.4 * op + 0.12 * math.sin(t * 9), 0, 0.55 + 0.45 * grow)
+    rays(img, cx, by - 140, t * 40, 1800 + int(1000 * op), 0.18 + 0.3 * op, "#FFF0B0")
+    st = stump_im(380)
+    comp(img, st, cx - st.width / 2, by - 30)
+    shiver = clamp((t - 0.5) / (open_t - 0.5)) if t < open_t else 0.0
+    chest(img, cx, by + 6 - 40 * abs(math.sin(t * 17)) * shiver ** 2, 340, op, math.sin(t * 46) * 10 * shiver ** 1.4, 1 + 0.07 * shiver)
+    # Basile : il arrive en courant, s'arrête, puis saute de joie.
+    arrive = 0.55
+    sc = 0.74
+    if t < arrive:
+        walker(img, "depart", t * 3.0, -260 + 560 * (t / arrive), 1590, sc, "run")
+    elif t < open_t:
+        d2 = t - arrive
+        walker(img, "depart", 0, 300 + 36 * out_cubic(d2 / 0.25), 1590, sc, "brake" if d2 < 0.32 else "stand", "p_depart_surpris")
+        puff(img, 420, 1584, d2, seed=5)
+    else:
+        d2 = t - open_t
+        walker(img, "depart", 0, 336, 1590, sc, "cheer", "p_depart_content", -150 * abs(math.sin(d2 * 7.5)) * clamp(1.3 - d2))
     if t > open_t:
         dt = t - open_t
         beam = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        ImageDraw.Draw(beam).polygon([(cx - 110, by - 190), (cx + 110, by - 190), (cx + 330, -40), (cx - 330, -40)], fill=(255, 244, 180, int(150 * clamp(dt / 0.2))))
+        ImageDraw.Draw(beam).polygon([(cx - 120, by - 210), (cx + 120, by - 210), (cx + 300, -40), (cx - 420, -40)], fill=(255, 244, 180, int(150 * clamp(dt / 0.15))))
         img.alpha_composite(beam.filter(ImageFilter.GaussianBlur(26)))
         for k, key in enumerate(LOOT):
-            d2 = dt - k * 0.05
+            d2 = dt - k * 0.035
             if d2 <= 0:
                 continue
-            a = math.radians(-90 + (k - 4.5) * 19)
-            v = 900 + 90 * (k % 3)
-            x = cx + math.cos(a) * v * d2 * 0.75
-            y = by - 200 + math.sin(a) * v * d2 + 760 * d2 * d2
-            put(img, glow_im(WHITE), x, y, 0.42, 0, 0.6)
-            put(img, item_im(key, 150), x, y, 0.4 + 0.9 * clamp(d2 / 0.4), (k - 4.5) * 22 * d2)
-    dust(img, t, 26, 9)
-    # Les trois amis, de dos : ils approchent, puis sautent quand le coffre s'ouvre.
-    rise = 260 * (1 - out_cubic(t / 0.9))
-    bob = lambda ph: 10 * abs(math.sin(t * 6 + ph)) * clamp(1 - t / 0.9)
-    jump = 46 * abs(math.sin((t - open_t) * 9)) * clamp(1 - (t - open_t) / 0.9) if t > open_t else 0
-    back(img, "amie", 0, 175, 2330 + rise + bob(0) - jump * 0.7, 1.0)
-    back(img, "ami", 0, 915, 2350 + rise + bob(2) - jump * 0.8, 1.0)
-    back(img, "depart_bras" if t > open_t else "depart", 0, 540, 2590 + rise + bob(1) - jump, 1.16)
-    pop_text(img, t, 2 * BEAT, "Un coffre ?!", 110, W / 2, 330, WHITE, rot=-3, until=open_t - 0.15)
-    pop_text(img, t, open_t, "SAISON 1", 190, W / 2, 330, GOLD, rot=-4)
-    pop_text(img, t, open_t + 0.3, "Nouveau : Mon Basile", 64, W / 2, 500, WHITE, chip=RED)
-    img = shake(img, t, open_t, 24, 0.35)
-    flash(img, clamp((t - (8 * BEAT - 0.3)) / 0.3) ** 2)
+            a = math.radians(-96 + (k - 5.5) * 15)
+            v = 1250 + 110 * (k % 3)
+            x = cx + math.cos(a) * v * d2 * 0.8
+            y = by - 220 + math.sin(a) * v * d2 + 900 * d2 * d2
+            put(img, glow_im(WHITE), x, y, 0.5, 0, 0.6)
+            put(img, item_im(key, 170), x, y, 0.4 + 0.9 * clamp(d2 / 0.3), (k - 5.5) * 30 * d2)
+        confetti(img, t, open_t, 12, 90, (cx, by - 250), 1700, 1.2)
+    dust(img, t, 22, 9)
+    foreground(img, camx)
+    img = punch(img, t, 0.06)
+    if t < open_t:
+        img = zoom(img, 1 + 0.32 * in_out((t - arrive) / (open_t - arrive)), 610, 1300)
+    else:
+        img = zoom(img, 1.32 - 0.32 * out_cubic((t - open_t) / 0.18), 610, 1300)
+    pop_text(img, t, 0.9, "Un coffre ?!", 120, W / 2, 330, WHITE, rot=-3, until=open_t - 0.12)
+    pop_text(img, t, open_t, "SAISON 1", 200, W / 2, 330, GOLD, rot=-4)
+    pop_text(img, t, open_t + 0.25, "Nouveau : Mon Basile", 64, W / 2, 505, WHITE, chip=RED)
+    img = shake(img, t, open_t, 30, 0.4)
+    img = smear(img, clamp(1 - t / 0.1))
+    flash(img, clamp((t - (4 * B - 0.2)) / 0.2) ** 2)
     return img
 
 
 @functools.lru_cache(maxsize=None)
-def blurred(camx, mood, color, a):
-    img = forest(camx, mood).filter(ImageFilter.GaussianBlur(9))
-    img.alpha_composite(Image.new("RGBA", (W, H), rgb(color) + (a,)))
-    return img
+def gradient(c1, c2):
+    a, b = np.array(rgb(c1), float), np.array(rgb(c2), float)
+    yy, xx = np.mgrid[0:H, 0:W]
+    d = np.clip(np.hypot((xx - W * 0.5) / W, (yy - H * 0.5) / H) * 1.45, 0, 1)[..., None]
+    return Image.fromarray(np.concatenate([a * (1 - d) + b * d, np.full((H, W, 1), 255.0)], axis=2).astype("uint8"), "RGBA")
 
 
-STYLES = [("heros", "Couronne de glace", "#6C7BFF"), ("amie_style", "Lunettes 3D", "#FF8A5C"), ("ami_style", "Corne de licorne", "#FF7EC0")]
+TRIES = [("casquette", "Casquette"), ("cowboy", "Cow-boy"), ("pirate", "Pirate"), ("magicien", "Magicien"), ("astronaute", "Astronaute"),
+         ("chef", "Toque"), ("viking", "Casque viking"), ("roi", "Couronne"), ("chat", "Oreilles de chat"), ("dragon", "Capuche dragon"), ("ninja", "Bandeau ninja")]
+COLORS = [("#FF8E8A", "#C42B45"), ("#7CC0FF", "#2450C4"), ("#C9A4FF", "#6230CC"), ("#8DEB9A", "#1B9247"),
+          ("#FFBE73", "#D45A12"), ("#FFE48A", "#D69200"), ("#74E8D9", "#0E8479"), ("#FFA6D6", "#C23486")]
 TILES = ["acc_IceCrown", "top_35", "acc_NeonShades", "acc_Wizard", "top_41", "acc_DragonHood", "acc_Viking", "shoe_HighTops"]
 RARITY = {"Common": "#8D99AE", "Rare": BLUE, "Epic": PURPLE, "Legendary": GOLD}
 RARITY_OF = {it["key"].replace(".", "_"): it["rarity"] for it in CATALOGUE["items"]}
+TRY = B / 2          # durée d'un essayage
 
 
 @functools.lru_cache(maxsize=None)
@@ -760,100 +983,180 @@ def tile_im(key, size=170):
 
 
 def scene_styles(t):
-    """Les nouveaux styles : un plan sur chacun des trois amis, puis tous ensemble avec les objets autour."""
-    solo = 2 * BEAT
-    if t < 3 * solo:
-        i = int(t / solo)
-        dt = t - i * solo
-        name, label, col = STYLES[i]
-        img = blurred(250 - i * 300, "", col, 70).copy()
-        rays(img, W / 2, 960, t * 24 + i * 40, 2700, 0.22)
-        put(img, glow_im(WHITE), W / 2, 1000, 2.4, 0, 0.55)
-        sx, sy = squash(dt, 0.2, 0.32)
-        actor(img, name, min(39, int(dt * 15) + 4), W / 2, 1570, 1.06, sx, sy)
-        confetti(img, t, i * solo, 200 + i, 36, (W / 2, 1000), 1400, 0.9)
-        pop_text(img, t, i * solo + 0.05, label, 70, W / 2, 1660, WHITE, chip=NIGHT)
-        pop_text(img, t, 0.0, "CHANGE DE STYLE", 124, W / 2, 300, GOLD, rot=-3)
-        flash(img, 1 - dt / 0.16 if dt < 0.16 else 0)
+    """Les essayages : onze styles en rafale sur le même Basile, puis son nouveau look."""
+    n = len(TRIES)
+    if t < n * TRY:
+        i = int(t / TRY)
+        dt = t - i * TRY
+        name, label = TRIES[i]
+        c1, c2 = COLORS[i % len(COLORS)]
+        img = gradient(c1, c2).copy()
+        rays(img, W / 2, 940, t * 40 + i * 37, 2700, 0.2)
+        sx, sy = squash(dt, 0.24, 0.26)
+        side = -1 if i % 2 else 1
+        actor(img, "m_" + name, 0, W / 2 + side * 70 * (1 - out_cubic(dt / 0.14)), 1560, 1.08, sx, sy)
+        confetti(img, t, i * TRY, 100 + i, 22, (W / 2, 1000), 1500, 0.6)
+        pop_text(img, t, i * TRY, label, 76, W / 2, 1670, WHITE, chip=NIGHT)
+        pop_text(img, t, 0.0, "PLUS DE 200 OBJETS", 108, W / 2, 290, WHITE, rot=-3)
+        flash(img, 0.7 * (1 - dt / 0.08) if dt < 0.08 else 0)
+        img = punch(img, dt, 0.09, 0.16, W / 2, 900)
     else:
-        dt = t - 3 * solo
-        img = forest(250)
-        rays(img, W / 2, 1000, t * 18, 2600, 0.14)
-        dust(img, t, 26, 3)
-        for k, (name, x, feet, sc) in enumerate((("amie_fete", 215, 1500, 0.6), ("ami_fete", 865, 1500, 0.6), ("heros_fete", 540, 1580, 0.72))):
-            sx, sy = squash(dt - k * 0.06, 0.2, 0.32)
-            actor(img, name, 0, x, feet - 30 * abs(math.sin((dt - k * 0.06) * 10)) * clamp(1 - dt / 0.8), sc, sx, sy)
+        dt = t - n * TRY
+        img = gradient("#6C5BE6", "#1B1440").copy()
+        rays(img, W / 2, 960, t * 22, 2700, 0.2)
+        put(img, glow_im("#9E8BFF"), W / 2, 1000, 2.7, 0, 0.6)
+        sx, sy = squash(dt, 0.22, 0.34)
+        actor(img, "heros", min(39, int(dt * 15) + 3), W / 2, 1560, 1.06 + 0.05 * out_cubic(dt / 1.5), sx, sy)
         for k, key in enumerate(TILES):
-            t0 = 0.08 + k * 0.07
+            t0 = 0.06 + k * 0.06
             if dt > t0:
                 side = -1 if k % 2 == 0 else 1
-                put(img, tile_im(key), W / 2 + side * (150 + 250 * ((k // 2) % 2)), 640 + (k // 2) * 95 + (40 if side > 0 else 0) + 8 * math.sin(t * 3 + k),
-                    0.2 + 0.8 * out_back((dt - t0) / 0.22), side * 6)
-        foreground(img, 250)
-        confetti(img, t, 3 * solo, 77, 90, (W / 2, 900), 1700, 1.3)
-        pop_text(img, t, 3 * solo, "PLUS DE 200 OBJETS", 106, W / 2, 300, GOLD, rot=-3)
-        pop_text(img, t, 3 * solo + 0.25, "Coiffures · Chapeaux · Lunettes · Tenues", 44, W / 2, 425, WHITE, chip=NIGHT)
-        flash(img, 1 - dt / 0.16 if dt < 0.16 else 0)
-    if t < 0.35:
-        flash(img, 1 - t / 0.35)
+                put(img, tile_im(key), W / 2 + side * 400, 700 + (k // 2) * 210 + (60 if side > 0 else 0) + 9 * math.sin(t * 3 + k),
+                    0.2 + 0.8 * out_back((dt - t0) / 0.2), side * (6 + 3 * math.sin(t * 2 + k)))
+        confetti(img, t, n * TRY, 7, 110, (W / 2, 950), 1800, 1.4)
+        pop_text(img, t, n * TRY, "TON BASILE, TON STYLE", 96, W / 2, 290, GOLD, rot=-3)
+        pop_text(img, t, n * TRY + 0.2, "Coiffures · Chapeaux · Lunettes · Tenues", 44, W / 2, 410, WHITE, chip=NIGHT)
+        flash(img, 1 - dt / 0.2 if dt < 0.2 else 0)
+        img = punch(img, dt, 0.12, 0.25, W / 2, 900)
+    if t < 0.3:
+        flash(img, 1 - t / 0.3)
     return img
 
 
 DEEP = -330     # position de la caméra au fond des bois
+DUEL0 = 24      # temps de musique où le duel commence (les temps des poids et de la chute partent de là)
+CROWD = [("chef", 60, 1345, 0.3), ("chevalier", 170, 1330, 0.3), ("astronaute", 430, 1320, 0.3), ("magicien", 540, 1310, 0.31), ("roi", 650, 1320, 0.3),
+         ("chat", 910, 1330, 0.3), ("licorne", 1020, 1345, 0.3), ("dragon", 30, 1470, 0.36), ("cowboy", 540, 1420, 0.34), ("pirate", 1050, 1470, 0.36)]
+FRONT = [("amie_debout", 90, 2230, 0.74), ("heros_debout", 330, 2330, 0.84), ("ami_debout", 580, 2260, 0.76), ("amie_debout", 800, 2340, 0.82), ("heros_debout", 1010, 2250, 0.74)]
+
+
+@functools.lru_cache(maxsize=80)
+def dim_im(name, scale):
+    """Un spectateur dans l'ombre des arbres (assombri et bleui comme le décor)."""
+    im = fig_s(name, 0, scale)
+    out = ImageChops.multiply(im, Image.new("RGBA", im.size, (150, 170, 205, 255)))
+    out.putalpha(im.getchannel("A"))
+    return out
+
+
+def crowd(img, t, excited=0.0, appear=1e9):
+    """Les spectateurs autour du duel : ils sautillent, et sautent franchement quand excited vaut 1."""
+    for k, (name, x, feet, sc) in enumerate(CROWD):
+        a = clamp((appear - k * 0.03) / 0.2) if appear < 1e8 else 1.0
+        if a <= 0:
+            continue
+        hop = (10 + 44 * excited) * sc * 3 * abs(math.sin(t * (5 + 4 * excited) + k * 1.7))
+        im = dim_im(name + ("_fete" if excited > 0.5 or (int(t * 2 + k) % 3 == 0) else ""), sc)
+        comp(img, im, x - im.width / 2, feet - im.height + FG * U * sc - hop + 60 * (1 - out_back(a, 1.2)), a)
+
+
+def front_row(img, t, excited=0.0, rise=0.0):
+    for k, (name, x, feet, sc) in enumerate(FRONT):
+        back(img, name, 0, x, feet + rise - (8 + 40 * excited) * abs(math.sin(t * (5 + 4 * excited) + k * 2.1)), sc)
 
 
 def scene_deep(t):
-    """Au fond des bois : au loin, dans un rayon de lumière, quelqu'un tient une planche. La caméra avance."""
-    k = in_out((t - 0.5) / 4.2)
-    img = forest(DEEP, "fond_", 1 + 0.9 * k, beams=0.0)
-    shaft(img, 540, 0.7 + 0.3 * k, 150 + 90 * k)
-    put_duel(img, duel_sprite("viking", t - 5, 0.2 + 0.42 * k), 540, 1250 + 300 * k)
-    dust(img, t, 30, 12)
-    foreground(img, DEEP, "fond_", 1 - k)
-    for name, x, feet, s in (("amie_debout", 180, 2260, 0.92), ("ami_debout", 905, 2280, 0.92), ("heros_debout", 540, 2470, 1.05)):
-        back(img, name, 0, x + (x - 540) * 0.9 * k, feet + 900 * k, s + 0.5 * k)
-    img.alpha_composite(vignette_im(170))
-    pop_text(img, t, BEAT, "Au fond des bois…", 84, W / 2, 300, WHITE, until=4 * BEAT, chip=NIGHT)
-    pop_text(img, t, 5 * BEAT, "…quelqu'un s'entraîne.", 78, W / 2, 300, WHITE, chip=NIGHT)
-    for tl, v, lx in DROPS["viking"]:
-        img = shake(img, t - 5, tl, 6 + 10 * k, 0.22)
-    if t < 0.4:
-        flash(img, 1 - t / 0.4, (10, 8, 30))
+    """Plus loin : Basile, avec son nouveau look, marche dans les bois sombres. Il s'arrête : là-bas, un duel."""
+    if t < 2 * B:
+        sc, f = 0.66, 2.1
+        camx = -700 + stride("walk", sc) * f * t
+        img = forest(camx, "fond_", beams=0.0)
+        shaft(img, 760 - camx * 0.1 - 60, 0.5, 140)
+        dust(img, t, 26, 12)
+        walker(img, "heros", f * t, 470, 1560, sc)
+        foreground(img, camx, "fond_")
+        img.alpha_composite(vignette_im(150))
+        pop_text(img, t, 0.15, "Plus loin dans la forêt…", 64, W / 2, 300, WHITE, chip=NIGHT)
+        img = smear(img, clamp(1 - t / 0.1) + clamp((t - (2 * B - 0.1)) / 0.1))
+    elif t < 3 * B:                                           # gros plan : il a vu quelque chose
+        dt = t - 2 * B
+        img = blurred(DEEP, "fond_", "#0A1020", 60).copy()
+        speed_lines(img, t, 0.0)
+        walker(img, "heros", 0, 400 + 30 * out_cubic(dt / 0.2), 2740, 1.9, "brake" if dt < 0.3 else "stand", "p_heros_surpris")
+        put(img, text_im("?!", 190, GOLD), 800, 620, 0.3 + 0.7 * out_back((dt - 0.08) / 0.2), -8) if dt > 0.08 else None
+        img.alpha_composite(vignette_im(170))
+        img = punch(img, dt, 0.14, 0.2, 540, 1000)
+        img = smear(img, clamp(1 - dt / 0.08))
+    else:                                                     # la caméra fonce vers les deux joueurs
+        dt = t - 3 * B
+        k = in_out(dt / 1.5)
+        img = forest(DEEP, "fond_", 1 + 0.55 * k, beams=0.0)
+        s = 0.17 + 0.29 * k
+        dx = 255 * (0.45 + 0.55 * k)
+        shaft(img, 540 - dx, 0.6 + 0.3 * k, 80 + 110 * k)
+        shaft(img, 540 + dx, 0.6 + 0.3 * k, 80 + 110 * k)
+        feet = 1260 + 270 * k
+        td = (t - (DUEL0 - 20) * B)
+        put_duel(img, duel_sprite("viking", td, s), 540 - dx, feet)
+        put_duel(img, duel_sprite("ninja", td, s), 540 + dx, feet)
+        dust(img, t, 26, 12)
+        if k < 0.98:
+            speed_lines(img, t, 0.35 * math.sin(math.pi * clamp(dt / 1.5)), 5)
+        img.alpha_composite(vignette_im(170))
+        pop_text(img, t, 3 * B + 0.9, "UN DUEL !", 190, W / 2, 330, GOLD, rot=-4)
+        img = shake(img, t, 3 * B + 0.9, 22, 0.3)
+        img = smear(img, clamp(1 - dt / 0.08))
     return img
+
+
+@functools.lru_cache(maxsize=4)
+def duel_bg(side, z):
+    return forest(DEEP + side * 210, "fond_", z, beams=0.0)
 
 
 def duel_close(t, who, other, side):
     """Champ-contrechamp : le joueur de face, la planche de l'adversaire (de dos, floue) au premier plan."""
-    img = forest(DEEP + side * 210, "fond_", 1.9, beams=0.0)
+    img = duel_bg(side, 1.9).copy()
     shaft(img, 540, 1.0, 250)
     put_duel(img, duel_sprite(who, t, 0.74), 540, 1600)
-    dust(img, t, 26, 21 + side)
+    dust(img, t, 22, 21 + side)
     fg = silhouette(duel_sprite(other, t, 0.9), 7)
     comp(img, fg, 540 - side * 250 - FEET[0] * 0.9, 2590 - FEET[1] * 0.9)
     img.alpha_composite(vignette_im(150))
     for tl, v, lx in DROPS[who]:
-        img = shake(img, t, tl, 8 + v ** 0.5 * 3, 0.25)
+        img = shake(img, t, tl, 10 + v ** 0.5 * 3.5, 0.25)
+    return img
+
+
+def duel_face(t, who, side):
+    """Très gros plan : le visage, les mains qui tiennent la planche, les poids juste au-dessus."""
+    img = duel_bg(side, 1.9).filter(ImageFilter.GaussianBlur(6))
+    shaft(img, 540, 1.0, 420)
+    a, landed, falling = duel_state(who, t)
+    a = clamp(a + side * 10 + 4 * math.sin(t * 9), -15, 15)
+    im = duelist(who, int(round(a)), tuple(landed), tuple(falling))
+    im = im.resize((int(DW * 1.55), int(DH * 1.55)), Image.BICUBIC)
+    comp(img, im, 540 - FEET[0] * 1.55 + 14 * math.sin(t * 31), 2110 - FEET[1] * 1.55 + 10 * math.sin(t * 27))
+    img.alpha_composite(vignette_im(190))
     return img
 
 
 def scene_duel(t):
-    """Le duel : un plan sur chacun, puis les deux face à face ; le viking reçoit un 64 et sa planche part."""
-    cuts = [(0, "A"), (3 * BEAT, "B"), (6 * BEAT, "W"), (10 * BEAT, "A"), (11 * BEAT, "B"), (12 * BEAT, "W")]
+    """Le duel : des plans de plus en plus courts sur chacun, « VS » avec la foule autour, un 64 de trop, et la victoire."""
+    cuts = [(0, "A"), (2 * B, "B"), (4 * B, "FA"), (5 * B, "FB"), (6 * B, "W"), (8 * B, "A"), (9 * B, "B"), (10 * B, "W")]
     start, kind = [c for c in cuts if t >= c[0] - 1e-6][-1]
     dt = t - start
     if kind == "A":
         img = duel_close(t, "viking", "ninja", 1)
         if start == 0:
-            pop_text(img, t, 0.25, "Les poids tombent…", 78, W / 2, 300, WHITE, chip=NIGHT)
+            pop_text(img, t, 0.15, "Les poids tombent…", 80, W / 2, 300, WHITE, chip=NIGHT)
+        img = punch(img, dt, 0.1, 0.18, 540, 1000)
     elif kind == "B":
         img = duel_close(t, "ninja", "viking", -1)
-        if start == 3 * BEAT:
-            pop_text(img, t, start + 0.2, "…et en face, un adversaire.", 70, W / 2, 300, WHITE, chip=NIGHT)
+        if start == 2 * B:
+            pop_text(img, t, start + 0.15, "…personne ne lâche.", 80, W / 2, 300, WHITE, chip=NIGHT)
+        img = punch(img, dt, 0.1, 0.18, 540, 1000)
+    elif kind in ("FA", "FB"):
+        img = duel_face(t, "viking" if kind == "FA" else "ninja", 1 if kind == "FA" else -1)
+        img = punch(img, dt, 0.16, 0.2, 540, 1000)
     else:
-        img = forest(DEEP, "fond_", 1.55, beams=0.0)
+        z = 1.55
+        img = forest(DEEP, "fond_", z, beams=0.0)
         shaft(img, 285, 0.9, 190)
         shaft(img, 795, 0.9, 190)
         feet, k = 1530, 0.46
+        won = clamp((t - TIP) / 0.3)
+        crowd(img, t, won, dt if start == 6 * B else 1e9)
         if t < TIP:
             put_duel(img, duel_sprite("viking", t, k), 285, feet)
             put_duel(img, duel_sprite("ninja", t, k), 795, feet)
@@ -875,25 +1178,34 @@ def scene_duel(t):
                 gy = min(top - 30 + 1700 * d2 * d2, feet - wim.height * 0.3 + 5 * (n % 3))
                 stamp(img, wim, gx, gy, (wp[0] * k, wp[1] * k), -16 - (180 + 50 * n) * fall * (1 if lx > 0 else -1))
             sx, sy = squash(d2 - 0.1, 0.2, 0.32)
-            actor(img, "ninja_fete", 0, 795, feet - 60 * abs(math.sin(d2 * 9)) * clamp(1.2 - d2), k * 1.02, sx, sy)
-            confetti(img, t, TIP + 0.1, 31, 110, (795, 1000), 1500, 1.4)
-        dust(img, t, 26, 30)
-        for name, x, f2, s in (("amie_debout", 150, 2290, 0.8), ("ami_debout", 935, 2300, 0.8), ("heros_debout", 540, 2420, 0.9)):
-            back(img, name, 0, x, f2 - (34 * abs(math.sin(t * 9 + x)) if t > TIP else 8 * abs(math.sin(t * 5 + x))), s)
+            actor(img, "ninja_fete", 0, 795, feet - 70 * abs(math.sin(d2 * 9)) * clamp(1.6 - d2), k * 1.02, sx, sy)
+            confetti(img, t, TIP + 0.1, 31, 120, (795, 1000), 1600, 1.5)
+            confetti(img, t, TIP + 0.7, 32, 90, (300, 900), 1500, 1.5)
+        dust(img, t, 22, 30)
+        front_row(img, t, won, 320 * (1 - out_cubic(dt / 0.3)) if start == 6 * B else 0)
+        if start == 6 * B and dt < 0.5:
+            walker(img, "heros", t * 3.0, -260 + 470 * (dt / 0.5), 2290, 0.86, "run")
+        elif t < TIP:
+            walker(img, "heros", 0, 210 + 24 * out_cubic((dt - 0.5) / 0.25) if start == 6 * B else 234, 2290, 0.86,
+                   "brake" if start == 6 * B and dt < 0.8 else "stand", "p_heros_surpris")
+        else:
+            walker(img, "heros", 0, 234, 2290, 0.86, "cheer", "p_heros_content", -90 * abs(math.sin((t - TIP) * 8)))
         img.alpha_composite(vignette_im(150))
-        if start == 6 * BEAT:
+        if start == 6 * B:
             put(img, glow_im(WHITE), W / 2, 1000, 1.5, 0, 0.75 * clamp(1 - dt / 0.5) + 0.2)
-            put(img, text_im("VS", 250, GOLD, True), W / 2, 1000, 1 + 2.2 * (1 - out_cubic(dt / 0.16)), -8 + 3 * math.sin(t * 3))
-            pop_text(img, t, 7 * BEAT, "DUEL EN DIRECT", 124, W / 2, 300, WHITE, rot=-3)
-            pop_text(img, t, 8 * BEAT, "Défie tes amis", 74, W / 2, 430, GOLD, rot=2)
+            put(img, text_im("VS", 250, GOLD, True), W / 2, 1010, 1 + 2.2 * (1 - out_cubic(dt / 0.16)), -8 + 3 * math.sin(t * 3))
+            pop_text(img, t, start + 0.3, "DUEL EN DIRECT", 124, W / 2, 300, WHITE, rot=-3)
+            pop_text(img, t, start + 0.6, "Tout le monde regarde", 66, W / 2, 430, GOLD, rot=2)
+            img = zoom(img, 1.25 - 0.25 * out_cubic(dt / 0.35), 540, 1150)
             img = shake(img, t, start, 30, 0.4)
         else:
-            pop_text(img, t, TIP + 0.15, "VICTOIRE !", 170, W / 2, 320, GOLD, rot=-4)
-            img = shake(img, t, TIP + 0.35, 22, 0.3)
+            pop_text(img, t, TIP + 0.15, "VICTOIRE !", 180, W / 2, 320, GOLD, rot=-4)
+            img = shake(img, t, TIP + 0.35, 24, 0.3)
+            img = punch(img, dt, 0.1, 0.18, 540, 1100)
         for name in ("viking", "ninja"):
             for tl, v, lx in DROPS[name]:
                 img = shake(img, t, tl, 5 + v ** 0.5 * 2, 0.2)
-    flash(img, 0.75 * (1 - dt / 0.1) if dt < 0.1 else 0)
+    flash(img, 0.8 * (1 - dt / 0.08) if dt < 0.08 else 0)
     return img
 
 
@@ -907,33 +1219,33 @@ OWN = {"heros": "heros_fete", "amie": "amie_fete", "ami": "ami_fete"}
 def scene_gang(t):
     """Toute la bande dans la clairière : chacun arrive d'un bond, puis tout le monde saute en rythme."""
     img = forest(250)
-    rays(img, W / 2, 1000, t * 12, 2600, 0.1)
-    dust(img, t, 30, 5)
+    rays(img, W / 2, 1000, t * 14, 2600, 0.1)
+    dust(img, t, 26, 5)
     for k, (name, x, feet, sc) in enumerate(GANG):
-        t0 = 0.05 + k * 0.07
+        t0 = 0.03 + k * 0.045
         if t < t0:
             continue
         dt = t - t0
         sx, sy = squash(dt, 0.22, 0.34)
-        beat = (t / BEAT + (0.5 if k % 2 else 0)) % 1
-        hop = 46 * sc * 4 * beat * (1 - beat) if t > 2 * BEAT else 0
-        party = t > 2 * BEAT and (int(t / (2 * BEAT)) + k) % 2 == 0
+        beat = (t / B + (0.5 if k % 2 else 0)) % 1
+        hop = 50 * sc * 4 * beat * (1 - beat) if t > B else 0
+        party = t > B and (int(t / B) + k) % 2 == 0
         pose = OWN.get(name, name + "_fete" if party else name)
-        if dt < 0.24:
+        if dt < 0.2:
             im = fig_s(pose, 0, sc)
-            g = 0.5 + 0.5 * out_back(dt / 0.24, 1.3)
+            g = 0.5 + 0.5 * out_back(dt / 0.2, 1.3)
             im = im.resize((int(im.width * g), int(im.height * g)), Image.BICUBIC)
             comp(img, im, x - im.width / 2, feet - im.height + FG * U * sc * g)
         else:
             actor(img, pose, 0, x, feet - hop, sc, sx, sy)
     foreground(img, 250)
-    for b in (0, 2, 4, 6, 8):
-        confetti(img, t, b * BEAT + 0.05, 500 + b, 80, (200 + (b * 290) % 700, 820), 1500, 1.5)
-    pop_text(img, t, BEAT, "CRÉE TON BASILE", 128, W / 2, 290, GOLD, rot=-3)
-    pop_text(img, t, 3 * BEAT, "Plus de 200 objets · des emotes · des duels", 42, W / 2, 420, WHITE, chip=NIGHT)
-    pop_text(img, t, 6 * BEAT, "Passe de saison · 30 paliers", 60, W / 2, 1745, INK, chip=GOLD)
-    flash(img, 1 - t / 0.3 if t < 0.3 else 0)
-    return img
+    for b in (0, 1.5, 3, 4.5):
+        confetti(img, t, b * B + 0.05, 500 + int(b * 2), 80, (200 + (int(b * 2) * 290) % 700, 820), 1500, 1.4)
+    pop_text(img, t, 0.3, "CRÉE TON BASILE", 128, W / 2, 290, GOLD, rot=-3)
+    pop_text(img, t, 1.5 * B, "Défie tes amis en duel", 62, W / 2, 425, WHITE, chip=NIGHT)
+    pop_text(img, t, 3 * B, "Passe de saison · 30 paliers", 60, W / 2, 1745, INK, chip=GOLD)
+    flash(img, 1 - t / 0.25 if t < 0.25 else 0)
+    return punch(img, t, 0.1, 0.25, 540, 1200)
 
 
 LOGO_COLORS = [RED, GOLD, GREEN, BLUE, PURPLE, RED, GOLD]
@@ -944,25 +1256,25 @@ def scene_end(t):
     img = blurred(250, "", NIGHT, 150).copy()
     rays(img, W / 2, 820, t * 10, 2800, 0.14)
     for i, ch in enumerate("BASCULE"):
-        t0 = i * BEAT / 2
+        t0 = i * B / 4
         if t < t0:
             continue
-        k = out_back((t - t0) / 0.28, 2.4)
+        k = out_back((t - t0) / 0.24, 2.4)
         put(img, text_im(ch, 190, LOGO_COLORS[i], True), W / 2 + (i - 3) * 136, 330 + math.sin(i * 1.2) * 12 + 8 * math.sin(t * 2.2 + i),
             0.2 + 0.8 * k, math.sin(i * 0.6) * 6 + 2 + 2 * math.sin(t * 1.8 + i))
-    pop_text(img, t, 4 * BEAT, "SAISON 1", 96, W / 2, 545, INK, chip=GOLD)
-    for k, (name, x, sc, t0) in enumerate((("amie_fete", 235, 0.6, 4.5 * BEAT), ("ami_fete", 845, 0.6, 5 * BEAT), ("heros_fete", 540, 0.74, 5.5 * BEAT))):
+    pop_text(img, t, 2 * B, "SAISON 1", 96, W / 2, 545, INK, chip=GOLD)
+    for k, (name, x, sc, t0) in enumerate((("amie_fete", 235, 0.6, 2.5 * B), ("ami_fete", 845, 0.6, 3 * B), ("heros_fete", 540, 0.74, 3.5 * B))):
         if t >= t0:
             sx, sy = squash(t - t0, 0.22, 0.34)
             actor(img, name, 0, x, 1350 + (0 if k < 2 else 40) - 60 * (1 - out_cubic((t - t0) / 0.2)), sc, sx, sy, clamp((t - t0) / 0.12))
-    confetti(img, t, 5.5 * BEAT, 9, 130, (W / 2, 900), 1900, 2.2)
-    pop_text(img, t, 6 * BEAT, "DISPONIBLE MAINTENANT", 82, W / 2, 1490, WHITE, rot=-2)
-    pop_text(img, t, 6.5 * BEAT, "Gratuit sur l'App Store", 58, W / 2, 1610, WHITE, chip=NIGHT)
+    confetti(img, t, 3.5 * B, 9, 130, (W / 2, 900), 1900, 2.2)
+    pop_text(img, t, 4 * B, "DISPONIBLE MAINTENANT", 82, W / 2, 1490, WHITE, rot=-2)
+    pop_text(img, t, 4.5 * B, "Gratuit sur l'App Store", 58, W / 2, 1610, WHITE, chip=NIGHT)
     flash(img, 1 - t / 0.25 if t < 0.25 else 0)
     return img
 
 
-SCENES = [(0, scene_walk), (8, scene_chest), (16, scene_styles), (24, scene_deep), (32, scene_duel), (46, scene_gang), (56, scene_end)]
+SCENES = [(0, scene_walk), (6, scene_chest), (10, scene_styles), (18, scene_deep), (DUEL0, scene_duel), (38, scene_gang), (44, scene_end)]
 
 
 def frame(t):
@@ -997,16 +1309,25 @@ def bird(rnd):
     return np.concatenate(out).astype(np.float32)
 
 
+def whoosh(dur=0.28):
+    """Souffle court pour les raccords : du bruit qui monte et redescend."""
+    n = int(SR * dur)
+    x = np.arange(n) / n
+    noise = np.random.RandomState(7).randn(n).astype(np.float32)
+    k = np.ones(40) / 40
+    return (np.convolve(noise, k, "same") * np.sin(np.pi * x) ** 2 * 2.2).astype(np.float32)
+
+
 def soundtrack(path):
     n = int(DURATION * SR)
     mix = np.zeros(n + 2 * SR, np.float32)
     tt = np.arange(n) / SR
     S = lambda b: b * BEAT
-    mix[:n] += np.resize(wav("musique_douce"), n) * (0.42 + 0.2 * np.clip((tt - S(16)) / 0.3, 0, 1))
-    # La couche tendue monte au fond des bois, tient pendant le duel, et lâche à la victoire.
-    env = np.clip((tt - S(24)) / 3.0, 0, 1) * np.clip((S(32) + TIP + 0.4 - tt) / 0.4, 0, 1)
-    mix[:n] += np.resize(wav("musique_tendue"), n) * 0.62 * env
-    amb = 0.16 * np.clip(1 - (tt - S(14)) / 2, 0, 1) + 0.2 * np.clip((tt - S(24)) / 1, 0, 1) * np.clip((S(46) - tt) / 1, 0, 1)
+    mix[:n] += np.resize(wav("musique_douce"), n) * (0.5 + 0.16 * np.clip((tt - S(10)) / 0.3, 0, 1))
+    # La couche tendue monte dans les bois sombres, tient pendant le duel, et lâche à la victoire.
+    env = np.clip((tt - S(18)) / 2.0, 0, 1) * np.clip((S(DUEL0) + TIP + 0.4 - tt) / 0.4, 0, 1)
+    mix[:n] += np.resize(wav("musique_tendue"), n) * 0.66 * env
+    amb = 0.14 * np.clip(1 - (tt - S(9)) / 1, 0, 1) + 0.18 * np.clip((tt - S(18)) / 1, 0, 1) * np.clip((S(38) - tt) / 1, 0, 1)
     mix[:n] += np.resize(wav("vent"), n) * amb
 
     def hit(t, name, vol=1.0):
@@ -1016,46 +1337,60 @@ def soundtrack(path):
             mix[i:i + len(s)] += s[:len(mix) - i]
 
     rnd = random.Random(3)
-    for t0 in (0.3, 1.1, 2.0, 2.6, 3.5, 5.4, 6.3, 7.2):
-        hit(t0, bird(rnd), 0.1)
-    for k in range(12):                                   # les pas
-        hit(0.15 + k * 0.333, "clic", 0.1)
-    hit(4.1, "carillon2", 0.5)
-    hit(S(8) + 0.2, "ouvre", 0.5)
-    for k in range(12):
-        hit(S(8) + 1.6 + k * 0.17, "clic", 0.16 + 0.05 * k)
-    hit(S(14), "achat", 1.0)
-    hit(S(14), "choc64", 0.8)
+    for t0 in (0.2, 0.9, 1.7, 2.4, 3.1, 4.4):
+        hit(t0, bird(rnd), 0.09)
+    for k in range(13):                                       # les pas (deux par cycle de marche)
+        hit(0.1 + k * 0.238, "clic", 0.12)
+    for b in (2, 4, 6, 18, 20, 21):                           # raccords filés
+        hit(S(b) - 0.12, whoosh(), 0.5)
+    hit(S(4) + 0.5, "choc8", 0.6)
+    hit(S(4) + 0.55, "carillon2", 0.5)
+    for k in range(4):
+        hit(S(6) + k * 0.12, "clic", 0.2)
+    hit(S(6) + 0.55, "choc8", 0.6)
+    for k in range(9):
+        hit(S(6) + 0.7 + k * 0.125, "clic", 0.16 + 0.06 * k)
+    hit(S(9), "achat", 1.0)
+    hit(S(9), "choc64", 0.9)
     for k in range(6):
-        hit(S(14) + 0.1 + k * 0.09, f"carillon{1 + k}", 0.45)
-    for i in range(3):
-        hit(S(16) + i * 2 * BEAT, "porte", 0.9)
-        hit(S(16) + i * 2 * BEAT, f"pop{(8, 16, 32)[i]}", 0.7)
-    hit(S(22), "achat", 0.9)
+        hit(S(9) + 0.06 + k * 0.07, f"carillon{1 + k}", 0.45)
+    pops = (2, 4, 8, 16, 32, 64, 128)
+    for i in range(len(TRIES)):
+        hit(S(10) + i * TRY, "porte", 0.8)
+        hit(S(10) + i * TRY, f"pop{pops[i % 7]}", 0.6)
+    hit(S(10) + len(TRIES) * TRY, "achat", 1.0)
     for k in range(8):
-        hit(S(22) + 0.08 + k * 0.07, f"carillon{1 + k % 6}", 0.4)
+        hit(S(10) + len(TRIES) * TRY + 0.06 + k * 0.06, f"carillon{1 + k % 6}", 0.4)
+    for k in range(5):
+        hit(S(18) + 0.1 + k * 0.238, "clic", 0.12)
+    hit(S(20) + 0.05, "choc8", 0.7)
+    hit(S(21) + 0.9, "choc64", 1.0)
     for name in ("viking", "ninja"):
         for tl, v, lx in DROPS[name]:
-            t0 = S(32) + tl
-            if t0 > S(24) and (name == "viking" or tl > 0):
-                far = 0.45 if t0 < S(32) else 1.0
+            t0 = S(DUEL0) + tl
+            if t0 > S(21):
+                far = 0.4 if t0 < S(DUEL0) else 1.0
                 hit(t0, "choc64" if v >= 16 else "choc8", (0.6 + 0.07 * v ** 0.5) * far)
                 hit(t0, f"pop{v}", 0.5 * far)
-    hit(S(38), "choc64", 1.0)
-    hit(S(38), "leve", 0.7)
-    hit(S(32) + TIP, "ouf", 0.9)
-    hit(S(32) + TIP + 0.35, "choc64", 1.0)
-    hit(S(32) + TIP + 0.15, "achat", 0.9)
+    for b in (2, 4, 5, 8, 9):                                 # coups secs sur les changements de plan du duel
+        hit(S(DUEL0 + b), "clic", 0.5)
+    hit(S(DUEL0 + 6), "choc64", 1.0)
+    hit(S(DUEL0 + 6), "leve", 0.7)
+    hit(S(DUEL0) + TIP, "ouf", 0.9)
+    hit(S(DUEL0) + TIP + 0.35, "choc64", 1.0)
+    hit(S(DUEL0) + TIP + 0.15, "achat", 0.9)
+    for k in range(6):
+        hit(S(DUEL0) + TIP + 0.2 + k * 0.08, f"carillon{1 + k}", 0.4)
     for k, _ in enumerate(GANG):
-        hit(S(46) + 0.05 + k * 0.07, f"pop{(2, 4, 8, 16, 32, 64, 128)[k % 7]}", 0.45)
-    for b in (0, 2, 4, 6, 8):
-        hit(S(46 + b) + 0.05, f"carillon{1 + b // 2}", 0.6)
-    for i, v in enumerate((2, 4, 8, 16, 32, 64, 128)):
-        hit(S(56) + i * BEAT / 2, f"pop{v}", 0.8)
-    hit(S(60), "carillon6", 0.8)
-    hit(S(61.5), "achat", 1.0)
+        hit(S(38) + 0.03 + k * 0.045, f"pop{pops[k % 7]}", 0.45)
+    for i, b in enumerate((0, 1.5, 3, 4.5)):
+        hit(S(38 + b) + 0.05, f"carillon{1 + i}", 0.6)
+    for i, v in enumerate(pops):
+        hit(S(44) + i * BEAT / 4, f"pop{v}", 0.8)
+    hit(S(46), "carillon6", 0.8)
+    hit(S(47.5), "achat", 1.0)
     mix = mix[:n]
-    mix *= np.clip(tt / 0.4, 0, 1) * np.clip((DURATION - tt) / 1.3, 0, 1)
+    mix *= np.clip(tt / 0.3, 0, 1) * np.clip((DURATION - tt) / 1.3, 0, 1)
     mix = np.tanh(mix / max(1e-6, np.abs(mix).max()) * 1.6) / math.tanh(1.6) * 0.93
     with wave.open(path, "wb") as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)

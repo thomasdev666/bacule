@@ -9,6 +9,7 @@ using Bascule.Core;
 // tenues.txt : une ligne par personnage, « nom;emote;visage;images;images par seconde;champ=valeur,champ=valeur… »
 // (champs de AvatarState ; visage vide : celui de l'emote). Plusieurs images : l'emote animée (respiration, gestes).
 // Emote « Walk » : la marche vue de face, un cycle complet sur le nombre d'images demandé (classe Walker).
+// Emote « Head » : la tête seule, tournée de trois quarts vers la droite (pour les personnages vus de profil).
 // Emote « Balance » : la pose du jeu, planche sur les bras ; l'image i penche de (i - (images - 1) / 2) degrés. Le corps
 // va dans <nom>_NNN.png et les mains dans <nom>_mains_NNN.png : le montage glisse la planche et les poids entre les deux.
 string outDir = args[0];
@@ -28,12 +29,12 @@ foreach (var raw in File.ReadAllLines(args[1]))
         var field = typeof(AvatarState).GetField(p[0].Trim()) ?? throw new Exception("champ inconnu : " + p[0]);
         field.SetValue(a, int.Parse(p[1]));
     }
-    bool walk = f[1].Trim() == "Walk", balance = f[1].Trim() == "Balance";
-    var pose = walk || balance ? EmotePose.Standing : (EmotePose)Enum.Parse(typeof(EmotePose), f[1].Trim());
+    bool walk = f[1].Trim() == "Walk", balance = f[1].Trim() == "Balance", headOnly = f[1].Trim() == "Head";
+    var pose = walk || balance || headOnly ? EmotePose.Standing : (EmotePose)Enum.Parse(typeof(EmotePose), f[1].Trim());
     var face = f[2].Trim().Length > 0 ? (Expression)Enum.Parse(typeof(Expression), f[2].Trim()) : walk ? Expression.Grin : MascotArtist.EmoteFace(pose);
     int frames = int.Parse(f[3]); float fps = float.Parse(f[4], CultureInfo.InvariantCulture);
     var head = AvatarCatalog.ToHead(a);
-    for (int i = 0; i < frames; i++) jobs.Add((f[0].Trim(), head, pose, face, i, balance ? i - (frames - 1) / 2f : walk ? (float)(i * 2 * Math.PI / frames) : i / fps, balance ? 2 : walk ? 1 : 0));
+    for (int i = 0; i < frames; i++) jobs.Add((f[0].Trim(), head, pose, face, i, balance ? i - (frames - 1) / 2f : walk ? (float)(i * 2 * Math.PI / frames) : i / fps, headOnly ? 3 : balance ? 2 : walk ? 1 : 0));
 }
 var sw = System.Diagnostics.Stopwatch.StartNew();
 System.Threading.Tasks.Parallel.ForEach(jobs, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = 4 }, j =>
@@ -44,6 +45,7 @@ System.Threading.Tasks.Parallel.ForEach(jobs, new System.Threading.Tasks.Paralle
         Png.Save(Balancer.Draw(j.head, j.time, unit, false), file);
         Png.Save(Balancer.Draw(j.head, j.time, unit, true), Path.Combine(outDir, "fig", $"{j.name}_mains_{j.index:000}.png"));
     }
+    else if (j.kind == 3) Png.Save(Turned.Draw(j.head, (int)Math.Round(unit * MascotRig.HeadSize), j.face), file);
     else Png.Save(j.kind == 1 ? Walker.Draw(j.head, j.time, unit, j.face) : MascotArtist.Standing(j.head, j.pose, unit, j.face, j.time), file);
 });
 Console.WriteLine($"{jobs.Count} image(s) en {sw.ElapsedMilliseconds / 1000f:0.0} s");
@@ -228,6 +230,26 @@ static class Balancer
         img.CompositeTransformed(headImg, headPx * 0.5f, headPx * 0.5f, (SW * 0.5f + lean) * unit, (MascotRig.HeadY - drop + SG) * unit, Math.Max(-6f, Math.Min(6f, angle * 0.15f)), unit * MascotRig.HeadSize / headPx);
         Arms("forearm", L);
         Arms("upperArm", ""); Arms("forearm", "");
+        return img;
+    }
+}
+
+/// <summary>
+/// La tête tournée de trois quarts vers la droite : les calques du jeu (fond, visage, cheveux, sourcils, accessoires),
+/// le visage et ce qu'il porte décalés du côté où le personnage regarde.
+/// </summary>
+static class Turned
+{
+    public static Raster Draw(HeadDef h, int n, Expression e)
+    {
+        var img = HeadArtist.Back(h, n);
+        float c = n * 0.5f, dx = n * 0.085f;
+        void Add(Raster layer, float shift) => img.CompositeTransformed(layer, c, c, c + shift, c, 0f, 1f);
+        Add(HeadArtist.Face(e, n, h.Look), dx);
+        if (h.Look == null) { Add(HeadArtist.Front(h, n), dx * 0.4f); return img; }
+        Add(HeadArtist.Front(h, n, 1), dx * 0.2f);
+        Add(HeadArtist.Brows(e, n, h.Look), dx);
+        Add(HeadArtist.Front(h, n, 2), dx * 0.75f);
         return img;
     }
 }

@@ -1,31 +1,35 @@
 # nom;emote;visage;images;images par seconde;champs de AvatarState
-# Emote « Walk » : un cycle de marche. Emote « Balance » : la pose du jeu, une image par degré de planche.
-# --- La balade : Basile et deux amis, tout simples
-depart_marche;Walk;Calm;8;15;
-depart;Standing;Surprised;1;15;
-depart_bras;Victory;;1;15;
-amie_marche;Walk;;8;15;skin=6,hair=7,hairColor=1,top=0,topColor=3
-amie;Standing;Surprised;1;15;skin=6,hair=7,hairColor=1,top=0,topColor=3
-ami_marche;Walk;;8;15;skin=1,hair=6,hairColor=4,top=0,topColor=5,bottom=1
-ami;Standing;Surprised;1;15;skin=1,hair=6,hairColor=4,top=0,topColor=5,bottom=1
-# --- Après le coffre : les mêmes, avec leur nouveau style
+# Emotes spéciales : « Head » la tête seule de trois quarts, « Balance » la pose du jeu (une image par degré), « Walk » la marche de face.
+# --- Basile vu de profil : sa tête, avant et après le coffre
+p_depart;Head;Grin;1;15;
+p_depart_surpris;Head;Surprised;1;15;
+p_depart_content;Head;Happy;1;15;
+p_heros;Head;Smirk;1;15;accessory=71,eyewear=74,top=41,topColor=5,bottom=6,bottomColor=6,shoe=7
+p_heros_surpris;Head;Surprised;1;15;accessory=71,eyewear=74,top=41,topColor=5,bottom=6,bottomColor=6,shoe=7
+p_heros_content;Head;Happy;1;15;accessory=71,eyewear=74,top=41,topColor=5,bottom=6,bottomColor=6,shoe=7
+# --- Les essayages : le même Basile, un style par image
+m_casquette;Relaxed;;1;15;accessory=3,hatColor=1,top=2,topColor=3
+m_cowboy;Crossed;;1;15;accessory=53,top=6,topColor=1,bottom=2,bottomColor=10
+m_pirate;Strong;;1;15;accessory=14,eyewear=39,top=18
+m_magicien;Wave;;1;15;accessory=20,top=12,topColor=7
+m_astronaute;Salute;;1;15;accessory=21,top=10
+m_chef;Peace;;1;15;accessory=16,top=5,topColor=0
+m_viking;Strong;;1;15;accessory=15,top=1,topColor=9
+m_roi;Hero;;1;15;accessory=5,eyewear=2,top=13
+m_chat;Heart;;1;15;accessory=17,top=15,topColor=7
+m_dragon;Dab;;1;15;accessory=70,top=45
+m_ninja;Crossed;;1;15;accessory=72,top=36
+# --- Le reste de la distribution
 heros;Hero;;40;15;accessory=71,eyewear=74,top=41,topColor=5,bottom=6,bottomColor=6,shoe=7
 heros_fete;Victory;;1;15;accessory=71,eyewear=74,top=41,topColor=5,bottom=6,bottomColor=6,shoe=7
-heros_marche;Walk;;8;15;accessory=71,eyewear=74,top=41,topColor=5,bottom=6,bottomColor=6,shoe=7
 heros_debout;Standing;Surprised;1;15;accessory=71,eyewear=74,top=41,topColor=5,bottom=6,bottomColor=6,shoe=7
-amie_style;Peace;;40;15;skin=6,hair=7,hairColor=1,eyewear=37,top=35,bottom=0,bottomColor=3,shoe=5,shoeColor=3
 amie_fete;Victory;;1;15;skin=6,hair=7,hairColor=1,eyewear=37,top=35,bottom=0,bottomColor=3,shoe=5,shoeColor=3
-amie_style_marche;Walk;;8;15;skin=6,hair=7,hairColor=1,eyewear=37,top=35,bottom=0,bottomColor=3,shoe=5,shoeColor=3
 amie_debout;Standing;Surprised;1;15;skin=6,hair=7,hairColor=1,eyewear=37,top=35,bottom=0,bottomColor=3,shoe=5,shoeColor=3
-ami_style;Dab;;40;15;skin=1,hair=6,hairColor=4,accessory=22,mark=50,top=11,topColor=8,shoe=4,shoeColor=12
 ami_fete;Victory;;1;15;skin=1,hair=6,hairColor=4,accessory=22,mark=50,top=11,topColor=8,shoe=4,shoeColor=12
-ami_style_marche;Walk;;8;15;skin=1,hair=6,hairColor=4,accessory=22,mark=50,top=11,topColor=8,shoe=4,shoeColor=12
 ami_debout;Standing;Surprised;1;15;skin=1,hair=6,hairColor=4,accessory=22,mark=50,top=11,topColor=8,shoe=4,shoeColor=12
-# --- Le duel au fond des bois : la pose du jeu, de -16 à +16 degrés
 viking_jeu;Balance;;33;1;skin=1,hair=6,hairColor=4,accessory=15,beard=29,top=1,topColor=9,bottom=5,bottomColor=9,shoe=2
 ninja_jeu;Balance;;33;1;skin=3,hair=1,hairColor=1,accessory=72,top=36,bottom=3,bottomColor=6,shoe=0,shoeColor=6
 viking_perdu;Shrug;Sad;1;15;skin=1,hair=6,hairColor=4,accessory=15,beard=29,top=1,topColor=9,bottom=5,bottomColor=9,shoe=2
-# --- La bande : pose d'arrivée et pose de fête
 cowboy;Crossed;;1;15;skin=3,hair=1,hairColor=1,accessory=53,beard=27,top=6,topColor=1,bottom=2,bottomColor=10,shoe=2,shoeColor=9
 cowboy_fete;Victory;;1;15;skin=3,hair=1,hairColor=1,accessory=53,beard=27,top=6,topColor=1,bottom=2,bottomColor=10,shoe=2,shoeColor=9
 pirate;Strong;;1;15;skin=4,hair=6,hairColor=1,accessory=14,eyewear=39,beard=28,top=18,bottom=1,bottomColor=6,shoe=2
