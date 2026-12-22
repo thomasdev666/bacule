@@ -628,7 +628,7 @@ namespace Bascule.Core
             Rgba? tint = h.HatColor != null && Accessories.Tintable(which) ? Rgba.FromHex(h.HatColor) : (Rgba?)null;
             if (DrawHat(img, h, which, cx, cy, r, hair, tint, acc)) return;
             if (DrawBeard(img, h, which, cx, cy, r, hair, false)) return;
-            if (DrawEyewear(img, which, cx, cy, r)) return;
+            if (DrawEyewear(img, h, which, cx, cy, r)) return;
             switch (which)
             {
                 case Accessory.Clover:
@@ -646,26 +646,6 @@ namespace Bascule.Core
                         Toon.Part(img, leaf, green, sz * 0.25f, acc);
                     }
                     img.Fill(Shape.Circle(tx, ty, lr * 0.28f), Rgba.FromHex("#95D5B2"));
-                    break;
-                }
-                case Accessory.StarGlasses:
-                {
-                    // Superstar : lunettes en étoile, monture rose, verres violet nuit, un éclat sur chaque verre.
-                    var frame = Rgba.FromHex("#FF4FA3");
-                    for (int s = -1; s <= 1; s += 2)
-                    {
-                        float lx = cx + s * ex, ly = ey + 0.01f * r;
-                        var lens = StarShape(lx, ly, 0.33f * r, 0.16f * r, s * 6f);
-                        img.Fill(lens.Grow(0.075f * r), Ink);
-                        img.Fill(lens.Grow(0.05f * r), frame);
-                        img.Fill(lens, Paint.Linear(Rgba.FromHex("#9D4EDD"), 0, ly + 0.3f * r, Rgba.FromHex("#240046"), 0, ly - 0.3f * r));
-                        img.FillClipped(lens, Shape.Capsule(lx - 0.1f * r, ly + 0.06f * r, lx - 0.01f * r, ly + 0.15f * r, 0.035f * r), Rgba.White.WithAlpha(0.7f), 1f);
-                    }
-                    img.Fill(Shape.Arc(cx, ey + 0.04f * r, 0.11f * r, 25f, 155f, 0.055f * r), frame);
-                    // Petite étincelle dorée au coin de la monture.
-                    float sx = cx + ex + 0.36f * r, sy = ey + 0.3f * r, k = 0.11f * r;
-                    img.Fill(Shape.Union(Shape.Poly(sx, sy - k, sx + k * 0.24f, sy, sx, sy + k, sx - k * 0.24f, sy),
-                        Shape.Poly(sx - k, sy, sx, sy + k * 0.24f, sx + k, sy, sx, sy - k * 0.24f)), Rgba.FromHex("#FFD60A"), 1f);
                     break;
                 }
                 case Accessory.Crown:
@@ -782,6 +762,8 @@ namespace Bascule.Core
             }
             // La barbe passe sous les lunettes, le chapeau par-dessus tout. Une ancienne tête n'a que h.Accessory.
             Draw(h.Beard);
+            // Nez de clown : devant les yeux et la moustache, sous les lunettes.
+            if (h.Mark == Accessory.RedNose) DrawRedNose(img, cx, cy, r);
             Draw(h.Eyewear);
             Draw(h.Accessory);
             return img;

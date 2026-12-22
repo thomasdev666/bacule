@@ -172,7 +172,7 @@ namespace Bascule.Core
         public int AccId;
         public int AccKey => AccId != 0 ? AccId : Id;
         /// <summary>Tête de Mon Basile qui porte quelque chose par-dessus les sourcils (moustache, lunettes, chapeau).</summary>
-        public bool HasAccLayer => Look != null && (Accessory != Accessory.None || Eyewear != Accessory.None || Beard != Accessory.None);
+        public bool HasAccLayer => Look != null && (Accessory != Accessory.None || Eyewear != Accessory.None || Beard != Accessory.None || Mark == Accessory.RedNose);
         /// <summary>Corps d'un avatar : code de sa tenue seule (peau, haut, bas, chaussures).</summary>
         public string AvatarBody;
         /// <summary>Clé des images du corps : la peau et la tenue de cette tête (« #E8B48C_h12 », Core/Outfits.cs).</summary>
