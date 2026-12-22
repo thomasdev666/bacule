@@ -182,12 +182,22 @@ namespace Bascule.UI
             _sub.text = subtitle ?? "";
             for (int i = _grid.childCount - 1; i >= 0; i--) UnityEngine.Object.Destroy(_grid.GetChild(i).gameObject);
             int n = entries.Count;
-            int cols = n <= 4 ? Mathf.Max(1, n) : n <= 12 ? 3 : n <= 20 ? 4 : 5;
             const float W = 900f, H = 1010f, Gap = 16f;
-            int rows = Mathf.Min((n + cols - 1) / cols, Mathf.Max(1, Mathf.FloorToInt(H / ((W - (cols - 1) * Gap) / cols * 1.08f))));
+            // Le moins de colonnes possible (vignettes les plus grandes) pour que tous les lots tiennent : avec trois
+            // colonnes seulement, le dixième lot (souvent les pièces) restait caché derrière un « +2 ».
+            int cols = n <= 4 ? Mathf.Max(1, n) : 3, rows;
+            float tile, th;
+            while (true)
+            {
+                tile = Mathf.Min((W - (cols - 1) * Gap) / cols, 270f);
+                th = tile * 1.08f;
+                rows = Mathf.Max(1, Mathf.FloorToInt((H + Gap) / (th + Gap)));
+                if (rows * cols >= n || cols >= 5) break;
+                cols++;
+            }
+            rows = Mathf.Min(rows, (n + cols - 1) / cols);
             int shown = Mathf.Min(n, rows * cols);
-            float tile = Mathf.Min((W - (cols - 1) * Gap) / cols, 270f);
-            float th = tile * 1.08f, total = rows * th + (rows - 1) * Gap;
+            float total = rows * th + (rows - 1) * Gap;
             for (int i = 0; i < shown; i++)
             {
                 var e = entries[i];
@@ -201,7 +211,7 @@ namespace Bascule.UI
                 Ui.Place(icon.rectTransform, 0.5f, 0.5f, 0, tile * 0.1f, tile * 0.62f, tile * 0.62f);
                 var name = Ui.Title(cell.transform, i == shown - 1 && shown < n ? "+" + (n - shown + 1) : e.Name, Mathf.RoundToInt(Mathf.Clamp(tile * 0.15f, 26f, 38f)));
                 Ui.Place(name.rectTransform, 0.5f, 0, 0, tile * 0.15f, tile - 20, tile * 0.24f);
-                cell.gameObject.AddComponent<PopIn>().Delay = 0.3f + i * Step;
+                PopIn.After(cell.gameObject, 0.3f + i * Step); // en même temps que son petit son (Tick)
             }
             _count = shown; _shown = 0; _t = -0.3f;
         }

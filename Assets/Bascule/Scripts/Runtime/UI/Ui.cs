@@ -678,20 +678,43 @@ namespace Bascule.UI
     /// <summary>Apparition élastique (écrans, fenêtres, récompenses).</summary>
     public sealed class PopIn : MonoBehaviour
     {
-        public float Delay;
+        /// <summary>Durée de l'apparition, en secondes.</summary>
+        public const float Duration = 0.38f;
+
+        /// <summary>
+        /// Attente avant d'apparaître, comptée en durées d'apparition (1 = <see cref="Duration"/> s). On la règle le plus
+        /// souvent juste après avoir ajouté le composant, donc après OnEnable : elle est alors reprise tout de suite
+        /// (sans cela l'attente était ignorée et tout apparaissait d'un coup).
+        /// </summary>
+        public float Delay
+        {
+            get => _delay;
+            set { _delay = value; if (_fresh) _t = -value; }
+        }
+        float _delay;
         float _t = -1f;
+        bool _fresh; // activé, pas encore animé : un réglage de Delay compte encore
+
+        /// <summary>Ajoute une apparition qui commence après <paramref name="seconds"/> secondes.</summary>
+        public static PopIn After(GameObject go, float seconds)
+        {
+            var p = go.AddComponent<PopIn>();
+            p.Delay = seconds / Duration;
+            return p;
+        }
 
         void OnEnable()
         {
             // « Animations réduites » : l'élément est là tout de suite, à sa taille.
             if (Juice.Calm) { _t = 1f; transform.localScale = Vector3.one; return; }
-            _t = -Delay; transform.localScale = Vector3.one * 0.01f;
+            _t = -Delay; _fresh = true; transform.localScale = Vector3.one * 0.01f;
         }
 
         void Update()
         {
             if (_t >= 1f) return;
-            _t += Time.unscaledDeltaTime / 0.38f;
+            _fresh = false;
+            _t += Time.unscaledDeltaTime / Duration;
             float x = Mathf.Clamp01(_t);
             // Courbe avec dépassement (ease-out-back).
             const float c1 = 1.9f, c3 = c1 + 1f;

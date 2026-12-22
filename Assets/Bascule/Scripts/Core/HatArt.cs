@@ -107,6 +107,25 @@ namespace Bascule.Core
             }, -1e5f, cy + (Math.Min(k, k - d) - fall) * r - 2f, 1e5f, 1e5f);
         }
 
+        /// <summary>
+        /// Nom de la coupe que <see cref="HairCut"/> applique pour ce chapeau sur cette coiffure : « 0 » quand le chapeau se
+        /// pose sur les cheveux sans rien couper (ou qu'il n'y a pas de chapeau). Deux chapeaux qui donnent le même nom
+        /// laissent le fond de la tête et les cheveux identiques : leurs images sont partagées (AvatarCatalog.ToHead).
+        /// À tenir à jour avec HairCut (vérifié par un test).
+        /// </summary>
+        public static string HairCutKey(Accessory hat, HairStyle hair)
+        {
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            // Ancienne tête : les taches de rousseur sont peintes sur le fond.
+            if (hat == Accessory.Freckles) return "r";
+            if (hair == HairStyle.Mohawk && hat == Accessory.Headband) return "b";
+            if (hat == Accessory.Astronaut) return "a";
+            if (IsHood(hat)) return "h";
+            if (!HatSeat(hat, BareSkull(hair), out float k, out float d, out float w)) return "0";
+            if (hair == HairStyle.Mohawk) return "m";
+            return "s" + k.ToString("0.###", inv) + "_" + d.ToString("0.###", inv) + "_" + w.ToString("0.###", inv);
+        }
+
         /// <summary>Bulle du casque d'astronaute : hauteur du centre et rayon, en rayons de tête.</summary>
         const float AstroY = 0.2f, AstroR = 1.45f;
 

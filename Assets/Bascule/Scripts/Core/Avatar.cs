@@ -784,13 +784,19 @@ namespace Bascule.Core
             // La barbe s'écarte d'une grande bouche, la moustache se creuse autour du nez.
             string beardFit = a.beard == 0 ? "" : $"-{a.nose}-{a.mouth}";
             layers += beardFit;
+            // Le fond et les cheveux ne dépendent du chapeau que par la coupe des cheveux sous son bord (HairCutKey) ; ni les
+            // lunettes ni la couleur du chapeau n'y sont dessinées. Changer de chapeau ne redessine donc, le plus souvent,
+            // que le calque des objets : c'est ce qui rend le changement immédiat dans Mon Basile.
+            // (Même forme de clé qu'avant, avec 0 à la place des lunettes et de la couleur : l'avatar de départ garde la sienne.)
+            string cut = HeadArtist.HairCutKey((Accessory)a.accessory, (HairStyle)a.hair);
+            string back = $"{a.skin}-{a.hair}-{a.hairColor}-{cut}-0-{a.beard}-{a.mark}-0-{a.face}-{a.nose}" + beardFit;
             // Objets : les branches et les sangles passent sous les mèches (la coiffure compte), et le nez rouge est posé devant les yeux.
             string worn = (a.eyewear != 0 ? "-c" + a.hair : "") + (a.mark == (int)Accessory.RedNose ? "-nez" : "");
             return new HeadDef
             {
                 Id = AvatarHeadBase + (int)(GameRng.HashSeed("avatar-" + layers + "-" + look.Key + "-" + look.BrowKey) % 900000000u),
-                LayerId = AvatarHeadBase + (int)(GameRng.HashSeed("calques-" + layers) % 900000000u),
-                HairId = AvatarHeadBase + (int)(GameRng.HashSeed($"cheveux-{a.hair}-{a.hairColor}-{a.accessory}") % 900000000u),
+                LayerId = AvatarHeadBase + (int)(GameRng.HashSeed("calques-" + back) % 900000000u),
+                HairId = AvatarHeadBase + (int)(GameRng.HashSeed($"cheveux-{a.hair}-{a.hairColor}-{cut}") % 900000000u),
                 AccId = AvatarHeadBase + (int)(GameRng.HashSeed($"objets-{a.accessory}-{a.eyewear}-{a.beard}-{a.hatColor}-{a.hairColor}-{a.face}-{a.skin}-{(a.accessory == 0 ? 0 : HeadArtist.HatFit((HairStyle)a.hair))}{beardFit}{worn}") % 900000000u),
                 NameFr = "Mon Basile", NameEn = "My Basile", Unlock = UnlockKind.Default,
                 Skin = Skins[Clamp(a.skin, Skins.Length)], Hair = (HairStyle)a.hair, HairColor = HairColors[Clamp(a.hairColor, HairColors.Length)],

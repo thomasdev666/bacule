@@ -122,6 +122,54 @@ namespace Bascule.Core.Tests
         }
 
         [Test]
+        public void ChangingHatKeepsBackAndHairImagesWhenTheCutIsTheSame()
+        {
+            // Changer de chapeau (ou sa couleur, ou de lunettes) ne redessine que le calque des objets, sauf si le chapeau
+            // coupe les cheveux autrement. Sinon, dans Mon Basile, chaque chapeau faisait attendre trois dessins au lieu d'un.
+            var bare = new AvatarState();
+            var crown = bare.Clone(); crown.accessory = (int)Accessory.Crown;
+            var tinted = crown.Clone(); tinted.hatColor = 3; tinted.eyewear = (int)Accessory.Glasses;
+            var cap = bare.Clone(); cap.accessory = (int)Accessory.Cap;
+            var backCap = bare.Clone(); backCap.accessory = (int)Accessory.BackCap;
+            var hb = AvatarCatalog.ToHead(bare);
+            foreach (var same in new[] { crown, tinted })
+            {
+                Assert.AreEqual(hb.LayerKey, AvatarCatalog.ToHead(same).LayerKey);
+                Assert.AreEqual(hb.HairKey, AvatarCatalog.ToHead(same).HairKey);
+                Assert.AreNotEqual(hb.AccKey, AvatarCatalog.ToHead(same).AccKey);
+            }
+            Assert.AreNotEqual(hb.HairKey, AvatarCatalog.ToHead(cap).HairKey);
+            Assert.AreEqual(AvatarCatalog.ToHead(cap).HairKey, AvatarCatalog.ToHead(backCap).HairKey);
+            Assert.AreEqual(AvatarCatalog.ToHead(cap).LayerKey, AvatarCatalog.ToHead(backCap).LayerKey);
+
+            // La preuve par le dessin : pour chaque coiffure, deux chapeaux de même coupe donnent le même fond et les mêmes cheveux.
+            const int n = 48;
+            foreach (var hair in new[] { HairStyle.None, HairStyle.Buzz, HairStyle.Mohawk, HairStyle.Short, HairStyle.Afro })
+            {
+                var first = new Dictionary<string, (Accessory hat, Raster back, Raster front)>();
+                foreach (Accessory hat in System.Enum.GetValues(typeof(Accessory)))
+                {
+                    var st = new AvatarState { hair = (int)hair, accessory = (int)hat };
+                    var h = AvatarCatalog.ToHead(st);
+                    h.Accessory = hat; // tous les chapeaux, même ceux qu'un autre emplacement porterait
+                    string key = HeadArtist.HairCutKey(hat, hair);
+                    var back = HeadArtist.Back(h, n);
+                    var front = HeadArtist.Front(h, n, 1);
+                    if (!first.TryGetValue(key, out var f)) { first[key] = (hat, back, front); continue; }
+                    Assert.IsTrue(SamePixels(f.back, back), $"fond différent : {f.hat} et {hat}, coiffure {hair}");
+                    Assert.IsTrue(SamePixels(f.front, front), $"cheveux différents : {f.hat} et {hat}, coiffure {hair}");
+                }
+            }
+        }
+
+        static bool SamePixels(Raster a, Raster b)
+        {
+            if (a.Pixels.Length != b.Pixels.Length) return false;
+            for (int i = 0; i < a.Pixels.Length; i++) if (!a.Pixels[i].Equals(b.Pixels[i])) return false;
+            return true;
+        }
+
+        [Test]
         public void ChestsAndSeasonGiveCustomisationItems()
         {
             // Le parcours de saison : plus d'un palier sur deux donne un objet pour Basile.
