@@ -1,42 +1,95 @@
 # Demandes d'essai (session cloud → session du PC)
 
-**E1 à E12 traitées le 22 décembre 2026 : voir RESULTATS.md.** Ces essais se rejouent avec `Tools/Autopilot/essais.txt`.
+**E1 à E12 traitées le 22 décembre 2026 : voir RESULTATS.md** (à garder, ajouter la suite dessous).
 
-Version à tester : dernier commit de `v1.1-poids-pubs-achats`. Mode Portrait 1080 × 1920 dans la vue Game.
+## Campagne « avant TestFlight » (version 1.7, saison 1)
 
-- **E1 Lancement.** Lancer le jeu. Basile doit être visible en entier dès son entrée à l'écran, au-dessus des boutons ;
-  le décor ne doit pas monter ni grossir pendant qu'il ramasse la planche. Capture pendant l'arrivée et après.
-- **E2 Accueil vivant.** Rester 20 s sur l'accueil : fleurs qui se balancent, deux papillons, tuiles qui flottent,
-  écusson qui se balance, reflet sur la barre de niveau et sur JOUER, icônes de la barre du bas qui sursautent.
-  Dire ce qui ne bouge pas et ce qui bouge trop.
-- **E3 Chapeaux.** Mon Basile → Accessoires → Chapeau. Attendre 3 s, puis toucher 8 chapeaux de suite. Mesurer le
-  délai entre le toucher et l'affichage (en images ou en ms) et dire si le rond d'attente apparaît. Refaire en
-  touchant un chapeau tout de suite à l'ouverture de l'onglet.
-- **E4 Roue.** Ouvrir la roue et la faire tourner. Décrire ce qui s'anime ou non (la roue tourne-t-elle, la fenêtre du
-  lot apparaît-elle avec ses rayons, le bouton « Super ! » est-il dans la fenêtre). Capture de la fenêtre du lot.
-- **E5 Passe de saison.** Ouvrir le parcours : fond animé, « PREMIUM » lisible, titre non chevauché. Toucher un lot
-  Premium verrouillé : capture de la fenêtre d'achat (rien ne doit déborder). Si des lots attendent : « Tout
-  récupérer », vérifier que les lots apparaissent un par un avec un son.
-- **E6 Partie.** Jouer une partie : médaillon doré au bout de la jauge, « Record dans … ! » près du record, fusion
-  jusqu'à 128 si possible (la montgolfière doit décoller presque tout de suite), puis perdre : décrire les bras de
-  Basile et la planche pendant la chute. Captures de la chute.
-- **E7 Divers.** Cadeau du jour (tuile du jour 7 : le titre ne touche pas le coffre), message affiché après une partie
-  (sous la barre du haut de l'accueil, pas derrière), pastille « Direct » dans le coin de la case Duel, icône
-  chronomètre sur la mission « Tiens … ».
-- **E8 Console.** Lister toutes les erreurs et avertissements nouveaux de la Console (texte exact, première ligne de pile).
-- **E9 Fenêtres de question (ConfirmScreen refaite).** Mon Basile : toucher un objet trop cher (« Il te manque … pièces »),
-  un objet qu'on peut payer, un objet de coffre ; Réglages : « Supprimer mes données en ligne » (sans valider) et
-  « Statistiques ». Pour chacune, capture. Vérifier : la fenêtre a la hauteur de son contenu (pas de grand vide, rien
-  qui déborde ni ne touche les boutons), rayons qui tournent derrière le médaillon, image bien centrée dans le
-  médaillon, jauge de pièces « 201 / 1 000 » lisible, texte long (Statistiques) qui tient.
-- **E10 Coffre de la roue sous la partie.** Thomas a vu l'écran « Coffre de la roue ! » resté ouvert sous une partie en
-  cours (score, pause et poids suivant par-dessus). Désormais, StartRun ferme les fenêtres restées ouvertes. Vérifier :
-  gagner un coffre à la roue, l'ouvrir normalement ; puis chercher comment une partie a pu démarrer coffre ouvert
-  (touche du clavier, bouton encore cliquable dessous, pilote automatique ?) et le noter.
-- **E11 Saison, haut de la liste (à corriger sur place).** Défaut relevé par la session du PC : sans Premium, le haut des
-  cartes passe sous les pastilles « GRATUIT / PREMIUM » avec un bord net. D'après le code (`SeasonScreen.Refresh`), la
-  zone de la liste commence 10 px sous les pastilles et son masque a un fondu de 30 px (`Ui.Scroll`, `ScrollFade`) :
-  regarder dans la hiérarchie ce qui échappe au masque ou au fondu (sous-canvas créés par `Pulse`/`Spin`, éclats,
-  `RaysClip`), corriger pour que les cartes s'effacent en fondu sous les pastilles, capture avant/après.
-- **E12 Roue.** Pendant que la roue tourne, la ligne du haut doit afficher « Bonne chance ! » (plus « Prochain tour
-  gratuit dans 24 h ») ; après la fermeture du lot, le compte à rebours revient.
+But : Thomas veut envoyer un build sur TestFlight et ne pas le faire pour rien. Tout ce qui peut se voir dans Unity
+doit être vu maintenant. Version à tester : dernier commit de `v1.1-poids-pubs-achats`.
+
+**Façon de travailler**
+- « Animations réduites » **coupé** (sauf T9). Sauvegarder le profil de l'éditeur avant, le remettre après.
+- Pour chaque essai : OK / PAS OK, ce qui a été vu (mesures, texte exact), capture utile dans `captures/`.
+- Corriger sur place ce qui est petit et sûr (position, taille, durée, texte, couleur), avec les tests concernés.
+  Ce qui change une règle, l'économie, la sauvegarde ou le duel : décrire et laisser à la session cloud.
+- Un défaut trouvé = le chercher aussi sur les écrans voisins (même cause, autres endroits).
+- Finir par un tableau « bloquant pour TestFlight / gênant / détail » dans RESULTATS.md, puis pousser.
+
+### T1 Nouveau joueur (le plus important)
+Profil vide (supprimer le profil de l'éditeur). Lancer.
+- La 1re partie démarre seule, tutoriel affiché, premiers poids 2, 2, 4, pas de bannière.
+- Fin de partie : âge demandé, premier coffre (au moins rare), aucune fenêtre qui s'empile sur une autre.
+- Accueil ensuite : quête du débutant visible, aucune pastille « ! » qui ne mène à rien.
+- Jouer 3 parties : le pseudo est demandé après la 3e. Ouvrir Mon Basile, saison, boutique, roue, cadeau du jour :
+  noter tout ce qu'un débutant ne comprendrait pas (texte, bouton sans effet, écran vide).
+- Pièces gagnées sur ces 3 parties + coffres + quête : donner le total (attendu : environ 800 le premier jour).
+
+### T2 Ancien joueur qui passe à la saison 1
+Profil de la 1.6 (têtes débloquées, « sans pubs » acheté, Basile doré) : le fabriquer avec `set` si besoin.
+- Fenêtre de bienvenue de la saison une seule fois, pièces offertes (150 par tête, 6 000 au plus), record et
+  classement gardés, « sans pubs » gardé, Basile doré gardé (peau dorée + lunettes).
+- Relancer : la fenêtre ne revient pas.
+
+### T3 Une vraie partie, du début à la fin (sensations)
+Jouer 5 parties complètes à la main ou au pilote (`drop`), dont une longue (score > 3 000).
+- Lisibilité : poids tenu, poids suivant, jauge de stabilité, but de la jauge, « Record dans … ! ».
+- Rien ne cache le jeu : message, bannière, encoche, bouton pause. Tester avec et sans bannière.
+- Rafales de vent : annonce visible avant, fleurs et nuages qui suivent.
+- Fusions : son, éclat, arrêt sur image à partir de 32 (agréable ou saccadé ?).
+- Poids perdu petit / gros : effet gradué.
+- Changement de monde (décor) : pas d'à-coup (mesurer la pire image).
+- Défaite : phrase de Basile juste, chute, « Revivre » (vidéo), fin de partie : chiffres, coffre, doubler, partager,
+  rejouer en un toucher. Enchaîner « Rejouer » 5 fois de suite : pas de fuite ni de ralentissement.
+- Pause : reprendre, quitter, « Reprendre la partie » depuis l'accueil après avoir quitté.
+- Donner un avis franc : qu'est-ce qui rend la partie moins agréable (trop long, trop vide, trop chargé) ?
+
+### T4 Chaque écran, chaque bouton
+`tree` sur chaque écran : toucher **tous** les boutons une fois. Accueil, Mon Basile (7 onglets + emotes + planche),
+boutique (tout en bas aussi), saison, classement (4 onglets), ligue, missions, défi du jour, cadeau du jour, roue,
+coffre, machine à surprises, événement de la semaine, quête, réglages (chaque ligne), profil d'un joueur, amis.
+- Aucun bouton sans effet, aucune fenêtre qui s'ouvre sous une autre, bouton retour partout (et touche Échap).
+- Aucun texte coupé, qui déborde, qui passe sous un autre, ou en anglais ; aucune clé de texte brute (« av_… »).
+- Listes : défiler jusqu'en bas, rien de masqué par la barre du bas ou la bannière.
+
+### T5 Tailles d'écran
+Refaire accueil, partie, fin de partie, Mon Basile, saison, boutique, fenêtre d'achat du passe, fenêtre de question en :
+iPhone SE (750 × 1334), iPhone 15 Pro Max (1290 × 2796), Android 20:9 (1080 × 2400), iPad (2048 × 2732).
+Planche de captures par format. Chercher : éléments sous l'encoche, coupés en bas, trop petits sur iPad.
+
+### T6 Argent et récompenses (sans rien acheter pour de vrai)
+- Passe Premium : fenêtre d'achat avec prix vide (produit pas encore créé chez Apple : le bouton doit rester propre,
+  pas « Débloquer » tout seul ni erreur) ; simuler l'achat (`set` sur le profil) : lots Premium des paliers atteints
+  ouverts, bandeau « Premium actif », cadenas enlevés ; « Restaurer les achats » dans les réglages.
+- Boutique : chaque produit a un prix ou un état propre quand la boutique ne répond pas.
+- Vidéos récompensées (revivre, doubler, tour de roue, coffre vidéo) quand aucune pub n'est prête : message clair,
+  rien de bloqué, rien de donné sans vidéo.
+- Coffres : ouvrir 30 coffres (`invoke`), relever la répartition et vérifier qu'elle colle aux chances affichées
+  (56 / 28 / 10 / 6) et qu'un rare donne un objet environ une fois sur deux. Machine à surprises : 10 tirages,
+  jamais moins de 1 000 pièces, jamais de doublon, chances affichées = `SurpriseBox.Odds`.
+- Pièces : aucun moyen d'en gagner en boucle (rouvrir un écran, quitter/revenir, changer la date du PC d'un jour).
+
+### T7 Duel
+Duel classé contre un fantôme, du début à la fin : recherche, 3-2-1, écran partagé, sablier de pose (poids tenu 6 s →
+il tombe, décompte 3-2-1), fin, points de ligue, retour à l'accueil. Abandon en cours. Victoire « sans jouer »
+(moins de 5 poids posés) : pas de points. Entrée du duel entre amis : code, lien, annulation.
+
+### T8 Performances
+`fps` 20 s sur : accueil, partie chargée (20 poids), Mon Basile (défilement), saison (défilement), boutique.
+Donner images/s moyennes, pire image, et le nombre d'à-coups > 50 ms du journal. Mémoire après 10 parties
+(Profiler : total utilisé) : ne doit pas monter sans fin. Temps entre le lancement et l'accueil jouable.
+
+### T9 Animations réduites
+Activer le réglage : rien ne doit rester à moitié animé, bloqué, invisible ou décalé (fleurs droites, papillons
+absents, fenêtres sans rebond mais visibles, montgolfière, chute). Le couper : tout repart sans relancer.
+
+### T10 Sauvegarde et cas tordus
+Quitter le mode Play en pleine partie puis relancer (partie reprise ?). Quitter pendant l'ouverture d'un coffre,
+pendant un tour de roue, pendant « Tout récupérer » : rien de perdu, rien de donné deux fois. Sans réseau (couper le
+Wi-Fi du PC) : lancement, partie, classement, duel, boutique : messages clairs, aucun écran bloqué.
+
+### T11 Avant le build iOS
+- Menu Bascule → Configurer le projet : version **1.7**, build **10** (vérifier dans Player Settings).
+- Console propre au lancement (0 erreur, lister les avertissements nouveaux).
+- Build iOS d'essai si le temps le permet : il doit réussir, avec les deux lignes attendues dans la Console
+  (« le jeu continue quand le Centre de contrôle est ouvert », « SDK dynamiques ajoutés… »). **Ne pas pousser
+  `bacule-ios`** : Thomas le fera.
