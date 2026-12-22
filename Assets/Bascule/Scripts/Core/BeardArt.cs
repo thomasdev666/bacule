@@ -78,7 +78,12 @@ namespace Bascule.Core
         static Shape BlushArea(FaceLook look, float cx, float cy, float r)
         {
             int g = look == null ? 0 : FaceGroup(look.Beard);
-            return g == 1 ? BeardCheeks(cx, cy, r).Grow(-0.05f * r) : g == 4 ? SideburnCheeks(cx, cy, r).Grow(-0.045f * r) : null;
+            if (g == 1) return BeardCheeks(cx, cy, r).Grow(-0.05f * r);
+            if (g != 4) return null;
+            // Favoris : le rose s'éteint en douceur avant les poils (bord fondu, pas de coupe nette).
+            var o = SideburnCheeks(cx, cy, r);
+            float soft = 0.13f * r;
+            return new Shape((x, y) => (o.D(x, y) + 0.03f * r) / soft + 1f, o.X0, o.Y0, o.X1, o.Y1);
         }
 
         // ================================================================== Poils
@@ -193,7 +198,7 @@ namespace Bascule.Core
         static Rgba BeardColor(Rgba hair)
         {
             float l = (0.3f * hair.r + 0.59f * hair.g + 0.11f * hair.b) / 255f;
-            return hair.Shade(0.86f + 0.13f * Math.Max(0f, Math.Min(1f, (l - 0.4f) / 0.35f)));
+            return hair.Shade(0.86f + 0.15f * Math.Max(0f, Math.Min(1f, (l - 0.4f) / 0.35f)));
         }
 
         // ================================================================== Moustaches
@@ -206,7 +211,7 @@ namespace Bascule.Core
                 case NoseShape.Small: return Shape.Oval(cx + 0.02f * r, cy - 0.13f * r, 0.1f * r, 0.085f * r);
                 case NoseShape.Button: return Shape.Circle(cx + 0.02f * r, cy - 0.12f * r, 0.115f * r);
                 case NoseShape.Wide: return Shape.Oval(cx + 0.02f * r, cy - 0.13f * r, 0.21f * r, 0.12f * r);
-                case NoseShape.Pointed: return Shape.Circle(cx + 0.05f * r, cy - 0.14f * r, 0.105f * r);
+                case NoseShape.Pointed: return Shape.Poly(cx - 0.035f * r, cy, cx + 0.115f * r, cy - 0.17f * r, cx - 0.05f * r, cy - 0.165f * r).Grow(0.04f * r);
                 case NoseShape.Long: return Shape.Oval(cx + 0.03f * r, cy - 0.1f * r, 0.105f * r, 0.19f * r);
                 case NoseShape.Line: return Shape.Circle(cx + 0.02f * r, cy - 0.13f * r, 0.1f * r);
                 default: return Shape.Oval(cx + 0.03f * r, cy - 0.13f * r, 0.15f * r, 0.12f * r);
@@ -369,14 +374,16 @@ namespace Bascule.Core
                 {
                     // Favoris : une patte de largeur régulière qui prolonge la mèche de tempe, longe la joue et finit en mèches.
                     void Side(float x, float y, out float ux, out float uy) { ux = -(x - cx) / r * 0.22f; uy = -0.8f; }
-                    var skinIn = SideburnCheeks(cx, cy, r);
+                    // Bord intérieur : la joue, jamais plus loin que 0,2 r du contour (patte régulière sur un visage large).
+                    var skinIn = Shape.Union(SideburnCheeks(cx, cy, r), face.Grow(R(-0.2f)));
                     for (int sd = -1; sd <= 1; sd += 2)
                     {
                         var side = Shape.Intersect(Shape.Subtract(face.Grow(R(0.045f)), skinIn), Shape.HalfPlane(-sd, 0, -sd * cx));
-                        var s = Shape.Intersect(side, Shape.HalfPlane(0, 1, Y(0.42f)));
-                        s = Shape.Intersect(s, Shape.HalfPlane(0, -1, -Y(-0.32f)));
+                        // Du haut de la tempe à la hauteur de la bouche, bout arrondi.
+                        var s = Shape.Intersect(side, Shape.Box(X(sd * 0.9f), Y(0.1f), R(0.4f), R(0.47f), R(0.2f)));
+                        // Trois petites mèches au bout, vers le bas et un peu vers la bouche.
                         for (int i = 0; i < 3; i++)
-                            s = Shape.Smooth(s, Leaf(X(sd * (0.86f - 0.075f * i)), Y(-0.46f + 0.045f * i), -sd * 0.2f, -0.98f, R(0.36f), R(0.065f)), R(0.02f));
+                            s = Shape.Smooth(s, Leaf(X(sd * (0.9f - 0.07f * i)), Y(-0.44f + 0.035f * i - (i == 1 ? 0.03f : 0f)), -sd * 0.26f, -0.966f, R(0.2f), R(0.05f)), R(0.03f));
                         Fur(img, s, face, c, r);
                         Strands(img, s, c, r, (uint)(28 + sd), Side, 34, R(0.13f), R(0.0085f));
                     }

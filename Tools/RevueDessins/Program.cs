@@ -6,6 +6,8 @@ var jobs = new List<(string name, Func<Raster> draw)>();
 void Add(string name, Action<HeadDef> edit, Expression e = Expression.Grin) => jobs.Add((name, () => { var h = Base(); edit(h); if (h.Look != null) h.Look.Beard = h.Beard; return HeadArtist.Portrait(h, N, e); }));
 FaceLook L(Action<FaceLook> f) { var l = new FaceLook(); f(l); return l; }
 foreach (Expression x in Enum.GetValues(typeof(Expression))) { var v = x; Add("xexpr_" + (int)v + "_" + v, h => { h.Hair = (int)v % 2 == 0 ? HairStyle.Short : HairStyle.Bangs; h.Look = L(l => { l.Brows = (int)v % 3 == 0 ? BrowShape.Normal : (int)v % 3 == 1 ? BrowShape.Thick : BrowShape.Arched; }); }, v); }
+// Contrôle : les gouttes de sueur avec chaque coiffure et chaque forme de visage.
+foreach (HairStyle s in Enum.GetValues(typeof(HairStyle))) { var v = s; Add("xsueur_" + ((int)v).ToString("00") + "_" + v, h => { h.Hair = v; h.Shape = (FaceShape)((int)v % 5); }, (int)v % 3 == 0 ? Expression.Effort : (int)v % 3 == 1 ? Expression.Grimace : Expression.Tense); }
 foreach (FaceShape s in Enum.GetValues(typeof(FaceShape))) { var v = s; Add("1forme_" + (int)v + "_" + v, h => { h.Shape = v; h.Hair = HairStyle.None; }); }
 foreach (NoseShape s in Enum.GetValues(typeof(NoseShape))) { var v = s; Add("2nez_" + (int)v + "_" + v, h => h.Nose = v); }
 foreach (EyeShape s in Enum.GetValues(typeof(EyeShape))) { var v = s; Add("3yeux_" + (int)v + "_" + v, h => h.Look = L(l => { l.Eyes = v; l.EyeColor = "#3A86FF"; })); }

@@ -61,9 +61,10 @@ namespace Bascule.Core
                     return Medallion(a, n, 0f, -0.1f, 0.84f, Expression.Calm);
                 // Yeux, sourcils, nez, bouche : un médaillon qui zoome sur la partie du visage.
                 case AvatarTab.Eyes: Bare(); a.eyes = it.Value; return Medallion(a, n, 0f, 0.2f, 0.8f, Expression.Calm);
-                case AvatarTab.Brows: Bare(); a.brows = it.Value; return Medallion(a, n, 0f, 0.42f, 0.74f, Expression.Calm);
-                case AvatarTab.Nose: Bare(); a.nose = it.Value; return Medallion(a, n, 0f, -0.14f, 0.52f, Expression.Sleepy);
-                case AvatarTab.Mouth: Bare(); a.mouth = it.Value; return Medallion(a, n, 0f, -0.5f, 0.62f, Expression.Grin);
+                case AvatarTab.Brows: Bare(); a.brows = it.Value; return Medallion(a, n, 0f, 0.3f, 0.67f, Expression.Calm);
+                // Le nez seul, en très gros plan : ni yeux ni paupières pour lui voler la vedette.
+                case AvatarTab.Nose: return NoseMedallion(a, it.Value, n);
+                case AvatarTab.Mouth: Bare(); a.mouth = it.Value; return Medallion(a, n, 0f, -0.42f, 0.53f, Expression.Grin);
                 case AvatarTab.Eyewear:
                 case AvatarTab.Accessory:
                     return AccessoryOnly(a, it, n);
@@ -308,6 +309,18 @@ namespace Bascule.Core
             return img;
         }
 
+        /// <summary>Médaillon du nez : même anneau que les autres médaillons, le nez seul sur la peau.</summary>
+        static Raster NoseMedallion(AvatarState a, int nose, int n)
+        {
+            var skin = Rgba.FromHex(AvatarCatalog.Skins[Math.Max(0, Math.Min(AvatarCatalog.Skins.Length - 1, a.skin))]);
+            var img = new Raster(n, n);
+            float c = n * 0.5f, rad = n * 0.46f, ring = n * 0.035f;
+            HeadArtist.NoseCloseUp(img, c, rad - ring * 0.5f, skin, (NoseShape)nose);
+            var disc = Shape.Circle(c, c, rad);
+            img.Fill(Shape.Subtract(disc, disc.Grow(-ring)), skin.Outline());
+            return img;
+        }
+
         static Raster Medallion(AvatarState a, int n, float ax, float ay, float k, Expression e)
         {
             // La tête est dessinée à la taille où la zone voulue fait juste la largeur de l'icône.
@@ -319,16 +332,27 @@ namespace Bascule.Core
             var skin = Rgba.FromHex(AvatarCatalog.Skins[Math.Max(0, Math.Min(AvatarCatalog.Skins.Length - 1, a.skin))]);
             var img = new Raster(n, n);
             float c = n * 0.5f, ring = n * 0.035f;
+            Rgba bg = skin.Shadow(0.82f), line = skin.Outline();
             for (int y = 0; y < n; y++)
                 for (int x = 0; x < n; x++)
                 {
                     float dx = x + 0.5f - c, dy = y + 0.5f - c, d = (float)Math.Sqrt(dx * dx + dy * dy);
                     if (d > rad + 1f) continue;
-                    int px = (int)(sx + dx * scale), py = (int)(sy + dy * scale);
-                    var p = px >= 0 && py >= 0 && px < big && py < big ? head.Pixels[py * big + px] : default;
-                    // Hors du visage, le médaillon garde la couleur de la peau assombrie (jamais de trou).
-                    if (p.a < 250) p = skin.Shadow(0.82f);
-                    if (d > rad - ring) p = skin.Outline();
+                    // Lecture lissée (entre quatre pixels) ; hors du visage, la peau assombrie (jamais de trou).
+                    float fx = sx + dx * scale - 0.5f, fy = sy + dy * scale - 0.5f;
+                    int x0 = (int)Math.Floor(fx), y0 = (int)Math.Floor(fy);
+                    float tx = fx - x0, ty = fy - y0, pr = 0, pg = 0, pb = 0;
+                    for (int j = 0; j < 2; j++)
+                        for (int i = 0; i < 2; i++)
+                        {
+                            int qx = x0 + i, qy = y0 + j;
+                            var q = qx >= 0 && qy >= 0 && qx < big && qy < big ? head.Pixels[qy * big + qx] : default;
+                            float w = (i == 0 ? 1f - tx : tx) * (j == 0 ? 1f - ty : ty), qa = q.a / 255f;
+                            pr += w * (q.r * qa + bg.r * (1f - qa)); pg += w * (q.g * qa + bg.g * (1f - qa)); pb += w * (q.b * qa + bg.b * (1f - qa));
+                        }
+                    // Anneau au bord intérieur fondu sur un pixel.
+                    float t = Math.Max(0f, Math.Min(1f, d - (rad - ring) + 0.5f));
+                    var p = new Rgba((byte)(pr + (line.r - pr) * t + 0.5f), (byte)(pg + (line.g - pg) * t + 0.5f), (byte)(pb + (line.b - pb) * t + 0.5f));
                     float edge = Math.Max(0f, Math.Min(1f, rad + 0.5f - d));
                     img.Pixels[y * n + x] = new Rgba(p.r, p.g, p.b, (byte)(255 * edge));
                 }

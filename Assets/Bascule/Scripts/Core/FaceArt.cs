@@ -18,11 +18,33 @@ namespace Bascule.Core
             switch (s)
             {
                 case FaceShape.Oval: return Shape.Smooth(skull, Shape.Ellipse(cx, cy - 0.44f * r, 0.62f * r, 0.64f * r), 0.3f * r);
-                case FaceShape.Square: return Shape.Smooth(skull, Shape.Box(cx, cy - 0.48f * r, 0.78f * r, 0.48f * r, 0.3f * r), 0.2f * r);
+                // Mâchoire aussi large que les pommettes : côtés presque droits de l'oreille au menton, deux angles nets.
+                case FaceShape.Square: return Shape.Smooth(skull, Shape.Box(cx, cy - 0.47f * r, 0.91f * r, 0.5f * r, 0.27f * r), 0.12f * r);
                 case FaceShape.Heart: return Shape.Smooth(skull, Shape.Ellipse(cx, cy - 0.56f * r, 0.4f * r, 0.56f * r), 0.36f * r);
                 case FaceShape.Chubby: return Shape.Smooth(skull, Shape.Ellipse(cx, cy - 0.34f * r, 1.05f * r, 0.62f * r), 0.25f * r);
                 default: return Shape.Smooth(skull, Shape.Ellipse(cx, cy - 0.36f * r, 0.84f * r, 0.62f * r), 0.25f * r);
             }
+        }
+
+        /// <summary>
+        /// Le nez seul, en gros plan sur un rond de peau (icône de l'onglet Nez) : rien d'autre ne lui vole la vedette.
+        /// Centre (c, c) ; rr = rayon qu'aurait la tête à cette échelle.
+        /// </summary>
+        internal static void NoseCloseUp(Raster img, float c, float rad, Rgba skin, NoseShape kind)
+        {
+            float rr = rad * 3.1f, cx = c - 0.03f * rr, cy = c + 0.17f * rr;
+            var disc = Shape.Circle(c, c, rad);
+            img.Fill(disc, skin);
+            // Volume de la joue : lumière en haut à gauche, ombre douce en bas, un peu de rose sur les côtés.
+            img.FillClipped(disc, Shape.Circle(c - 0.3f * rad, c + 0.35f * rad, 0.75f * rad), skin.Light(1.06f).WithAlpha(0.6f), 0.6f * rad);
+            img.FillClipped(disc, Shape.HalfPlane(0, 1, c - 0.55f * rad), skin.Shadow(0.8f).WithAlpha(0.45f), 0.5f * rad);
+            for (int sd = -1; sd <= 1; sd += 2)
+                img.FillClipped(disc, Shape.Ellipse(c + sd * 1.0f * rad, c - 0.25f * rad, 0.26f * rad, 0.24f * rad), Blush.WithAlpha(0.3f), 0.45f * rad);
+            // Ombre portée du nez sur la peau, puis le nez, puis un petit sourire dessous.
+            if (kind != NoseShape.Line)
+                img.FillClipped(disc, NoseSpace(cx, cy, rr, kind).Move(0.022f * rr, -0.035f * rr), skin.Shadow(0.62f).WithAlpha(0.55f), 0.06f * rr);
+            DrawNose(img, cx, cy, rr, rr / 0.29f, skin, kind);
+            img.Fill(Shape.Arc(c, c - 0.38f * rad, 0.34f * rad, 222f, 318f, 0.055f * rad), Ink.WithAlpha(0.85f));
         }
 
         static void DrawNose(Raster img, float cx, float cy, float r, float sz, Rgba skin, NoseShape kind)
@@ -47,9 +69,14 @@ namespace Bascule.Core
                     Toon.Part(img, Shape.Ellipse(cx + 0.02f * r, cy - 0.13f * r, 0.21f * r, 0.12f * r), skin.Shade(1.03f), sz * 0.34f, soft);
                     break;
                 case NoseShape.Pointed:
-                    img.Fill(Shape.Ellipse(cx + 0.1f * r, cy - 0.23f * r, 0.11f * r, 0.05f * r), under, r * 0.05f);
-                    Toon.Part(img, Shape.Tapered(cx - 0.02f * r, cy + 0.06f * r, 0.035f * r, cx + 0.07f * r, cy - 0.15f * r, 0.095f * r), skin.Shade(1.03f), sz * 0.3f, soft);
+                {
+                    // Nez pointu : une arête courte qui finit en vraie pointe, tournée d'un côté, son ombre dessous.
+                    var tip = Shape.Poly(cx - 0.035f * r, cy + 0.0f * r, cx + 0.115f * r, cy - 0.17f * r, cx - 0.05f * r, cy - 0.165f * r).Grow(0.04f * r);
+                    img.Fill(Shape.Ellipse(cx + 0.06f * r, cy - 0.225f * r, 0.12f * r, 0.04f * r), under, r * 0.05f);
+                    Toon.Part(img, tip, skin.Shade(1.03f), sz * 0.3f, soft);
+                    img.Fill(Shape.Capsule(cx - 0.045f * r, cy - 0.2f * r, cx + 0.1f * r, cy - 0.205f * r, 0.012f * r), skin.Shadow(0.6f).WithAlpha(0.5f), r * 0.03f);
                     break;
+                }
                 case NoseShape.Long:
                     img.Fill(Shape.Ellipse(cx + 0.05f * r, cy - 0.27f * r, 0.11f * r, 0.05f * r), under, r * 0.05f);
                     Toon.Part(img, Shape.Ellipse(cx + 0.03f * r, cy - 0.1f * r, 0.105f * r, 0.19f * r), skin.Shade(1.03f), sz * 0.3f, soft);

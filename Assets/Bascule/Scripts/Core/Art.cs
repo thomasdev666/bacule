@@ -268,19 +268,20 @@ namespace Bascule.Core
                 case Expression.Tense:
                     Eyes(EyeKind.Worried, EyeKind.Worried, 0, 0.07f); Brows(0.04f, 0.55f);
                     WavyMouth(img, cx, my + 0.06f * r, r, lip);
-                    Drop(img, cx + 0.86f * r, cy + 0.55f * r, r, 1f);
+                    // La goutte est sur la joue, à côté de l'œil : là, aucune coiffure ne la cache.
+                    Drop(img, cx + 0.71f * r, cy - 0.17f * r, r, 0.9f);
                     break;
                 case Expression.Grimace:
                     Eyes(EyeKind.Squeeze, EyeKind.Squeeze); Brows(-0.04f, -0.5f); Cheeks(0.55f);
                     Teeth(img, cx, my + 0.02f * r, 0.36f * r * ms, 0.17f * r * ms, r, mouth, lip);
-                    Drop(img, cx + 0.88f * r, cy + 0.5f * r, r, 1.1f);
-                    Drop(img, cx - 0.9f * r, cy + 0.3f * r, r, 0.8f);
+                    Drop(img, cx + 0.7f * r, cy - 0.08f * r, r, 1f);
+                    Drop(img, cx - 0.71f * r, cy - 0.2f * r, r, 0.75f);
                     break;
                 case Expression.Effort:
                     Eyes(EyeKind.Closed, EyeKind.Closed); Brows(-0.06f, -0.7f); Cheeks(0.75f);
                     Teeth(img, cx, my + 0.02f * r, 0.3f * r * ms, 0.14f * r * ms, r, mouth, lip);
-                    Drop(img, cx + 0.9f * r, cy + 0.58f * r, r, 1.2f);
-                    Drop(img, cx - 0.86f * r, cy + 0.45f * r, r, 0.9f);
+                    Drop(img, cx + 0.7f * r, cy - 0.08f * r, r, 1.05f);
+                    Drop(img, cx - 0.71f * r, cy - 0.2f * r, r, 0.85f);
                     // Veine de l'effort sur le front.
                     img.Fill(Shape.Arc(cx + 0.5f * r, cy + 0.68f * r, 0.08f * r, 200f, 340f, 0.04f * r), Accent.WithAlpha(0.8f));
                     img.Fill(Shape.Arc(cx + 0.5f * r, cy + 0.56f * r, 0.08f * r, 20f, 160f, 0.04f * r), Accent.WithAlpha(0.8f));
