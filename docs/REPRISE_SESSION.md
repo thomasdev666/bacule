@@ -3,6 +3,10 @@
 Note de passage pour Claude Code lancé **sur l'ordinateur de Thomas** (appli Claude de bureau, dossier `Documents\bacule`).
 La session d'avant tournait dans le cloud : elle ne pouvait ni ouvrir Unity ni voir le jeu tourner.
 
+## Travail à deux sessions
+La session cloud continue d'écrire le code. Le rôle de la session du PC est décrit dans `docs/essais/README.md` :
+faire les essais de `docs/essais/DEMANDES.md` dans Unity et pousser `docs/essais/RESULTATS.md`.
+
 ## Où en est le code
 - Branche de travail : `v1.1-poids-pubs-achats` (tout est poussé). Lire `CLAUDE.md` d'abord.
 - Projet Unity : `%USERPROFILE%\Downloads\Bascule_V20.5\Bascule` (Unity 6000.0, version corrigée 58f2 ou plus récente).
