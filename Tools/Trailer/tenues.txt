@@ -1,0 +1,52 @@
+# nom;emote;visage;images;images par seconde;champs de AvatarState
+# Emote « Walk » : un cycle de marche. Emote « Balance » : la pose du jeu, une image par degré de planche.
+# --- La balade : Basile et deux amis, tout simples
+depart_marche;Walk;Calm;8;15;
+depart;Standing;Surprised;1;15;
+depart_bras;Victory;;1;15;
+amie_marche;Walk;;8;15;skin=6,hair=7,hairColor=1,top=0,topColor=3
+amie;Standing;Surprised;1;15;skin=6,hair=7,hairColor=1,top=0,topColor=3
+ami_marche;Walk;;8;15;skin=1,hair=6,hairColor=4,top=0,topColor=5,bottom=1
+ami;Standing;Surprised;1;15;skin=1,hair=6,hairColor=4,top=0,topColor=5,bottom=1
+# --- Après le coffre : les mêmes, avec leur nouveau style
+heros;Hero;;40;15;accessory=71,eyewear=74,top=41,topColor=5,bottom=6,bottomColor=6,shoe=7
+heros_fete;Victory;;1;15;accessory=71,eyewear=74,top=41,topColor=5,bottom=6,bottomColor=6,shoe=7
+heros_marche;Walk;;8;15;accessory=71,eyewear=74,top=41,topColor=5,bottom=6,bottomColor=6,shoe=7
+heros_debout;Standing;Surprised;1;15;accessory=71,eyewear=74,top=41,topColor=5,bottom=6,bottomColor=6,shoe=7
+amie_style;Peace;;40;15;skin=6,hair=7,hairColor=1,eyewear=37,top=35,bottom=0,bottomColor=3,shoe=5,shoeColor=3
+amie_fete;Victory;;1;15;skin=6,hair=7,hairColor=1,eyewear=37,top=35,bottom=0,bottomColor=3,shoe=5,shoeColor=3
+amie_style_marche;Walk;;8;15;skin=6,hair=7,hairColor=1,eyewear=37,top=35,bottom=0,bottomColor=3,shoe=5,shoeColor=3
+amie_debout;Standing;Surprised;1;15;skin=6,hair=7,hairColor=1,eyewear=37,top=35,bottom=0,bottomColor=3,shoe=5,shoeColor=3
+ami_style;Dab;;40;15;skin=1,hair=6,hairColor=4,accessory=22,mark=50,top=11,topColor=8,shoe=4,shoeColor=12
+ami_fete;Victory;;1;15;skin=1,hair=6,hairColor=4,accessory=22,mark=50,top=11,topColor=8,shoe=4,shoeColor=12
+ami_style_marche;Walk;;8;15;skin=1,hair=6,hairColor=4,accessory=22,mark=50,top=11,topColor=8,shoe=4,shoeColor=12
+ami_debout;Standing;Surprised;1;15;skin=1,hair=6,hairColor=4,accessory=22,mark=50,top=11,topColor=8,shoe=4,shoeColor=12
+# --- Le duel au fond des bois : la pose du jeu, de -16 à +16 degrés
+viking_jeu;Balance;;33;1;skin=1,hair=6,hairColor=4,accessory=15,beard=29,top=1,topColor=9,bottom=5,bottomColor=9,shoe=2
+ninja_jeu;Balance;;33;1;skin=3,hair=1,hairColor=1,accessory=72,top=36,bottom=3,bottomColor=6,shoe=0,shoeColor=6
+viking_perdu;Shrug;Sad;1;15;skin=1,hair=6,hairColor=4,accessory=15,beard=29,top=1,topColor=9,bottom=5,bottomColor=9,shoe=2
+# --- La bande : pose d'arrivée et pose de fête
+cowboy;Crossed;;1;15;skin=3,hair=1,hairColor=1,accessory=53,beard=27,top=6,topColor=1,bottom=2,bottomColor=10,shoe=2,shoeColor=9
+cowboy_fete;Victory;;1;15;skin=3,hair=1,hairColor=1,accessory=53,beard=27,top=6,topColor=1,bottom=2,bottomColor=10,shoe=2,shoeColor=9
+pirate;Strong;;1;15;skin=4,hair=6,hairColor=1,accessory=14,eyewear=39,beard=28,top=18,bottom=1,bottomColor=6,shoe=2
+pirate_fete;Victory;;1;15;skin=4,hair=6,hairColor=1,accessory=14,eyewear=39,beard=28,top=18,bottom=1,bottomColor=6,shoe=2
+magicien;Wave;;1;15;hair=6,hairColor=8,accessory=20,beard=65,top=12,topColor=7,shoe=3
+magicien_fete;Victory;;1;15;hair=6,hairColor=8,accessory=20,beard=65,top=12,topColor=7,shoe=3
+astronaute;Salute;;1;15;skin=1,hair=1,accessory=21,top=10,bottom=1,shoe=6
+astronaute_fete;Victory;;1;15;skin=1,hair=1,accessory=21,top=10,bottom=1,shoe=6
+chef;Peace;;1;15;skin=2,hair=3,hairColor=1,accessory=16,beard=7,top=5,topColor=0,bottom=1,bottomColor=6,shoe=3
+chef_fete;Victory;;1;15;skin=2,hair=3,hairColor=1,accessory=16,beard=7,top=5,topColor=0,bottom=1,bottomColor=6,shoe=3
+viking;Strong;;1;15;skin=1,hair=6,hairColor=4,accessory=15,beard=29,top=1,topColor=9,bottom=5,bottomColor=9,shoe=2
+viking_fete;Victory;;1;15;skin=1,hair=6,hairColor=4,accessory=15,beard=29,top=1,topColor=9,bottom=5,bottomColor=9,shoe=2
+roi;Hero;;1;15;skin=6,hair=14,hairColor=1,accessory=5,eyewear=2,top=13,bottom=6,bottomColor=6,shoe=7
+roi_fete;Victory;;1;15;skin=6,hair=14,hairColor=1,accessory=5,eyewear=2,top=13,bottom=6,bottomColor=6,shoe=7
+chat;Heart;;1;15;skin=5,hair=8,hairColor=6,accessory=17,mark=51,eyes=3,top=15,topColor=7,bottom=4,bottomColor=7,shoe=4,shoeColor=7
+chat_fete;Victory;;1;15;skin=5,hair=8,hairColor=6,accessory=17,mark=51,eyes=3,top=15,topColor=7,bottom=4,bottomColor=7,shoe=4,shoeColor=7
+licorne;Victory;;1;15;hair=6,hairColor=7,accessory=22,mark=50,eyes=6,eyeColor=7,top=11,topColor=8,shoe=4,shoeColor=12
+licorne_fete;Victory;;1;15;hair=6,hairColor=7,accessory=22,mark=50,eyes=6,eyeColor=7,top=11,topColor=8,shoe=4,shoeColor=12
+ninja;Crossed;;1;15;skin=3,hair=1,hairColor=1,accessory=72,top=36,bottom=3,bottomColor=6,shoe=0,shoeColor=6
+ninja_fete;Victory;;1;15;skin=3,hair=1,hairColor=1,accessory=72,top=36,bottom=3,bottomColor=6,shoe=0,shoeColor=6
+chevalier;Salute;;1;15;skin=2,accessory=69,top=14,bottom=1,bottomColor=6,shoe=2
+chevalier_fete;Victory;;1;15;skin=2,accessory=69,top=14,bottom=1,bottomColor=6,shoe=2
+dragon;Dab;;1;15;skin=4,hair=1,hairColor=1,accessory=70,mark=77,top=45,bottom=3,bottomColor=4,shoe=6,shoeColor=3
+dragon_fete;Victory;;1;15;skin=4,hair=1,hairColor=1,accessory=70,mark=77,top=45,bottom=3,bottomColor=4,shoe=6,shoeColor=3
