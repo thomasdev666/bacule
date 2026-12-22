@@ -37,7 +37,7 @@ def rewards(track):
         for it in bz.ITEMS:
             if it["unlock"] == track and it["unlockValue"] == t:
                 item = it
-        coins = (1000 if t % 10 == 0 else 600 if t % 5 == 0 else 250) if premium else (400 if t % 5 == 0 else 150 if t % 2 == 0 else 100)
+        coins = (1000 if t % 10 == 0 else 600 if t % 5 == 0 else 250) if premium else (250 if t % 5 == 0 else 100 if t % 2 == 0 else 60)
         out.append((t, item, 0 if item else coins))
     return out
 

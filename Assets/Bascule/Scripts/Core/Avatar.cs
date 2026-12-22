@@ -811,7 +811,7 @@ namespace Bascule.Core
             {
                 string item = null;
                 foreach (var it in AvatarCatalog.All) if (it.Unlock == track && it.UnlockValue == t) item = it.Key;
-                int coins = premium ? (t % 10 == 0 ? 1000 : t % 5 == 0 ? 600 : 250) : (t % 5 == 0 ? 400 : t % 2 == 0 ? 150 : 100);
+                int coins = premium ? (t % 10 == 0 ? 1000 : t % 5 == 0 ? 600 : 250) : (t % 5 == 0 ? 250 : t % 2 == 0 ? 100 : 60);
                 l.Add(new Reward { Tier = t, Item = item, Coins = item != null ? 0 : coins });
             }
             return l;

@@ -12,7 +12,7 @@ namespace Bascule.Core
     public class EconomyTuning
     {
         /// <summary>Pièces gagnées par partie = score / scorePerCoin.</summary>
-        public int scorePerCoin = 40;
+        public int scorePerCoin = 90;
         /// <summary>XP par partie = xpPerGame + score / scorePerXp.</summary>
         public int xpPerGame = 10;
         public int scorePerXp = 10;
@@ -21,9 +21,9 @@ namespace Bascule.Core
         public int levelXpStep = 50;
         /// <summary>Pièces offertes au passage du niveau n = levelCoinsBase + levelCoinsStep × n.</summary>
         public int levelCoinsBase = 40;
-        public int levelCoinsStep = 8;
+        public int levelCoinsStep = 4;
         /// <summary>Cadeau du jour, jour 1 à 7 de suite (un jour manqué : on repart au jour 1) : pièces de chaque jour.</summary>
-        public int[] dailyGift = { 50, 0, 120, 0, 200, 0, 300 };
+        public int[] dailyGift = { 40, 0, 80, 0, 120, 0, 200 };
         /// <summary>
         /// Objet du jour, en plus des pièces : "coins" (rien de plus), "chest" (un coffre), "ticket" (une ouverture
         /// gratuite de la machine à surprises), "plank" (la prochaine planche qu'on n'a pas ; sinon des pièces).
@@ -36,13 +36,13 @@ namespace Bascule.Core
         /// </summary>
         public string[] dailyGiftWeeks =
         {
-            "coins:50|chest|coins:120|ticket|coins:200|chest|plank:300",
-            "coins:80|ticket|coins:150|chest|coins:250|ticket|head:200",
-            "chest|coins:100|ticket|coins:200|chest|coins:300|chest:500",
-            "coins:100|chest|ticket|coins:250|chest|coins:350|head:300",
+            "coins:40|chest|coins:80|ticket|coins:120|chest|plank:200",
+            "coins:50|ticket|coins:100|chest|coins:150|ticket|head:150",
+            "chest|coins:60|ticket|coins:120|chest|coins:200|chest:300",
+            "coins:60|chest|ticket|coins:150|chest|coins:220|head:200",
         };
         /// <summary>Bonus quand les 3 missions du jour sont faites.</summary>
-        public int missionsBonus = 100;
+        public int missionsBonus = 60;
         public int missionXp = 40;
     }
 
@@ -72,8 +72,8 @@ namespace Bascule.Core
         public int adsForExclusivePlank = 8;
         public int adChestsPerDay = 3;
         /// <summary>Pièces gratuites en vidéo dans la boutique.</summary>
-        public int freeCoinsPerDay = 5;
-        public int freeCoinsAmount = 60;
+        public int freeCoinsPerDay = 3;
+        public int freeCoinsAmount = 50;
         /// <summary>Après N pubs imposées vues, on propose une fois de les retirer (achat).</summary>
         public int removeAdsHintAfter = 4;
         /// <summary>Offre de départ : proposée après N parties, valable offerHours heures.</summary>
@@ -474,21 +474,21 @@ namespace Bascule.Core
             var m = new Mission { kind = kind };
             switch (kind)
             {
-                case MissionKind.PlayGames: m.target = 3 + (int)(r * 3); m.reward = 50; break;
-                case MissionKind.ScoreInGame: m.target = Round((int)(bestRef * (0.55f + 0.3f * r)), 100); m.reward = 80; break;
-                case MissionKind.TotalScore: m.target = Round((int)(bestRef * (2.2f + 1.5f * r)), 500); m.reward = 70; break;
-                case MissionKind.Merges: m.target = Round(30 + (int)(r * 40) + level * 2, 5); m.reward = 60; break;
+                case MissionKind.PlayGames: m.target = 3 + (int)(r * 3); m.reward = 30; break;
+                case MissionKind.ScoreInGame: m.target = Round((int)(bestRef * (0.55f + 0.3f * r)), 100); m.reward = 50; break;
+                case MissionKind.TotalScore: m.target = Round((int)(bestRef * (2.2f + 1.5f * r)), 500); m.reward = 40; break;
+                case MissionKind.Merges: m.target = Round(30 + (int)(r * 40) + level * 2, 5); m.reward = 35; break;
                 case MissionKind.MakeValue: m.target = best >= 2500 || level >= 8 ? (r < 0.5f ? 64 : 32) : (r < 0.5f ? 32 : 16); m.reward = m.target >= 64 ? 90 : 60; break;
                 case MissionKind.Combo: m.target = level >= 5 && r < 0.5f ? 4 : 3; m.reward = m.target >= 4 ? 100 : 60; break;
                 case MissionKind.SurviveGusts: m.target = r < 0.6f ? 2 : 3; m.reward = m.target >= 3 ? 130 : 100; break;
                 case MissionKind.HoldSeconds: m.target = level >= 8 ? (r < 0.5f ? 150 : 180) : (r < 0.5f ? 90 : 120); m.reward = m.target >= 150 ? 90 : 70; break;
-                case MissionKind.CleanScore: m.target = Round((int)(bestRef * (0.3f + 0.15f * r)), 100); m.reward = 90; break;
-                case MissionKind.PlayDaily: m.target = 1; m.reward = 60; break;
+                case MissionKind.CleanScore: m.target = Round((int)(bestRef * (0.3f + 0.15f * r)), 100); m.reward = 55; break;
+                case MissionKind.PlayDaily: m.target = 1; m.reward = 35; break;
                 case MissionKind.PlayDuels: m.target = r < 0.5f ? 1 : 2; m.reward = m.target >= 2 ? 90 : 60; break;
                 case MissionKind.WinDuels: m.target = r < 0.6f ? 1 : 2; m.reward = m.target >= 2 ? 140 : 90; break;
-                case MissionKind.NoHeartLost: m.target = Round((int)(bestRef * (0.3f + 0.2f * r)), 100); m.reward = 80; break;
-                case MissionKind.NearMiss: m.target = 90; m.reward = 90; break;
-                case MissionKind.Balloon: m.target = 1; m.reward = 150; break;
+                case MissionKind.NoHeartLost: m.target = Round((int)(bestRef * (0.3f + 0.2f * r)), 100); m.reward = 50; break;
+                case MissionKind.NearMiss: m.target = 90; m.reward = 55; break;
+                case MissionKind.Balloon: m.target = 1; m.reward = 90; break;
             }
             return m;
         }

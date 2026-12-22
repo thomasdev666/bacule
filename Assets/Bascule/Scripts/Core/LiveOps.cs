@@ -36,9 +36,9 @@ namespace Bascule.Core
 
         public static readonly Step[] Steps =
         {
-            new Step { Index = 0, Key = "quest_s1", Target = 1, Reward = Kind.Coins, Coins = 150 },
+            new Step { Index = 0, Key = "quest_s1", Target = 1, Reward = Kind.Coins, Coins = 300 },
             new Step { Index = 1, Key = "quest_s2", Target = 500, Reward = Kind.Chest },
-            new Step { Index = 2, Key = "quest_s3", Target = 5, Reward = Kind.Plank, Coins = 300 },
+            new Step { Index = 2, Key = "quest_s3", Target = 5, Reward = Kind.Plank, Coins = 400 },
         };
 
         public const int BambooPlank = 1;
@@ -146,7 +146,7 @@ namespace Bascule.Core
         };
 
         public static readonly float[] TierFractions = { 1f / 3f, 2f / 3f, 1f };
-        public const int TierCoins = 150, OwnedHeadCoins = 800;
+        public const int TierCoins = 100, OwnedHeadCoins = 500;
 
         static readonly DateTime Epoch = new DateTime(2024, 1, 1); // un lundi
 
@@ -343,16 +343,16 @@ namespace Bascule.Core
     {
         public const double Cooldown = 24 * 3600;
         public const int AdSpinsPerDay = 2;
-        public const int BoostGames = 3, BoostMax = 9, JackpotCoins = 1500, ShieldCoins = 150;
+        public const int BoostGames = 3, BoostMax = 9, JackpotCoins = 1000, ShieldCoins = 100;
 
         /// <summary>Les parts, dans l'ordre des aiguilles d'une montre à partir du haut.</summary>
         public static readonly WheelSlot[] Slots =
         {
-            new WheelSlot { Kind = WheelPrize.Coins, Coins = 50, Weight = 24, Color = "#FFB703" },
+            new WheelSlot { Kind = WheelPrize.Coins, Coins = 30, Weight = 24, Color = "#FFB703" },
             new WheelSlot { Kind = WheelPrize.Chest, Weight = 13, Color = "#A66CFF" },
-            new WheelSlot { Kind = WheelPrize.Coins, Coins = 100, Weight = 20, Color = "#4A9BFF" },
+            new WheelSlot { Kind = WheelPrize.Coins, Coins = 60, Weight = 20, Color = "#4A9BFF" },
             new WheelSlot { Kind = WheelPrize.Ticket, Weight = 7, Color = "#FF5A5F" },
-            new WheelSlot { Kind = WheelPrize.Coins, Coins = 250, Weight = 12, Color = "#5BD16E" },
+            new WheelSlot { Kind = WheelPrize.Coins, Coins = 150, Weight = 12, Color = "#5BD16E" },
             new WheelSlot { Kind = WheelPrize.Shield, Weight = 8, Color = "#2EC4A6" },
             new WheelSlot { Kind = WheelPrize.Boost, Weight = 13, Color = "#FF8A3D" },
             new WheelSlot { Kind = WheelPrize.Jackpot, Weight = 3, Color = "#3D3B5C" },

@@ -30,7 +30,7 @@ namespace Bascule.Core
         public static readonly int[] TierOdds = { 60, 25, 9, 6 };
 
         /// <summary>Pièces de chaque rareté : de min à max, par pas (Légendaire : en plus de la tête).</summary>
-        static readonly int[,] TierCoins = { { 60, 110, 10 }, { 150, 230, 10 }, { 280, 400, 20 }, { 100, 150, 10 } };
+        static readonly int[,] TierCoins = { { 40, 70, 10 }, { 90, 140, 10 }, { 170, 250, 20 }, { 60, 90, 10 } };
 
         /// <summary>Une partie terminée fait avancer le coffre ; renvoie le contenu s'il s'ouvre.</summary>
         /// <summary>Parties pour remplir le coffre : le tout premier s'ouvre dès la première partie (rapport 1.3).</summary>
@@ -118,7 +118,7 @@ namespace Bascule.Core
     /// <summary>Objectif de la partie : environ 60 % du record, arrondi ; l'atteindre rapporte des pièces.</summary>
     public static class RunGoal
     {
-        public const int Reward = 25;
+        public const int Reward = 15;
 
         public static int For(Profile p)
         {
