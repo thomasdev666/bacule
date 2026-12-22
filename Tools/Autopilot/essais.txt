@@ -1,0 +1,113 @@
+# Essais de docs/essais/DEMANDES.md (E1 à E8), joués par le pilote dans Unity.
+# Le profil de l'éditeur est modifié (tour de roue, lots récupérés) : le sauvegarder avant, le remettre après.
+
+mark E1 lancement
+burst E1_lancement 12 0.4
+wait 1.5
+
+mark E2 accueil
+# Animations normales (le profil de test avait « Animations réduites »).
+set Profile.settings.reducedMotion false
+call ApplySettings false
+wait 0.5
+burst E2_accueil 4 0.3
+fps 4
+
+mark E3 chapeaux
+call ShowAvatar
+wait 1
+tap Onglet_3
+wait 0.15
+tap Chapeau
+tap Casquette
+burst E3_a_casquette 5 0.08
+wait 3
+tap Bonnet
+burst E3_b_bonnet 5 0.08
+tap Toque
+burst E3_c_toque 5 0.08
+tap Pirate
+burst E3_d_pirate 5 0.08
+tap Oreilles de chat
+burst E3_e_oreilles 5 0.08
+tap Haut-de-forme
+burst E3_f_hautdeforme 5 0.08
+fps 2
+call GoHome
+wait 0.5
+
+mark E4 roue
+set Profile.wheel.lastFree -1000000000000
+call ShowWheel
+wait 1
+shot E4_a_roue
+tap GO
+burst E4_b_tour 14 0.3
+wait 2
+shot E4_c_lot
+tree
+tap Super
+wait 1
+shot E4_d_apres
+call GoHome
+wait 0.5
+
+mark E5 saison
+call ShowSeason
+wait 1
+burst E5_a_fond 3 0.5
+tap ToutRecuperer
+burst E5_b_lots 10 0.2
+wait 1.5
+shot E5_c_lots_fin
+tree
+tap Super
+wait 0.6
+eval Profile.seasonPass
+set Profile.seasonPass 0
+call ShowSeason
+wait 1
+shot E5_d_sans_premium
+call OfferSeasonPass
+wait 1.2
+shot E5_e_offre
+tap Plus tard
+wait 0.5
+call GoHome
+wait 0.5
+
+mark E7 cadeau
+set Profile.gift.lastDay 2026-12-21
+set Profile.gift.streak 6
+call GoHome
+wait 1.2
+shot E7_a_cadeau
+tree
+call GoHome
+wait 0.5
+
+mark E6 partie
+call Play Infinite
+wait 2.5
+shot E6_a_debut
+drop 0.5
+wait 1.2
+drop 0.5
+wait 1.2
+drop 0.5
+wait 1.2
+shot E6_b_jauge
+drop 0.12
+wait 1.2
+drop 0.12
+wait 1.2
+drop 0.1
+wait 1.2
+drop 0.1
+wait 1.2
+drop 0.1
+wait 0.4
+burst E6_c_chute 16 0.22
+wait 2
+shot E6_d_fin
+tree

@@ -16,8 +16,17 @@ namespace Bascule
     /// <summary>Doigt ou souris, avec l'ancien et le nouveau système d'entrée de Unity.</summary>
     public static class PointerInput
     {
+#if UNITY_EDITOR
+        /// <summary>Doigt simulé par le pilote d'essais (<see cref="Autopilot"/>, éditeur seulement).</summary>
+        internal static bool FakeActive, FakePressed, FakeHeld, FakeReleased;
+        internal static Vector2 FakePos;
+#endif
+
         public static bool Read(out Vector2 position, out bool pressed, out bool held, out bool released)
         {
+#if UNITY_EDITOR
+            if (FakeActive) { position = FakePos; pressed = FakePressed; held = FakeHeld; released = FakeReleased; return true; }
+#endif
 #if BASCULE_INPUTSYSTEM && ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
             var p = UnityEngine.InputSystem.Pointer.current;
             if (p == null) { position = default; pressed = held = released = false; return false; }

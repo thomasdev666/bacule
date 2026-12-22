@@ -1,5 +1,7 @@
 # Demandes d'essai (session cloud → session du PC)
 
+**E1 à E8 traitées le 22 décembre 2026 : voir RESULTATS.md.** Ces essais se rejouent avec `Tools/Autopilot/essais.txt`.
+
 Version à tester : dernier commit de `v1.1-poids-pubs-achats`. Mode Portrait 1080 × 1920 dans la vue Game.
 
 - **E1 Lancement.** Lancer le jeu. Basile doit être visible en entier dès son entrée à l'écran, au-dessus des boutons ;

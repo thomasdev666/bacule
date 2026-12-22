@@ -1,0 +1,25 @@
+﻿# Chute : on charge un côté puis on déclenche la défaite, en filmant ; puis « Revivre ».
+set Profile.settings.reducedMotion false
+call ApplySettings false
+wait 1
+mark E6 partie
+call Play Infinite
+wait 2.5
+drop 0.3
+wait 1
+drop 0.3
+wait 1
+drop 0.62
+wait 1.2
+film F 0.12
+invoke Session.BeginLose
+wait 4.5
+film stop
+wait 0.5
+shot E6_fin
+tree
+mark revivre
+tap Revivre
+wait 0.3
+wait 3.5
+burst E6_revie 5 0.4

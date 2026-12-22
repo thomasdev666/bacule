@@ -68,6 +68,7 @@ namespace Bascule
         // Monde
         MascotView _mascot;
         Rigidbody2D _plankBody;
+        GameObject _floor;
         BoxCollider2D _plankCol;
         readonly BoxCollider2D[] _lips = new BoxCollider2D[2];
         readonly SpriteRenderer[] _lipSr = new SpriteRenderer[2];
@@ -280,6 +281,15 @@ namespace Bascule
                 _haptics.Medium();
             };
 
+            // Sol de la défaite : la planche et les poids, lâchés en l'air quand Basile tombe, rebondissent dessus et y
+            // restent (sans lui, la planche traversait Basile et le sol et sortait par le bas de l'écran). Actif
+            // seulement pendant la défaite : en partie, un poids qui tombe de la planche doit être perdu.
+            _floor = new GameObject("SolDefaite");
+            _floor.transform.SetParent(transform, false);
+            var floorCol = _floor.AddComponent<BoxCollider2D>();
+            floorCol.size = new Vector2(80f, 2f);
+            floorCol.sharedMaterial = _material;
+            _floor.SetActive(false);
             var plankGo = new GameObject("Planche");
             plankGo.transform.SetParent(transform, false);
             plankGo.AddComponent<PlankMarker>();
@@ -524,6 +534,10 @@ namespace Bascule
             if (!CanRevive) return;
             var s = _lossSnapshot;
             s.revived = true;
+            // Basile est encore couché (et glissé vers le milieu) : on le remet debout à sa place avant de prendre son
+            // point d'appui, sinon les poids tournaient autour d'un point au sol, loin de la planche.
+            _mascot.ResetPose();
+            _mascot.transform.position = new Vector3(0, WorldLayout.GroundY(_cam), 0);
             // On remet la planche à plat en faisant tourner les poids avec elle autour du pivot.
             var pivot = _mascot.PivotWorld;
             var undo = Quaternion.Euler(0, 0, s.plankAngle);
@@ -732,6 +746,7 @@ namespace Bascule
             _dragging = false;
             if (_slowMo > 0 || _hitStop > 0) { _slowMo = 0; _hitStop = 0; Time.timeScale = Paused ? 0f : 1f; }
             _guide.enabled = false;
+            _floor.SetActive(false);
             _plankBody.bodyType = RigidbodyType2D.Kinematic;
             _plankBody.SetVelocity(Vector2.zero);
             _plankBody.angularVelocity = 0;
@@ -1291,6 +1306,8 @@ namespace Bascule
             if (_held != null) { Destroy(_held.gameObject); _held = null; }
             _dragging = false;
             _mascot.LetGo(Mathf.Abs(_plank.Angle) > 1f ? Mathf.Sign(_plank.Angle) : 1f);
+            _floor.transform.position = new Vector3(0, WorldLayout.GroundY(_cam) - 1f, 0);
+            _floor.SetActive(true);
             _plankBody.bodyType = RigidbodyType2D.Dynamic;
             _plankBody.gravityScale = 1.2f;
             _plankBody.mass = 4f;

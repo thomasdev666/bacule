@@ -37,6 +37,7 @@ namespace Bascule
         // Chute à la défaite.
         float _fallAngle, _fallVel;
         int _fallDir = 1;
+        float _fallStartX;
         bool _fallen;
         // Chute « dessin animé » : nombre de rebonds, écrasement à l'impact, étoiles qui tournent au-dessus de la tête.
         int _bounces;
@@ -202,6 +203,7 @@ namespace Bascule
         {
             _defeated = true;
             _fallDir = direction >= 0 ? 1 : -1;
+            _fallStartX = transform.position.x;
             // Un temps d'élan vers l'arrière (« ho ho hooo… ») avant de basculer pour de bon.
             _fallVel = -150f;
             _bounces = 0;
@@ -322,6 +324,11 @@ namespace Bascule
                 var handTarget = HandsOverride ? (Vector2)transform.InverseTransformPoint(side < 0 ? HandLeftWorld : HandRightWorld) : onPlank;
                 var hand = Vector2.Lerp(handTarget, rest, _defeatBlend);
                 MascotRig.TwoBone(shoulder.x, shoulder.y, hand.x, hand.y, MascotRig.UpperArm, MascotRig.Forearm, -side, out float ex, out float ey);
+                // Le sens du coude est prévu pour des mains au-dessus des épaules (planche portée). Mains plus bas (il se
+                // penche pour ramasser la planche, il marche) : le même sens rentrait les coudes et les bras se croisaient
+                // en X. Le coude reste toujours du côté extérieur.
+                if (!_defeated && (ex - shoulder.x) * side < 0f)
+                    MascotRig.TwoBone(shoulder.x, shoulder.y, hand.x, hand.y, MascotRig.UpperArm, MascotRig.Forearm, side, out ex, out ey);
                 var elbow = new Vector2(ex, ey);
                 Bone(side < 0 ? _upperL : _upperR, shoulder, elbow);
                 var fore = side < 0 ? _foreL : _foreR;
@@ -365,6 +372,11 @@ namespace Bascule
                     }
                 }
                 transform.localRotation = Quaternion.Euler(0, 0, -_fallDir * _fallAngle);
+                // Il glisse vers le milieu en basculant : allongé de tout son long depuis ses pieds, il dépassait du bord de
+                // l'écran (tête coupée). Sa place est remise au centre à la partie suivante (GameSession.ClearWorld).
+                var fp = transform.position;
+                fp.x = _fallStartX - _fallDir * 1.6f * Mathf.Clamp01(_fallAngle / ground);
+                transform.position = fp;
                 // Écrasement élastique à chaque impact (il s'aplatit puis reprend sa forme).
                 _impact = Mathf.MoveTowards(_impact, 0f, dt * 3.2f);
                 float sq = Mathf.Sin(_impact * Mathf.PI) * 0.16f;

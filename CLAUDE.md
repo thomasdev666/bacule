@@ -18,6 +18,12 @@ Jeu mobile Unity 6 (portrait, Android/iOS). Le cahier des charges et les choix f
 - `dotnet build Tools/CompileCheck` : compile Core et Runtime contre les DLL de référence Unity (NuGet). Ajouter `-p:ExtraDefines=UNITY_ANDROID` pour vérifier le code Android.
 - Notifications de duel (docs/NOTIFICATIONS.md) : module Cloud Code `Server/BasculePush` (.NET 8, compile aussi `Core/DuelPush.cs`, `Core/PseudoFilter.cs` et `Core/StatsProtocol.cs` : ces fichiers ne dépendent de rien d'autre dans Core). `dotnet test Server/BasculePush.Tests` ; déploiement `python3 Tools/deploy_push_module.py` (clé de service). Capacité Push de l'app : interrupteur Bascule > Notifications de duel (iOS), `Editor/NotificationsSetup.cs`.
 - Statistiques anonymes (docs/STATISTIQUES.md) : compteurs sans identifiant (`Core/StatsProtocol.cs`, `Core/PlayStats.cs`), fonction Stats du module `BasculePush`, rapport `python3 Tools/stats_report.py 30`. Un nouveau compteur : nom dans StatsProtocol, traduction dans PlayStats.OnEvent, ligne dans le rapport, module redéployé avant la version du jeu.
+- Essais dans Unity (session sur le PC de Thomas, Unity ouvert sur `Downloads\Bascule_V20.5\Bascule`) : pilote d'essais
+  `Runtime/Debug/Autopilot.cs` (éditeur seulement) + `Editor/AutopilotHost.cs`. `powershell -File Tools\Autopilot\run.ps1 -Copy
+  -Scenario Tools\Autopilot\essais.txt -Out <dossier> -ProfileBackup <sauvegarde du profil>` recopie le code, joue le scénario
+  (toucher un bouton, appeler un écran, lâcher un poids, filmer, régler une valeur du profil) et rend journal et captures ;
+  `python Tools\Autopilot\planche.py <dossier> <planche.png>` les assemble. Actions : en-tête de `Autopilot.cs`.
+  Toujours sauvegarder le profil de l'éditeur (`%USERPROFILE%\AppData\LocalLow\Orphex\Bascule`) avant et le remettre après.
 - `python3 Tools/balance_sim.py 20` : simulation d'équilibrage (pymunk).
 - `python3 Tools/game_library.py 80` puis `python3 Tools/player_sim.py 1000 60` : modèle de 1000 joueurs (rétention, pubs, achats). Garder `player_sim.py` (DESIGNS["apres"], paliers, prix) synchronisé avec `Core/Economy.cs` et `Core/HeadCatalog.cs`.
 - Paquets optionnels (pub, achats, rappels) : `dotnet build Tools/CompileCheck -p:ExtraDefines="BASCULE_STUBS;BASCULE_UNITYADS;BASCULE_IAP;BASCULE_NOTIFICATIONS;UNITY_ANDROID"` (et `UNITY_IOS`) compile ce code contre `Tools/CompileCheck/PackageStubs.cs`.

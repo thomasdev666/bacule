@@ -59,6 +59,9 @@ namespace Bascule.EditorTools
         [MenuItem("Bascule/Format/iPad (1640 × 2360)", priority = 14)] static void D3() => Pick(3);
         [MenuItem("Bascule/Format/Captures App Store (1290 × 2796)", priority = 15)] static void D4() => Pick(4);
 
+        /// <summary>Règle la vue Game sur un format de la liste, sans message (pilote d'essais).</summary>
+        public static void Use(int i) => Apply(Devices[Mathf.Clamp(i, 0, Devices.Length - 1)], false);
+
         static void Pick(int i)
         {
             EditorPrefs.SetInt(PrefKey + ".Device", i);

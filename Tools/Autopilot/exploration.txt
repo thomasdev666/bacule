@@ -1,0 +1,47 @@
+# Passage d'exploration : chaque écran des essais, une capture et la liste de ses boutons.
+mark E1 lancement
+burst E1_lancement 10 0.45
+wait 1.5
+mark E2 accueil
+burst E2_accueil 4 0.35
+
+mark E3 mon basile
+call ShowAvatar
+wait 1.2
+shot E3_avatar
+tree
+
+mark E4 roue
+call GoHome
+wait 0.5
+call ShowWheel
+wait 1
+shot E4_roue
+tree
+
+mark E5 saison
+call GoHome
+wait 0.5
+call ShowSeason
+wait 1.2
+burst E5_saison 2 0.6
+tree
+call OfferSeasonPass
+wait 1.2
+shot E5_offre
+tree
+
+mark E7 missions
+call GoHome
+wait 0.5
+call ShowMissions
+wait 1
+shot E7_missions
+call GoHome
+wait 0.5
+call ShowDailyIntro
+wait 1
+shot E7_defi
+tree
+call GoHome
+wait 0.5

@@ -1,0 +1,11 @@
+﻿# Cadeau du jour au 7e jour.
+wait 7
+set Profile.settings.reducedMotion false
+call ApplySettings false
+set Profile.gift.lastDay 2026-12-21
+set Profile.gift.streak 6
+set Profile.gamesPlayed 5
+call GoHome
+wait 1.5
+shot E7_cadeau
+tree

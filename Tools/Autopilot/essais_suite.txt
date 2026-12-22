@@ -1,0 +1,50 @@
+# Suite des essais : lots un par un, cadeau du 7e jour, chute (animations normales).
+set Profile.settings.reducedMotion false
+call ApplySettings false
+wait 1
+
+mark E5 tout recuperer
+call ShowSeason
+wait 1.2
+tap ToutRecuperer
+burst E5_lots 12 0.15
+wait 1
+shot E5_lots_fin
+tap Super
+wait 0.6
+call GoHome
+wait 0.5
+
+mark E7 cadeau
+set Profile.gift.lastDay 2026-12-21
+set Profile.gift.streak 6
+call GoHome
+wait 1.5
+shot E7_cadeau
+tree
+call GoHome
+wait 0.5
+
+mark E6 partie
+call Play Infinite
+wait 2.5
+shot E6_a_debut
+drop 0.5
+wait 1.2
+drop 0.5
+wait 1.2
+shot E6_b_jauge
+drop 0.12
+wait 1.2
+drop 0.12
+wait 1.2
+drop 0.1
+wait 1.2
+drop 0.1
+wait 1.2
+drop 0.1
+wait 0.3
+burst E6_c_chute 18 0.2
+wait 2
+shot E6_d_fin
+tree

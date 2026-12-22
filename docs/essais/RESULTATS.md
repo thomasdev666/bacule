@@ -1,3 +1,63 @@
-# Résultats des essais (session du PC → session cloud)
+# Résultats des essais (session du PC, Unity 6000.0.85f2)
 
-Rien pour l'instant.
+Essais joués par le **pilote d'essais** (`Tools/Autopilot`, voir plus bas), vue Game au format Android 1080 × 2400
+(et iPhone SE / iPad pour E7). Profil de test de l'éditeur sauvegardé avant, remis après chaque passage.
+Console : **0 erreur** sur tous les passages (seul avertissement : « Statistiques : Request timeout », normal dans l'éditeur).
+
+## Cause principale des « rien ne bouge »
+Le profil de test avait **« Animations réduites » activé** (Réglages). Ce réglage coupe volontairement les animations
+d'interface : fond de la saison, lots qui apparaissent un par un, fleurs, tuiles, Basile qui bouge à l'accueil.
+Seul l'interrupteur des Réglages l'active. Une fois coupé, tout s'anime (vérifié ci-dessous).
+
+## E1 Lancement — OK après correction
+- Le décor ne glisse plus et ne « zoome » plus : collines et tuiles sont à la même place pendant l'arrivée et sur l'accueil.
+- **Corrigé** : quand Basile se penchait pour ramasser la planche, ses bras se croisaient en X (coude calculé pour des
+  mains au-dessus des épaules). Le coude reste maintenant du côté extérieur (`MascotView`, après `TwoBone`).
+- Capture : `captures/E1_arrivee.png`.
+
+## E2 Accueil — OK
+60 images/s stables, pire image 19 ms. Les animations n'apparaissent qu'avec « Animations réduites » coupé.
+
+## E3 Chapeaux — OK
+Six chapeaux touchés à la suite (Casquette, Bonnet de Noël, Toque, Pirate, Oreilles de chat, Haut-de-forme) :
+le chapeau est sur la tête dès la première capture (< 0,1 s), **aucun rond de chargement**.
+À noter : ouvrir Mon Basile coûte une image de ~190 ms, l'onglet Accessoires ~130 ms (dans l'éditeur, plus lent qu'un téléphone).
+
+## E4 Roue — OK
+La roue tourne, ralentit, s'arrête ; la fenêtre du lot apparaît avec son rebond et « Super ! » est dans la fenêtre.
+Pas reproduit « l'animation ne marche pas » (probablement « Animations réduites »).
+Détail : dès le lancement du tour, le haut affiche déjà « Prochain tour gratuit dans 24 h 00 ».
+Capture : `captures/E4_roue.png`.
+
+## E5 Passe de saison — OK
+- Fond animé (étoiles) visible avec les animations normales ; « PREMIUM » lisible ; titre non chevauché.
+- Fenêtre d'achat : rien ne déborde (« Débloquer 2,99 € », « Plus tard »).
+- « Tout récupérer » : 11 paliers, 10 vignettes qui apparaissent une par une en ~1,3 s, noms lisibles, objets rares dorés.
+  Ouverture : une image de ~240 ms. Capture : `captures/E5_tout_recuperer.png`.
+
+## E6 Partie et chute — OK après corrections
+- Le jeu pardonne beaucoup : en chargeant un côté, les poids glissent (« Perdu ! ») et Basile ne tombe pas. La chute a
+  été déclenchée directement (`invoke Session.BeginLose`).
+- **Corrigé** : la planche traversait Basile et le sol et sortait par le bas de l'écran. Un sol n'existe que pendant la
+  défaite (`GameSession._floor`) : planche et poids rebondissent et restent au sol.
+- **Corrigé** : Basile tombait en partie hors de l'écran (tête coupée). Il glisse vers le milieu en basculant.
+- **Corrigé** (ancien défaut) : « Revivre » replaçait les poids autour du point d'appui de Basile encore couché.
+  Il est remis debout au centre avant le calcul ; vérifié : planche à plat, poids dessus.
+- Capture : `captures/E6_chute_et_sol.png`.
+
+## E7 Divers — OK après correction
+- Cadeau du 7e jour : le titre ne touche plus le coffre. **Corrigé** : la zone du titre dépassait la case de 10 points
+  (« Aujourd'hui » collé au bord) ; marge de 40 maintenant. Vérifié sur iPhone SE, Android 20:9 et iPad :
+  `captures/E7_cadeau_3_formats.png`.
+- Missions : icône chronomètre sur « Tiens 2 min 30… » : OK.
+
+## Remarqué en passant (non corrigé)
+- Saison sans Premium : le haut des cartes de la liste passe sous les pastilles « GRATUIT / PREMIUM » en défilant (bord net,
+  pas de fondu).
+- Un coffre gagné à la roue, si l'on quitte sans l'ouvrir (impossible pour un joueur, mais possible par le code),
+  réapparaît pendant la partie suivante, sous le score.
+
+## Le pilote d'essais
+- `Assets/Bascule/Scripts/Runtime/Debug/Autopilot.cs` (éditeur seulement) joue un scénario texte ; `Editor/AutopilotHost.cs`
+  le lance dans Unity ouvert. `Tools/Autopilot/run.ps1` dépose la demande, attend et affiche le journal ;
+  `Tools/Autopilot/planche.py` assemble les captures. Scénarios : `essais.txt`, `essais_suite.txt`, `chute.txt`, `cadeau.txt`.

@@ -489,7 +489,7 @@ namespace Bascule.UI
                 // Blanc cerné sur la tuile orange du jour (le rouge ne s'y lisait pas) ; clair sur le panneau bleu.
                 var label = Ui.Title(tile.transform, text, big ? 44 : 40, now ? Color.white : next ? Palette.Accent : Palette.Ink);
                 if (!now) Ui.Plain(label);
-                if (big) { label.alignment = TextAnchor.MiddleLeft; Ui.Place(label.rectTransform, 0, 1, 330, -46, 560, 56, 0, 0.5f); }
+                if (big) { label.alignment = TextAnchor.MiddleLeft; Ui.Place(label.rectTransform, 0, 1, 330, -46, 510, 56, 0, 0.5f); } // 330 + 510 : 40 de marge avant le bord de la case (880)
                 else Ui.Place(label.rectTransform, 0.5f, 1, 0, -40, w - 20, 52);
             }
 
@@ -546,7 +546,7 @@ namespace Bascule.UI
                 var cap = Ui.Title(tile.transform, caption, 44, Palette.Ink);
                 Ui.Plain(cap);
                 cap.alignment = TextAnchor.MiddleLeft;
-                Ui.Place(cap.rectTransform, 0, 0.5f, 330, -4, 540, 60, 0, 0.5f);
+                Ui.Place(cap.rectTransform, 0, 0.5f, 330, -4, 510, 60, 0, 0.5f);
                 if (coins > 0 && ((item == GiftItem.Plank && DailyGift.NextPlank(p) != null) || (item == GiftItem.Head && DailyGift.NextHead(p) != null) || item == GiftItem.Chest))
                 {
                     var plus = Ui.Title(tile.transform, "+" + Loc.FormatScore(coins), 52, Palette.Accent);

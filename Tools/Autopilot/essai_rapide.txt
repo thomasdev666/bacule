@@ -1,0 +1,9 @@
+# Essai rapide : le pilote marche-t-il ? Lancement, accueil, liste des boutons.
+mark lancement
+burst lancement 8 0.5
+wait 2
+mark accueil
+shot accueil
+tree
+fps 5
+shot accueil_5s
