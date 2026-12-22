@@ -348,12 +348,20 @@ namespace Bascule.UI
                 Ui.Place(halo.rectTransform, 0.5f, 0.5f, side * CardX, cy, CardW + 150, CardH + 150);
                 halo.gameObject.AddComponent<Pulse>().Amount = 0.06f;
             }
+            if (premiumTrack)
+            {
+                // Liseré doré de la voie Premium : une seule plaque arrondie derrière la carte. Un Ui.Ring empile une
+                // vingtaine de copies de la carte : au bord de la liste, elles se cumulaient et annulaient le fondu
+                // (la carte arrivait d'un coup sous les pastilles).
+                var rim = DuelUi.Rounded(row, claimed ? new Color(1f, 0.79f, 0.24f, 0.45f) : Gold, 67f, "Lisere");
+                Ui.Place(rim.rectTransform, 0.5f, 0.5f, side * CardX, cy, CardW + 10, CardH + 10);
+                rim.raycastTarget = false;
+            }
             var card = Ui.Card(row, premiumTrack ? "CartePremium" : "Carte");
             Ui.Place(card.rectTransform, 0.5f, 0.5f, side * CardX, cy, CardW, CardH);
             Color tint = item != null ? CollectionScreen.RarityColor(item.Rarity) : premiumTrack ? PremiumCard : CoinCard;
             if (claimed) tint = Color.Lerp(tint, ArtCache.Hex("#2A2C6E"), 0.72f);
             Ui.Surface(card, tint);
-            if (premiumTrack) Ui.Ring(card, claimed ? new Color(1f, 0.79f, 0.24f, 0.45f) : Gold, 5f);
             Sprite icon = item != null ? (Art.ItemIcon(item) ?? Art.IconSprite(Icon.Star)) : Art.CoinPile(r.Coins >= 400 ? 6 : r.Coins >= 150 ? 3 : 2);
             // Du relief : un reflet clair sur le haut de la carte et une lueur derrière l'objet, montré en grand.
             var shine = Ui.Image(card.transform, Art.Pill, new Color(1, 1, 1, claimed ? 0.05f : 0.16f), "Reflet", true);

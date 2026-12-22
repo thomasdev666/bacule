@@ -20,7 +20,7 @@ namespace Bascule
     /// Actions : <c>wait s</c>, <c>shot nom</c>, <c>burst nom n intervalle</c>, <c>call Méthode [argument]</c> (méthode
     /// publique de GameApp), <c>tap NomOuTexte [n°]</c> (bouton visible), <c>tapat x y</c> (fractions de l'écran, vrai toucher
     /// de l'interface), <c>drop x</c> (lâche un poids à cette fraction de largeur), <c>drops n</c>, <c>mark titre</c>,
-    /// <c>tree</c> (liste des boutons visibles), <c>fps s</c>, <c>timescale v</c>, <c>eval Chemin</c> (lit une valeur depuis
+    /// <c>tree</c> (liste des boutons visibles), <c>clip Chemin</c> (dessins qui échappent au masque d'une liste), <c>fps s</c>, <c>timescale v</c>, <c>eval Chemin</c> (lit une valeur depuis
     /// GameApp, ex. « Profile.coins »), <c>set Chemin valeur</c> (la change), <c>invoke Chemin.Méthode</c> (méthode sans
     /// argument, même privée, ex. « Session.BeginLose »), <c>film nom intervalle</c> / <c>film stop</c> (captures en continu).
     /// </summary>
@@ -142,6 +142,7 @@ namespace Bascule
                 case "drop": return Drop(float.Parse(a[0], inv));
                 case "drops": return Drops(int.Parse(a[0]));
                 case "tree": Tree(); return null;
+                case "clip": Clip(arg); return null;
                 case "invoke": Note("appel " + arg + " : " + Invoke(arg)); return null;
                 case "film": if (a.Length > 0 && a[0] == "stop") { _film = null; Note("film arrêté"); } else { _film = a[0]; StartCoroutine(Film(a[0], float.Parse(a[1], inv))); } return null;
                 case "fps": return Fps(float.Parse(a[0], inv));
@@ -406,6 +407,42 @@ namespace Bascule
             foreach (var b in VisibleButtons()) sb.AppendLine(PathOf(b.transform) + "  « " + LabelOf(b) + " »");
             File.AppendAllText(Path.Combine(_out, "boutons.txt"), "== " + _mark + "\n" + sb + "\n");
             Note("liste des boutons écrite (" + _mark + ")");
+        }
+
+        /// <summary>
+        /// Liste, sous un élément (chemin depuis GameApp, ex. « _season._col »), les dessins qui échappent au masque
+        /// d'une liste : pas de découpe, pas de fondu, ou posés dans un sous-canvas. Écrit <c>clip.txt</c>.
+        /// </summary>
+        void Clip(string path)
+        {
+            object cur = GameApp.Instance;
+            const BindingFlags f = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+            foreach (var part in path.Split('.'))
+            {
+                var t = cur.GetType();
+                var p = t.GetProperty(part, f);
+                cur = p != null ? p.GetValue(cur) : t.GetField(part, f)?.GetValue(cur);
+                if (cur == null) { Note("clip : introuvable " + part); return; }
+            }
+            var root = ((Component)cur).transform;
+            var sb = new StringBuilder();
+            int total = 0, odd = 0;
+            foreach (var g in root.GetComponentsInChildren<Graphic>(false))
+            {
+                total++;
+                var cr = g.canvasRenderer;
+                int canvases = 0;
+                for (var t = g.transform; t != null && t != root; t = t.parent) if (t.GetComponent<Canvas>() != null) canvases++;
+                bool soft = cr.clippingSoftness.y > 0.5f;
+                if (cr.hasRectClipping && soft && canvases == 0) continue;
+                odd++;
+                string rel = g.name;
+                for (var t = g.transform.parent; t != null && t != root; t = t.parent) rel = t.name + "/" + rel;
+                sb.AppendLine(rel + "  découpe=" + cr.hasRectClipping + " fondu=" + cr.clippingSoftness + " sous-canvas=" + canvases
+                    + " matériau=" + (g.materialForRendering != null ? g.materialForRendering.shader.name : "?") + " masquable=" + ((g as MaskableGraphic)?.maskable.ToString() ?? "non"));
+            }
+            File.AppendAllText(Path.Combine(_out, "clip.txt"), "== " + _mark + " : " + odd + " sur " + total + "\n" + sb + "\n");
+            Note("clip " + path + " : " + odd + " dessin(s) à part sur " + total);
         }
 
         IEnumerator Fps(float s)

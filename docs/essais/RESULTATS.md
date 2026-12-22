@@ -69,9 +69,26 @@ Avec StartRun qui ferme les fenêtres restées ouvertes, la partie démarre prop
 Au passage : une fois, une erreur « [InAppPurchasing] RequestFailedException » au lancement (réseau des services Unity
 dans l'éditeur), pas revue aux passages suivants.
 
+## E11 Saison, haut de la liste — corrigé sur place
+- **Cause** : ni sous-canvas ni masque en défaut. Le relevé (`clip _season._col`, nouvelle action du pilote) montre que
+  les 586 dessins de la liste reçoivent bien la découpe et le fondu de 30 px, sous-canvas de `Pulse`/`Spin` compris.
+  C'est le liseré doré des cartes Premium : `Ui.Ring` (`RoundOutline`) empile une vingtaine de copies de la carte. Dans
+  le fondu, chaque copie est à peine visible, mais vingt copies superposées redeviennent opaques : la carte arrivait
+  d'un coup (opaque dès le 2e pixel), alors que la carte gratuite d'à côté s'effaçait normalement.
+- **Corrigé** (`SeasonScreen.RewardCard`) : le liseré est une seule plaque arrondie dorée derrière la carte
+  (`DuelUi.Rounded`, rayon 67, carte + 10). Mesuré après : la carte Premium monte en 8 pixels de capture, comme la gratuite.
+- **Changement visible à valider** : l'ancien liseré sortait brun foncé (l'or multiplié par le bord sombre de l'image de
+  la carte) ; le nouveau est vraiment doré, comme dans la maquette `screens_preview_saison.py`.
+- Reste (non corrigé, même cause, partout où une liste défile) : les textes à contour et les petites pastilles
+  cadenas/couronne (`Ui.Ring`) sortent du fondu plus vite que le reste. Peu visible vu leur taille.
+- Les cartes ne passent pas sous les pastilles : la zone commence bien 10 px dessous.
+- Unity compile sans erreur, `Tools/CompileCheck` 0 erreur. Capture : `captures/E11_fondu_avant_apres.png` (avant à gauche).
+
+## E12 Roue — OK
+« Ton tour gratuit est prêt ! » avant ; « Bonne chance ! » pendant tout le tour et sous la fenêtre du lot ; après
+« Super ! », « Prochain tour gratuit dans 23 h 59 ». Capture : `captures/E12_roue.png`.
+
 ## Remarqué en passant (non corrigé)
-- Saison sans Premium : le haut des cartes de la liste passe sous les pastilles « GRATUIT / PREMIUM » en défilant (bord net,
-  pas de fondu).
 - Un coffre gagné à la roue, si l'on quitte sans l'ouvrir (impossible pour un joueur, mais possible par le code),
   réapparaît pendant la partie suivante, sous le score.
 
