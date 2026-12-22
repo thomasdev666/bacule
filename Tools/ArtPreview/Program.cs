@@ -204,6 +204,7 @@ static class BasileExport
 
         Png.Save(ArtCatalog.TabHair(), Path.Combine(dir, "onglet_cheveux.png"));
         Png.Save(ArtCatalog.TabEmote(), Path.Combine(dir, "onglet_emotes.png"));
+        Png.Save(ArtCatalog.TabOutfit(), Path.Combine(dir, "onglet_tenue.png"));
         // Catalogue : ce que l'aperçu doit savoir de chaque pièce (onglet, nom, déblocage, rareté, couleur).
         var sb = new System.Text.StringBuilder("{\n\"items\": [\n");
         string Q(string t) => "\"" + (t ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
@@ -212,7 +213,7 @@ static class BasileExport
         {
             if (!first) sb.Append(",\n");
             first = false;
-            sb.Append($"  {{\"key\": {Q(it.Key)}, \"tab\": {Q(it.Tab.ToString())}, \"value\": {it.Value}, \"name\": {Q(it.NameFr)}, \"unlock\": {Q(it.Unlock.ToString())}, " +
+            sb.Append($"  {{\"key\": {Q(it.Key)}, \"tab\": {Q(it.Tab.ToString())}, \"value\": {it.Value}, \"name\": {Q(it.NameFr)}, \"card\": {Q(Loc.HasKey("av_card_" + it.Key) ? Loc.Get("av_card_" + it.Key) : it.NameFr)}, \"unlock\": {Q(it.Unlock.ToString())}, " +
                 $"\"unlockValue\": {it.UnlockValue}, \"rarity\": {Q(it.Rarity.ToString())}, \"color\": {(it.IsColor ? Q(AvatarCatalog.ColorHex(it)) : "null")}}}");
         }
         sb.Append("\n],\n\"looks\": {\n");

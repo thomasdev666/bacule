@@ -180,8 +180,12 @@ namespace Bascule.Core
 
         /// <summary>Icônes des grands onglets de Mon Basile qui ne sont pas une pièce : une coiffure seule, un Basile qui pose.</summary>
         public const string TabHairKey = "tab_hair", TabEmoteKey = "tab_emote";
-        public static Raster TabHair() => MascotArtist.HairOnly(HairStyle.Wavy, 3, ItemIconSize);
+        public static Raster TabHair() => MascotArtist.HairOnly(HairStyle.Wavy, 3, ItemIconSize, false);
         public static Raster TabEmote() => MascotArtist.Standing(AvatarStart, EmotePose.Victory, 96f, Expression.Happy).FitSquare(ItemIconSize, 0.02f);
+
+        /// <summary>Icône de l'onglet Tenue : un haut sans la lueur claire des cartes, comme les autres onglets.</summary>
+        public const string TabOutfitKey = "tab_outfit";
+        public static Raster TabOutfit() => MascotArtist.TopFlat(1, ItemIconSize);
 
         public static HeadDef AvatarStart => AvatarCatalog.ToHead(AvatarCatalog.Default);
 
@@ -196,6 +200,7 @@ namespace Bascule.Core
             }
             yield return new Job(TabHairKey, TabHair);
             yield return new Job(TabEmoteKey, TabEmote);
+            yield return new Job(TabOutfitKey, TabOutfit);
             var start = AvatarStart;
             yield return new Job(HeadBackKey(start), () => HeadArtist.Back(start, HeadSize));
             yield return new Job(HeadFrontKey(start), () => HeadArtist.Front(start, HeadSize, 1));

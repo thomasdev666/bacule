@@ -17,14 +17,26 @@ namespace Bascule.UI
     public sealed class AvatarScreen : UiScreen
     {
         const float Unit = 100f;          // pixels d'interface par unité du squelette (Basile fait environ 580 px)
-        const float StageFeetY = -836f;   // pieds de Basile, depuis le haut de l'écran
+        const float StageFeetY = -818f;   // pieds de Basile, depuis le haut de l'écran
         const float TabsY = -866f, TabW = 158f, TabH = 112f, TabStep = 170f;
-        const float ChipsY = -990f, ChipH = 68f, ChipsWidth = 1032f;
-        const float ColorsY = -1070f, GridTop = 1154f, GridTopNoColors = 1070f, GridTopAlone = 990f;
+        const float ChipsY = -990f, ChipH = 68f, ChipsWidth = 988f; // mêmes bords que les cartes (46 px de chaque côté)
+        // Pastilles de couleur : toujours la même taille ; au-delà d'une largeur d'écran, la rangée glisse sur le côté.
+        const float ColorsY = -1072f, ColorsH = 80f, ColorsWidth = 1080f, ColorStep = 86f, ColorSize = 70f, ColorEdge = 84f;
+        // Haut de la liste (juste sous les couleurs, les sous-onglets ou les onglets). Les cartes commencent GridPad plus
+        // bas, hors du fondu du haut.
+        const float GridTop = 1146f, GridTopNoColors = 1054f, GridTopAlone = 974f;
+        const int GridPad = 32, GridFoot = 90; // GridFoot : hauteur du fondu du bas, et air sous la dernière rangée
         const int Columns = 4;
         const float CardW = 240f, CardH = 284f, CardGap = 16f;
         // Cartes des emotes : plus hautes, le mini Basile y tient debout au-dessus de son nom.
-        const float EmoteCardH = 330f, EmoteUnit = 38f;
+        const float EmoteCardH = 336f, EmoteUnit = 38f;
+        // Dans chaque carte : bandeau d'état, puis nom, puis image. Le fond clair de la carte fait 220 px de large : le
+        // bandeau garde 10 px d'air de chaque côté, et un nom au moins 9 px (FitText n'utilise que 97 % de sa zone).
+        const float FootW = 200f, FootH = 52f, FootY = 20f, NameW = 208f, NameH = 38f, NameY = 76f;
+        const int FootFont = 32, NameFont = 28;
+        const float IconY = -92f, IconBox = 150f;
+        // Cadre « portée » ou « essayée » : il dépasse de 6 px le contour de la carte et suit ses coins.
+        const float FrameOut = 5f, FrameCorner = 58f;
 
         // Les grands onglets et leurs sous-onglets, du visage vers les vêtements (comme un créateur d'avatar).
         static readonly AvatarTab[][] Groups =
@@ -47,7 +59,10 @@ namespace Bascule.UI
         AvatarTab _tab = AvatarTab.Skin;
         // Dernier sous-onglet ouvert de chaque grand onglet : on y revient en retouchant le grand onglet.
         readonly AvatarTab[] _lastSub = { AvatarTab.Skin, AvatarTab.Hair, AvatarTab.Top, AvatarTab.Accessory, AvatarTab.Plank, AvatarTab.Emote };
-        RectTransform _stage, _figureHolder, _colors, _chips, _grid, _previewPill;
+        RectTransform _stage, _figureHolder, _colors, _colorRow, _chips, _grid, _previewPill;
+        ScrollRect _colorScroll;
+        string _colorsOf;               // rangée de couleurs affichée : tant qu'elle ne change pas, elle garde sa position
+        float _revealFrom, _revealTo, _revealTime; // la liste glisse jusqu'à la carte essayée
         GridLayoutGroup _gridLayout;
         Text _tabTitle, _tabCount, _coins, _seasonTier;
         RectTransform _seasonFill;
@@ -57,7 +72,9 @@ namespace Bascule.UI
         bool _figureWaiting, _emotesWaiting;
         float _waitSince, _figurePop;
         RectTransform _loading;
-        sealed class CardRef { public AvatarItem Item; public PlankSkin Plank; public Image Bg; public RoundOutline Ring; public GameObject Footer; }
+        sealed class CardRef { public AvatarItem Item; public PlankSkin Plank; public Image Bg, Frame; public GameObject Footer; }
+        /// <summary>Ce que dit le cadre d'une carte : rien, portée (blanc) ou essayée sur le podium (violet, comme « Aperçu »).</summary>
+        enum Mark { None, Worn, Tried }
         readonly List<CardRef> _cards = new List<CardRef>();
         /// <summary>Au-delà, on dessine quand même tout de suite (appareil très lent, fil d'arrière-plan bloqué).</summary>
         const float MaxWait = 4f;
@@ -97,7 +114,7 @@ namespace Bascule.UI
             var podium = Ui.Image(_stage, Art.SoftDisc, new Color(0.04f, 0.02f, 0.12f, 0.7f), "Socle");
             Ui.Place(podium.rectTransform, 0.5f, 0.5f, 0, -6, 520, 120);
             var top = Ui.Image(_stage, Art.Circle, ArtCache.Hex("#3B2E8F"), "Disque");
-            // Le disque s'arrête juste au-dessus des onglets (866) : son anneau n'est jamais coupé.
+            // L'anneau du disque s'arrête 18 px au-dessus des onglets (866) : le podium flotte, il n'est pas posé dessus.
             Ui.Place(top.rectTransform, 0.5f, 0.5f, 0, 14, 430, 80);
             Ui.Ring(top, ArtCache.Hex("#FFC93C"), 4f);
             _figureHolder = Ui.Rect("Basile", _stage);
@@ -123,13 +140,16 @@ namespace Bascule.UI
             // À gauche du podium : le parcours de saison (palier et barre).
             var season = Ui.IconButton(Safe, Icon.Star, ArtCache.Hex("#4F5FE0"), App.ShowSeason, "Saison");
             Ui.Place((RectTransform)season.transform, 0, 1, 40, -330, 150, 150, 0, 1);
+            // Le nom du bouton juste dessous, au même niveau que « Boutique » ; le palier et sa barre ensuite.
+            var seasonLabel = Ui.Label(Safe, Loc.Get("season_short"), 30, Palette.Soft);
+            Ui.Place(seasonLabel.rectTransform, 0, 1, 40, -488, 150, 44, 0, 1);
             _seasonTier = Ui.Title(Safe, "", 38, Palette.Accent, "Palier");
-            Ui.Place(_seasonTier.rectTransform, 0, 1, 40, -488, 150, 52, 0, 1);
+            Ui.Place(_seasonTier.rectTransform, 0, 1, 40, -536, 150, 52, 0, 1);
             _seasonFill = MetaUi.Bar(Safe, Art, Palette.Accent, "BarreSaison");
             var barRt = (RectTransform)_seasonFill.parent;
-            Ui.Place(barRt, 0, 1, 46, -544, 138, 20, 0, 1);
-            var seasonLabel = Ui.Label(Safe, Loc.Get("season_short"), 30, Palette.Soft);
-            Ui.Place(seasonLabel.rectTransform, 0, 1, 40, -570, 150, 44, 0, 1);
+            Ui.Place(barRt, 0, 1, 46, -594, 138, 20, 0, 1);
+            // Le rail habituel est gris foncé (cartes claires) : sur ce fond de nuit, un rail clair montre ce qui reste.
+            barRt.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.24f);
 
             // À droite : la boutique (boutique du jour, machine à surprises).
             var shop = Ui.IconButton(Safe, Icon.Bag, ArtCache.Hex("#E0503A"), () => App.ShowShop("mon_basile"), "Boutique");
@@ -149,7 +169,7 @@ namespace Bascule.UI
                 _tabBg[g] = b;
                 var ic = Ui.Icon(b.transform, null, "Icone");
                 ic.preserveAspect = true;
-                Ui.Stretch(ic.rectTransform, 12, 10, 12, 10);
+                Ui.Stretch(ic.rectTransform, 12, 11, 12, 22); // au-dessus de la lèvre sombre du bouton
                 _tabIcon[g] = ic;
                 MetaUi.Badge(b.transform, Art, out var nb);
                 Ui.Place((RectTransform)nb.transform, 1, 1, 10, 10, 34, 34, 1, 1);
@@ -165,15 +185,8 @@ namespace Bascule.UI
             _tabCount = Ui.Label(Safe, "", 44, Palette.Soft, TextAnchor.MiddleRight, "Compte");
             Ui.Place(_tabCount.rectTransform, 1, 1, -44, StageFeetY + 96, 260, 64, 1, 1);
 
-            // Sous-onglets du grand onglet ouvert (visage : peau, forme, yeux, sourcils, nez, bouche).
-            _chips = Ui.Rect("SousOnglets", Safe);
-            Ui.Place(_chips, 0.5f, 1, 0, ChipsY, ChipsWidth, ChipH, 0.5f, 1);
-
-            _colors = Ui.Rect("Couleurs", Safe);
-            Ui.Place(_colors, 0.5f, 1, 0, ColorsY, 1032, 72, 0.5f, 1);
-
             var area = Ui.Rect("Zone", Safe);
-            Ui.Stretch(area, 24, GridTop, 24, 20);
+            Ui.Stretch(area, 24, GridTop, 24, 0);
             _grid = Ui.Scroll(area, out _);
             var grid = _grid.gameObject.AddComponent<GridLayoutGroup>();
             grid.cellSize = new Vector2(CardW, CardH);
@@ -181,12 +194,55 @@ namespace Bascule.UI
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             grid.constraintCount = Columns;
             grid.childAlignment = TextAnchor.UpperCenter;
-            grid.padding = new RectOffset(0, 0, 4, 60);
+            grid.padding = new RectOffset(0, 0, GridPad, GridFoot);
             _gridLayout = grid;
             var fit = _grid.gameObject.GetComponent<ContentSizeFitter>() ?? _grid.gameObject.AddComponent<ContentSizeFitter>();
             fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             // Les mini Basile des emotes bougent : la liste a son propre sous-canvas.
             Ui.Isolate(_grid.gameObject);
+
+            // Bas de la liste : elle se fond dans la nuit au lieu d'être coupée net (on voit qu'elle continue). Dans son
+            // propre sous-canvas, sinon la liste, qui a le sien, passerait devant. L'image du fondu est opaque en haut :
+            // retournée (échelle -1 autour de son bord haut, posé sur le bas de l'écran), elle est opaque en bas.
+            var foot = Ui.Image(Safe, Art.Fade, ArtCache.Hex("#1A1440"), "FonduBas");
+            Ui.Stretch(foot.rectTransform);
+            foot.rectTransform.anchorMax = new Vector2(1, 0);
+            foot.rectTransform.sizeDelta = new Vector2(0, GridFoot);
+            foot.rectTransform.pivot = new Vector2(0.5f, 1);
+            foot.rectTransform.anchoredPosition = Vector2.zero;
+            foot.rectTransform.localScale = new Vector3(1, -1, 1);
+            Ui.Isolate(foot.gameObject);
+
+            // Sous-onglets du grand onglet ouvert (visage : peau, forme, yeux, sourcils, nez, bouche). Créés après la
+            // liste, dont le haut passe 4 px sous eux : ils restent devant et gardent toute leur zone de toucher.
+            _chips = Ui.Rect("SousOnglets", Safe);
+            Ui.Place(_chips, 0.5f, 1, 0, ChipsY, ChipsWidth, ChipH, 0.5f, 1);
+
+            BuildColorRow();
+        }
+
+        /// <summary>
+        /// Rangée de couleurs, sur toute la largeur de l'écran : au repos elle s'aligne sur les cartes, et quand il y a
+        /// trop de couleurs elle glisse sous les bords (en fondu) au lieu de se tasser.
+        /// </summary>
+        void BuildColorRow()
+        {
+            _colors = Ui.Rect("Couleurs", Safe);
+            Ui.Place(_colors, 0.5f, 1, 0, ColorsY, ColorsWidth, ColorsH, 0.5f, 1);
+            _colors.gameObject.AddComponent<RectMask2D>().softness = new Vector2Int(44, 0);
+            var touch = _colors.gameObject.AddComponent<Image>();
+            touch.color = new Color(1, 1, 1, 0.001f);
+            _colorRow = Ui.Rect("Rangee", _colors);
+            _colorRow.anchorMin = new Vector2(0, 0);
+            _colorRow.anchorMax = new Vector2(0, 1);
+            _colorRow.pivot = new Vector2(0, 0.5f);
+            _colorRow.sizeDelta = new Vector2(ColorsWidth, 0);
+            _colorRow.anchoredPosition = Vector2.zero;
+            _colorScroll = _colors.gameObject.AddComponent<ScrollRect>();
+            _colorScroll.vertical = false;
+            _colorScroll.movementType = ScrollRect.MovementType.Elastic;
+            _colorScroll.content = _colorRow;
+            _colorScroll.viewport = _colors;
         }
 
         public override void Show()
@@ -322,7 +378,7 @@ namespace Bascule.UI
                     return Art.PortraitIfLoaded(mine, false) ?? (Art.PortraitReady(mine, false) ? Art.Portrait(mine) : _tabIcon[group].sprite ?? Art.ItemIcon(AvatarCatalog.Get("face.0")));
                 }
                 case 1: return Art.TabHair;
-                case 2: return Art.ItemIcon(AvatarCatalog.Get("top.1"));
+                case 2: return Art.TabOutfit;
                 case 3: return Art.ItemIcon(AvatarCatalog.Get("acc.Cap"));
                 case 4: return MetaUi.PlankPreview(Art, PlankCatalog.Get(App.Profile.selectedPlank));
                 default: return Art.TabEmote;
@@ -338,32 +394,42 @@ namespace Bascule.UI
             _chips.gameObject.SetActive(subs.Length > 1);
             if (subs.Length <= 1) return;
             var p = App.Profile;
-            // Largeur de chaque pastille selon la longueur de son nom ; l'ensemble est centré.
-            const float gap = 10f, pad = 44f, perChar = 25f;
+            // Largeur de chaque pastille selon la vraie largeur de son nom, avec la même marge pour toutes (la place se
+            // partage entre les marges) ; l'ensemble est centré.
+            const float gap = 10f, minPad = 17f, maxPad = 34f;
             var w = new float[subs.Length];
-            float total = gap * (subs.Length - 1);
-            for (int i = 0; i < subs.Length; i++) { w[i] = pad + perChar * Loc.Get(TabKey(subs[i])).Length; total += w[i]; }
+            var labels = new Text[subs.Length];
+            float names = 0f, room = ChipsWidth - gap * (subs.Length - 1);
+            for (int i = 0; i < subs.Length; i++)
+            {
+                labels[i] = Ui.Label(_chips, Loc.Get(TabKey(subs[i])), 44, subs[i] == _tab ? Color.white : Palette.Soft);
+                labels[i].horizontalOverflow = HorizontalWrapMode.Overflow;
+                w[i] = labels[i].preferredWidth;
+                names += w[i];
+            }
+            float pad = Mathf.Clamp((room - names) / (2 * subs.Length), minPad, maxPad);
+            float total = names + 2 * pad * subs.Length + gap * (subs.Length - 1);
             float k = Mathf.Min(1f, ChipsWidth / total);
             float x = -total * k * 0.5f;
             for (int i = 0; i < subs.Length; i++)
             {
                 var sub = subs[i];
                 bool on = sub == _tab;
-                float cw = w[i] * k;
+                float cw = (w[i] + 2 * pad) * k;
                 var chip = Ui.Image(_chips, Art.Pill, on ? Palette.Highlight : new Color(0.05f, 0.03f, 0.15f, 0.6f), "Sous_" + sub, true);
                 Ui.Place(chip.rectTransform, 0.5f, 0.5f, x + cw * 0.5f, 0, cw, ChipH);
                 chip.raycastTarget = true;
                 chip.gameObject.AddComponent<Button>().onClick.AddListener(() => { Ui.Click?.Invoke(); SelectTab(sub); });
-                var t = Ui.Label(chip.transform, Loc.Get(TabKey(sub)), 44, on ? Color.white : Palette.Soft);
-                t.fontStyle = FontStyle.Bold;
-                t.horizontalOverflow = HorizontalWrapMode.Overflow;
-                Ui.Stretch(t.rectTransform, 14, 4, 14, 6);
+                // La police du texte est déjà grasse : pas de FontStyle.Bold, qui l'empâte et colle les lettres.
+                var t = labels[i];
+                t.transform.SetParent(chip.transform, false);
+                Ui.Stretch(t.rectTransform, 8, 4, 8, 6);
                 if (!on && NewCount(p, sub) > 0)
                 {
                     var dot = Ui.Image(chip.transform, Art.Circle, Palette.Primary, "Nouveau");
                     Ui.Place(dot.rectTransform, 1, 1, 4, 4, 24, 24, 1, 1);
                 }
-                x += (w[i] + gap) * k;
+                x += cw + gap * k;
             }
         }
 
@@ -425,44 +491,74 @@ namespace Bascule.UI
                 _figureHolder.localScale = new Vector3(1f + k, 1f - k * 0.5f, 1f);
             }
             foreach (var (fig, pose) in _emoteCards) fig.Emote(pose, _clock);
+            if (_revealTime > 0f)
+            {
+                _revealTime = Mathf.Max(0f, _revealTime - dt / 0.25f);
+                float left = _revealTime * _revealTime * _revealTime;
+                _grid.anchoredPosition = new Vector2(_grid.anchoredPosition.x, Mathf.Lerp(_revealTo, _revealFrom, left));
+            }
         }
 
         // ------------------------------------------------------------------ Couleurs
 
         void BuildColors()
         {
-            Ui.Clear(_colors);
+            Ui.Clear(_colorRow);
             var list = TabColors();
-            _colors.gameObject.SetActive(list != null && list.Count > 0);
-            float gridTop = list != null && list.Count > 0 ? GridTop : Groups[GroupOf(_tab)].Length > 1 ? GridTopNoColors : GridTopAlone;
+            bool any = list != null && list.Count > 0;
+            _colors.gameObject.SetActive(any);
+            float gridTop = any ? GridTop : Groups[GroupOf(_tab)].Length > 1 ? GridTopNoColors : GridTopAlone;
             ((RectTransform)_grid.parent.parent).offsetMax = new Vector2(-24, -gridTop);
-            if (list == null || list.Count == 0) return;
+            if (!any) { _colorsOf = null; return; }
             var p = App.Profile;
-            float step = Mathf.Min(86f, 1032f / list.Count), size = Mathf.Min(70f, step - 10f);
-            float x0 = -(list.Count - 1) * step * 0.5f;
+            float span = (list.Count - 1) * ColorStep, width = Mathf.Max(ColorsWidth, span + 2 * ColorEdge);
+            bool slides = width > ColorsWidth;
+            float x0 = slides ? ColorEdge : (ColorsWidth - span) * 0.5f, chosen = x0;
+            _colorRow.sizeDelta = new Vector2(width, 0);
+            _colorScroll.horizontal = slides;
             for (int i = 0; i < list.Count; i++)
             {
                 var it = list[i];
                 bool owned = AvatarCatalog.Owns(p, it), worn = AvatarCatalog.Worn(Shown, it);
-                var dot = Ui.Image(_colors, Art.Circle, ArtCache.Hex(AvatarCatalog.ColorHex(it)), "Couleur");
+                float x = x0 + i * ColorStep;
+                if (worn) chosen = x;
+                // Choisie : anneau blanc, filet sombre, puis la couleur, dans la même place que les autres (elle ne mord
+                // pas sur ses voisines). Sinon : un fin bord clair, pour que le noir se détache aussi du fond de nuit.
+                var dot = Ui.Image(_colorRow, Art.Circle, worn ? Color.white : new Color(1f, 1f, 1f, 0.24f), "Couleur");
+                Ui.Place(dot.rectTransform, 0, 0.5f, x, 0, ColorSize + 6, ColorSize + 6);
+                if (worn)
+                {
+                    var gap = Ui.Image(dot.transform, Art.Circle, ArtCache.Hex("#1A1440"), "Filet");
+                    Ui.Place(gap.rectTransform, 0.5f, 0.5f, 0, 0, ColorSize - 6, ColorSize - 6);
+                }
+                float size = worn ? ColorSize - 16 : ColorSize;
+                var fill = Ui.Image(dot.transform, Art.Circle, ArtCache.Hex(AvatarCatalog.ColorHex(it)), "Teinte");
+                Ui.Place(fill.rectTransform, 0.5f, 0.5f, 0, 0, size, size);
                 if (it.Key == "col.hat.0")
                 {
                     // Le chapeau dans ses couleurs d'origine : pastille blanche barrée d'une petite croix.
-                    var orig = Ui.Icon(dot.transform, Art.IconSprite(Icon.Close), "Origine");
-                    Ui.Stretch(orig.rectTransform, 16, 16, 16, 16);
+                    var orig = Ui.Icon(fill.transform, Art.IconSprite(Icon.Close), "Origine");
+                    Ui.Place(orig.rectTransform, 0.5f, 0.5f, 0, 0, 36, 36);
                     orig.color = new Color(0.17f, 0.18f, 0.26f, 0.7f);
                 }
-                Ui.Place(dot.rectTransform, 0.5f, 0.5f, x0 + i * step, 0, worn ? size + 8 : size, worn ? size + 8 : size);
-                Ui.Ring(dot, worn ? Color.white : new Color(0, 0, 0, 0.35f), worn ? 6f : 2.5f);
                 dot.raycastTarget = true;
                 var item = it;
                 dot.gameObject.AddComponent<Button>().onClick.AddListener(() => { Ui.Click?.Invoke(); Tap(item); });
                 if (!owned)
                 {
-                    var lockIc = Ui.Icon(dot.transform, Art.IconSprite(it.Unlock == ItemUnlock.Coins ? Icon.Coin : Icon.Lock), "Cadenas");
-                    Ui.Place(lockIc.rectTransform, 1, 0, 6, -6, 34, 34, 1, 0);
+                    // Pièce ou cadenas dans le cercle : jamais à cheval sur la couleur d'à côté.
+                    bool coins = it.Unlock == ItemUnlock.Coins;
+                    var lockIc = Ui.Icon(dot.transform, Art.IconSprite(coins ? Icon.Coin : Icon.Lock), "Cadenas");
+                    Ui.Place(lockIc.rectTransform, 0.5f, 0.5f, 14, -14, 30, 30);
+                    if (coins) lockIc.color = Palette.Accent;
                 }
             }
+            // Nouvelle rangée : la couleur choisie est au milieu. Sinon la rangée reste là où le joueur l'a laissée.
+            string of = _tab + "/" + list.Count;
+            float at = of == _colorsOf ? -_colorRow.anchoredPosition.x : chosen - ColorsWidth * 0.5f;
+            _colorsOf = of;
+            _colorScroll.StopMovement();
+            _colorRow.anchoredPosition = new Vector2(-Mathf.Clamp(at, 0f, width - ColorsWidth), 0);
         }
 
         // ------------------------------------------------------------------ Cartes
@@ -489,7 +585,7 @@ namespace Bascule.UI
                     total++;
                     bool own = Cosmetics.OwnsPlank(p, s.Id);
                     if (own) owned++;
-                    PlankCard(s, own, p.selectedPlank == s.Id);
+                    PlankCard(s);
                 }
             }
             else
@@ -517,35 +613,51 @@ namespace Bascule.UI
             }
         }
 
-        CardRef CardBase(Rarity rarity, bool worn, out Image bg)
+        CardRef CardBase(Rarity rarity, out Image bg)
         {
-            bg = Ui.Image(_grid, Art.Panel, RarityTint(rarity), "Carte", true);
+            var cell = Ui.Rect("Case", _grid);
+            // Cadre derrière la carte, collé à son contour (coins de la carte, plus l'épaisseur du cadre). Un Ui.Ring sur la
+            // carte ne se voyait pas : il recopie l'image, contour foncé compris. Sans CapsuleSlice (l'image est posée
+            // après) : les coins de la pilule, de 46 px, sont agrandis à la taille de ceux de la carte.
+            var frame = Ui.Image(cell, null, Color.white, "Cadre", true);
+            frame.sprite = Art.Pill;
+            frame.pixelsPerUnitMultiplier = 46f / FrameCorner;
+            Ui.Stretch(frame.rectTransform, -FrameOut, -FrameOut, -FrameOut, -FrameOut);
+            frame.enabled = false;
+            bg = Ui.Image(cell, Art.Panel, RarityTint(rarity), "Carte", true);
+            Ui.Stretch(bg.rectTransform);
             bg.raycastTarget = true;
             // Reflet en haut de la carte, plus clair : un relief simple.
             var shine = Ui.Image(bg.transform, Art.SoftDisc, new Color(1, 1, 1, 0.14f), "Reflet");
             Ui.Place(shine.rectTransform, 0.5f, 1, 0, -40, 220, 120);
-            var r = new CardRef { Bg = bg };
-            if (worn) r.Ring = Ui.Ring(bg, Color.white, 6f);
+            var r = new CardRef { Bg = bg, Frame = frame };
             _cards.Add(r);
             return r;
         }
 
-        /// <summary>Bandeau du bas de la carte : une seule ligne (icône à gauche, texte qui rétrécit s'il le faut).</summary>
-        GameObject Footer(Transform card, string text, Icon? icon, Color color)
+        /// <summary>
+        /// Bandeau du bas de la carte : une seule ligne, icône et texte groupés au milieu (toujours le même écart).
+        /// <paramref name="fill"/> : bandeau plein, pour la pièce essayée.
+        /// </summary>
+        GameObject Footer(Transform card, string text, Icon? icon, Color color, Color? fill = null)
         {
-            var bar = Ui.Image(card, Art.Pill, new Color(0.05f, 0.03f, 0.15f, 0.55f), "Etat", true);
-            Ui.Place(bar.rectTransform, 0.5f, 0, 0, 12, 216, 58, 0.5f, 0);
-            float left = 14f;
+            var bar = Ui.Image(card, Art.Pill, fill ?? new Color(0.05f, 0.03f, 0.15f, 0.55f), "Etat", true);
+            Ui.Place(bar.rectTransform, 0.5f, 0, 0, FootY, FootW, FootH, 0.5f, 0);
+            // La police du texte est déjà grasse : pas de FontStyle.Bold, qui l'empâte et colle les lettres.
+            var t = Ui.Label(bar.transform, text, FootFont, color);
+            t.fontSize = Mathf.RoundToInt(FootFont * Ui.TextScale);
+            t.horizontalOverflow = HorizontalWrapMode.Overflow; // une ligne : le texte rétrécit au lieu de passer à la ligne
+            const float iconSize = 34f, gap = 8f, side = 12f;
+            float lead = icon.HasValue ? iconSize + gap : 0f;
+            // Un peu plus large que le texte : FitText garde 3 % de marge.
+            float textW = Mathf.Min(t.preferredWidth * 1.04f + 2f, FootW - 2 * side - lead), x = -(lead + textW) * 0.5f;
             if (icon.HasValue)
             {
                 var ic = Ui.Icon(bar.transform, Art.IconSprite(icon.Value));
-                Ui.Place(ic.rectTransform, 0, 0.5f, 14, 0, 36, 36, 0, 0.5f);
-                left = 54f;
+                Ui.Place(ic.rectTransform, 0.5f, 0.5f, x, 0, iconSize, iconSize, 0, 0.5f);
+                if (icon.Value == Icon.Coin) ic.color = Palette.Accent;
             }
-            var t = Ui.Label(bar.transform, text, 32, color);
-            t.fontStyle = FontStyle.Bold;
-            t.horizontalOverflow = HorizontalWrapMode.Overflow; // une ligne : le texte rétrécit au lieu de passer à la ligne
-            Ui.Stretch(t.rectTransform, left, 4, 12, 4);
+            Ui.Place(t.rectTransform, 0.5f, 0.5f, x + lead, 0, textW, FootH - 4, 0, 0.5f);
             return bar.gameObject;
         }
 
@@ -562,22 +674,60 @@ namespace Bascule.UI
                     : own ? Footer(card, Loc.Get("av_wear"), null, Palette.Ink)
                     : s.AdExclusive ? Footer(card, Loc.Get("av_videos"), Icon.Film, Palette.Soft)
                     : Footer(card, Loc.FormatScore(s.Price), Icon.Coin, Palette.Accent);
-                SetRing(r, on);
+                SetFrame(r, on ? Mark.Worn : Mark.None);
                 return;
             }
             var it = r.Item;
             bool owned = AvatarCatalog.Owns(p, it), worn = AvatarCatalog.Worn(p.avatar, it);
-            r.Footer = worn ? Footer(card, Loc.Get("av_worn"), Icon.Check, Palette.Play)
-                : owned ? Footer(card, Loc.Get("av_wear"), null, Palette.Ink)
-                : it.Unlock == ItemUnlock.Coins ? Footer(card, Loc.FormatScore(it.UnlockValue), Icon.Coin, Palette.Accent)
-                : Footer(card, Condition(it, true), Icon.Lock, Palette.Soft);
-            SetRing(r, worn);
+            // Essayée sur le podium (« Aperçu ») sans être à moi : cadre violet et bandeau plein, le prix saute aux yeux.
+            bool tried = !owned && _preview != null && AvatarCatalog.Worn(_preview, it);
+            bool coins = it.Unlock == ItemUnlock.Coins, none = IsNone(it);
+            r.Footer = worn ? Footer(card, Loc.Get(none ? "av_without" : "av_worn"), Icon.Check, Palette.Play)
+                : owned ? Footer(card, Loc.Get(none ? "av_remove" : "av_wear"), null, Palette.Ink)
+                : coins ? Footer(card, Loc.FormatScore(it.UnlockValue), Icon.Coin, tried ? ArtCache.Hex("#2B2440") : Palette.Accent, tried ? Palette.Accent : (Color?)null)
+                : Footer(card, Condition(it, true), Icon.Lock, Palette.Ink, tried ? Palette.Highlight : (Color?)null);
+            SetFrame(r, worn ? Mark.Worn : tried ? Mark.Tried : Mark.None);
         }
 
-        static void SetRing(CardRef r, bool on)
+        /// <summary>La carte à croix (« Aucun ») : elle ne se porte pas, elle retire la pièce portée.</summary>
+        static bool IsNone(AvatarItem it) => it.Key.EndsWith(".None", StringComparison.Ordinal) && it.Tab != AvatarTab.Hair;
+
+        /// <summary>
+        /// Nom sur la carte : quelques noms ont une version courte (« Carrées » dans l'onglet Lunettes), le nom complet
+        /// reste dans les fenêtres d'achat et les messages.
+        /// </summary>
+        static string CardName(AvatarItem it) => Loc.HasKey("av_card_" + it.Key) ? Loc.Get("av_card_" + it.Key) : it.Name(Loc.Language);
+
+        static void SetFrame(CardRef r, Mark m)
         {
-            if (on && r.Ring == null) r.Ring = Ui.Ring(r.Bg, Color.white, 6f);
-            else if (r.Ring != null) r.Ring.enabled = on;
+            r.Frame.enabled = m != Mark.None;
+            r.Frame.color = m == Mark.Tried ? TriedFrame : Color.white;
+        }
+
+        static readonly Color TriedFrame = ArtCache.Hex("#9C84FF");
+
+        void NameLabel(Transform card, string text)
+        {
+            var name = Ui.Label(card, text, NameFont, Palette.Ink);
+            name.fontSize = Mathf.RoundToInt(NameFont * Ui.TextScale);
+            name.horizontalOverflow = HorizontalWrapMode.Overflow;
+            Ui.Place(name.rectTransform, 0.5f, 0, 0, NameY, NameW, NameH, 0.5f, 0);
+        }
+
+        /// <summary>Fait glisser la liste, s'il le faut, pour que la carte de la pièce essayée se voie en entier.</summary>
+        void Reveal(AvatarItem it)
+        {
+            int i = _cards.FindIndex(c => c.Item == it);
+            if (i < 0) return;
+            float cell = _gridLayout.cellSize.y, top = GridPad + i / Columns * (cell + CardGap);
+            float view = ((RectTransform)_grid.parent).rect.height, max = Mathf.Max(0f, _grid.rect.height - view);
+            float now = _grid.anchoredPosition.y;
+            float to = Mathf.Clamp(now, Mathf.Min(top + cell + GridFoot - view, max), Mathf.Max(0f, top - GridPad));
+            if (Mathf.Abs(to - now) < 1f) return;
+            _grid.parent.GetComponent<ScrollRect>().StopMovement();
+            _revealFrom = now;
+            _revealTo = to;
+            _revealTime = 1f;
         }
 
         /// <summary>Met à jour l'état de chaque carte (portée, à porter, prix) sans reconstruire la liste.</summary>
@@ -598,8 +748,7 @@ namespace Bascule.UI
         {
             var p = App.Profile;
             bool owned = AvatarCatalog.Owns(p, it);
-            bool worn = AvatarCatalog.Worn(p.avatar, it);
-            var cref = CardBase(it.Rarity, worn, out var bg);
+            var cref = CardBase(it.Rarity, out var bg);
             cref.Item = it;
             var card = bg.rectTransform;
             bg.gameObject.AddComponent<Button>().onClick.AddListener(() => { Ui.Click?.Invoke(); Tap(it); });
@@ -615,30 +764,29 @@ namespace Bascule.UI
             {
                 // Mini Basile qui fait l'emote (mêmes images que le grand).
                 var holder = Ui.Rect("Mini", card);
-                Ui.Place(holder, 0.5f, 0, 0, 114, 10, 10);
+                Ui.Place(holder, 0.5f, 0, 0, 120, 10, 10);
                 var fig = new MascotFigure(holder, Art, AvatarCatalog.MyHead(p), MascotFigure.ExpressionOf((EmotePose)it.Value), EmoteUnit, 0.3f);
                 fig.Emote((EmotePose)it.Value, 0f);
                 _emoteCards.Add((fig, (EmotePose)it.Value));
             }
-            else if (it.Key.EndsWith(".None", StringComparison.Ordinal) && it.Tab != AvatarTab.Hair)
+            else if (IsNone(it))
             {
                 var none = Ui.Icon(card, Art.IconSprite(Icon.Close), "Aucun");
-                Ui.Place(none.rectTransform, 0.5f, 1, 0, -88, 96, 96);
+                Ui.Place(none.rectTransform, 0.5f, 1, 0, IconY, 96, 96);
                 none.color = new Color(1, 1, 1, 0.6f);
             }
             else
             {
                 var ic = Ui.Icon(card, Art.ItemIcon(it), "Objet");
                 ic.preserveAspect = true;
-                // L'image s'arrête au-dessus du nom. Les lunettes, toujours larges et basses, prennent toute la largeur.
-                float box = it.Tab == AvatarTab.Eyewear ? 176f : 156f;
-                Ui.Place(ic.rectTransform, 0.5f, 1, 0, -88, box, box);
+                // L'image a autant d'air au-dessus qu'en dessous, avant le nom. Les lunettes, larges et basses, prennent toute
+                // la largeur ; pas le monocle, aussi haut que large : il sortirait de la carte.
+                float box = it.Tab == AvatarTab.Eyewear && it.Value != (int)Accessory.Monocle ? 176f : IconBox;
+                Ui.Place(ic.rectTransform, 0.5f, 1, 0, IconY, box, box);
                 if (!owned) ic.color = new Color(1, 1, 1, 0.92f);
             }
 
-            var name = Ui.Label(card, it.Name(Loc.Language), 30, Palette.Ink);
-            name.horizontalOverflow = HorizontalWrapMode.Overflow;
-            Ui.Place(name.rectTransform, 0.5f, 0, 0, 74, 228, 38, 0.5f, 0);
+            NameLabel(card, CardName(it));
             ItemFooter(cref);
 
             if (owned && it.Unlock != ItemUnlock.Free && !p.seenItems.Contains(it.Key))
@@ -650,20 +798,18 @@ namespace Bascule.UI
             }
         }
 
-        void PlankCard(PlankSkin s, bool owned, bool worn)
+        void PlankCard(PlankSkin s)
         {
             var rarity = s.IsLuxury ? Rarity.Legendary : s.Price >= 2000 ? Rarity.Epic : s.Price >= 600 ? Rarity.Rare : Rarity.Common;
-            var cref = CardBase(rarity, worn, out var bg);
+            var cref = CardBase(rarity, out var bg);
             cref.Plank = s;
             var card = bg.rectTransform;
             bg.gameObject.AddComponent<Button>().onClick.AddListener(() => { Ui.Click?.Invoke(); App.TapPlank(s); RefreshLight(); });
             var ic = Ui.Icon(card, MetaUi.PlankPreview(Art, s), "Planche");
             ic.preserveAspect = true;
-            Ui.Place(ic.rectTransform, 0.5f, 1, 0, -90, 210, 140);
+            Ui.Place(ic.rectTransform, 0.5f, 1, 0, IconY, 196, 140);
             ic.rectTransform.localRotation = Quaternion.Euler(0, 0, 6f);
-            var name = Ui.Label(card, s.Name(Loc.Language), 30, Palette.Ink);
-            name.horizontalOverflow = HorizontalWrapMode.Overflow;
-            Ui.Place(name.rectTransform, 0.5f, 0, 0, 74, 228, 38, 0.5f, 0);
+            NameLabel(card, s.Name(Loc.Language));
             ItemFooter(cref);
         }
 
@@ -702,6 +848,7 @@ namespace Bascule.UI
             _preview = p.avatar.Clone();
             AvatarCatalog.Wear(_preview, it);
             RefreshLight();
+            Reveal(it);
             App.OfferAvatarItem(it, () => { _preview = null; RefreshLight(); });
         }
     }

@@ -90,6 +90,13 @@ namespace Bascule.Core
             return img;
         }
 
+        /// <summary>Un haut à plat, dans sa couleur de présentation, sans lueur (icône de l'onglet Tenue, posée sur un bouton bleu).</summary>
+        public static Raster TopFlat(int top, int n)
+        {
+            var a = new AvatarState { top = top, topColor = TopShow[top % TopShow.Length] };
+            return WithUnit(() => TopOnly(a)).FitSquare(n);
+        }
+
         static Raster WithUnit(Func<Raster> draw)
         {
             float old = U;
@@ -224,7 +231,7 @@ namespace Bascule.Core
         /// Une coiffure seule, comme une perruque pleine (icône de l'onglet Cheveux : sans visage, on ne la confond pas
         /// avec le portrait de l'onglet Visage). Sans halo, comme les autres icônes d'onglet.
         /// </summary>
-        public static Raster HairOnly(HairStyle style, int hairColor, int n)
+        public static Raster HairOnly(HairStyle style, int hairColor, int n, bool halo = true)
         {
             var a = new AvatarState { hair = (int)style, hairColor = hairColor };
             return HeadArtist.Wig(AvatarCatalog.ToHead(a), n * 2).FitSquare(n, 0.04f);

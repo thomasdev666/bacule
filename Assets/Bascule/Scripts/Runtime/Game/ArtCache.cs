@@ -178,6 +178,10 @@ namespace Bascule
         /// <summary>Icône de l'onglet Emotes : un Basile qui lève les poings.</summary>
         public Sprite TabEmote => _tabEmote != null ? _tabEmote : _tabEmote = Cached(ArtCatalog.TabEmoteKey, ArtCatalog.TabEmote, 100f, Vector4.zero);
 
+        Sprite _tabOutfit;
+        /// <summary>Icône de l'onglet Tenue : un haut, sans la lueur des cartes.</summary>
+        public Sprite TabOutfit => _tabOutfit != null ? _tabOutfit : _tabOutfit = Cached(ArtCatalog.TabOutfitKey, ArtCatalog.TabOutfit, 100f, Vector4.zero);
+
         public Sprite ItemIcon(AvatarItem it)
         {
             if (it == null || it.IsColor || it.Tab == AvatarTab.Plank || it.Tab == AvatarTab.Emote) return null;
