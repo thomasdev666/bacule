@@ -33,3 +33,10 @@ Version à tester : dernier commit de `v1.1-poids-pubs-achats`. Mode Portrait 10
   cours (score, pause et poids suivant par-dessus). Désormais, StartRun ferme les fenêtres restées ouvertes. Vérifier :
   gagner un coffre à la roue, l'ouvrir normalement ; puis chercher comment une partie a pu démarrer coffre ouvert
   (touche du clavier, bouton encore cliquable dessous, pilote automatique ?) et le noter.
+- **E11 Saison, haut de la liste (à corriger sur place).** Défaut relevé par la session du PC : sans Premium, le haut des
+  cartes passe sous les pastilles « GRATUIT / PREMIUM » avec un bord net. D'après le code (`SeasonScreen.Refresh`), la
+  zone de la liste commence 10 px sous les pastilles et son masque a un fondu de 30 px (`Ui.Scroll`, `ScrollFade`) :
+  regarder dans la hiérarchie ce qui échappe au masque ou au fondu (sous-canvas créés par `Pulse`/`Spin`, éclats,
+  `RaysClip`), corriger pour que les cartes s'effacent en fondu sous les pastilles, capture avant/après.
+- **E12 Roue.** Pendant que la roue tourne, la ligne du haut doit afficher « Bonne chance ! » (plus « Prochain tour
+  gratuit dans 24 h ») ; après la fermeture du lot, le compte à rebours revient.

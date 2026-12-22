@@ -947,6 +947,7 @@ namespace Bascule.Core
             ["wheel_come_back"] = new[] { "Reviens demain", "Come back tomorrow" },
             ["wheel_free_ready"] = new[] { "Ton tour gratuit est prêt !", "Your free spin is ready!" },
             ["wheel_free_in"] = new[] { "Prochain tour gratuit dans {0}", "Next free spin in {0}" },
+            ["wheel_spinning"] = new[] { "Bonne chance !", "Good luck!" },
             ["wheel_odds"] = new[] { "Chances", "Odds" },
             ["wheel_odds_title"] = new[] { "Chances de chaque lot", "Odds of each prize" },
             ["wheel_chance"] = new[] { "{0} %", "{0}%" },

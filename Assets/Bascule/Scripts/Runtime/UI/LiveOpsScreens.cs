@@ -465,6 +465,8 @@ namespace Bascule.UI
                 if (ads > 0) _adsLeft.text = ads == 1 ? Loc.Get("wheel_ads_left_one") : Loc.Format("wheel_ads_left", ads);
                 _spin.interactable = ads > 0 && !spinning;
             }
+            // Pendant que la roue tourne, on ne parle pas encore du prochain tour : le lot d'abord.
+            if (spinning) _status.text = Loc.Get("wheel_spinning");
         }
 
         static string FormatWait(double seconds)
