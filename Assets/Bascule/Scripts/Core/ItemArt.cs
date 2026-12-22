@@ -353,6 +353,8 @@ namespace Bascule.Core
                 case Accessory.Bandage: x = -0.4f; y = -0.2f; k = 0.68f; break;
                 case Accessory.HeartPaint: x = -0.4f; y = -0.16f; k = 0.68f; break;
                 case Accessory.StarPaint: x = 0.4f; y = -0.16f; k = 0.68f; break;
+                case Accessory.Lightning: x = -0.42f; y = -0.22f; k = 0.66f; break;
+                case Accessory.StarFreckles: x = -0.44f; y = -0.2f; k = 0.62f; break;
                 case Accessory.Scar: x = 0.4f; y = -0.16f; k = 0.68f; break;
                 case Accessory.Mole: x = 0.36f; y = -0.3f; k = 0.62f; break;
                 case Accessory.Glitter: x = -0.42f; y = -0.14f; k = 0.66f; break;

@@ -58,6 +58,7 @@ namespace Bascule.Core
                 case Accessory.Beanie: k = 0.47f; d = -0.26f; return true;
                 case Accessory.Bandana: case Accessory.Pirate: k = 0.5f; d = -0.22f; return true;
                 case Accessory.SantaHat: k = 0.5f; d = -0.24f; return true;
+                case Accessory.Jester: k = 0.48f; d = -0.25f; return true;
                 case Accessory.Viking: k = 0.52f; d = -0.2f; return true;
                 case Accessory.Chef: k = 0.55f; d = -0.19f; return true;
                 case Accessory.GradCap: k = 0.58f; d = -0.17f; return true;
@@ -83,6 +84,9 @@ namespace Bascule.Core
             if (h.Hair == HairStyle.Mohawk && h.Accessory == Accessory.Headband) return Above(cx, cy, r, 0.95f, 0.22f).Not();
             // Casque d'astronaute : rien ne sort de la bulle (la coupe passe sous son cerclage).
             if (h.Accessory == Accessory.Astronaut) return Shape.Circle(cx, cy + AstroY * r, (AstroR - 0.07f) * r).Not();
+            // Heaume et capuche : tous les cheveux sont dedans. Seule la grande mèche sur l'œil reste visible dans l'ouverture
+            // (son sourcil n'est pas dessiné : CoveredBrow).
+            if (IsHood(h.Accessory)) return CoveredBrow(h.Hair) != 0 ? HoodLock(cx, cy, r).Not() : new Shape((x, y) => -1e4f, -1e5f, -1e5f, 1e5f, 1e5f);
             if (!HatSeat(h.Accessory, BareSkull(h.Hair), out float k, out float d, out float w)) return null;
             // Crête rentrée tout entière sous un chapeau couvrant : rien ne doit en ressortir sur le front.
             if (h.Hair == HairStyle.Mohawk) return new Shape((x, y) => -1e4f, -1e5f, -1e5f, 1e5f, 1e5f);
@@ -244,6 +248,7 @@ namespace Bascule.Core
 
         static bool DrawHat(Raster img, HeadDef h, Accessory which, float cx, float cy, float r, Rgba hair, Rgba? tint, Toon.Style acc)
         {
+            if (DrawPassHat(img, h, which, cx, cy, r, tint, acc)) return true;
             float sz = r * 2f;
             float X(float a) => cx + a * r;
             float R(float a) => a * r;

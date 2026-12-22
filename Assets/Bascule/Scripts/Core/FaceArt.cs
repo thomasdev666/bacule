@@ -153,6 +153,8 @@ namespace Bascule.Core
                 case Accessory.StarPaint:
                     Toon.Part(img, StarShape(cx + 0.68f * r, cy - 0.29f * r, 0.17f * r, 0.085f * r, 10f).Grow(0.01f * r), Gold, sz * 0.25f, acc);
                     break;
+                case Accessory.Lightning: DrawLightningMark(img, cx, cy, r); break;
+                case Accessory.StarFreckles: DrawStarFreckles(img, cx, cy, r); break;
                 case Accessory.HeartPaint:
                     Toon.Part(img, Heart(cx - 0.69f * r, cy - 0.27f * r, 0.145f * r), Accent, sz * 0.25f, acc);
                     break;
