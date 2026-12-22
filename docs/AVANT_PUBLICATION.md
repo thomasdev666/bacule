@@ -78,6 +78,21 @@ Toujours sur le build qui sera soumis (même numéro), pas sur un autre.
 - [ ] Battre son record, puis sur l'écran de fin : retour à l'accueil du téléphone, fermer le jeu, relancer : record et pièces sont gardés.
 - [ ] La musique s'arrête dès qu'on quitte le jeu et revient au retour (pas de sons en rafale au retour d'un duel avec le Centre de contrôle).
 
+**Nouveautés 1.7 (saison 1) : à faire en premier**
+- [ ] Réglages : « Animations réduites » est **coupé** (sinon presque rien ne bouge, c'est voulu).
+- [ ] Installer par-dessus la 1.6 : une fenêtre de bienvenue de la saison, **une seule fois**, avec des pièces offertes ; record gardé ; « sans pubs » et Basile doré gardés si tu les avais.
+- [ ] Lancement : Basile arrive et ramasse sa planche **au-dessus des boutons**, le décor ne glisse pas.
+- [ ] Accueil : fleurs qui se balancent, papillons, tuiles qui flottent, barre du bas animée. Fluide, pas de saccade.
+- [ ] Mon Basile : changer 6 chapeaux de suite : **immédiat**, pas de rond d'attente, corps toujours entier. Essayer aussi un pantalon, des lunettes, une barbe, une emote.
+- [ ] Toucher un objet trop cher : fenêtre avec la jauge de pièces, rien ne déborde.
+- [ ] Saison : la liste défile bien, « Tout récupérer » montre les lots un par un. Toucher un lot Premium verrouillé : fenêtre du passe (le prix peut manquer tant que le produit n'est pas créé chez Apple).
+- [ ] Partie : médaillon doré au bout de la jauge, « Record dans … ! » près du record. Si tu atteins 128 : la montgolfière décolle tout de suite.
+- [ ] Défaite : Basile mouline des bras, tombe et reste à l'écran ; la planche reste au sol. « Revivre » remet tout en place.
+- [ ] Roue : « Bonne chance ! » pendant le tour, le lot, puis le coffre s'il y en a un.
+- [ ] Coffres : sur quelques coffres, un objet sort de temps en temps (plus seulement des pièces).
+- [ ] Duel classé : garder un poids sans le lâcher : il tombe seul après 6 s, avec un décompte.
+- [ ] Le téléphone ne chauffe pas et la batterie ne fond pas après 10 minutes de jeu.
+
 **Nouveautés 1.6**
 - [ ] Cadeau du jour : les 7 cases s'affichent (pièces, coffre, ticket, planche ; certains jours 7 : une tête Trésor). Le réclamer donne bien ce qui est écrit ; un jour « coffre + pièces » annonce les pièces après le coffre.
 - [ ] Coffre : le bandeau « Chances » en bas a 4 pastilles (Commun 56 %, Rare 28 %, Épique 10 %, Légendaire 6 %) ; à chaque tap, la pastille de la rareté atteinte s'allume ; le bandeau disparaît à l'ouverture.
