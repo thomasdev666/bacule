@@ -972,6 +972,17 @@ namespace Bascule
         public void SaveProfileNow() => SaveProfile();
 
         /// <summary>Depuis le bilan : aller acheter la tête de la boutique qu'on peut s'offrir (la partie est enregistrée).</summary>
+        /// <summary>Ligne « prochain lot » de la fin de partie : la saison (ou la boutique des têtes avant la saison 1).</summary>
+        public void OpenNextGoal()
+        {
+            if (Profile.avatarSeason < 1) { OpenShopHeads(); return; }
+            if (_current == _gameOver && !_leavingGameOver) { if (ChestWaiting) { OpenRunChest(OpenNextGoal); return; } LeaveGameOver(OpenNextGoal); return; }
+            FinalizeRun();
+            Session.SetPaused(false);
+            Session.GoIdle();
+            ShowSeason();
+        }
+
         public void OpenShopHeads()
         {
             if (_current == _gameOver && !_leavingGameOver) { if (ChestWaiting) { OpenRunChest(OpenShopHeads); return; } LeaveGameOver(OpenShopHeads); return; }

@@ -1056,7 +1056,16 @@ namespace Bascule.UI
 
     public sealed class GameOverScreen : UiScreen
     {
-        Text _title, _subtitle, _score, _best, _details, _nextText, _level, _xp, _coins;
+        Text _title, _subtitle, _score, _best, _nextText, _level, _xp, _coins;
+        // Mise en page (référence 1080 × 1920), recopiée dans Tools/screens_preview_fin.py : la carte prend la hauteur
+        // de son contenu et se centre entre le titre et la rangée des pièces (plus de trou quand une ligne manque).
+        const float CardW = 960f, RowW = 884f, TitleBottom = 205f;
+        const float ShareY = 246f, ReplayY = 418f, ReviveY = 590f, CoinsY = 730f;
+        RectTransform _chips, _levelRow, _chestRow, _nextRt, _nextTrackRt;
+        readonly Text[] _chipValue = new Text[3];
+        Image _chipWeight, _nextArrow;
+        Pulse _bestPulse, _nextPulse;
+        float _levelY = -418f, _arrangedFor = -1f;
         Button _revive, _double;
         // Place au classement (« +12 places · 34e mondial ») : une pastille en haut de la carte, à la place du mot
         // « SCORE » (en 1.4 elle débordait au-dessus de la carte et cachait le titre de la partie).
@@ -1069,7 +1078,6 @@ namespace Bascule.UI
         GameObject _nextBlock;
         Image _nextPortrait, _nextFill;
         GameObject _nextTrack;
-        Button _nextBuy;
         EconomyGain _gain;
         Pulse _sharePulse;
         // Barre d'XP animée niveau par niveau (1.2) : elle se remplit, s'arrête à chaque niveau gagné, montre sa
@@ -1109,10 +1117,10 @@ namespace Bascule.UI
 
             var card = Ui.Card(Safe, "Bilan");
             _card = card.rectTransform;
-            Ui.Place(_card, 0.5f, 1, 0, -220, 940, 860, 0.5f, 1);
+            Ui.Place(_card, 0.5f, 1, 0, -220, CardW, 860, 0.5f, 1);
             card.gameObject.AddComponent<PopIn>();
             var lbl = Ui.Label(card.transform, Loc.Get("score_label"), 46, Palette.Soft);
-            Ui.Place(lbl.rectTransform, 0.5f, 1, 0, -58, 600, 56);
+            Ui.Place(lbl.rectTransform, 0.5f, 1, 0, -56, 600, 56);
             _scoreLabel = lbl.gameObject;
             var tag = Ui.Image(card.transform, Art.Pill, Palette.Play, "Classement", true);
             _rankBg = tag;
@@ -1126,31 +1134,108 @@ namespace Bascule.UI
             _rankText.horizontalOverflow = HorizontalWrapMode.Overflow;
             Ui.Isolate(tag.gameObject);
             tag.gameObject.SetActive(false);
-            _score = Ui.Title(card.transform, "0", 170, Palette.Accent);
-            // Contour plus fin que celui d'un titre de cette taille (10 px, ombre de 19 px) : il empiétait sur « Record ».
+            _score = Ui.Title(card.transform, "0", 164, Palette.Accent);
+            // Contour plus fin que celui d'un titre de cette taille (10 px, ombre de 19 px) : il empiétait sur la suite.
             foreach (var sh in _score.GetComponents<Shadow>()) UnityEngine.Object.DestroyImmediate(sh);
             Ui.Outlined(_score, 6f);
-            Ui.Place(_score.rectTransform, 0.5f, 1, 0, -166, 900, 184);
+            Ui.Place(_score.rectTransform, 0.5f, 1, 0, -164, 900, 180);
             _score.horizontalOverflow = HorizontalWrapMode.Overflow;
             _score.gameObject.AddComponent<CountUp>().enabled = false;
+            // Le fait marquant de la partie, s'il y en a un : nouveau record, sauvetage de justesse, record frôlé.
             _best = Ui.Title(card.transform, "", 50, Palette.Primary);
-            Ui.Place(_best.rectTransform, 0.5f, 1, 0, -290, 900, 60);
-            _details = Ui.Label(card.transform, "", 44, Palette.Ink);
-            Ui.Place(_details.rectTransform, 0.5f, 1, 0, -346, 860, 60);
+            Ui.Place(_best.rectTransform, 0.5f, 1, 0, -284, 880, 60);
+            _bestPulse = _best.gameObject.AddComponent<Pulse>();
+            _bestPulse.Amount = 0.05f;
+
+            // Trois chiffres de la partie, chacun dans sa case : record, meilleur combo, plus gros poids.
+            _chips = Ui.Rect("Chiffres", card.transform);
+            Ui.Place(_chips, 0.5f, 1, 0, -370, RowW, 116);
+            Chip(0, "go_chip_best", Art.IconSprite(Icon.Trophy), Palette.Accent);
+            Chip(1, "go_chip_combo", Art.IconSprite(Icon.Flame), ArtCache.Hex("#FF8A3C"));
+            _chipWeight = Chip(2, "go_chip_weight", Art.Weight(2), Color.white);
 
             // Niveau : la barre d'XP se remplit à chaque partie, même ratée.
-            _level = Ui.Title(card.transform, "", 46, Palette.Secondary);
-            Ui.Place(_level.rectTransform, 0, 1, 40, -418, 190, 60, 0, 0.5f);
+            _levelRow = Row("Niveau", 96, 0.9f);
+            _level = Ui.Title(_levelRow, "", 46, Palette.Secondary);
+            Ui.Place(_level.rectTransform, 0, 0.5f, 28, 0, 180, 60, 0, 0.5f);
             _level.alignment = TextAnchor.MiddleLeft;
-            _xpFill = MetaUi.Bar(card.transform, Art, Palette.Play, "XP");
-            Ui.Place((RectTransform)_xpFill.parent, 0, 1, 230, -418, 470, 38, 0, 0.5f);
+            _xpFill = MetaUi.Bar(_levelRow, Art, Palette.Play, "XP");
+            Ui.Place((RectTransform)_xpFill.parent, 0, 0.5f, 214, 0, 440, 38, 0, 0.5f);
             _xpFillImage = _xpFill.GetComponent<Image>();
-            _xp = Ui.Label(card.transform, "", 44, Palette.Soft, TextAnchor.MiddleLeft);
-            Ui.Place(_xp.rectTransform, 0, 1, 714, -418, 220, 60, 0, 0.5f);
-            _xp.horizontalOverflow = HorizontalWrapMode.Overflow;
+            MetaUi.Shine(_xpFillImage);
+            _xp = Ui.Label(_levelRow, "", 44, Palette.Soft, TextAnchor.MiddleRight);
+            Ui.Place(_xp.rectTransform, 1, 0.5f, -26, 0, 196, 60, 1, 0.5f);
+
+            // Coffre : se remplit d'une étoile par partie, s'ouvre toutes les 3 parties. Quand il est gagné, la ligne
+            // devient un bouton doré « Ouvrir le coffre ! » avec un petit coffre qui gigote dedans.
+            _chestRow = Row("Coffre", 104, 1.1f);
+            _chestIcon = MetaUi.MiniChest(_chestRow, Art, 76);
+            Ui.Place(_chestIcon, 0, 0.5f, 18, 2, 76, 76 * 0.9f, 0, 0.5f);
+            _chestText = Ui.Label(_chestRow, "...", 44, Palette.Ink, TextAnchor.MiddleLeft);
+            Ui.Place(_chestText.rectTransform, 0, 0.5f, 104, 0, 596, 60, 0, 0.5f);
+            for (int i = 0; i < _chestPips.Length; i++)
+            {
+                // Trois étoiles dorées (icône du jeu) : pleines une à une, grises tant qu'elles ne sont pas gagnées.
+                _chestPips[i] = Ui.Icon(_chestRow, Art.IconSprite(Icon.Star), "Case");
+                Ui.Place(_chestPips[i].rectTransform, 1, 0.5f, -44 - (_chestPips.Length - 1 - i) * 56, 0, 52, 52, 0.5f, 0.5f);
+            }
+            _chestBtn = Ui.Button(card.transform, Loc.Get("chest_open"), Palette.Accent, () => App.OpenRunChest(), null, 52, "OuvrirCoffre");
+            Ui.Place((RectTransform)_chestBtn.transform, 0.5f, 1, 0, -620, RowW, 136);
+            var btnLabel = Ui.ButtonLabel(_chestBtn);
+            if (btnLabel != null) btnLabel.transform.parent.GetComponent<RectTransform>().offsetMin = new Vector2(130, 0);
+            _chestBtnIcon = MetaUi.MiniChest(_chestBtn.transform, Art, 92);
+            Ui.Place(_chestBtnIcon, 0, 0.5f, 40, 8, 92, 92 * 0.9f, 0, 0.5f);
+            Juice.Sheen(_chestBtn, 2.6f, 1.2f);
+
+            // Prochain lot (saison) : la carotte qui donne envie de rejouer. Toute la ligne se touche : elle ouvre la saison.
+            _nextRt = Row("ProchainLot", 140, 1.3f);
+            _nextBlock = _nextRt.gameObject;
+            var nextBtn = _nextBlock.AddComponent<Button>();
+            nextBtn.transition = Selectable.Transition.None;
+            nextBtn.onClick.AddListener(() => { App.PlaySfx(Sfx.Click); App.OpenNextGoal(); });
+            _nextPulse = _nextBlock.AddComponent<Pulse>();
+            _nextPulse.Amount = 0.025f;
+            var halo = Ui.Image(_nextRt, Art.SoftDisc, new Color(1f, 0.82f, 0.3f, 0.35f), "Halo");
+            Ui.Place(halo.rectTransform, 0, 0.5f, 6, 0, 140, 140, 0, 0.5f);
+            halo.raycastTarget = false;
+            _nextPortrait = Ui.Icon(_nextRt, null, "Portrait");
+            Ui.Place(_nextPortrait.rectTransform, 0, 0.5f, 22, 0, 108, 108, 0, 0.5f);
+            _nextPortrait.raycastTarget = false;
+            _nextText = Ui.Label(_nextRt, "", 44, Palette.Ink, TextAnchor.MiddleLeft);
+            Ui.Place(_nextText.rectTransform, 0, 0.5f, 152, 28, 610, 64, 0, 0.5f);
+            _nextText.resizeTextForBestFit = true; _nextText.resizeTextMinSize = 36; _nextText.resizeTextMaxSize = _nextText.fontSize;
+            _nextText.raycastTarget = false;
+            var track = Ui.Image(_nextRt, Art.Pill, Palette.Track, "Barre", true);
+            _nextTrackRt = track.rectTransform;
+            Ui.Place(_nextTrackRt, 0, 0.5f, 152, -34, 610, 32, 0, 0.5f);
+            CapsuleSlice.Attach(track);
+            track.raycastTarget = false;
+            _nextTrack = track.gameObject;
+            _nextFill = Ui.Image(track.transform, Art.Pill, Palette.Accent, "Remplissage", true);
+            CapsuleSlice.Attach(_nextFill);
+            MetaUi.Shine(_nextFill);
+            var fr = _nextFill.rectTransform;
+            fr.anchorMin = new Vector2(0, 0); fr.anchorMax = new Vector2(0, 1); fr.pivot = new Vector2(0, 0.5f);
+            // Petite flèche à droite : la ligne mène quelque part.
+            var disc = Ui.Image(_nextRt, Art.SoftDisc, Palette.Secondary, "Fleche");
+            Ui.Place(disc.rectTransform, 1, 0.5f, -22, 0, 76, 76, 1, 0.5f);
+            disc.raycastTarget = false;
+            _nextArrow = disc;
+            var arrow = Ui.Icon(disc.transform, Art.IconSprite(Icon.Play), "Icone");
+            Ui.Place(arrow.rectTransform, 0.5f, 0.5f, 3, 0, 38, 38);
+            arrow.raycastTarget = false;
+
+            // Objets gagnés pendant la partie : ils prennent la place du prochain lot.
+            _heads = Ui.Rect("NouvellesTetes", card.transform);
+            Ui.Place(_heads, 0.5f, 1, 0, -760, 880, 230);
+            var h = _heads.gameObject.AddComponent<HorizontalLayoutGroup>();
+            h.spacing = 20; h.childAlignment = TextAnchor.MiddleCenter;
+            h.childControlWidth = h.childControlHeight = false; h.childForceExpandWidth = h.childForceExpandHeight = false;
+
             // Récompense d'un niveau : « Niv. 7  +150 » (pièce dorée) qui jaillit du bout de la barre et monte en s'effaçant.
+            // Créée en dernier dans la carte : elle passe devant les lignes.
             _levelPop = Ui.Rect("RecompenseNiveau", card.transform);
-            Ui.Place(_levelPop, 0, 1, 470, -418, 660, 80);
+            Ui.Place(_levelPop, 0, 1, 480, -418, 660, 80);
             _levelPopGroup = _levelPop.gameObject.AddComponent<CanvasGroup>();
             _levelPopGroup.blocksRaycasts = false; _levelPopGroup.interactable = false;
             var popBg = Ui.Image(_levelPop, Art.Pill, Palette.Accent, "Fond", true);
@@ -1163,74 +1248,88 @@ namespace Bascule.UI
             Ui.Isolate(_levelPop.gameObject);
             _levelPop.gameObject.SetActive(false);
 
-            // Coffre : se remplit d'une case par partie, s'ouvre toutes les 3 parties. Quand il est gagné, toute la
-            // ligne devient un bouton doré « Ouvrir le coffre ! » (le coffre s'ouvre devant le joueur).
-            // Coffre en attente : un vrai bouton « bonbon » doré, avec un petit coffre qui gigote dedans.
-            _chestBtn = Ui.Button(card.transform, Loc.Get("chest_open"), Palette.Accent, () => App.OpenRunChest(), null, 50, "OuvrirCoffre");
-            Ui.Place((RectTransform)_chestBtn.transform, 0.5f, 1, 0, -522, 800, 130);
-            var btnLabel = Ui.ButtonLabel(_chestBtn);
-            if (btnLabel != null) btnLabel.transform.parent.GetComponent<RectTransform>().offsetMin = new Vector2(130, 0);
-            _chestBtnIcon = MetaUi.MiniChest(_chestBtn.transform, Art, 92);
-            Ui.Place(_chestBtnIcon, 0, 0.5f, 40, 8, 92, 92 * 0.9f, 0, 0.5f);
-            // Sinon : petit coffre, texte lisible (encre sur la carte) et trois cases.
-            _chestIcon = MetaUi.MiniChest(card.transform, Art, 84);
-            Ui.Place(_chestIcon, 0, 1, 34, -508, 84, 84 * 0.9f, 0, 0.5f);
-            _chestText = Ui.Label(card.transform, "...", 42, Palette.Ink, TextAnchor.MiddleLeft);
-            Ui.Place(_chestText.rectTransform, 0, 1, 132, -508, 560, 60, 0, 0.5f);
-            for (int i = 0; i < _chestPips.Length; i++)
-            {
-                // Trois étoiles dorées (icône du jeu) : pleines une à une, grises tant qu'elles ne sont pas gagnées.
-                _chestPips[i] = Ui.Icon(card.transform, Art.IconSprite(Icon.Star), "Case");
-                Ui.Place(_chestPips[i].rectTransform, 1, 1, -60 - (_chestPips.Length - 1 - i) * 72, -508, 64, 64, 0.5f, 0.5f);
-            }
-
-            _heads = Ui.Rect("NouvellesTetes", card.transform);
-            Ui.Place(_heads, 0.5f, 0, 0, 140, 880, 230);
-            var h = _heads.gameObject.AddComponent<HorizontalLayoutGroup>();
-            h.spacing = 20; h.childAlignment = TextAnchor.MiddleCenter;
-            h.childControlWidth = h.childControlHeight = false; h.childForceExpandWidth = h.childForceExpandHeight = false;
-
-            // Prochain objectif (tête de score, tête de la boutique ou de niveau) : la carotte qui donne envie de rejouer.
-            var nb = Ui.Rect("ProchaineTete", card.transform);
-            _nextBlock = nb.gameObject;
-            Ui.Place(nb, 0.5f, 0, 0, 128, 860, 220);
-            _nextPortrait = Ui.Icon(nb, null, "Portrait");
-            Ui.Place(_nextPortrait.rectTransform, 0, 0.5f, 30, 0, 200, 200, 0, 0.5f);
-            _nextText = Ui.Label(nb, "", 46, Palette.Ink, TextAnchor.MiddleLeft);
-            Ui.Place(_nextText.rectTransform, 0, 0.5f, 260, 58, 580, 84, 0, 0.5f);
-            _nextText.resizeTextForBestFit = true; _nextText.resizeTextMinSize = 38; _nextText.resizeTextMaxSize = _nextText.fontSize;
-            var track = Ui.Image(nb, Art.Pill, Palette.Track, "Barre", true);
-            Ui.Place(track.rectTransform, 0, 0.5f, 260, -50, 560, 44, 0, 0.5f);
-            CapsuleSlice.Attach(track);
-            _nextTrack = track.gameObject;
-            _nextBuy = Ui.Button(nb, Loc.Get("see_head"), Palette.Play, () => App.OpenShopHeads(), Icon.Bag, 44, "Voir");
-            Ui.Place((RectTransform)_nextBuy.transform, 0, 0.5f, 260, -42, 340, 132, 0, 0.5f); // 132 px : hauteur minimale d'un bouton « bonbon » (bords non écrasés)
-            _nextFill = Ui.Image(track.transform, Art.Pill, Palette.Accent, "Remplissage", true);
-            CapsuleSlice.Attach(_nextFill);
-            MetaUi.Shine(_nextFill);
-            var fr = _nextFill.rectTransform;
-            fr.anchorMin = new Vector2(0, 0); fr.anchorMax = new Vector2(0, 1); fr.pivot = new Vector2(0, 0.5f);
-
-            // Pièces gagnées, et x2 en vidéo (au choix).
+            // Pièces gagnées, et x2 en vidéo (au choix) : entre la carte et les boutons.
             _coins = MetaUi.CoinPill(Safe, Art, out var coinsRt, 56);
-            Ui.Place(coinsRt, 0.5f, 1, -220, -1155, 340, 116);
+            Ui.Place(coinsRt, 0.5f, 0, -200, CoinsY, 340, 116);
             _coinsRt = coinsRt;
             _double = Ui.Button(Safe, Loc.Get("coins_double"), Palette.Purple, App.DoubleRunCoins, Icon.Film, 54, "Doubler");
-            Ui.Place((RectTransform)_double.transform, 0.5f, 1, 220, -1155, 330, 124);
+            Ui.Place((RectTransform)_double.transform, 0.5f, 0, 200, CoinsY, 340, 132);
             _double.gameObject.AddComponent<Pulse>().Amount = 0.04f;
 
             // Rejouer est l'action principale (vert, comme JOUER) ; revivre en vidéo reste un second choix, sans insister.
-            _revive = Ui.Button(Safe, Loc.Get("revive"), Palette.Purple, App.ReviveWithAd, Icon.Film, 60, "Revivre");
-            Ui.Place((RectTransform)_revive.transform, 0.5f, 0, 0, 610, 780, 160);
-            var replay = Ui.Button(Safe, Loc.Get("replay"), Palette.Play, App.Replay, Icon.Replay, 64, "Rejouer");
+            _revive = Ui.Button(Safe, Loc.Get("revive"), Palette.Purple, App.ReviveWithAd, Icon.Film, 54, "Revivre");
+            Ui.Place((RectTransform)_revive.transform, 0.5f, 0, 0, ReviveY, 780, 140);
+            var replay = Ui.Button(Safe, Loc.Get("replay"), Palette.Play, App.Replay, Icon.Replay, 66, "Rejouer");
             Juice.Sheen(replay, 3.2f, 2.2f);
-            Ui.Place((RectTransform)replay.transform, 0.5f, 0, 0, 424, 780, 170);
+            Ui.Place((RectTransform)replay.transform, 0.5f, 0, 0, ReplayY, 780, 170);
+            replay.gameObject.AddComponent<Pulse>().Amount = 0.025f;
             var share = Ui.Button(Safe, Loc.Get("share"), Palette.Secondary, App.ShareScore, Icon.Share, 50, "Partager");
-            Ui.Place((RectTransform)share.transform, 0.5f, 0, -200, 246, 380, 140);
+            Ui.Place((RectTransform)share.transform, 0.5f, 0, -200, ShareY, 380, 136);
             _sharePulse = share.gameObject.AddComponent<Pulse>();
             _sharePulse.Amount = 0.05f;
             var home = Ui.Button(Safe, Loc.Get("home"), Palette.Dark, App.GoHome, Icon.Home, 50, "Accueil");
-            Ui.Place((RectTransform)home.transform, 0.5f, 0, 200, 246, 380, 140);
+            Ui.Place((RectTransform)home.transform, 0.5f, 0, 200, ShareY, 380, 136);
+        }
+
+        /// <summary>Une ligne de la carte : case sombre en creux, qui apparaît à son tour.</summary>
+        RectTransform Row(string name, float height, float delay)
+        {
+            var row = Ui.Image(_card, Art.Well ?? Art.Pill, Color.white, name, true);
+            Ui.Place(row.rectTransform, 0.5f, 1, 0, -500, RowW, height);
+            row.gameObject.AddComponent<PopIn>().Delay = delay;
+            return row.rectTransform;
+        }
+
+        /// <summary>Une case « chiffre » : dessin à gauche, petit intitulé, valeur en gros.</summary>
+        Image Chip(int i, string caption, Sprite picture, Color tint)
+        {
+            var chip = Ui.Image(_chips, Art.Well ?? Art.Pill, Color.white, "Chiffre", true);
+            Ui.Place(chip.rectTransform, 0.5f, 0.5f, (i - 1) * 300f, 0, 284, 116);
+            var pic = Ui.Icon(chip.transform, picture, "Dessin");
+            pic.color = tint;
+            Ui.Place(pic.rectTransform, 0, 0.5f, 16, 0, 64, 64, 0, 0.5f);
+            var cap = Ui.Title(chip.transform, Loc.Get(caption), 30, Palette.Soft, "Intitule");
+            Ui.Plain(cap);
+            cap.alignment = TextAnchor.MiddleLeft;
+            Ui.Place(cap.rectTransform, 0, 0.5f, 92, 30, 184, 40, 0, 0.5f);
+            _chipValue[i] = Ui.Title(chip.transform, "0", 50, Palette.Ink, "Valeur");
+            _chipValue[i].alignment = TextAnchor.MiddleLeft;
+            Ui.Place(_chipValue[i].rectTransform, 0, 0.5f, 92, -20, 184, 60, 0, 0.5f);
+            _chipValue[i].resizeTextForBestFit = true; _chipValue[i].resizeTextMinSize = 34; _chipValue[i].resizeTextMaxSize = 50;
+            chip.gameObject.AddComponent<PopIn>().Delay = 0.5f + i * 0.22f;
+            return pic;
+        }
+
+        /// <summary>
+        /// Range la carte de haut en bas selon ce qu'il y a à montrer, lui donne la hauteur de son contenu et la centre
+        /// entre le titre et la rangée des pièces. La rangée des pièces descend quand « Revivre » n'est pas proposé.
+        /// </summary>
+        void Arrange()
+        {
+            float y = 256f; // sous le gros chiffre
+            if (_best.gameObject.activeSelf) { Ui.Place(_best.rectTransform, 0.5f, 1, 0, -(y + 30), 880, 60); y += 66; }
+            if (_chips.gameObject.activeSelf) { y += 8; Ui.Place(_chips, 0.5f, 1, 0, -(y + 58), RowW, 116); y += 116; }
+            y += 14;
+            _levelY = -(y + 48);
+            Ui.Place(_levelRow, 0.5f, 1, 0, _levelY, RowW, 96); y += 96;
+            y += 12;
+            if (_chestBtn.gameObject.activeSelf) { Ui.Place((RectTransform)_chestBtn.transform, 0.5f, 1, 0, -(y + 68), RowW, 136); y += 136; }
+            else { Ui.Place(_chestRow, 0.5f, 1, 0, -(y + 52), RowW, 104); y += 104; }
+            if (_heads.gameObject.activeSelf) { y += 10; Ui.Place(_heads, 0.5f, 1, 0, -(y + 115), 880, 230); y += 230; }
+            else if (_nextBlock.activeSelf) { y += 12; Ui.Place(_nextRt, 0.5f, 1, 0, -(y + 70), RowW, 140); y += 140; }
+            y += 34;
+
+            // Sous la carte : les pièces gagnées (rien du tout plutôt qu'un « +0 »), puis les boutons.
+            bool revive = _revive.gameObject.activeSelf, coins = _coinsRt.gameObject.activeSelf, twice = _double.gameObject.activeSelf;
+            float coinsY = revive ? CoinsY : ReviveY + 6f;
+            Ui.Place(_coinsRt, 0.5f, 0, twice ? -200 : 0, coinsY, 340, 116);
+            Ui.Place((RectTransform)_double.transform, 0.5f, 0, 200, coinsY, 340, 132);
+            float floor = coins || twice ? coinsY + 58f + 16f : revive ? ReviveY + 70f + 20f : ReplayY + 85f + 24f;
+
+            float height = Safe.rect.height > 100f ? Safe.rect.height : 1920f;
+            _arrangedFor = height;
+            float free = Mathf.Max(0f, height - floor - TitleBottom - y);
+            Ui.Place(_card, 0.5f, 1, 0, -(TitleBottom + free * 0.45f), CardW, y, 0.5f, 1);
         }
 
         public void Present(RunResult r, RunRewards rewards, EconomyGain gain, bool canRevive, bool reviveFree, Texture card)
@@ -1256,16 +1355,29 @@ namespace Bascule.UI
             _title.text = Loc.Format("title_label", Brag.Title(brag));
             _title.color = rewards.NewBest ? Palette.Accent : Color.white;
             _score.GetComponent<CountUp>().Run(r.Score);
-            _best.text = rewards.NewBest ? Loc.Get("new_best") : Loc.Format("best", Loc.FormatScore(Mathf.Max(rewards.PreviousBest, r.Score)));
-            _best.color = rewards.NewBest ? Palette.Primary : Palette.Muted;
             var newHeads = new List<HeadDef>(rewards.NewHeads);
             newHeads.AddRange(gain.LevelHeads);
             var newItems = rewards.NewItems ?? new List<AvatarItem>();
             _rays.gameObject.SetActive(rewards.NewBest || newHeads.Count > 0 || newItems.Count > 0);
             int? gap = Brag.PointsFromBest(brag);
-            _details.text = r.BestSave >= 0.85f ? Loc.Format("near_miss", NearMissTracker.DisplayPercent(r.BestSave))
+            bool anyNew = newHeads.Count > 0 || newItems.Count > 0;
+            // Le fait marquant : record, sauvetage de justesse ou record frôlé. Sinon rien (les cases suffisent) ; et
+            // quand des objets gagnés prennent la place des cases, le record reste écrit ici.
+            string best = Loc.FormatScore(Mathf.Max(rewards.PreviousBest, r.Score));
+            _best.text = rewards.NewBest ? Loc.Get("new_best")
+                : r.BestSave >= 0.85f ? Loc.Format("near_miss", NearMissTracker.DisplayPercent(r.BestSave))
                 : gap.HasValue ? Loc.Format("close_to_best", Loc.FormatScore(gap.Value))
-                : (r.BestChain >= 2 ? Loc.Format("best_combo", r.BestChain) : "");
+                : anyNew ? Loc.Format("best", best) : "";
+            _best.color = rewards.NewBest ? Palette.Primary : anyNew && r.BestSave < 0.85f && !gap.HasValue ? Palette.Soft : Palette.Accent;
+            _best.gameObject.SetActive(_best.text.Length > 0);
+            _bestPulse.enabled = rewards.NewBest;
+            if (!rewards.NewBest) _best.rectTransform.localScale = Vector3.one;
+            _chips.gameObject.SetActive(!anyNew);
+            _chipValue[0].text = best;
+            _chipValue[0].color = rewards.NewBest ? Palette.Accent : Palette.Ink;
+            _chipValue[1].text = r.BestChain >= 2 ? "×" + r.BestChain : "–";
+            _chipValue[2].text = r.MaxValue > 0 ? Loc.FormatScore(r.MaxValue) : "–";
+            _chipWeight.sprite = Art.Weight(Mathf.Max(2, r.MaxValue));
             _xp.text = Loc.Format("xp_gain", gain.Xp);
             // Les pièces du coffre s'ajoutent quand on l'ouvre ; celles des niveaux, quand la barre passe chaque niveau.
             RefreshCoins();
@@ -1359,15 +1471,14 @@ namespace Bascule.UI
             _runRewardCoins = 0;
             foreach (var rw in _runRewards) _runRewardCoins += rw.Value;
             RefreshCoins();
+            Arrange();
         }
 
         void SetChestRow(bool waiting, bool opened)
         {
             bool button = waiting && !opened;
             _chestBtn.gameObject.SetActive(button);
-            _chestIcon.gameObject.SetActive(!button);
-            _chestText.gameObject.SetActive(!button);
-            foreach (var pip in _chestPips) pip.gameObject.SetActive(!button);
+            _chestRow.gameObject.SetActive(!button);
             int left = Chest.GamesPerChest - (_gain?.ChestProgress ?? 0);
             _chestText.text = opened ? Loc.Format("chest_opened", Loc.FormatScore(_gain?.Chest?.Coins ?? 0))
                 : left <= 1 ? Loc.Get("chest_next_1") : Loc.Format("chest_next_n", left);
@@ -1380,6 +1491,7 @@ namespace Bascule.UI
             _chestOpened = true;
             SetChestRow(true, true);
             RefreshCoins();
+            Arrange();
         }
 
         /// <summary>
@@ -1393,6 +1505,10 @@ namespace Bascule.UI
                 - (_chestOpened ? 0 : (_gain.Chest?.Coins ?? 0))
                 + (App.CoinsDoubled ? _gain.Coins : 0);
             _coins.text = "+" + Loc.FormatScore(Mathf.Max(0, total));
+            // Aucune pièce à gagner sur cette partie : pas de pastille « +0 ». Décidé sur le total final (niveaux et coffre
+            // compris), pour que la carte ne bouge pas pendant que la barre d'XP se remplit.
+            bool show = _gain.Total > 0;
+            if (_coinsRt.gameObject.activeSelf != show) { _coinsRt.gameObject.SetActive(show); if (_arrangedFor > 0f) Arrange(); }
         }
 
         /// <summary>La barre vient de passer un niveau : récompense visible, son, vibration, pièces au compteur.</summary>
@@ -1474,7 +1590,7 @@ namespace Bascule.UI
                 float t = _levelPopT / 1.3f;
                 float pop = t < 0.15f ? Mathf.Lerp(0.4f, 1.15f, t / 0.15f) : Mathf.Lerp(1.15f, 1f, Mathf.Clamp01((t - 0.15f) * 6f));
                 _levelPop.localScale = Vector3.one * pop;
-                _levelPop.anchoredPosition = new Vector2(470f, -418f + 70f + 50f * Mathf.Clamp01(t));
+                _levelPop.anchoredPosition = new Vector2(480f, _levelY + 70f + 50f * Mathf.Clamp01(t));
                 _levelPopGroup.alpha = t < 0.7f ? 1f : Mathf.Clamp01(1f - (t - 0.7f) / 0.3f);
                 if (t >= 1f) { _levelPopT = -1f; _levelPop.gameObject.SetActive(false); }
             }
@@ -1486,31 +1602,31 @@ namespace Bascule.UI
         {
             var p = App.Profile;
             var next = SeasonPath.Next(p);
-            bool waiting = SeasonPath.Unclaimed(p) > 0;
-            _nextBlock.SetActive(next != null || waiting);
-            if (next == null)
-            {
-                // Parcours fini, mais des paliers attendent encore : on le dit, au lieu de cacher le bloc.
-                if (!waiting) return;
-                _nextPortrait.sprite = Art.IconSprite(Icon.Gift);
-                _nextPortrait.preserveAspect = true;
-                _nextTrack.SetActive(true);
-                _nextBuy.gameObject.SetActive(false);
-                _nextText.text = Loc.Get("season_to_claim");
-                _nextFill.color = Palette.Accent;
-                _nextFill.rectTransform.sizeDelta = new Vector2(560f, 0);
-                return;
-            }
-            var item = next.Item != null ? AvatarCatalog.Get(next.Item) : null;
-            _nextPortrait.sprite = item != null ? (Art.ItemIcon(item) ?? Art.IconSprite(Icon.Star)) : Art.CoinPile(next.Coins >= 400 ? 6 : 3);
-            _nextPortrait.preserveAspect = true;
             bool claim = SeasonPath.Unclaimed(p) > 0;
-            _nextTrack.SetActive(true);
-            _nextBuy.gameObject.SetActive(false);
+            _nextBlock.SetActive(next != null || claim);
+            if (next == null && !claim) return;
+            var item = next != null && next.Item != null ? AvatarCatalog.Get(next.Item) : null;
+            // Un palier attend : cadeau, ligne dorée qui bat doucement, pas de barre (elle était pleine et ne disait rien).
+            _nextPortrait.sprite = claim ? Art.IconSprite(Icon.Gift)
+                : item != null ? (Art.ItemIcon(item) ?? Art.IconSprite(Icon.Star)) : Art.CoinPile(next.Coins >= 400 ? 6 : 3);
+            _nextPortrait.color = claim ? Palette.Accent : Color.white;
+            _nextPortrait.preserveAspect = true;
             _nextText.text = claim ? Loc.Get("season_to_claim")
                 : Loc.Format("season_next", next.Tier, item != null ? item.Name(Loc.Language) : Loc.Format("wheel_prize_coins", Loc.FormatScore(next.Coins)));
-            _nextFill.color = Palette.Accent;
-            _nextFill.rectTransform.sizeDelta = new Vector2(Mathf.Max(44f, 560f * (claim ? 1f : SeasonPath.TierFraction(p))), 0);
+            _nextText.color = claim ? Palette.Accent : Palette.Ink;
+            ShowNextBar(!claim, claim ? 1f : SeasonPath.TierFraction(p), Palette.Accent);
+            _nextPulse.enabled = claim;
+            if (!claim) _nextRt.localScale = Vector3.one;
+            _nextArrow.color = claim ? Palette.Play : Palette.Secondary;
+        }
+
+        /// <summary>Avec la barre : texte sur une ligne au-dessus. Sans barre : le texte prend toute la hauteur (deux lignes).</summary>
+        void ShowNextBar(bool bar, float fill, Color color)
+        {
+            _nextTrack.SetActive(bar);
+            Ui.Place(_nextText.rectTransform, 0, 0.5f, 152, bar ? 28 : 0, 610, bar ? 64 : 116, 0, 0.5f);
+            _nextFill.color = color;
+            _nextFill.rectTransform.sizeDelta = new Vector2(Mathf.Max(32f, 610f * Mathf.Clamp01(fill)), 0);
         }
 
         void ShowNextGoal(RunResult r)
@@ -1551,16 +1667,18 @@ namespace Bascule.UI
             // (au lieu d'une barre pleine qui ne disait rien).
             bool affordable = goal.Unlock == UnlockKind.Shop && coins >= goal.UnlockValue;
             _nextPortrait.sprite = affordable ? Art.Portrait(goal) : Art.Locked(goal);
-            _nextTrack.SetActive(!affordable);
-            _nextBuy.gameObject.SetActive(affordable);
+            _nextPortrait.color = Color.white;
             _nextText.text = text;
-            _nextFill.color = goal.Unlock == UnlockKind.Shop ? Palette.Accent : goal.Unlock == UnlockKind.Level ? Palette.Play : Palette.Primary;
-            _nextFill.rectTransform.sizeDelta = new Vector2(Mathf.Max(44f, 560f * bestT), 0);
+            _nextText.color = Palette.Ink;
+            ShowNextBar(!affordable, bestT, goal.Unlock == UnlockKind.Shop ? Palette.Accent : goal.Unlock == UnlockKind.Level ? Palette.Play : Palette.Primary);
+            _nextPulse.enabled = false;
+            _nextRt.localScale = Vector3.one;
         }
 
         public override void Tick(float dt)
         {
             if (_gain == null) return;
+            if (Mathf.Abs(Safe.rect.height - _arrangedFor) > 1f && Safe.rect.height > 100f) Arrange();
             TickXp(dt);
             TickXpFx(dt);
             if (_chestBtn != null && _chestBtn.gameObject.activeSelf && !App.Profile.settings.reducedMotion)
@@ -1584,6 +1702,7 @@ namespace Bascule.UI
             _double.interactable = false;
             _double.gameObject.SetActive(false);
             RefreshCoins();
+            Arrange();
             if (_gain != null)
             {
                 ShowPop(Loc.Get("coins_doubled") + "  +" + Loc.FormatScore(_gain.Coins));
@@ -1592,7 +1711,7 @@ namespace Bascule.UI
             }
         }
 
-        public void HideRevive() => _revive.gameObject.SetActive(false);
+        public void HideRevive() { _revive.gameObject.SetActive(false); if (_gain != null) Arrange(); }
 
         /// <summary>
         /// Place au classement après l'envoi du score (quelques instants après l'écran de fin). Le plus parlant

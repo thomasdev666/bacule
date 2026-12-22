@@ -93,3 +93,17 @@ Wi-Fi du PC) : lancement, partie, classement, duel, boutique : messages clairs, 
 - Build iOS d'essai si le temps le permet : il doit réussir, avec les deux lignes attendues dans la Console
   (« le jeu continue quand le Centre de contrôle est ouvert », « SDK dynamiques ajoutés… »). **Ne pas pousser
   `bacule-ios`** : Thomas le fera.
+
+### T12 Fin de partie refaite (GameOverScreen)
+Maquette : `docs/apercu/fin_de_partie_3_cas.png` (`Tools/screens_preview_fin.py`). La carte prend la hauteur de son
+contenu (`Arrange`) et se centre entre le titre et les boutons. À voir dans Unity, sur les 4 formats de T5 :
+- Partie ordinaire : trois cases (record, combo, poids max avec le dessin du poids), ligne niveau, ligne coffre,
+  ligne « prochain lot » de la saison. Aucun trou, rien qui se chevauche, la carte ne touche ni le titre ni les boutons.
+- Partie sans aucune pièce gagnée : pas de pastille « +0 ».
+- Nouveau record : « NOUVEAU RECORD ! » qui bat, pastille du classement à la place de « SCORE », record doré dans sa case.
+- Coffre gagné : la ligne devient le bouton doré ; après ouverture, la ligne revient (« Coffre ouvert : +… »).
+- Objet gagné : il remplace les trois cases et la ligne de saison ; le record reste écrit sous le score.
+- « Revivre » absent (déjà utilisé, pas de pub) : la rangée des pièces descend à sa place, la carte se recentre.
+- Toucher la ligne « prochain lot » : ouvre la saison (après le coffre s'il attend) ; retour → accueil.
+- La barre d'XP qui passe un niveau : la pastille « Niv. X +… » jaillit bien de la barre (pas ailleurs).
+- Les lignes apparaissent l'une après l'autre ; avec « Animations réduites », tout est là d'un coup.
