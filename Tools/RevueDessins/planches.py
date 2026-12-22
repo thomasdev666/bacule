@@ -45,6 +45,11 @@ THEMES = {
     'chapeaux': lambda: planches('chapeaux_portes', ['W'], 6, 3) + planches('chapeaux_coiffures', ['H', 'K'], 6, 3) + planches('icones_chapeaux', ['I05'], 7, 5, 192),
     'lunettes_details': lambda: planches('lunettes_portees', ['7lunettes_'], 5, 3) + planches('details_portes', ['8detail_'], 4, 3)
     + planches('icones_lunettes_details', ['I14', 'I15'], 7, 4, 192),
+    # Pièces du passe de saison : coiffes sur toutes les coiffures, barbes et visages ; lunettes et détails sur tous les yeux.
+    'passe': lambda: [x for v in ('Laurel', 'Knight', 'DragonHood', 'IceCrown', 'Ninja', 'Jester')
+                      for x in planches('passe_coiffe_' + v, [f'PC_{v}_'], 6, 4) + planches('passe_visages_' + v, [f'PB_{v}_', f'PV_{v}_', f'PX_{v}_'], 7, 2)]
+    + [x for v in ('NeonShades', 'HeroMask', 'Pixel', 'Lightning', 'StarFreckles')
+       for x in planches('passe_yeux_' + v, [f'PL_{v}_'], 8, 4, 192) + planches('passe_coiffures_' + v, [f'PM_{v}_'], 8, 3, 192)],
     # Têtes qui mélangent chapeau, coiffure, lunettes, barbe et détail : est-ce que tout va ensemble ?
     'combinaisons': lambda: planches('combinaisons', ['X'], 6, 3),
     'cheveux_barbes': lambda: planches('coiffures', ['0coiffure_'], 6, 2) + planches('coiffures_seules', ['T_'], 6, 2)

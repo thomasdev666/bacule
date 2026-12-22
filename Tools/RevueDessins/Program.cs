@@ -26,7 +26,7 @@ foreach (Accessory a in Enum.GetValues(typeof(Accessory)))
     else if ((int)v >= (int)Accessory.Beret) Add("9chapeau_" + v, h => h.Accessory = v);
 }
 // Verres opaques × formes d'yeux × expressions : aucun morceau d'œil ne doit dépasser (images 7opaque_, mesure « couverture »).
-var opaques = new[] { Accessory.Sunglasses, Accessory.Aviators, Accessory.HeartGlasses, Accessory.StarGlasses, Accessory.Glasses3D, Accessory.SkiGoggles, Accessory.Visor, Accessory.EyePatch };
+var opaques = new[] { Accessory.Sunglasses, Accessory.Aviators, Accessory.HeartGlasses, Accessory.StarGlasses, Accessory.Glasses3D, Accessory.SkiGoggles, Accessory.Visor, Accessory.EyePatch, Accessory.NeonShades, Accessory.Pixel };
 foreach (var v0 in opaques) foreach (EyeShape s0 in Enum.GetValues(typeof(EyeShape))) foreach (var x0 in new[] { Expression.Calm, Expression.Surprised, Expression.Tense })
 { var v = v0; var s = s0; var x = x0; Add("7opaque_" + v + "_" + (int)s + s + "_" + x, h => { h.Eyewear = v; h.Hair = (int)s % 2 == 0 ? HairStyle.None : HairStyle.Short; h.Look = L(l => l.Eyes = s); }, x); }
 // Lunettes sur plusieurs coiffures : branches, sangles et chaînette rejoignent la tête ou passent sous les mèches.
@@ -76,7 +76,7 @@ if (only == "couverture")
     }
     Console.WriteLine("couverture vérifiée"); return;
 }
-foreach (var v0 in new[] { Accessory.Cap, Accessory.Beanie, Accessory.Headband, Accessory.Bow, Accessory.PartyHat, Accessory.Pirate, Accessory.Wizard, Accessory.Headphones, Accessory.TopHat, Accessory.Beret, Accessory.Cowboy, Accessory.BucketHat, Accessory.Bandana, Accessory.BackCap, Accessory.StrawHat, Accessory.Tiara })
+foreach (var v0 in new[] { Accessory.Cap, Accessory.Beanie, Accessory.Headband, Accessory.Bow, Accessory.PartyHat, Accessory.Pirate, Accessory.Wizard, Accessory.Headphones, Accessory.TopHat, Accessory.Beret, Accessory.Cowboy, Accessory.BucketHat, Accessory.Bandana, Accessory.BackCap, Accessory.StrawHat, Accessory.Tiara, Accessory.DragonHood, Accessory.Ninja, Accessory.Jester })
 { var v = v0; Add("9teinte_" + v, h => { h.Accessory = v; h.HatColor = "#7B2CBF"; }); }
 foreach (HairStyle s in Enum.GetValues(typeof(HairStyle))) { var v = s; Add("0coiffure_" + ((int)v).ToString("00") + "_" + v, h => { h.Hair = v; h.HairColor = (int)v % 3 == 0 ? "#1B1B24" : (int)v % 3 == 1 ? "#C8551E" : "#F4C430"; h.Shape = (int)v % 2 == 0 ? FaceShape.Oval : FaceShape.Round; }); }
 // Coiffures : en brun sur le visage de départ (les sourcils restent-ils lisibles ?), en noir sur peau foncée, en clair et en couleur vive.
@@ -112,6 +112,29 @@ var hairs = new[] { HairStyle.Short, HairStyle.Afro, HairStyle.Long, HairStyle.Q
 for (int i = 0; i < hats.Length; i++) { var v = hats[i]; var hs = hairs[i % hairs.Length]; var hs2 = hairs[(i + 3) % hairs.Length];
   Add("H" + i.ToString("00") + "a_" + v + "_" + hs, h => { h.Accessory = v; h.Hair = hs; });
   Add("H" + i.ToString("00") + "b_" + v + "_" + hs2, h => { h.Accessory = v; h.Hair = hs2; h.HairColor = "#1B1B24"; h.HatColor = Accessories.Tintable(v) ? "#2E9E5B" : null; }); }
+// Pièces du passe de saison : chaque coiffe avec TOUTES les coiffures (PC_), chaque barbe (PB_) et chaque forme de visage (PV_) ;
+// chaque paire de lunettes et chaque détail sur toutes les formes d'yeux et expressions (PL_), et avec les coiffes (PX_).
+{
+    var passHats = new[] { Accessory.Laurel, Accessory.Knight, Accessory.DragonHood, Accessory.IceCrown, Accessory.Ninja, Accessory.Jester };
+    var passFace = new[] { Accessory.NeonShades, Accessory.HeroMask, Accessory.Pixel, Accessory.Lightning, Accessory.StarFreckles };
+    void Wear(HeadDef h, Accessory v) { if (Accessories.SlotOf(v) == AccessorySlot.Eyewear) h.Eyewear = v; else h.Mark = v; }
+    foreach (var v0 in passHats)
+    {
+        var v = v0;
+        foreach (HairStyle s0 in Enum.GetValues(typeof(HairStyle))) { var s = s0; int c = (int)s;
+            Add("PC_" + v + "_" + c.ToString("00") + "_" + s, h => { h.Accessory = v; h.Hair = s; h.HairColor = new[] { "#1B1B24", "#C8551E", "#F4C430", "#F25CA2" }[c % 4]; h.Skin = new[] { "#F1C27D", "#8D5524", "#FFD9B3" }[c % 3]; }, c % 2 == 0 ? Expression.Grin : Expression.Calm); }
+        foreach (var b0 in new[] { Accessory.FullBeard, Accessory.LongBeard, Accessory.Sideburns, Accessory.Handlebar }) { var b = b0; Add("PB_" + v + "_" + b, h => { h.Accessory = v; h.Beard = b; h.HairColor = "#C8551E"; }); }
+        foreach (FaceShape f0 in Enum.GetValues(typeof(FaceShape))) { var f = f0; Add("PV_" + v + "_" + f, h => { h.Accessory = v; h.Shape = f; h.Hair = (int)f % 2 == 0 ? HairStyle.None : HairStyle.Emo; h.Look = L(l => { l.Eyes = EyeShape.Big; l.Brows = BrowShape.Bushy; }); }, (int)f % 2 == 0 ? Expression.Surprised : Expression.Happy); }
+        foreach (var g0 in passFace) { var g = g0; Add("PX_" + v + "_" + g, h => { h.Accessory = v; Wear(h, g); }); }
+    }
+    foreach (var v0 in passFace)
+    {
+        var v = v0;
+        foreach (EyeShape s0 in Enum.GetValues(typeof(EyeShape))) foreach (var x0 in new[] { Expression.Calm, Expression.Surprised, Expression.Tense, Expression.Happy })
+        { var s = s0; var x = x0; Add("PL_" + v + "_" + (int)s + s + "_" + x, h => { Wear(h, v); h.Hair = (int)s % 2 == 0 ? HairStyle.None : HairStyle.Short; h.Skin = new[] { "#F1C27D", "#8D5524", "#FFD9B3" }[(int)s % 3]; h.Look = L(l => { l.Eyes = s; l.Brows = (BrowShape)(int)s; }); }, x); }
+        foreach (HairStyle s0 in Enum.GetValues(typeof(HairStyle))) { var s = s0; Add("PM_" + v + "_" + ((int)s).ToString("00") + "_" + s, h => { Wear(h, v); h.Hair = s; h.HairColor = (int)s % 2 == 0 ? "#C8551E" : "#1B1B24"; }); }
+    }
+}
 // Pièces posées sur la tête (casque audio, bulle, couronne…) sur les coiffures volumineuses.
 { var tops = new[] { Accessory.Headphones, Accessory.Astronaut, Accessory.Crown, Accessory.PartyHat, Accessory.CatEars, Accessory.Unicorn };
   var bigs = new[] { HairStyle.Afro, HairStyle.Curly, HairStyle.SpaceBuns, HairStyle.Ponytail, HairStyle.Quiff, HairStyle.Mohawk };

@@ -285,6 +285,13 @@ namespace Bascule.Core
             l.Add(I("acc.Propeller", AvatarTab.Accessory, (int)Accessory.Propeller, "Hélice", "Propeller cap", ItemUnlock.Season, 26));
             l.Add(I("acc.BearEars", AvatarTab.Accessory, (int)Accessory.BearEars, "Oreilles d'ours", "Bear ears", ItemUnlock.Chest));
             l.Add(I("acc.Tiara", AvatarTab.Accessory, (int)Accessory.Tiara, "Diadème", "Tiara", ItemUnlock.Chest, 0, Rarity.Legendary));
+            // Passe de saison (déblocages provisoires).
+            l.Add(I("acc.Laurel", AvatarTab.Accessory, (int)Accessory.Laurel, "Lauriers d'or", "Golden laurel", ItemUnlock.Coins, 500));
+            l.Add(I("acc.Knight", AvatarTab.Accessory, (int)Accessory.Knight, "Heaume", "Knight helmet", ItemUnlock.Coins, 500));
+            l.Add(I("acc.DragonHood", AvatarTab.Accessory, (int)Accessory.DragonHood, "Capuche dragon", "Dragon hood", ItemUnlock.Coins, 500));
+            l.Add(I("acc.IceCrown", AvatarTab.Accessory, (int)Accessory.IceCrown, "Couronne gelée", "Ice crown", ItemUnlock.Coins, 500));
+            l.Add(I("acc.Ninja", AvatarTab.Accessory, (int)Accessory.Ninja, "Bandeau ninja", "Ninja headband", ItemUnlock.Coins, 500));
+            l.Add(I("acc.Jester", AvatarTab.Accessory, (int)Accessory.Jester, "Bouffon", "Jester hat", ItemUnlock.Coins, 500));
 
             // Lunettes.
             l.Add(I("eyewear.None", AvatarTab.Eyewear, (int)Accessory.None, "Aucune", "None"));
@@ -301,6 +308,10 @@ namespace Bascule.Core
             l.Add(I("acc.SkiGoggles", AvatarTab.Eyewear, (int)Accessory.SkiGoggles, "Masque de ski", "Ski goggles", ItemUnlock.Season, 13));
             l.Add(I("acc.StarGlasses", AvatarTab.Eyewear, (int)Accessory.StarGlasses, "Lunettes étoiles", "Star glasses", ItemUnlock.Season, 25));
             l.Add(I("acc.Visor", AvatarTab.Eyewear, (int)Accessory.Visor, "Visière du futur", "Future visor", ItemUnlock.Chest, 0, Rarity.Legendary));
+            // Passe de saison (déblocages provisoires).
+            l.Add(I("acc.NeonShades", AvatarTab.Eyewear, (int)Accessory.NeonShades, "Lunettes néon", "Neon shades", ItemUnlock.Coins, 500));
+            l.Add(I("acc.HeroMask", AvatarTab.Eyewear, (int)Accessory.HeroMask, "Loup de héros", "Hero mask", ItemUnlock.Coins, 500));
+            l.Add(I("acc.Pixel", AvatarTab.Eyewear, (int)Accessory.Pixel, "Lunettes pixel", "Pixel shades", ItemUnlock.Coins, 500));
 
             // Barbes et moustaches (couleur des cheveux).
             l.Add(I("beard.None", AvatarTab.Beard, (int)Accessory.None, "Aucune", "None"));
@@ -328,6 +339,9 @@ namespace Bascule.Core
             l.Add(I("acc.WarPaint", AvatarTab.Mark, (int)Accessory.WarPaint, "Champion", "Champion paint", ItemUnlock.DuelWins, 3));
             l.Add(I("acc.Glitter", AvatarTab.Mark, (int)Accessory.Glitter, "Paillettes", "Glitter", ItemUnlock.Season, 7));
             l.Add(I("acc.Whiskers", AvatarTab.Mark, (int)Accessory.Whiskers, "Petit chat", "Cat whiskers", ItemUnlock.Chest));
+            // Passe de saison (déblocages provisoires).
+            l.Add(I("acc.Lightning", AvatarTab.Mark, (int)Accessory.Lightning, "Éclair peint", "Painted bolt", ItemUnlock.Coins, 500));
+            l.Add(I("acc.StarFreckles", AvatarTab.Mark, (int)Accessory.StarFreckles, "Rousseur étoiles", "Star freckles", ItemUnlock.Coins, 500));
 
             // Visage. Formes du visage et nez : tous offerts, comme les couleurs de peau (jamais vendus).
             string[] faceFr = { "Rond", "Ovale", "Carré", "Cœur", "Joufflu" }, faceEn = { "Round", "Oval", "Square", "Heart", "Chubby" };

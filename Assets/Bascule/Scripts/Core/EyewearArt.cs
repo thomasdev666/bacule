@@ -132,6 +132,10 @@ namespace Bascule.Core
             Paint clear = Rgba.FromHex("#CFE8FF").WithAlpha(0.2f);
             switch (which)
             {
+                // Passe de saison (PassEyewearArt.cs).
+                case Accessory.NeonShades: DrawNeonShades(img, h, cx, cy, ey, r); return true;
+                case Accessory.HeroMask: DrawHeroMask(img, h, cx, cy, ey, r); return true;
+                case Accessory.Pixel: DrawPixelGlasses(img, h, cx, cy, ey, r); return true;
                 case Accessory.Glasses:
                     // Rondes et fines, monture sombre.
                     Frames(img, h, cx, cy, ey, r, sd => Shape.Circle(LX(sd), ey, 0.275f * r), Rgba.FromHex("#3B3550"), 0.036f, sd => clear, 0.6f, 0.68f);

@@ -73,6 +73,10 @@ namespace Bascule.Core
         Beret, Cowboy, BucketHat, Bandana, FlowerCrown, Tiara, GradCap, BackCap, BunnyEars, Propeller, StrawHat, BearEars, SantaHat,
         // Ajouts : longue barbe, lunettes carrées et papillon
         LongBeard, SquareGlasses, CatEyeGlasses,
+        // Passe de saison : coiffes, lunettes et détails exclusifs (PassHatArt.cs, PassEyewearArt.cs)
+        Laurel, Knight, DragonHood, IceCrown, Ninja, Jester,
+        NeonShades, HeroMask, Pixel,
+        Lightning, StarFreckles,
     }
 
     public static class Accessories
@@ -85,7 +89,7 @@ namespace Bascule.Core
                 case Accessory.Glasses: case Accessory.Sunglasses: case Accessory.StarGlasses: case Accessory.RoundGlasses:
                 case Accessory.HeartGlasses: case Accessory.Aviators: case Accessory.Glasses3D: case Accessory.Monocle:
                 case Accessory.EyePatch: case Accessory.SkiGoggles: case Accessory.Visor: case Accessory.SquareGlasses:
-                case Accessory.CatEyeGlasses:
+                case Accessory.CatEyeGlasses: case Accessory.NeonShades: case Accessory.HeroMask: case Accessory.Pixel:
                     return AccessorySlot.Eyewear;
                 case Accessory.Mustache: case Accessory.ThinMustache: case Accessory.Handlebar: case Accessory.Goatee:
                 case Accessory.FullBeard: case Accessory.Stubble: case Accessory.ChinStrap: case Accessory.Sideburns:
@@ -94,6 +98,7 @@ namespace Bascule.Core
                 case Accessory.Freckles: case Accessory.RosyCheeks: case Accessory.Mole: case Accessory.Bandage:
                 case Accessory.StarPaint: case Accessory.HeartPaint: case Accessory.WarPaint: case Accessory.Scar:
                 case Accessory.RedNose: case Accessory.Glitter: case Accessory.Whiskers:
+                case Accessory.Lightning: case Accessory.StarFreckles:
                     return AccessorySlot.Mark;
                 default: return AccessorySlot.Hat;
             }
@@ -108,6 +113,7 @@ namespace Bascule.Core
                 case Accessory.Pirate: case Accessory.Wizard: case Accessory.Headphones: case Accessory.TopHat:
                 case Accessory.Beret: case Accessory.Cowboy: case Accessory.BucketHat: case Accessory.Bandana:
                 case Accessory.BackCap: case Accessory.StrawHat: case Accessory.Tiara:
+                case Accessory.DragonHood: case Accessory.Ninja: case Accessory.Jester:
                     return true;
                 default: return false;
             }
