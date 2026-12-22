@@ -3222,8 +3222,10 @@ namespace Bascule.Core.Tests
             Assert.AreEqual("title_tightrope", Brag.TitleKey(b));
             var fast = Run(120); fast.Seconds = 12;
             Assert.AreEqual("title_express", Brag.TitleKey(fast));
-            var butter = Run(); butter.LostWeights = 6;
+            var butter = Run(); butter.LostWeights = Brag.ButterLost;
             Assert.AreEqual("title_butter", Brag.TitleKey(butter));
+            var few = Run(); few.LostWeights = 6;
+            Assert.AreEqual("title_balancer", Brag.TitleKey(few), "quelques poids perdus : pas de titre moqueur");
             Assert.AreEqual("title_legend", Brag.TitleKey(Run(9000)));
         }
 

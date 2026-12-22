@@ -88,7 +88,7 @@ namespace Bascule
         float _aimX, _cooldown, _runTime, _plankLength, _loseTimer, _torque, _load;
         bool _dragging;
         RunSnapshot _lossSnapshot;
-        float _slowMo, _sweatTimer;
+        float _slowMo, _sweatTimer, _hitStop;
         bool _recordAnnounced;
         int _theme;
         // Partage : frise de tension et photo de la chute.
@@ -729,7 +729,7 @@ namespace Bascule
             _fx.Clear();
             _lossSnapshot = null;
             _dragging = false;
-            if (_slowMo > 0) { _slowMo = 0; Time.timeScale = Paused ? 0f : 1f; }
+            if (_slowMo > 0 || _hitStop > 0) { _slowMo = 0; _hitStop = 0; Time.timeScale = Paused ? 0f : 1f; }
             _guide.enabled = false;
             _plankBody.bodyType = RigidbodyType2D.Kinematic;
             _plankBody.SetVelocity(Vector2.zero);
@@ -744,7 +744,8 @@ namespace Bascule
             {
                 if (peak < 0.9f || !IsRunning) return;
                 _fx.Text(_mascot.PivotWorld + new Vector2(0, 2.4f), Loc.Format("save", NearMissTracker.DisplayPercent(peak)), Palette.Accent, 1.2f, 1.6f);
-                if (!_fx.ReducedMotion) _slowMo = 0.6f; // ralenti : le moment fort du jeu
+                // Ralenti : le moment fort du jeu. Pas en duel : il décalerait mon horloge par rapport à celle de l'adversaire.
+                if (!_fx.ReducedMotion && Mode != GameMode.Duel) _slowMo = 0.6f;
                 _audio.Play(Sfx.Phew);
                 _haptics.Medium();
             };
@@ -1153,6 +1154,8 @@ namespace Bascule
                 _mascot.Happy();
                 _audio.Play(Sfx.Pop, value);
                 if (value >= 16) _haptics.Light();
+                // Arrêt sur image très bref sur les grosses fusions : l'impact se sent. Pas en duel (horloge commune).
+                if (value >= 32 && Mode != GameMode.Duel && !_fx.ReducedMotion && _slowMo <= 0f) _hitStop = value >= 64 ? 0.09f : 0.06f;
             }
 
             if (_score.Chain >= 2)
@@ -1249,11 +1252,14 @@ namespace Bascule
                     // même quand il grossit en apparaissant.
                     float edge = WorldLayout.HalfWidth(_cam) - 1.9f;
                     var at = new Vector2(Mathf.Clamp(p.x, -edge, edge), _mascot.PivotWorld.y + 1.2f);
-                    _fx.Text(at, Loc.Get("lost_weight") + (penalty > 0 ? "\n-" + Loc.FormatScore(penalty) : ""), Palette.Primary, 0.9f, 1.3f);
-                    _fx.Shake(0.35f);
-                    _audio.Play(Sfx.Lost, 1, 0.9f);
-                    _haptics.Medium();
-                    _mascot.Absorb(8);
+                    // Le retour suit la valeur : un 1 ou un 2 qui roule fait un petit « plouf », un gros poids secoue tout.
+                    // (Une partie en perd une quinzaine : à pleine force à chaque fois, le jeu paraissait punitif.)
+                    bool small = w.Value <= 2, big = w.Value >= 8;
+                    _fx.Text(at, Loc.Get("lost_weight") + (penalty > 0 ? "\n-" + Loc.FormatScore(penalty) : ""), Palette.Primary, small ? 0.6f : 0.9f, small ? 0.9f : 1.3f);
+                    if (!small) _fx.Shake(big ? 0.35f : 0.15f);
+                    _audio.Play(Sfx.Lost, 1, small ? 0.4f : big ? 0.9f : 0.65f);
+                    if (big) _haptics.Medium();
+                    if (!small) _mascot.Absorb(big ? 8 : 4);
                     WeightLost?.Invoke(w.Value);
                     ScoreChanged?.Invoke();
                 }
@@ -1294,11 +1300,35 @@ namespace Bascule
             // La chute au ralenti avec les « derniers mots » de Basile : le moment que l'on filme et dont on parle.
             // La partie est déjà perdue : le ralenti ne change rien au résultat.
             if (!_fx.ReducedMotion) _slowMo = 1.4f;
-            _fx.Text(_mascot.PivotWorld + new Vector2(0, 2.8f), Loc.Get("last_" + UnityEngine.Random.Range(0, LastWords)), Color.white, 1.15f, 2f);
+            _fx.Text(_mascot.PivotWorld + new Vector2(0, 2.8f), LastWordsFor(), Color.white, 1.15f, 2f);
             _photoTimer = 0.3f;
         }
 
         const int LastWords = 8;
+
+        /// <summary>
+        /// Les derniers mots de Basile disent pourquoi la planche est tombée, quand on le sait : le vent soufflait, un gros
+        /// poids était au bord du côté qui a cédé, ou tout était du même côté. On apprend quelque chose à chaque chute.
+        /// </summary>
+        string LastWordsFor()
+        {
+            if (WindEnvelope > 0.3f) return Loc.Get("last_wind");
+            float side = Mathf.Sign(_plank.Angle), half = Mathf.Max(0.1f, _plankLength * 0.5f), pivot = _mascot.PivotWorld.x;
+            WeightBody worst = null;
+            float worstT = 0f, down = 0f, up = 0f;
+            foreach (var w in _weights)
+            {
+                if (w == null || w.Merging) continue;
+                float x = (w.Body.position.x - pivot) / half * side;   // > 0 : du côté tombé
+                float c = WeightCatalog.TorqueWeight(w.Value, _t.plank) * x;
+                if (c > 0) down += c; else up -= c;
+                if (c > worstT) { worstT = c; worst = w; }
+            }
+            if (worst != null && worst.Value >= 16 && (worst.Body.position.x - pivot) / half * side > 0.55f && worstT > down * 0.4f)
+                return Loc.Format("last_edge", worst.Value);
+            if (down > 0 && up < down * 0.35f) return Loc.Get("last_side");
+            return Loc.Get("last_" + UnityEngine.Random.Range(0, LastWords));
+        }
 
         // ------------------------------------------------------------------ Duel
 
@@ -1415,6 +1445,12 @@ namespace Bascule
 
         void UpdateSlowMotion()
         {
+            if (_hitStop > 0f)
+            {
+                _hitStop -= Time.unscaledDeltaTime;
+                if (_hitStop > 0f) { Time.timeScale = 0.05f; return; }
+                if (_slowMo <= 0f) { Time.timeScale = 1f; return; }
+            }
             if (_slowMo <= 0f) return;
             _slowMo -= Time.unscaledDeltaTime;
             Time.timeScale = _slowMo > 0f ? Mathf.Lerp(1f, 0.35f, Mathf.Clamp01(_slowMo / 0.3f)) : 1f;

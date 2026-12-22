@@ -48,15 +48,19 @@ namespace Bascule.Core
         /// Titre de la partie : le détail le plus marquant d'abord (un exploit ou un échec drôle), sinon le niveau.
         /// Un titre absurde (« Mains de beurre ») fait autant parler qu'un exploit.
         /// </summary>
+        public const int ButterLost = 25;
+
         public static string TitleKey(BragInfo b)
         {
             if (b.Seconds > 0 && b.Seconds < 20f && b.Score < 300) return "title_express";
             if (b.BestSave >= 0.97f) return "title_tightrope";
             if (b.BestChain >= 5) return "title_combo";
             if (b.Balloons >= 2) return "title_balloon";
-            if (b.LostWeights >= 5) return "title_butter";
+            // « Mains de beurre » seulement quand on a vraiment semé des poids partout : à 5, le titre sortait dans plus
+            // d'une partie sur deux et la carte de partage disait toujours la même chose.
+            if (b.LostWeights >= ButterLost) return "title_butter";
             if (b.Saves >= 3) return "title_survivor";
-            if (b.MaxValue >= 64) return "title_strong";
+            if (b.MaxValue >= 128) return "title_strong";
             if (b.Score < 1000) return "title_apprentice";
             if (b.Score < 3000) return "title_balancer";
             if (b.Score < 8000) return "title_master";

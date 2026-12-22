@@ -871,7 +871,16 @@ namespace Bascule.UI
                 _shownScore = s.Score;
                 _score.text = Loc.FormatScore(s.Score);
                 int best = Mathf.Max(App.Profile.bestScore, s.Score);
-                _best.text = Loc.Format("best", Loc.FormatScore(best));
+                // À 90 % du record, la ligne compte ce qu'il reste : le record se voit venir.
+                int pb = App.Profile.bestScore;
+                bool soon = pb >= 500 && s.Score < pb && s.Score >= pb * 0.9f;
+                _best.text = soon ? Loc.Format("best_soon", Loc.FormatScore(pb - s.Score)) : Loc.Format("best", Loc.FormatScore(best));
+                if (soon != _bestSoon)
+                {
+                    _bestSoon = soon;
+                    if (soon) _bestColor = _best.color;
+                    _best.color = soon ? Palette.Accent : _bestColor;
+                }
                 UpdateProgress(s.Score);
             }
             _punch = Mathf.MoveTowards(_punch, 0, dt * 4f);
@@ -945,6 +954,8 @@ namespace Bascule.UI
         }
 
         int _goalBest = -1;
+        bool _bestSoon;
+        Color _bestColor = Color.white;
         AvatarItem _goalItem;
 
         void UpdateProgress(int score)
