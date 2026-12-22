@@ -192,31 +192,32 @@ foreach (var pk in new[] { "thigh", "thigh_trim", "shin", "shin_line", "shoe", "
     }
 // Poses de jeu (jambes pliées, bras levés) : le bas du corps tel qu'il plie en partie.
 {
-    Raster Game(AvatarState a, float drop, float ankle, float unit)
+    Raster Game(AvatarState a, float drop, float ankle, float unit, bool arms = false, float leg = 1f)
     {
         var head = AvatarCatalog.ToHead(a);
         var parts = MascotArtist.BuildGame(head.BodyKey);
         float W = 5.6f, H = 6.9f, G = 0.2f;
         var img = new Raster((int)(W * unit), (int)(H * unit));
         Part P(string k) => parts.TryGetValue(k, out var p) ? p : null;
-        void Put(Part p, float wx, float wy, float angle, bool flipY = false, bool flipX = false)
+        void Put(Part p, float wx, float wy, float angle, bool flipY = false, bool flipX = false, float len = 1f)
         {
             if (p == null || p.Image == null) return;
             var src = p.Image; float px = p.PivotX, py = p.PivotY;
+            if (len != 1f) { src = src.Resized((int)Math.Round(src.Width * len), src.Height); px *= len; }
             if (flipY) { src = src.FlippedY(); py = src.Height - py; }
             if (flipX) { src = src.FlippedX(); px = src.Width - px; }
             img.CompositeTransformed(src, px, py, (wx + W * 0.5f) * unit, (wy + G) * unit, angle, unit / p.PixelsPerUnit);
         }
         float Ang(float x0, float y0, float x1, float y1) => (float)(Math.Atan2(y1 - y0, x1 - x0) * 180 / Math.PI);
         var kx = new float[2]; var ky = new float[2];
-        for (int i = 0; i < 2; i++) { int side = i == 0 ? -1 : 1; MascotRig.TwoBone(side * MascotRig.HipX, MascotRig.HipY - drop, side * ankle, MascotRig.AnkleY, MascotRig.Thigh, MascotRig.Shin, side, out kx[i], out ky[i]); }
+        for (int i = 0; i < 2; i++) { int side = i == 0 ? -1 : 1; MascotRig.TwoBone(side * MascotRig.HipX, MascotRig.HipY - drop, side * ankle, MascotRig.AnkleY, MascotRig.Thigh * leg, MascotRig.Shin * leg, side, out kx[i], out ky[i]); }
         void Legs(string part, string suffix)
         {
             for (int i = 0; i < 2; i++)
             {
                 int side = i == 0 ? -1 : 1; float hx = side * MascotRig.HipX, hy = MascotRig.HipY - drop, ax = side * ankle, ay = MascotRig.AnkleY;
-                if (part == "thigh") Put(P(part + suffix), hx, hy, Ang(hx, hy, kx[i], ky[i]), flipY: i == 0);
-                else if (part == "shin") Put(P(part + suffix), kx[i], ky[i], Ang(kx[i], ky[i], ax, ay), flipY: i == 0);
+                if (part == "thigh") Put(P(part + suffix), hx, hy, Ang(hx, hy, kx[i], ky[i]), flipY: i == 0, len: leg);
+                else if (part == "shin") Put(P(part + suffix), kx[i], ky[i], Ang(kx[i], ky[i], ax, ay), flipY: i == 0, len: leg);
                 else Put(P(part + suffix), ax, ay, 0f, flipX: i == 0);
             }
         }
@@ -225,7 +226,25 @@ foreach (var pk in new[] { "thigh", "thigh_trim", "shin", "shin_line", "shoe", "
         if (MascotArtist.LongLegs(head.BodyKey)) { Legs("shoe", ""); Shorts(""); Legs("thigh", ""); Legs("shin", ""); }
         else { Legs("thigh", ""); Legs("shin", ""); Legs("shoe", ""); Shorts(""); }
         Legs("thigh", "_trim"); Legs("shin", "_trim");
-        Put(P("torso_line"), 0f, MascotRig.TorsoY - drop, 0f); Put(P("torso"), 0f, MascotRig.TorsoY - drop, 0f);
+        // Bras levés vers la planche (les mains à la hauteur du jeu), quand on contrôle un vêtement entier.
+        void Arms(string part, string suffix)
+        {
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float sx = side * MascotRig.ShoulderX, sy = MascotRig.ShoulderY - drop, hx = side * MascotRig.HandReach, hy = MascotRig.PivotHeight - drop - MascotRig.HandBelow;
+                MascotRig.TwoBone(sx, sy, hx, hy, MascotRig.UpperArm, MascotRig.Forearm, -side, out float ex, out float ey);
+                if (part == "upperArm") Put(P(part + suffix), sx, sy, Ang(sx, sy, ex, ey), flipY: side < 0);
+                else if (part == "forearm") Put(P(part + suffix), ex, ey, Ang(ex, ey, hx, hy));
+                else Put(P(part + suffix), hx, hy, 0f, flipX: side < 0);
+            }
+        }
+        Put(P("torso_line"), 0f, MascotRig.TorsoY - drop, 0f);
+        if (arms) Arms("upperArm", "_line");
+        Put(P("torso"), 0f, MascotRig.TorsoY - drop, 0f);
+        if (!arms) return img;
+        var tete = HeadArtist.Portrait(head, 384, Expression.Tense);
+        img.CompositeTransformed(tete, 192, 192, W * 0.5f * unit, (MascotRig.HeadY - drop + G) * unit, 0f, unit * MascotRig.HeadSize / 384f);
+        Arms("forearm", "_line"); Arms("upperArm", ""); Arms("forearm", ""); Arms("hand", "_line"); Arms("hand", "");
         return img;
     }
     for (int b = 0; b < 4; b++) for (int k = 0; k < 3; k++)
@@ -233,6 +252,40 @@ foreach (var pk in new[] { "thigh", "thigh_trim", "shin", "shin_line", "shoe", "
         int bb = b, kk = k;
         jobs.Add(("G_pose_" + bb + "_" + kk, () => Game(new AvatarState { top = bb == 0 ? 0 : 3, topColor = 2 + bb, bottom = bb, bottomColor = new[] { 4, 1, 6, 2 }[bb], shoe = bb, shoeColor = bb }, new[] { 0.02f, 0.3f, 0.55f }[kk], new[] { 0.42f, 0.55f, 0.7f }[kk], 170f)));
     }
+    // Vêtements des passes de saison (images N_…) : chaque nouveau bas avec deux chaussures, chaque nouvelle chaussure sous
+    // un short et sous un pantalon, chaque nouveau haut ; debout (hors partie) puis dans trois poses de jeu.
+    AvatarState Look(int top, int topColor, Bottom b, int bc, Shoe sh, int sc, int skin = 1) => new AvatarState { top = top, topColor = topColor, bottom = (int)b, bottomColor = bc, shoe = (int)sh, shoeColor = sc, skin = skin };
+    void Suite(string nom, AvatarState a)
+    {
+        jobs.Add((nom + "_1debout", () => MascotArtist.Standing(AvatarCatalog.ToHead(a), EmotePose.Victory, 170f, Expression.Calm)));
+        for (int k = 0; k < 3; k++) { int kk = k; jobs.Add((nom + "_2jeu" + kk, () => Game(a, new[] { 0.06f, 0.25f, 0.42f }[kk], MascotRig.AnkleX, 170f, false, 0.94f))); }   // 0,94 : MascotView.LegScale
+    }
+    foreach (var (b, c1, c2) in new[] { (Bottom.Skirt, 12, 4), (Bottom.Cargo, 6, 9), (Bottom.Baggy, 13, 4) })
+    {
+        Suite("N_bas_" + (int)b + b + "_a", Look(0, 5, b, c1, Shoe.Sneakers, 1));
+        Suite("N_bas_" + (int)b + b + "_b", Look(3, 0, b, c2, b == Bottom.Skirt ? Shoe.Flats : Shoe.HighTops, 0, 4));
+    }
+    foreach (var (sh, c1, c2) in new[] { (Shoe.Slides, 12, 1), (Shoe.RainBoots, 3, 14), (Shoe.Runners, 1, 7) })
+    {
+        Suite("N_chaussure_" + (int)sh + sh + "_short", Look(0, 2, Bottom.Shorts, 4, sh, c1));
+        Suite("N_chaussure_" + (int)sh + sh + "_pantalon", Look(0, 2, Bottom.Joggers, 10, sh, c2, 3));
+    }
+    Suite("N_mele_1", Look(12, 7, Bottom.Skirt, 3, Shoe.RainBoots, 0));       // jupe sous une robe de magicien
+    Suite("N_mele_2", Look(11, 1, Bottom.Shorts, 3, Shoe.RainBoots, 3));      // robe de fête et bottes
+    Suite("N_mele_3", Look(14, 10, Bottom.Baggy, 10, Shoe.Runners, 5));       // costume rayé, pantalon large
+    Suite("N_mele_4", Look(14, 4, Bottom.Cargo, 4, Shoe.RainBoots, 14, 6));   // costume rayé, bermuda, bottes
+    Suite("N_mele_5", Look(2, 8, Bottom.Baggy, 5, Shoe.RainBoots, 1));        // pantalon large rentré dans les bottes
+    Suite("N_mele_6", Look(5, 5, Bottom.Skirt, 5, Shoe.Slides, 4, 6));        // jupe blanche, claquettes noires, peau ébène
+    foreach (var item in AvatarCatalog.All)
+        if (!item.IsColor && item.Tab == AvatarTab.Top && item.Value >= 35)
+            for (int c = 0; c < 3; c++)
+            {
+                int v = item.Value, cc = c; string nom = "N_haut_" + v + "_" + item.NameFr.Replace(' ', '-');
+                // Deux couleurs debout, puis en partie, bras levés.
+                var a = Look(v, cc == 1 ? (MascotArtist.TopColorShown(v) + 3) % 12 : MascotArtist.TopColorShown(v), Bottom.Joggers, 4, Shoe.Runners, 5, v % 6);
+                if (cc < 2) jobs.Add((nom + (cc == 0 ? "_1debout" : "_2couleur"), () => MascotArtist.Standing(AvatarCatalog.ToHead(a), EmotePose.Standing, 170f, Expression.Calm)));
+                else jobs.Add((nom + "_3jeu", () => Game(a, 0.25f, MascotRig.AnkleX, 170f, true, 0.94f)));
+            }
 }
 // Icônes des pièces de Mon Basile, telles que le jeu les montre sur les cartes (192 px).
 foreach (var item in AvatarCatalog.All)

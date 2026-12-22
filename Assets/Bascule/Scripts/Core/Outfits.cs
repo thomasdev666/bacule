@@ -8,14 +8,20 @@ namespace Bascule.Core
         // Robe de fête : corsage ajusté à manches ballon, jupe à volants, silhouette fine (pour une tête de partenaire).
         Dress }
     /// <summary>Bas de la tenue.</summary>
-    public enum Bottom { Shorts, Trousers, Jeans, Joggers }
+    public enum Bottom { Shorts, Trousers, Jeans, Joggers,
+        // Jupe plissée évasée (mi-cuisse), bermuda cargo aux genoux, pantalon large resserré à la cheville.
+        Skirt, Cargo, Baggy }
     public enum Shoe { Sneakers, HighTops, Boots, Dress,
         // Ballerines (avec la robe de fête).
-        Flats }
+        Flats,
+        // Claquettes (pied nu), bottes de pluie hautes (la tige monte sur la jambe), baskets de course à grosse semelle.
+        Slides, RainBoots, Runners }
     /// <summary>Motif du tissu du haut.</summary>
-    public enum Motif { None, Stripes, Pinstripe, Dots, Stars, Plaid }
+    public enum Motif { None, Stripes, Pinstripe, Dots, Stars, Plaid,
+        // Chevrons, camouflage ton sur ton, flammes qui montent du bas du vêtement.
+        Zigzag, Camo, Flames }
     /// <summary>Écusson sur la poitrine. Patch : le logo d'un partenaire (OutfitDef.Patch), cousu en grand.</summary>
-    public enum Emblem { None, B, Star, Heart, Bolt, Moon, Crown, Ring, Patch }
+    public enum Emblem { None, B, Star, Heart, Bolt, Moon, Crown, Ring, Patch, Flame, Diamond, Planet }
 
     /// <summary>Tenue complète d'un personnage (une par tête, fixe).</summary>
     public sealed class OutfitDef

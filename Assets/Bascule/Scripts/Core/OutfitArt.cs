@@ -45,7 +45,7 @@ namespace Bascule.Core
                     var sleeve = Shape.Intersect(limb.Grow((Frame.Natural ? Frame.Cloth : 0.035f) * u), Shape.HalfPlane(1, 0, x1));
                     if (Frame.Natural) NatPart(img, sleeve, NatBand.Grow(Frame.Cloth * u), main, 0.5f * u);
                     else Toon.Part(img, sleeve, main, 0.5f * u, Limb);
-                    ApplyMotif(img, sleeve, limbMotif, main, accent, true);
+                    ApplyMotif(img, MotifArea(sleeve, limbMotif), limbMotif, main, accent, true, x1);
                     var hem = Shape.Intersect(sleeve.Grow(0.005f * u), Shape.HalfPlane(-1, 0, -(x1 - 0.07f * u)));
                     img.FillClipped(sleeve.Grow(0.005f * u), hem, Contrast(accent, main), 1f);
                     // Sans trait autour du membre, le bout de la manche garde le sien (tissu sur peau).
@@ -63,7 +63,8 @@ namespace Bascule.Core
             {
                 upper = Segment(MascotRig.UpperArm, 0.26f, 0.2f, main, (img, limb, ax, bx) =>
                 {
-                    ApplyMotif(img, limb, limbMotif, main, accent, true);
+                    // Manche longue : les flammes montent du poignet et s'arrêtent sur l'avant-bras.
+                    if (limbMotif != Motif.Flames) ApplyMotif(img, MotifArea(limb, limbMotif), limbMotif, main, accent, true);
                     if (o.Top == Top.Space)
                     {
                         float u = U, x = ax + (bx - ax) * 0.55f;
@@ -88,13 +89,16 @@ namespace Bascule.Core
             {
                 // Robe de magicien : d'une seule pièce avec le buste (voir RobeCloth), portée sur le bas choisi.
                 d["shorts"] = o.Top == Top.Robe && !Frame.Natural ? RobeSkirt(main, accent, o.Motif) : Hips(o.Bottom, bottom, accent, pin);
-                d["thigh"] = o.Bottom == Bottom.Shorts
-                    ? ShortsThigh(skin, bottom)
+                if (o.Bottom == Bottom.Skirt) d["shorts"] = SkirtPart(bottom, pin, o.Top == Top.Robe);
+                d["thigh"] = o.Bottom == Bottom.Skirt ? SkirtThigh(skin, bottom, o.Top == Top.Robe)
+                    : BareLegs(o.Bottom) ? ShortsThigh(skin, bottom, o.Bottom)
                     : LegPart(MascotRig.Thigh, 0.3f, 0.25f, o.Bottom, bottom, pin, false);
-                d["shin"] = o.Bottom == Bottom.Shorts
-                    // Ballerines : cheville nue (leur ouverture montre le dessus du pied), pas de chaussette.
-                    ? Shin(skin, o.Shoe == Core.Shoe.Flats ? new Rgba(0, 0, 0, 0) : Rgba.FromHex(o.Sock), main)
+                d["shin"] = BareLegs(o.Bottom)
+                    // Ballerines, claquettes : cheville nue (on voit le dessus du pied), pas de chaussette.
+                    ? Shin(skin, BareAnkles(o.Shoe) ? new Rgba(0, 0, 0, 0) : Rgba.FromHex(o.Sock), main)
                     : LegPart(MascotRig.Shin, 0.25f, 0.21f, o.Bottom, bottom, pin, true);
+                if (o.Bottom == Bottom.Skirt) SkirtShin(d["shin"]);
+                if (o.Shoe == Core.Shoe.RainBoots) BootShaft(d["shin"], Rgba.FromHex(o.ShoeColor));
             }
             if (Wanted('S')) d["shoe"] = ShoePart(o.Shoe, Rgba.FromHex(o.ShoeColor), skin);
             return d;
@@ -111,12 +115,14 @@ namespace Bascule.Core
         {
             var main = Rgba.FromHex(o.Main);
             var accent = Rgba.FromHex(o.Accent);
+            var shin = Segment(MascotRig.Shin, 0.19f, 0.14f, skin, null, 0);
+            if (o.Shoe == Core.Shoe.RainBoots) BootShaft(shin, Rgba.FromHex(o.ShoeColor));
             return new Dictionary<string, Part>
             {
                 ["torso"] = OutfitTorso(skin, o, main, accent, new Rgba(0, 0, 0, 0)),
                 ["shorts"] = DressSkirt(main, accent, Rgba.FromHex(o.BottomColor), o.Motif),
                 ["thigh"] = Segment(MascotRig.Thigh, 0.24f, 0.19f, skin, null, 0),
-                ["shin"] = Segment(MascotRig.Shin, 0.19f, 0.14f, skin, null, 0),
+                ["shin"] = shin,
                 ["upperArm"] = PuffSleeveArm(skin, main, accent, o.Motif),
                 ["forearm"] = Segment(MascotRig.Forearm, 0.165f, 0.13f, skin, (img, limb, ax, bx) =>
                 {
@@ -318,7 +324,7 @@ namespace Bascule.Core
                 {
                     cloth = Shape.Subtract(cloth, Shape.Ellipse(cx, cy + 0.68f * u, 0.28f * u, 0.24f * u));
                     Toon.Part(img, cloth, main, 2 * u, Body);
-                    ApplyMotif(img, cloth, o.Motif, main, accent, false);
+                    ApplyMotif(img, MotifArea(cloth, o.Motif), o.Motif, main, accent, false, FlameFoot(o.Top, cy, hemY));
                     var rib = Shape.Subtract(Shape.Ellipse(cx, cy + 0.68f * u, 0.35f * u, 0.31f * u), Shape.Ellipse(cx, cy + 0.68f * u, 0.28f * u, 0.24f * u));
                     img.FillClipped(cloth, rib, trim, 1f);
                     Folds(img, cloth, main, cx, cy);
@@ -331,13 +337,13 @@ namespace Bascule.Core
                     var vIn = Shape.Poly(cx - 0.22f * u, cy + 0.9f * u, cx + 0.22f * u, cy + 0.9f * u, cx, cy + 0.34f * u);
                     cloth = Shape.Subtract(cloth, vIn);
                     Toon.Part(img, cloth, main, 2 * u, Body);
-                    ApplyMotif(img, cloth, o.Motif, main, accent, false);
+                    ApplyMotif(img, MotifArea(cloth, o.Motif), o.Motif, main, accent, false, FlameFoot(o.Top, cy, hemY));
                     img.FillClipped(cloth, Shape.Subtract(vOut, vIn), trim, 1f);
                     // Bandes de côté et liseré des épaules.
                     for (int sgn = -1; sgn <= 1; sgn += 2)
                     {
-                        img.FillClipped(cloth, Shape.Box(cx + sgn * 0.66f * u, cy - 0.3f * u, 0.09f * u, 0.75f * u), trim, 1f);
-                        img.FillClipped(cloth, Shape.Capsule(cx + sgn * 0.42f * u, cy + 0.7f * u, cx + sgn * 1.0f * u, cy + 0.5f * u, 0.035f * u), trim, 1f);
+                        img.FillClipped(MotifArea(cloth, o.Motif), Shape.Box(cx + sgn * 0.66f * u, cy - 0.3f * u, 0.09f * u, 0.75f * u), trim, 1f);
+                        img.FillClipped(MotifArea(cloth, o.Motif), Shape.Capsule(cx + sgn * 0.42f * u, cy + 0.7f * u, cx + sgn * 1.0f * u, cy + 0.5f * u, 0.035f * u), trim, 1f);
                     }
                     Folds(img, cloth, main, cx, cy);
                     Badge(img, o.Emblem, cx, cy - 0.18f * u, 0.27f * u, accent, main);
@@ -346,8 +352,8 @@ namespace Bascule.Core
                 case Top.Sweater:
                 {
                     Toon.Part(img, cloth, main, 2 * u, Body);
-                    ApplyMotif(img, cloth, o.Motif, main, accent, false);
-                    Ribs(img, cloth, Shape.Box(cx, cy + (hemY - 0.01f) * u, 0.75f * u, 0.14f * u), main, cx);
+                    ApplyMotif(img, MotifArea(cloth, o.Motif), o.Motif, main, accent, false, FlameFoot(o.Top, cy, hemY));
+                    Ribs(img, MotifArea(cloth, o.Motif), Shape.Box(cx, cy + (hemY - 0.01f) * u, 0.75f * u, 0.14f * u), main, cx);
                     // Col roulé.
                     var roll = Shape.Box(cx, cy + 0.6f * u, 0.27f * u, 0.17f * u, 0.12f * u);
                     Toon.Part(img, roll, main.Shade(0.95f), 0.6f * u, Body);
@@ -360,15 +366,16 @@ namespace Bascule.Core
                 {
                     cloth = Shape.Subtract(cloth, Shape.Ellipse(cx, cy + 0.68f * u, 0.28f * u, 0.22f * u));
                     Toon.Part(img, cloth, main, 2 * u, Body);
-                    ApplyMotif(img, cloth, o.Motif, main, accent, false);
-                    Ribs(img, cloth, Shape.Box(cx, cy + (hemY - 0.01f) * u, 0.75f * u, 0.14f * u), main, cx);
+                    ApplyMotif(img, MotifArea(cloth, o.Motif), o.Motif, main, accent, false, FlameFoot(o.Top, cy, hemY));
+                    Ribs(img, MotifArea(cloth, o.Motif), Shape.Box(cx, cy + (hemY - 0.01f) * u, 0.75f * u, 0.14f * u), main, cx);
                     // Capuche tombée autour du cou.
                     var hood = Shape.Subtract(Shape.Ellipse(cx, cy + 0.6f * u, 0.5f * u, 0.3f * u), Shape.Ellipse(cx, cy + 0.68f * u, 0.29f * u, 0.22f * u));
                     Toon.Part(img, hood, main.Shade(0.9f), 0.8f * u, Body);
                     img.FillClipped(hood, Shape.Arc(cx, cy + 0.66f * u, 0.36f * u, 200f, 340f, 0.02f * u), main.Outline().WithAlpha(0.5f), 1.5f);
                     // Poche kangourou.
                     var pocket = Shape.Box(cx, cy - 0.58f * u, 0.4f * u, 0.17f * u, 0.1f * u);
-                    img.FillClipped(cloth, pocket, main.Shade(0.92f), 1.5f);
+                    if (MotifFull(o.Motif)) img.FillClipped(cloth, pocket, main.Shadow(0.55f), 1.5f, 0.22f);   // le motif continue sur la poche
+                    else img.FillClipped(cloth, pocket, main.Shade(0.92f), 1.5f);
                     img.FillClipped(cloth, Shape.Subtract(pocket.Grow(0.015f * u), pocket), main.Outline().WithAlpha(0.6f), 1f);
                     Folds(img, cloth, main, cx, cy);
                     // Écusson au milieu de la poitrine, entre les cordons et la poche : jamais sous la manche. Les cordons
@@ -390,7 +397,7 @@ namespace Bascule.Core
                     var skinV = Shape.Poly(cx - 0.15f * u, cy + 0.78f * u, cx + 0.15f * u, cy + 0.78f * u, cx, cy + 0.38f * u);
                     cloth = Shape.Subtract(cloth, skinV);
                     Toon.Part(img, cloth, main, 2 * u, Body);
-                    ApplyMotif(img, cloth, o.Motif, main, accent, false);
+                    ApplyMotif(img, MotifArea(cloth, o.Motif), o.Motif, main, accent, false, FlameFoot(o.Top, cy, hemY));
                     // Patte de boutonnage et boutons.
                     img.FillClipped(cloth, Shape.Capsule(cx, cy + 0.38f * u, cx, cy + (hemY + 0.02f) * u, 0.012f * u), main.Outline().WithAlpha(0.6f), 1f);
                     for (int i = 0; i < 5; i++)
@@ -420,7 +427,7 @@ namespace Bascule.Core
                     var opening = Shape.Poly(cx - 0.24f * u, cy + 0.9f * u, cx + 0.24f * u, cy + 0.9f * u, cx + 0.2f * u, cy - 1.1f * u, cx - 0.2f * u, cy - 1.1f * u);
                     var jacket = Shape.Subtract(cloth, opening);
                     Toon.Part(img, jacket, main, 2 * u, Body);
-                    ApplyMotif(img, jacket, o.Motif, main, accent, false);
+                    ApplyMotif(img, MotifArea(jacket, o.Motif), o.Motif, main, accent, false, FlameFoot(o.Top, cy, hemY));
                     // Fermeture éclair le long des bords, col montant.
                     for (int sgn = -1; sgn <= 1; sgn += 2)
                     {
@@ -429,7 +436,7 @@ namespace Bascule.Core
                         Toon.Part(img, collar, main.Shade(0.9f), 0.5f * u, Body);
                         img.FillClipped(jacket, Shape.Box(cx + sgn * 0.44f * u, cy - 0.5f * u, 0.15f * u, 0.016f * u, 0.006f * u, sgn * 25f), main.Outline().WithAlpha(0.7f), 1f);
                     }
-                    Ribs(img, jacket, Shape.Box(cx, cy + (hemY - 0.01f) * u, 0.75f * u, 0.14f * u), main, cx);
+                    Ribs(img, MotifArea(jacket, o.Motif), Shape.Box(cx, cy + (hemY - 0.01f) * u, 0.75f * u, 0.14f * u), main, cx);
                     Folds(img, jacket, main, cx, cy);
                     // Emblème (Blouson étoile…) : imprimé en grand sur le t-shirt, entre les deux pans, là où le bras ne
                     // le cache jamais. L'étoile est dessinée seule, sans rond, pour être la plus grande possible.
@@ -459,7 +466,7 @@ namespace Bascule.Core
                     cloth = Shape.Subtract(cloth, skinV);
                     Toon.Part(img, cloth, main, 2 * u, Body);
                     var all = longRobe ? Full(cloth) : cloth;
-                    ApplyMotif(img, all, o.Motif, main, accent, false);
+                    ApplyMotif(img, longRobe ? all : MotifArea(all, o.Motif), o.Motif, main, accent, false, longRobe ? cy - (RobeLength - 0.02f) * u : cy + hemY * u);
                     float frontEnd = longRobe ? -(RobeLength + 0.3f) : hemY - 0.1f, frontX = longRobe ? 0.02f : 0.1f;
                     if (longRobe)
                     {
@@ -549,8 +556,8 @@ namespace Bascule.Core
             Segment(MascotRig.Forearm, 0.21f, 0.17f, main, (img, limb, ax, bx) =>
             {
                 float u = U;
-                ApplyMotif(img, limb, motif, main, accent, true);
                 float x0 = ax + (bx - ax) * 0.84f;
+                ApplyMotif(img, MotifArea(limb, motif), motif, main, accent, true, x0);
                 var cuff = Shape.Intersect(limb.Grow(0.015f * u), Shape.HalfPlane(-1, 0, -x0));
                 switch (top)
                 {
@@ -590,7 +597,7 @@ namespace Bascule.Core
         static Part Hips(Bottom kind, Rgba color, Rgba accent, Rgba pin)
         {
             if (kind == Bottom.Shorts && !(Frame.Natural && Frame.NoLine)) return Shorts(color);
-            if (pin.a > 0) return SuitHips(color, pin);
+            if (pin.a > 0 && kind != Bottom.Cargo && kind != Bottom.Baggy) return SuitHips(color, pin);
             var part = Canvas(1.9f, 1.2f, out var img, out float cx, out float cy);
             float u = U;
             if (Frame.Natural && Frame.NoLine)
@@ -598,7 +605,7 @@ namespace Bascule.Core
                 // Pantalon d'une seule pièce : le bassin n'est qu'un bloc uni, de la taille aux hanches, posé SOUS les
                 // cuisses. Leur haut arrondi le recouvre : aucune marche, aucun ourlet entre le bassin et la jambe, et
                 // la bande du jogging (dessinée sur la jambe) court d'un seul trait de la hanche à la cheville.
-                float hw = (MascotRig.HipX + 0.325f) * u;
+                float hw = (MascotRig.HipX + (kind == Bottom.Baggy ? BagHip : 0.325f)) * u;
                 // Étroit à la taille (il ne dépasse jamais du haut porté), il ne s'évase qu'aux hanches, sous le vêtement.
                 float tw = (Frame.Waist - 0.05f) * u, mw = hw - 0.09f * u;
                 var pelvis = Shape.Poly(cx - tw, cy + 0.44f * u, cx + tw, cy + 0.44f * u, cx + mw, cy + 0.02f * u, cx + mw, cy - 0.16f * u, cx - mw, cy - 0.16f * u, cx - mw, cy + 0.02f * u);
@@ -615,6 +622,31 @@ namespace Bascule.Core
                         break;
                     case Bottom.Joggers:
                         img.FillClipped(pelvis.Grow(Frame.Line * u), Shape.Box(cx, cy + 0.37f * u, hw + u, 0.08f * u), color.Shade(0.88f), 1f);
+                        break;
+                    case Bottom.Cargo:
+                    {
+                        // Ceinture de toile à passants, bouton, et la braguette surpiquée jusqu'à l'entrejambe.
+                        var all = pelvis.Grow(Frame.Line * u);
+                        img.FillClipped(all, Shape.Box(cx, cy + 0.375f * u, hw + u, 0.07f * u), color.Shade(0.86f), 1f);
+                        img.FillClipped(all, Shape.Box(cx, cy + 0.302f * u, hw + u, 0.008f * u), color.Shade(0.6f), 1f, 0.8f);
+                        foreach (float bx in new[] { -0.36f, -0.17f, 0.17f, 0.36f })
+                            Toon.Part(img, Shape.Box(cx + bx * u, cy + 0.375f * u, 0.026f * u, 0.085f * u, 0.012f * u), color.Shade(0.96f), 0.25f * u, new Toon.Style { Outline = 0.05f, Shade = 0.05f, Soft = 0.1f, Rim = 0f, Specular = false });
+                        img.FillClipped(all, Shape.Capsule(cx, cy + 0.3f * u, cx, cy - 0.3f * u, 0.011f * u), color.Shade(0.62f), 1f, 0.85f);
+                        img.FillClipped(all, Shape.Arc(cx - 0.02f * u, cy + 0.1f * u, 0.1f * u, 270f, 360f, 0.012f * u), color.Shade(0.62f), 1f, 0.85f);
+                        img.FillClipped(all, Shape.Capsule(cx + 0.08f * u, cy + 0.3f * u, cx + 0.08f * u, cy + 0.1f * u, 0.006f * u), color.Shade(0.62f), 1f, 0.85f);
+                        // Poches de devant, en biais.
+                        for (int s = -1; s <= 1; s += 2)
+                            img.FillClipped(all, Shape.Capsule(cx + s * 0.26f * u, cy + 0.29f * u, cx + s * 0.48f * u, cy + 0.1f * u, 0.011f * u), color.Shade(0.62f), 1f, 0.85f);
+                        Toon.Part(img, Shape.Circle(cx, cy + 0.375f * u, 0.036f * u), Brass, 0.12f * u, Limb);
+                        break;
+                    }
+                    case Bottom.Baggy:
+                        // Large ceinture élastique côtelée et son cordon.
+                        img.FillClipped(pelvis.Grow(Frame.Line * u), Shape.Box(cx, cy + 0.37f * u, hw + u, 0.085f * u), color.Shade(0.86f), 1f);
+                        for (int i = -9; i <= 9; i++)
+                            img.FillClipped(pelvis.Grow(Frame.Line * u), Shape.Box(cx + i * 0.056f * u, cy + 0.375f * u, 0.007f * u, 0.07f * u), color.Shade(0.62f), 1f, 0.55f);
+                        for (int s = -1; s <= 1; s += 2)
+                            img.FillClipped(pelvis, Shape.Capsule(cx + s * 0.03f * u, cy + 0.32f * u, cx + s * 0.08f * u, cy + 0.1f * u, 0.016f * u), Contrast(Rgba.White, color), 1f);
                         break;
                     case Bottom.Shorts:
                         // Ceinture élastique, son cordon, et la couture de l'entrejambe.
@@ -685,7 +717,7 @@ namespace Bascule.Core
 
         /// <summary>Cuisse ou tibia couvert par le pantalon (dessiné à l'horizontale, pivot à l'articulation de départ).</summary>
         /// <summary>Part de la cuisse couverte par le short (le reste est la jambe nue).</summary>
-        const float ShortsLength = 0.74f;
+        const float ShortsLength = 0.74f, CargoLength = 1.0f;
 
         /// <summary>
         /// Cuisse sous un short. Corps du jeu : la jambe du short est dessinée SUR la cuisse, avec le gabarit du pantalon
@@ -693,15 +725,19 @@ namespace Bascule.Core
         /// le short est une seule pièce avec le bassin, quel que soit le geste, et il s'ouvre un peu autour de la cuisse.
         /// L'ourlet est arrondi (plus bas au milieu) : on voit que le tissu fait le tour de la jambe.
         /// </summary>
-        static Part ShortsThigh(Rgba skin, Rgba color) =>
+        static Part ShortsThigh(Rgba skin, Rgba color, Bottom kind = Bottom.Shorts) =>
             Segment(MascotRig.Thigh, 0.29f, 0.22f, skin, (img, limb, ax, bx) =>
             {
                 if (!(Frame.Natural && Frame.NoLine)) return;
                 float u = U, mid = img.Height * 0.5f, line = Frame.Line * u;
-                float cut = ax + (bx - ax) * ShortsLength, round = 0.05f * u;
+                bool cargo = kind == Bottom.Cargo;
+                float cut = ax + (bx - ax) * (cargo ? CargoLength : ShortsLength), round = 0.05f * u;
                 // Le tube du pantalon (rayons 0,325 → 0,29, trait compris), gardé jusqu'à l'ourlet arrondi.
                 var leg = Shape.Tapered(ax, mid, 0.325f * u + line, bx, mid, 0.29f * u + line);
                 var tube = Shape.Subtract(leg, RoundCut(cut - round, mid, 0.36f * u, round));
+                // Bermuda : il tombe droit entre les jambes, qui se séparent à mi-cuisse (deux jambes, pas une jupe).
+                if (cargo) leg = Shape.Intersect(leg, Shape.HalfPlane(0.135f, -1f, -(mid - 0.385f * u) + 0.135f * ax));
+                if (cargo) tube = Shape.Subtract(leg, RoundCut(cut - round, mid, 0.36f * u, round));
                 // Ombre portée du short sur la cuisse, juste sous l'ourlet.
                 if (skin.a > 0)
                     img.FillClipped(limb.Grow(line), Shape.Box(cut + 0.05f * u, mid, 0.06f * u, 10 * u), skin.Shadow(0.72f), 0.08f * u, 0.5f);
@@ -729,6 +765,7 @@ namespace Bascule.Core
                         var c = img.Pixels[y * img.Width + x];
                         trim.Pixels[y * img.Width + x] = c.WithAlpha(c.a / 255f * Math.Min(1f, k));
                     }
+                if (cargo) { CargoLeg(trim, Shape.Intersect(tube, inner), ax, cut, mid, round, color); return; }
                 // Bande claire sur le côté : sur la même image, au-dessus du bassin, de la taille au revers.
                 float x0 = ax - u;
                 var band = Shape.Capsule(x0, mid + SideAt(x0, ax, bx, false) * 0.66f * u, bx, mid + SideAt(bx, ax, bx, false) * 0.66f * u, 0.03f * u);
@@ -833,9 +870,9 @@ namespace Bascule.Core
         static Part LegPart(float length, float ra, float rb, Bottom kind, Rgba color, Rgba pin, bool shin) =>
             // Corps naturel : même gabarit pour tous les pantalons, une jambe de pantalon qui a de la carrure, plus large
             // à la cheville que la tige d'une chaussure montante.
-            Segment(length, Frame.Natural ? (shin ? LegKnee : LegHip) : ra, Frame.Natural ? (shin ? LegAnkle : LegKnee) : rb, color, (img, limb, ax, bx) =>
+            Segment(length, Frame.Natural ? (kind == Bottom.Baggy ? BagKnee : shin ? LegKnee : LegHip) : ra, Frame.Natural ? (kind == Bottom.Baggy ? BagKnee : shin ? LegAnkle : LegKnee) : rb, color, (img, limb, ax, bx) =>
             {
-                if (Frame.Natural && Frame.NoLine) { GameLeg(img, limb, ax, bx, kind, color, pin, shin); return; }
+                if (Frame.Natural && Frame.NoLine) { if (kind == Bottom.Baggy) BaggyLeg(img, ax, bx, color, pin, shin); else GameLeg(img, limb, ax, bx, kind, color, pin, shin); return; }
                 float u = U, mid = img.Height * 0.5f;
                 Stripes(img, limb, true, pin);
                 switch (kind)
@@ -922,6 +959,9 @@ namespace Bascule.Core
                 case Core.Shoe.HighTops: return HighTops(color);
                 case Core.Shoe.Boots: return Boots(color);
                 case Core.Shoe.Dress: return DressShoes(color);
+                case Core.Shoe.Slides: return Slides(color, skin);
+                case Core.Shoe.RainBoots: return RainBoots(color);
+                case Core.Shoe.Runners: return Runners(color);
                 default: return Shoe(color);
             }
         }
@@ -1005,7 +1045,7 @@ namespace Bascule.Core
         static float ColorDistance(Rgba a, Rgba b) => (Math.Abs(a.r - b.r) + Math.Abs(a.g - b.g) + Math.Abs(a.b - b.b)) / 765f;
 
         /// <summary>Motif du tissu : sur le buste à la verticale, sur les membres (dessinés à l'horizontale) dans la longueur.</summary>
-        static void ApplyMotif(Raster img, Shape clip, Motif motif, Rgba main, Rgba accent, bool limb)
+        static void ApplyMotif(Raster img, Shape clip, Motif motif, Rgba main, Rgba accent, bool limb, float foot = float.NaN)
         {
             if (motif == Motif.None) return;
             float u = U, w = img.Width, h = img.Height;
@@ -1036,6 +1076,9 @@ namespace Bascule.Core
                             img.FillClipped(clip, Star(x, y, 0.065f * u, 0.028f * u), c.WithAlpha(0.9f), 1f);
                     break;
                 }
+                case Motif.Zigzag: Zigzag(img, clip, main, c, limb); break;
+                case Motif.Camo: Camo(img, clip, main); break;
+                case Motif.Flames: Flames(img, clip, main, limb, float.IsNaN(foot) ? (limb ? clip.X1 : clip.Y0) : foot); break;
                 case Motif.Plaid:
                     for (float p = 0.12f * u; p < Math.Max(w, h); p += 0.3f * u)
                     {
@@ -1117,6 +1160,9 @@ namespace Bascule.Core
             Shape s;
             switch (e)
             {
+                case Core.Emblem.Flame: FlameEmblem(img, x, y, r, badge, symbol); return;
+                case Core.Emblem.Diamond: DiamondEmblem(img, x, y, r, badge, symbol); return;
+                case Core.Emblem.Planet: PlanetEmblem(img, x, y, r, badge, symbol); return;
                 case Core.Emblem.Star: s = Star(x, y, 0.72f * r, 0.3f * r); break;
                 case Core.Emblem.Heart:
                     s = Shape.Smooth(Shape.Union(Shape.Circle(x - 0.28f * r, y + 0.14f * r, 0.32f * r), Shape.Circle(x + 0.28f * r, y + 0.14f * r, 0.32f * r)),
