@@ -71,6 +71,7 @@ namespace Bascule.UI
         // Nouvelle tenue en cours de dessin (en arrière-plan) : l'ancienne reste affichée, un petit rond tourne.
         bool _figureWaiting, _emotesWaiting;
         float _waitSince, _figurePop;
+        string _wantedCode;
         RectTransform _loading;
         sealed class CardRef { public AvatarItem Item; public PlankSkin Plank; public Image Bg, Frame; public GameObject Footer; }
         /// <summary>Ce que dit le cadre d'une carte : rien, portée (blanc) ou essayée sur le podium (violet, comme « Aperçu »).</summary>
@@ -449,7 +450,12 @@ namespace Bascule.UI
         {
             _previewPill.gameObject.SetActive(_preview != null);
             if (_figure != null && _figureCode == CodeOf(Shown)) { _figureWaiting = false; _loading.gameObject.SetActive(false); return; }
-            if (!_figureWaiting) _waitSince = _clock;
+            // L'attente repart à chaque nouvelle pièce touchée. Avant, elle courait depuis la première : en essayant
+            // plusieurs pièces pas encore dessinées à la suite, on dépassait MaxWait et la dernière était dessinée sur
+            // place (le jeu se figeait 2 secondes).
+            string wanted = CodeOf(Shown);
+            if (!_figureWaiting || wanted != _wantedCode) _waitSince = _clock;
+            _wantedCode = wanted;
             _figureWaiting = true;
             TryShowFigure();
         }

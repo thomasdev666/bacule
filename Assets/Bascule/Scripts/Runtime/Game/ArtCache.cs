@@ -880,6 +880,11 @@ namespace Bascule
             return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), pivot ?? new Vector2(0.5f, 0.5f), ppu, 0, SpriteMeshType.FullRect, border);
         }
 
+#if UNITY_EDITOR
+        /// <summary>Éditeur seulement : images dessinées sur le fil principal depuis la dernière lecture (pilote d'essais).</summary>
+        public static string DrawnOnTheSpot = "";
+#endif
+
         public static Sprite Cached(string key, System.Func<Raster> draw, float pixelsPerUnit, Vector4 border, Vector2? pivot = null)
         {
             var packed = FromPack(key, pixelsPerUnit, border, pivot);
@@ -899,7 +904,14 @@ namespace Bascule
 
             if (tex == null)
             {
+#if UNITY_EDITOR
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+#endif
                 var r = draw();
+#if UNITY_EDITOR
+                // Pilote d'essais : une image dessinée sur place fige le jeu, on note laquelle.
+                DrawnOnTheSpot += key + " " + watch.ElapsedMilliseconds + " ms ; ";
+#endif
                 if (r == null) return null;
                 r.BleedEdges();
                 var bytes = ToBytes(r);

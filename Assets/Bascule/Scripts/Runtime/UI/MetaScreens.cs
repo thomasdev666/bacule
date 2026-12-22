@@ -115,12 +115,12 @@ namespace Bascule.UI
 
         static readonly Dictionary<int, Sprite> PlankPreviews = new Dictionary<int, Sprite>();
 
-        /// <summary>Aperçu d'une planche avec ses rebords (dessiné une fois, à la demande ; partagé par la boutique et le cadeau).</summary>
+        /// <summary>Aperçu d'une planche avec ses rebords (image de l'ArtPack ; partagé par la boutique et le cadeau).</summary>
         public static Sprite PlankPreview(ArtCache art, PlankSkin s)
         {
             if (PlankPreviews.TryGetValue(s.Id, out var sp) && sp != null) return sp;
-            var raster = SceneArtist.PlankPreview(s, 4.4f, 0.62f, 96f, 0.2f, 0.36f);
-            sp = ArtCache.ToSprite(raster, 96f, Vector4.zero);
+            // Image préparée à l'avance (ArtPack) : plus aucun dessin à l'ouverture de la boutique.
+            sp = ArtCache.Cached(ArtCatalog.PlankPreviewKey(s.Id), () => ArtCatalog.PlankPreview(s), ArtCatalog.PlankPreviewPpu, Vector4.zero);
             PlankPreviews[s.Id] = sp;
             return sp;
         }
@@ -656,11 +656,13 @@ namespace Bascule.UI
                     // XP de saison ; saison finie : des pièces à la place (une par XP).
                     int xp = DailyGift.XpOf(t, d, week);
                     bool useful = DailyGift.XpUseful(p);
-                    var star = Ui.Icon(tile.transform, Art.IconSprite(useful ? Icon.Star : Icon.Coin), "XP");
-                    star.color = useful ? ArtCache.Hex("#7DB8FF") : Palette.Accent;
+                    // Saison finie, gros cadeau : un vrai tas de pièces et « 240 pièces », comme la semaine en or.
+                    var xpPile = !useful && big ? Art.CoinPile(xp) : null;
+                    var star = Ui.Icon(tile.transform, xpPile ?? Art.IconSprite(useful ? Icon.Star : Icon.Coin), "XP");
+                    if (xpPile == null) star.color = useful ? ArtCache.Hex("#7DB8FF") : Palette.Accent;
                     visual = star.rectTransform;
                     blue = useful; gold = !useful;
-                    caption = useful ? Loc.Format("gift_xp", Loc.FormatScore(xp)) : Loc.FormatScore(xp);
+                    caption = useful ? Loc.Format("gift_xp", Loc.FormatScore(xp)) : big ? Loc.FormatScore(xp) + " " + Loc.Get("coins_word") : Loc.FormatScore(xp);
                     if (useful) sub = Loc.Get("gift_xp_sub");
                     break;
                 }
@@ -677,7 +679,7 @@ namespace Bascule.UI
                 case GiftItem.Chest:
                     // Dessiné directement à sa taille finale (les images du coffre ne suivent pas un changement de taille :
                     // créé à 150 puis réduit, son couvercle débordait sur « Jour N » et l'étiquette « Aujourd'hui »).
-                    visual = MetaUi.MiniChest(tile.transform, Art, big ? 180f : 124f);
+                    visual = MetaUi.MiniChest(tile.transform, Art, big ? 180f : 114f);
                     caption = Loc.Get(big ? "gift_item_chest" : "gift_tile_chest");
                     break;
                 case GiftItem.Ticket:
@@ -689,11 +691,17 @@ namespace Bascule.UI
                     break;
                 case GiftItem.Plank:
                     var skin = DailyGift.NextPlank(p);
-                    var plank = Ui.Image(tile.transform, skin != null ? MetaUi.PlankPreview(Art, skin) : Art.IconSprite(Icon.Coin), Color.white, "Planche");
+                    // Toutes les planches déjà gagnées : des pièces à la place, montrées comme un cadeau en pièces
+                    // (vrai tas et « 750 pièces » sur le gros cadeau, pas une petite pièce et un chiffre seul).
+                    int plankCoins = coins + DailyGift.PlankFallbackCoins;
+                    if (skin == null) gold = true;
+                    var plankPile = skin == null && big ? Art.CoinPile(plankCoins) : null;
+                    var plank = Ui.Image(tile.transform, skin != null ? MetaUi.PlankPreview(Art, skin) : plankPile ?? Art.IconSprite(Icon.Coin), Color.white, "Planche");
                     plank.preserveAspect = true;
-                    if (skin == null) plank.color = Palette.Accent;
+                    if (skin == null && plankPile == null) plank.color = Palette.Accent;
                     visual = plank.rectTransform;
-                    caption = skin != null ? Loc.Format("gift_item_plank", skin.Name(Loc.Language)) : Loc.FormatScore(coins + DailyGift.PlankFallbackCoins);
+                    caption = skin != null ? Loc.Format("gift_item_plank", skin.Name(Loc.Language))
+                        : big ? Loc.FormatScore(plankCoins) + " " + Loc.Get("coins_word") : Loc.FormatScore(plankCoins);
                     break;
                 case GiftItem.Head:
                 {
@@ -720,7 +728,7 @@ namespace Bascule.UI
             if (big)
             {
                 // Planche : large et basse ; coffre, tête ou pièces : un carré à gauche.
-                if (item == GiftItem.Plank) Ui.Place(visual, 0, 0.5f, 30, 0, 280, 100, 0, 0.5f);
+                if (item == GiftItem.Plank && DailyGift.NextPlank(p) != null) Ui.Place(visual, 0, 0.5f, 30, 0, 280, 100, 0, 0.5f);
                 else Ui.Place(visual, 0, 0.5f, 170, 0, 180, item == GiftItem.Chest ? 162 : 180, 0.5f, 0.5f);
                 if (halo != null) Ui.Place(halo, 0, 0.5f, 170, 0, 270, 270, 0.5f, 0.5f);
                 var cap = Ui.Title(tile.transform, caption, gold || blue ? 56 : 44, capColor);
@@ -746,14 +754,16 @@ namespace Bascule.UI
             }
             else
             {
-                float vs = item == GiftItem.Chest ? 124f : item == GiftItem.Item || item == GiftItem.BigItem ? 122f : item == GiftItem.Ticket ? 104f : 100f;
-                Ui.Place(visual, 0.5f, 0.5f, 0, 14, vs, item == GiftItem.Chest ? vs * 0.9f : vs);
-                if (halo != null) Ui.Place(halo, 0.5f, 0.5f, 0, 14, 190, 190);
+                // Le dessin un peu plus haut et la légende remontée : écrite à 40 du bas, elle mordait sur le rebord
+                // sombre de la tuile (« Coffre », « Surprise », « 100 » avaient l'air de sortir de la case).
+                float vs = item == GiftItem.Chest ? 114f : item == GiftItem.Item || item == GiftItem.BigItem ? 116f : item == GiftItem.Ticket ? 100f : 96f;
+                Ui.Place(visual, 0.5f, 0.5f, 0, 20, vs, item == GiftItem.Chest ? vs * 0.9f : vs);
+                if (halo != null) Ui.Place(halo, 0.5f, 0.5f, 0, 20, 184, 184);
                 if (done)
                 {
                     // Déjà pris : une coche verte à la place du texte.
                     var ok = Ui.Image(tile.transform, Art.Circle, Palette.Success, "Fait");
-                    Ui.Place(ok.rectTransform, 0.5f, 0, 0, 44, 64, 64);
+                    Ui.Place(ok.rectTransform, 0.5f, 0, 0, 54, 60, 60);
                     var ic = Ui.Icon(ok.transform, Art.IconSprite(Icon.Check));
                     Ui.Place(ic.rectTransform, 0.5f, 0.5f, 0, 0, 42, 42);
                 }
@@ -761,7 +771,7 @@ namespace Bascule.UI
                 {
                     var cap = Ui.Title(tile.transform, caption, gold ? 50 : blue ? 46 : 38, capColor);
                     if (!gold && !blue) Ui.Plain(cap);
-                    Ui.Place(cap.rectTransform, 0.5f, 0, 0, 40, w - 24, 52);
+                    Ui.Place(cap.rectTransform, 0.5f, 0, 0, 54, w - 36, 52);
                 }
             }
             // Le cadeau d'aujourd'hui s'agite sur sa tuile : c'est lui qu'on vient chercher.

@@ -1,6 +1,6 @@
 # Demandes d'essai (session cloud → session du PC)
 
-**E1 à E12, la campagne « avant TestFlight » (T1 à T11) et T12 traitées le 22 décembre 2026 : voir RESULTATS.md** (à garder, ajouter la suite dessous).
+**E1 à E12, la campagne « avant TestFlight » (T1 à T11) et T12 à T15 traitées le 22 décembre 2026 : voir RESULTATS.md** (à garder, ajouter la suite dessous).
 
 ## Campagne « avant TestFlight » (version 1.7, saison 1)
 
@@ -88,7 +88,7 @@ pendant un tour de roue, pendant « Tout récupérer » : rien de perdu, rien de
 Wi-Fi du PC) : lancement, partie, classement, duel, boutique : messages clairs, aucun écran bloqué.
 
 ### T11 Avant le build iOS
-- Menu Bascule → Configurer le projet : version **1.7**, build **10** (vérifier dans Player Settings).
+- Menu Bascule → Configurer le projet : version **2.0** (décision de Thomas le 22 décembre, au lieu de 1.7), build **10** (vérifier dans Player Settings).
 - Console propre au lancement (0 erreur, lister les avertissements nouveaux).
 - Build iOS d'essai si le temps le permet : il doit réussir, avec les deux lignes attendues dans la Console
   (« le jeu continue quand le Centre de contrôle est ouvert », « SDK dynamiques ajoutés… »). **Ne pas pousser
@@ -150,8 +150,8 @@ Règles : `Core/Economy.cs` (`DailyGift`), réglages `dailyGiftWeeks` / `dailyGi
    d'une image, défilement). Corriger ce qui est petit et sûr ; décrire le reste.
 2. **Tout relancer** : `dotnet test Tests/Bascule.Core.Tests`, `dotnet test Tests/Bascule.Duel.Tests`,
    `dotnet build Tools/CompileCheck` (et la variante `UNITY_IOS` avec les paquets), les aperçus (0 serré).
-3. **Build iOS** : Unity 6000.0.85f2, menu Bascule → Configurer le projet (version **1.7**, build **10**), build
+3. **Build iOS** : Unity 6000.0.85f2, menu Bascule → Configurer le projet (version **2.0** (décision de Thomas le 22 décembre, au lieu de 1.7), build **10**), build
    iOS dans `Documents\bacule-ios`. Console sans erreur.
 4. **Si Thomas le confirme dans la conversation** : recopier vers `Documents\bacule-ios-git` (robocopy habituel),
-   commit « Export iOS 1.7 », `git push origin main`. Écrire dans RESULTATS.md le numéro de commit poussé. La session
+   commit « Export iOS 2.0 », `git push origin main`. Écrire dans RESULTATS.md le numéro de commit poussé. La session
    cloud lance ensuite `Tools/verif_publication.py` ; Thomas lance Codemagic si tout est OK.

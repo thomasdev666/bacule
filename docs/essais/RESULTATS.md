@@ -270,3 +270,83 @@ Sur un palier atteint mais pas encore récupéré, le numéro de la pastille dor
 contour. **Corrigé** (`SeasonScreen.Row`) : numéro toujours blanc à contour sombre, comme sur les pastilles vertes et
 bleues ; même chose dans `Tools/screens_preview_saison.py`. Vérifié dans Unity (paliers 8, 9, 10).
 Capture : `captures/T12_numeros_saison_avant_apres.png` (avant à gauche).
+
+---
+
+# T13, T14, T15 — fin de partie retouchée, cadeau du jour à thème, fluidité (22-23 décembre 2026)
+
+Joué dans Unity avec le pilote (profil de Thomas copié, sauvegardé avant, remis après ; « Animations réduites » coupé ;
+classements et duel hors ligne). **Demande de Thomas pendant les essais : la version s'appelle 2.0** (et plus 1.7) :
+`BasculeSetup.Version = "2.0"`, build iOS 10, code Android 51 inchangés.
+
+## T13 Fin de partie, retouches — OK (iPhone SE et Android 20:9, cas le plus haut aussi en 15 Pro Max)
+
+| Point | Résultat |
+|---|---|
+| Case « Poids max » | **OK**. Vrai poids de la partie, chiffre sur la plaque, « POIDS / MAX » sur deux lignes ; il se balance. Vu avec 8, 64, 128 et 1024 : chiffre centré, pas coupé. « 1024 » est écrit en taille 27 (petit mais lisible). Le poids ne touche pas « NOUVEAU RECORD ! ». |
+| Cases « Record » et « Combo » | **OK**. Intitulé et valeur l'un sous l'autre à droite du dessin. « 123 456 » tient dans la case (il rétrécit un peu), aucun texte ne dépasse (`texts` : 0 « DÉPASSE »). |
+| Hauteur, cas le plus haut | **OK**. Nouveau record + bouton du coffre + ligne de saison + Revivre + pièces sur iPhone SE : la carte ne touche ni le titre ni la rangée des pièces (écart le plus petit sous le titre, mais net). |
+| Voile de nuit en bas | **OK**. Fondu sans bord net, jusqu'au bas de l'écran sur les trois formats ; Basile couché et la planche ne brouillent plus les boutons. **Pas vu** : la bannière de pub (il n'y en a pas dans l'éditeur ; elle est dessinée par le SDK par-dessus le jeu, le voile ne peut pas la cacher). |
+| « +0 » fugitif | **OK**. Partie à 6 points sans pièce, niveau 19 → 20 : aucune pastille tant que la barre n'a pas passé le niveau, puis elle apparaît et monte à « +120 » (`LastGain.Total = 120`, `Coins = 0`, `LevelCoins = 120`). |
+
+Remarque pour le pilote : un poids max de 1024 ou un record de 123 456 débloquent tous deux un objet (« Couronne »), qui
+remplace les trois cases ; pour voir le record à 6 chiffres dans sa case il faut une deuxième partie.
+
+## T14 Cadeau du jour, semaines à thème — OK après trois retouches
+
+| Point | Résultat |
+|---|---|
+| Les six semaines | **OK**. Style (violet), coffres (orange), saison (bleu), en or (jaune), planche (vert), surprise (rouge) : pastille « Semaine … · Jour 2/7 » lisible, couleur différente, rien de coupé. |
+| Chaque sorte de tuile | **OK**, en petit et en gros (jour 7) : pièces (tas au jour 7), coffre, surprise, objet (vrai dessin, halo), XP (étoile bleue, « +240 XP »), protège-série, planche. Jour passé = coche ; aujourd'hui = orange qui bat ; demain = étiquette bleue. |
+| **Légendes des tuiles (remarque de Thomas)** | **Corrigé**. « Coffre », « Surprise », « 100 », « Protège-série » étaient écrits à 40 du bas de la tuile : ils mordaient sur son rebord sombre et avaient l'air de sortir de la case. Légende remontée (40 → 54) et un peu moins large (marge 12 → 18 de chaque côté), dessin remonté (14 → 20) et à peine plus petit (coffre 124 → 114, objet 122 → 116, surprise 104 → 100, pièce/étoile 100 → 96), coche 44 → 54. Mêmes valeurs dans `Tools/screens_preview_cadeau.py`. Vérifié sur les 4 formats. |
+| Récupérer | **OK**. Objet : fenêtre « Cadeau : Cœur peint ! » (le dessin de la tuile), « Le porter » → le Basile le porte ; gros objet « Cadeau : Fleur ! +100 pièces », fleur visible sur Basile. XP : bandeau « XP de saison ! +40 XP », `seasonXp` 1302 → 1342. Protège-série : bandeau « Protège-séries en réserve : 1/2 », `streakShields` 0 → 1. Coffre : « Coffre du jour ! », il s'ouvre, +50. Planche : « Nouvelle planche : Bambou ! +150 pièces », « La porter ». Pièces : +400. Surprise : la machine s'ouvre avec « Ouvrir · gratuit ». |
+| Ligne « Ensuite : Semaine … » | **OK**. Présente quand il n'y a pas « x2 en vidéo » (style jour 2 → « Semaine des coffres » ; saison jour 7 → « Semaine en or »), absente sinon. |
+| Jour manqué | **OK**. Sans protège-série : série 3 de la semaine style, un jour sauté → « Semaine des coffres · Jour 1/7 » (`streak` 1, `cycles` 2). Avec un protège-série : « Semaine style · Jour 4/7 », réserve 1 → 0. |
+| Cas limites | Saison finie (3600 XP) : les tuiles XP montrent des pièces. Réserve pleine (2) : la tuile protège-série montre « 150 ». **Corrigé** : au jour 7, ces remplacements (et « toutes les planches déjà gagnées ») affichaient une petite pièce et « 750 » ou « 240 » tout seul ; maintenant un vrai tas de pièces et « 750 pièces », comme la semaine en or. 4 formats : fenêtre entière, rien de coupé. |
+
+Pas vérifié : que la barre de saison de l'accueil avance après le cadeau XP (l'accueil montre la barre de niveau ; le
+chiffre `seasonXp`, lui, a bien monté).
+
+## T15 Fluidité — 60 images/s partout, deux blocages corrigés
+
+Mesures dans l'éditeur (PC de Thomas, format Android 20:9), compteur d'images du pilote ; « à-coup » = une image de plus
+de 50 ms. Deuxième passage après corrections, **cache d'images vidé** (le cas le plus dur) :
+
+| Écran | Images/s | Pire image | À-coups |
+|---|---|---|---|
+| Accueil | 60 | 19 ms | 0 |
+| Partie (46 poids, 47 s) | 60 | 34 ms | 1 (54 ms) |
+| Fin de partie | 60 | 19 ms | 1 à l'ouverture (75 ms) |
+| Coffre | 60 | 20 ms | 0 |
+| Mon Basile (10 coiffures, 10 hauts, défilement) | 60 | 34 ms | ouverture 183 ms, onglets 134 et 137 ms, puis 51 à 74 ms par pièce |
+| Boutique (ouverture, défilement) | 60 | 18 ms | ouverture 114 ms |
+| Saison (défilement, « Tout récupérer ») | 60 | 31 ms | ouverture 178 ms, Tout récupérer 156 ms |
+| Cadeau du jour | 60 | 17 ms | 1 (61 ms) |
+| Roue (un tour) | 60 | 18 ms | 1 (53 ms) |
+| Classement (4 onglets) | 60 | 19 ms | 0 |
+| Duel contre un fantôme (30 s) | 60 | 19 ms | 3 (51 à 88 ms) |
+
+Mémoire en fin de passage : 479 Mo au total (éditeur compris).
+
+**Corrigé 1 — Mon Basile se figeait 2 secondes** (2 111, 2 362 et 2 037 ms au premier passage). En essayant plusieurs
+pièces pas encore dessinées à la suite, l'attente de 4 s (`MaxWait`) courait depuis la première pièce touchée : une fois
+dépassée, la pièce suivante était dessinée sur place, sur le fil principal (`headback…` 2 067 ms dans le journal).
+L'attente repart maintenant à chaque nouvelle pièce touchée (`AvatarScreen.RefreshFigure`, `_wantedCode`). Après : plus
+aucune image au-dessus de 140 ms, même cache vidé.
+
+**Corrigé 2 — la boutique se figeait 1,4 seconde à sa première ouverture** (1 332 et 1 439 ms). Les 14 aperçus de
+planches étaient dessinés sur place à chaque lancement (`MetaUi.PlankPreview`, hors ArtPack). Ils sont maintenant dans
+l'ArtPack (`ArtCatalog.PlankPreviewKey`, images `plank_preview_<id>`, pack refait : 2 516 images). Après : 114 à
+197 ms. `ArtCache.ArtVersion` n'a pas bougé (aucun dessin existant n'a changé, seulement des images en plus).
+
+**À décrire, non corrigé — premier lancement après la mise à jour.** `ArtVersion` a changé depuis la 1.6 : le cache
+d'images des joueurs repart de zéro. Avec le profil de Thomas (Basile personnalisé) et un cache vide, la première image
+du jeu a pris 20 s dans l'éditeur, contre 7 s d'habitude (rechargement de l'éditeur compris) : la tenue personnalisée
+est redessinée au lancement. Une seule fois par joueur, et un Basile par défaut est déjà dans l'ArtPack ; à mesurer sur
+iPhone avec le build TestFlight (mise à jour par-dessus la 1.6).
+
+Pilote : le journal dit maintenant, à côté d'un à-coup, si la mémoire a été ramassée et quelle image a été dessinée
+sur place (`ArtCache.DrawnOnTheSpot`, éditeur seulement).
+
+Captures : `captures/T13_poids_iphone_se.png`, `T13_plus_haut.png`, `T14_semaines.png`,
+`T14_legendes_avant_apres.png`, `T14_pieces_a_la_place.png`, `T14_recuperer.png`.

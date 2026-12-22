@@ -59,7 +59,7 @@ def visual(img, kind, d, box, big, done):
         if done:
             img.alpha_composite(tint("ui/icon_Gift.png", ACCENT, int(r - l)), (int(l), int(t)))
         else:
-            k = 270 / 180 if big else 190 / 122
+            k = 270 / 180 if big else 184 / 116
             hw = (r - l) * k / 2
             v14.glow(img, (cx - hw * 0.62, cy - hw * 0.62, cx + hw * 0.62, cy + hw * 0.62), sp.rgb(RARITY[d["rarity"]]) + (140,), blur=int(hw * 0.38))
             fin.paste(img, sp.load(d["picture"]), box)
@@ -140,13 +140,13 @@ def screen(theme, days, today, after):
             if done:
                 check(img, box[2] - 50, box[1] + 50)
         else:
-            vs = 124 if kind == "chest" else 122 if kind in ("item", "bigitem") else 104 if kind == "ticket" else 100
-            vb = child(box, 0.5, 0.5, 0, 14, vs, vs * 0.9 if kind == "chest" else vs)
+            vs = 114 if kind == "chest" else 116 if kind in ("item", "bigitem") else 100 if kind == "ticket" else 96
+            vb = child(box, 0.5, 0.5, 0, 20, vs, vs * 0.9 if kind == "chest" else vs)
             visual(img, kind, d, vb, False, done)
             if done:
-                check(img, (box[0] + box[2]) / 2, box[3] - 44)
+                check(img, (box[0] + box[2]) / 2, box[3] - 54)
             else:
-                text(img, cap, child(box, 0.5, 0, 0, 40, w - 24, 52), size, col_, outline=outlined)
+                text(img, cap, child(box, 0.5, 0, 0, 54, w - 36, 52), size, col_, outline=outlined)
     sp.button(img, child(cb, 0.5, 0, 0, 264, 760, 160), "Play", "Récupérer", "Gift", 60)
     today_d = days[today - 1]
     if today_d.get("coins") or today_d["kind"] == "chest":

@@ -31,7 +31,7 @@ namespace Bascule
         string _out, _mark = "début";
         StringBuilder _log = new StringBuilder();
         float _start;
-        int _errors;
+        int _errors, _gcSeen;
 
         static string _spec = "";
 
@@ -98,7 +98,12 @@ namespace Bascule
         void Update()
         {
             float dt = Time.unscaledDeltaTime;
-            if (Time.frameCount > 30 && dt > 0.05f) Note("à-coup " + Mathf.RoundToInt(dt * 1000) + " ms (" + _mark + ")");
+            // Un ramassage de mémoire pendant l'image : c'est lui qui bloque (à dire dans le journal).
+            int gc = GC.CollectionCount(0);
+            if (Time.frameCount > 30 && dt > 0.05f) Note("à-coup " + Mathf.RoundToInt(dt * 1000) + " ms (" + _mark + ")" + (gc != _gcSeen ? " [mémoire ramassée ×" + (gc - _gcSeen) + "]" : "")
+                + (ArtCache.DrawnOnTheSpot.Length > 0 ? " [dessiné sur place : " + ArtCache.DrawnOnTheSpot + "]" : ""));
+            ArtCache.DrawnOnTheSpot = "";
+            _gcSeen = gc;
             if (dt > _worst) _worst = dt;
         }
 

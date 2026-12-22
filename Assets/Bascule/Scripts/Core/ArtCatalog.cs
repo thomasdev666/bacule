@@ -28,6 +28,10 @@ namespace Bascule.Core
         /// <summary>Planche de l'écran de démarrage (BootCurtain), avec ses rebords : prête dans l'ArtPack.</summary>
         public const string BootPlankKey = "boot_plank";
         public const float BootPlankPpu = 200f;
+        public const float PlankPreviewPpu = 96f;
+        public static string PlankPreviewKey(int id) => "plank_preview_" + id;
+        /// <summary>Aperçu d'une planche avec ses rebords : plus court et plus épais que la vraie planche.</summary>
+        public static Raster PlankPreview(PlankSkin s) => SceneArtist.PlankPreview(s, 4.4f, 0.62f, PlankPreviewPpu, 0.2f, 0.36f);
         public static Raster BootPlank() => SceneArtist.PlankPreview(PlankCatalog.Get(0), 6.6f, 0.3f, BootPlankPpu, 0.12f, 0.22f);
 
         public static IEnumerable<Job> All()
@@ -76,6 +80,13 @@ namespace Bascule.Core
             yield return new Job("ui_gloss_icon", () => UiArtist.ButtonGloss(192, 200, k, iconOnly: true));
             yield return new Job("ui_level", () => UiArtist.LevelTube(640, 96, k));
             yield return new Job("scene_" + BootPlankKey, BootPlank);
+            // Aperçus des planches (boutique, cadeau du jour, fenêtres) : dessinés à l'ouverture de la boutique, ils la
+            // figeaient plus d'une seconde la première fois.
+            foreach (var plank in PlankCatalog.All)
+            {
+                var skin = plank;
+                yield return new Job(PlankPreviewKey(skin.Id), () => PlankPreview(skin));
+            }
             yield return new Job("ui_chest_base", () => UiArtist.ChestBase(512));
             yield return new Job("ui_chest_lid", () => UiArtist.ChestLid(512));
             yield return new Job("ui_bubble", () => UiArtist.Bubble((int)(96 * k)));
