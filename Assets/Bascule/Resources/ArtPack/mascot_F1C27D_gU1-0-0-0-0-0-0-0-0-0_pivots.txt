@@ -2,8 +2,10 @@ torso 0.5 0.5 160
 upperArm 0.17622378 0.5 160
 forearm 0.16 0.5 160
 hand 0.5 0.5 160
+handOpen 0.5 0.5 160
 cushion 0.5 0.5 160
 torso_line 0.5 0.5 160
 upperArm_line 0.19738562 0.5 160
 forearm_line 0.18344828 0.5 160
 hand_line 0.5 0.5 160
+handOpen_line 0.5 0.5 160
