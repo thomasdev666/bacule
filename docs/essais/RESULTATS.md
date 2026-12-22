@@ -350,3 +350,29 @@ sur place (`ArtCache.DrawnOnTheSpot`, éditeur seulement).
 
 Captures : `captures/T13_poids_iphone_se.png`, `T13_plus_haut.png`, `T14_semaines.png`,
 `T14_legendes_avant_apres.png`, `T14_pieces_a_la_place.png`, `T14_recuperer.png`.
+
+## T15 (suite) — tout relancé, build iOS 2.0, export poussé (23 décembre 2026)
+
+- Tests : `Bascule.Core.Tests` 289/289, `Bascule.Duel.Tests` 281/281, `BasculePush.Tests` 74/74.
+  `Tools/CompileCheck` : 0 erreur, y compris avec les paquets (`BASCULE_STUBS;BASCULE_UNITYADS;BASCULE_IAP;BASCULE_NOTIFICATIONS`)
+  en `UNITY_IOS` et en `UNITY_ANDROID`.
+- Aperçus sur ce PC : saison, 1.5 et 1.7 finissent par « 0 élément(s) trop serré(s) ». Cadeau et fin de partie : 1 serré,
+  « Prochain coffre dans 2 parties » (44 → 43) ; Mon Basile : 4 serrés (« Basile doré » 32 → 24, « Queue de cheval »
+  28 → 25). Ces textes n'ont pas été touchés et tiennent dans Unity ; écart de police de ce PC sans doute (déjà vu en
+  T12). Seules les images `docs/apercu/cadeau_du_jour*.png` ont été refaites ici ; à relancer côté cloud.
+- **Build iOS** : Unity 6000.0.85f2, « Configurer le projet » → **version 2.0, build 10**, build dans
+  `Documents\bacule-ios` : **réussi, 0 erreur**, 1 avertissement (« Cocoapod installation is disabled », habituel sur
+  Windows), 1 197 Mo. Console : « Notifications de duel : ACTIVÉES (…production) » et « SDK dynamiques ajoutés à la
+  cible Unity-iPhone du Podfile ». La plateforme active du projet Unity est maintenant **iOS** (elle était Android).
+- Piège rencontré : un premier build est sorti en 1.7. Unity n'avait pas recompilé le code de l'éditeur après la
+  copie (« You are building a player, but you have uncompiled code changes ») : « 1.7 » → « 2.0 » ne change ni la
+  taille du fichier, et le build est parti avant la compilation. Refait après recompilation ; c'est ce second build
+  qui a été envoyé. À retenir pour le pilote : attendre la fin de la compilation avant `buildios`.
+- **Export poussé** (confirmation de Thomas dans la conversation) : `bacule-ios`, branche `main`, commit
+  **`d9936a7` « Export iOS 2.0 »** (précédent : `2479e52` « Export iOS 1.6 »).
+- `python Tools/verif_publication.py ../bacule-ios-git --rapide` après l'envoi : **33/33 vérifications OK**
+  (version de l'export = 2.0, retouche du Centre de contrôle, InMobi et AppLovin dans la cible Unity-iPhone,
+  notifications en production, classements inchangés). Un premier passage avait donné « Statistiques anonymes :
+  HTTP 504 » ; au second, OK.
+- Reste à faire par Thomas : lancer Codemagic, puis les tests sur iPhone de `docs/AVANT_PUBLICATION.md`. Rien n'a été
+  envoyé à Apple ni changé sur un compte.
