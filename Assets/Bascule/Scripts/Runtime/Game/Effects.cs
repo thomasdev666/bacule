@@ -67,6 +67,8 @@ namespace Bascule
         /// <summary>Décalage de la caméra vers le bas (le monde remonte) : sur l'accueil, pour libérer la barre du bas.</summary>
         public float LiftTarget;
         public float Lift { get; private set; }
+        /// <summary>Met le décor à sa hauteur tout de suite, sans glissement (lancement du jeu).</summary>
+        public void SnapLift() => Lift = LiftTarget;
 
         public void Init(ArtCache art, Font font, Camera cam)
         {

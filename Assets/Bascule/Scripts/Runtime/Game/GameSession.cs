@@ -757,7 +757,10 @@ namespace Bascule
         void Update()
         {
             float dt = Time.deltaTime;
-            _fx.LiftTarget = Current == State.Idle ? HomeLift : BannerLift;
+            // Au lancement (Basile arrive et ramasse sa planche), le décor est déjà à la hauteur de l'accueil, sans glisser :
+            // avant, il montait seulement après, Basile était caché par les boutons et la prairie « zoomait ».
+            _fx.LiftTarget = Current == State.Idle || Current == State.Intro ? HomeLift : BannerLift;
+            if (Current == State.Intro) _fx.SnapLift();
             _backdrop.SetLift(_fx.Lift);
             UpdateBackground(dt);
             // La tête rougit doucement avec le score (racine : lent au début) et avec la charge portée.
