@@ -37,7 +37,11 @@ namespace Bascule
             public Transform Root;
             public readonly List<SpriteRenderer> Renderers = new List<SpriteRenderer>();
             public readonly List<SpriteRenderer> Clouds = new List<SpriteRenderer>();
-            public SpriteRenderer Stars, Sun;
+            public SpriteRenderer Stars, Sun, Ground;
+            /// <summary>Fleurs vivantes : l'image, sa place sur la prairie (fractions de l'image de l'herbe), sa taille, sa phase.</summary>
+            public readonly List<(SpriteRenderer sr, float fx, float fy, float size, float phase)> Flowers = new List<(SpriteRenderer, float, float, float, float)>();
+            /// <summary>Papillons : le corps (parent des deux ailes), les ailes, la phase.</summary>
+            public readonly List<(Transform body, Transform right, Transform left, float phase)> Butterflies = new List<(Transform, Transform, Transform, float)>();
             /// <summary>Copies en miroir des collines et de la prairie (décor large) : la copie, l'original, le décalage en largeurs.</summary>
             public readonly List<(SpriteRenderer copy, SpriteRenderer main, int offset)> Copies = new List<(SpriteRenderer, SpriteRenderer, int)>();
             public int Art;
@@ -135,6 +139,12 @@ namespace Bascule
             list.Add(new SceneItem { Name = "CollinesLoin", Key = k + "far", Draw = () => SceneArtist.Hills(t, true, 1536, 480), Ppu = 200, Pivot = new Vector2(0.5f, 0f), Order = 4 });
             list.Add(new SceneItem { Name = "CollinesPres", Key = k + "near", Draw = () => SceneArtist.Hills(t, false, 1536, 480), Ppu = 200, Pivot = new Vector2(0.5f, 0f), Order = 5 });
             list.Add(new SceneItem { Name = "Prairie", Key = k + "ground", Draw = () => SceneArtist.Ground(t, 1536, 540), Ppu = 300, Pivot = new Vector2(0.5f, 0.82f), Order = 6 });
+            if (SceneArtist.HasMeadowLife(t))
+            {
+                // Prairie vivante : fleurs qui se balancent et papillons (posés sur l'herbe, voir Build).
+                for (int i = 0; i < SceneArtist.FlowerKinds; i++) { int fi = i; list.Add(new SceneItem { Name = "Fleur", Key = k + "flower" + i, Draw = () => SceneArtist.Flower(fi), Ppu = 128 / 0.26f, Pivot = new Vector2(0.5f, 0.04f), Order = 7 }); }
+                for (int i = 0; i < SceneArtist.WingKinds; i++) { int fi = i; list.Add(new SceneItem { Name = "Aile", Key = k + "wing" + i, Draw = () => SceneArtist.ButterflyWing(fi), Ppu = 64 / 0.17f, Pivot = new Vector2(0.06f, 0.45f), Order = 8 }); }
+            }
             return list;
         }
 
@@ -172,9 +182,39 @@ namespace Bascule
                 return sr;
             }
 
+            int flowerKind = 0, wingKind = 0;
             foreach (var it in SceneItems(t, index))
             {
+                if (it.Name == "Fleur")
+                {
+                    // Cinq fleurs de chaque couleur, semées sur l'herbe (toujours aux mêmes places).
+                    var seed = new GameRng((uint)(911 + flowerKind * 37));
+                    var sprite = _art.Scene(it.Key, it.Draw, it.Ppu, it.Pivot);
+                    for (int n = 0; n < 5; n++)
+                    {
+                        float fy = 0.30f + seed.NextFloat() * 0.46f;
+                        var f = Add("Fleur", sprite, o + it.Order);
+                        // Plus bas dans l'image = plus près de nous = plus grande.
+                        layer.Flowers.Add((f, 0.04f + seed.NextFloat() * 0.92f, fy, Mathf.Lerp(1.5f, 0.8f, (fy - 0.30f) / 0.46f), seed.NextFloat() * 6.28f));
+                    }
+                    flowerKind++;
+                    continue;
+                }
+                if (it.Name == "Aile")
+                {
+                    var sprite = _art.Scene(it.Key, it.Draw, it.Ppu, it.Pivot);
+                    var body = new GameObject("Papillon").transform;
+                    body.SetParent(layer.Root, false);
+                    var right = Add("Aile", sprite, o + it.Order);
+                    var left = Add("Aile", sprite, o + it.Order);
+                    right.transform.SetParent(body, false);
+                    left.transform.SetParent(body, false);
+                    layer.Butterflies.Add((body, right.transform, left.transform, wingKind * 2.4f));
+                    wingKind++;
+                    continue;
+                }
                 var sr = Add(it.Name, _art.Scene(it.Key, it.Draw, it.Ppu, it.Pivot), o + it.Order);
+                if (it.Name == "Prairie") layer.Ground = sr;
                 if (it.Name == "Etoiles") layer.Stars = sr;
                 if (it.Name == "Soleil") layer.Sun = sr;
                 if (it.Name == "Nuage") layer.Clouds.Add(sr);
@@ -231,6 +271,18 @@ namespace Bascule
                             break;
                     }
                 }
+                if (layer.Ground != null)
+                {
+                    // Les fleurs suivent la prairie (elle grandit quand le décor monte sur l'accueil).
+                    var g = layer.Ground.transform;
+                    var gb = layer.Ground.sprite.bounds.size;
+                    float gs = g.localScale.x;
+                    foreach (var f in layer.Flowers)
+                    {
+                        f.sr.transform.localPosition = g.localPosition + new Vector3((f.fx - 0.5f) * gb.x, (f.fy - 0.82f) * gb.y, 0) * gs;
+                        f.sr.transform.localScale = Vector3.one * (gs * f.size);
+                    }
+                }
                 foreach (var (copy, main, offset) in layer.Copies)
                 {
                     var tr = main.transform;
@@ -270,6 +322,32 @@ namespace Bascule
                     else if (p.x < -hw) p.x = hw;
                     layer.Clouds[i].transform.localPosition = p;
                 }
+                // Fleurs : elles se balancent, et se couchent dans le sens du vent pendant une rafale.
+                bool calm = Bascule.UI.Juice.Calm;
+                float now = Time.unscaledTime;
+                float lean = Mathf.Clamp(-_wind * 9f, -22f, 22f);
+                foreach (var f in layer.Flowers)
+                    f.sr.transform.localRotation = calm ? Quaternion.identity
+                        : Quaternion.Euler(0, 0, lean + Mathf.Sin(now * 1.7f + f.phase) * 7f + Mathf.Sin(now * 3.1f + f.phase * 2f) * 2f);
+                // Papillons : ils volettent d'une fleur à l'autre au-dessus de l'herbe, en battant des ailes.
+                if (layer.Ground != null)
+                    foreach (var b in layer.Butterflies)
+                    {
+                        b.body.gameObject.SetActive(!calm);
+                        if (calm) continue;
+                        var g = layer.Ground.transform;
+                        var gb = layer.Ground.sprite.bounds.size;
+                        float gs = g.localScale.x, t = now * 0.23f + b.phase;
+                        float fx = 0.5f + Mathf.Sin(t) * 0.36f + Mathf.Sin(t * 2.7f) * 0.06f;
+                        float fy = 0.62f + Mathf.Sin(t * 1.9f + 1f) * 0.16f + Mathf.Sin(now * 5f + b.phase) * 0.012f;
+                        b.body.localPosition = g.localPosition + new Vector3((fx - 0.5f) * gb.x, (fy - 0.82f) * gb.y, 0) * gs;
+                        b.body.localScale = Vector3.one * gs;
+                        // Il regarde dans le sens où il vole.
+                        b.body.localRotation = Quaternion.Euler(0, 0, Mathf.Cos(t) >= 0 ? -18f : 18f);
+                        float flap = 0.25f + 0.75f * Mathf.Abs(Mathf.Sin(now * 13f + b.phase));
+                        b.right.localScale = new Vector3(flap, 1f, 1f);
+                        b.left.localScale = new Vector3(-flap, 1f, 1f);
+                    }
                 // Le soleil (ou la lune) respire doucement.
                 if (layer.Sun != null && !Bascule.UI.Juice.Calm)
                     layer.Sun.transform.localScale = Vector3.one * (1f + Mathf.Sin(Time.unscaledTime * 0.9f) * 0.025f);

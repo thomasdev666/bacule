@@ -230,9 +230,10 @@ namespace Bascule.Core
             else if (!t.Night)
             {
                 var petals = new[] { Rgba.White, Rgba.FromHex("#FFC93C"), Rgba.FromHex("#F25CA2") };
-                for (int i = 0; i < 14; i++)
+                // Peu de fleurs peintes, et petites : les vraies (qui se balancent) sont posées par-dessus par le décor.
+                for (int i = 0; i < 6; i++)
                 {
-                    float x = rng.NextFloat() * w, y = top * (0.35f + rng.NextFloat() * 0.6f), s = h * 0.012f;
+                    float x = rng.NextFloat() * w, y = top * (0.35f + rng.NextFloat() * 0.6f), s = h * 0.008f;
                     var p = petals[i % petals.Length];
                     for (int k = 0; k < 5; k++)
                     {
@@ -242,6 +243,43 @@ namespace Bascule.Core
                     img.Fill(Shape.Circle(x, y, s * 0.6f), Rgba.FromHex("#FFC93C").Shade(0.9f));
                 }
             }
+            return img;
+        }
+
+        /// <summary>La prairie de jour a des fleurs vivantes (elles se balancent) et des papillons.</summary>
+        public static bool HasMeadowLife(Theme t) => t.Biome == Biome.Meadow && !t.Night;
+        public const int FlowerKinds = 3, WingKinds = 2;
+
+        /// <summary>Fleur sur sa tige (blanche, jaune, rose), le pied en bas de l'image : posée dans la prairie, elle se balance.</summary>
+        public static Raster Flower(int kind, int size = 128)
+        {
+            var img = new Raster(size, size);
+            float u = size / 128f, cx = size * 0.5f, hy = size * 0.66f, s = 13f * u;
+            var style = new Toon.Style { Outline = 0.05f, Shade = 0.08f, Rim = 0f, Specular = false };
+            Toon.Part(img, Shape.Union(Shape.Capsule(cx, 5 * u, cx, hy, 3.4f * u), Shape.Ellipse(cx + 10 * u, 28 * u, 10 * u, 5 * u, 25f),
+                Shape.Ellipse(cx - 9 * u, 40 * u, 8 * u, 4 * u, -25f)), Rgba.FromHex("#3E9B4F"), size * 0.3f, style);
+            var petal = kind % 3 == 0 ? Rgba.White : kind % 3 == 1 ? Rgba.FromHex("#FFC93C") : Rgba.FromHex("#F25CA2");
+            var petals = new Shape[5];
+            for (int k = 0; k < 5; k++)
+            {
+                double a = Math.PI / 2 + k * Math.PI * 2 / 5;
+                petals[k] = Shape.Circle(cx + (float)Math.Cos(a) * s, hy + (float)Math.Sin(a) * s, s * 0.86f);
+            }
+            Toon.Part(img, Shape.Union(petals), petal, size * 0.3f, style);
+            Toon.Part(img, Shape.Circle(cx, hy, s * 0.66f), kind % 3 == 1 ? Rgba.FromHex("#F28C28") : Rgba.FromHex("#FFC93C"), size * 0.3f, style);
+            return img;
+        }
+
+        /// <summary>Aile droite d'un papillon (l'aile gauche est la même en miroir), l'attache à gauche de l'image.</summary>
+        public static Raster ButterflyWing(int kind, int size = 64)
+        {
+            var img = new Raster(size, size);
+            float s = size;
+            var color = kind % 2 == 0 ? Rgba.FromHex("#FF8A3D") : Rgba.FromHex("#5BB8FF");
+            var wing = Shape.Union(Shape.Ellipse(s * 0.46f, s * 0.64f, s * 0.33f, s * 0.22f, 20f), Shape.Ellipse(s * 0.36f, s * 0.31f, s * 0.23f, s * 0.17f, -20f));
+            Toon.Part(img, wing, color, size * 0.4f, new Toon.Style { Outline = 0.07f, Shade = 0.08f, Rim = 0f, Specular = false });
+            img.FillClipped(wing, Shape.Circle(s * 0.56f, s * 0.68f, s * 0.07f), Rgba.White.WithAlpha(0.9f), 1f);
+            img.FillClipped(wing, Shape.Circle(s * 0.4f, s * 0.31f, s * 0.05f), Rgba.White.WithAlpha(0.9f), 1f);
             return img;
         }
 

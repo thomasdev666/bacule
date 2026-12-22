@@ -337,9 +337,10 @@ namespace Bascule.UI
             // quand on quittera l'écran.
             if (_preview == null) Art.PrepareLook(AvatarCatalog.MyHead(App.Profile));
             if (_tab == AvatarTab.Plank || _tab == AvatarTab.Emote) return;
+            // Les pièces d'abord (c'est elles qu'on touche le plus), puis les couleurs.
+            foreach (var it in AvatarCatalog.Pieces(_tab)) Warm(it);
             var colors = TabColors();
             if (colors != null) foreach (var it in colors) Warm(it);
-            foreach (var it in AvatarCatalog.Pieces(_tab)) Warm(it);
         }
 
         /// <summary>Expression du podium : seule cette expression est dessinée pour une pièce essayée.</summary>

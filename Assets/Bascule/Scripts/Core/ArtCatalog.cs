@@ -164,6 +164,11 @@ namespace Bascule.Core
             yield return new Job(k + "far", () => SceneArtist.Hills(t, true, 1536, 480));
             yield return new Job(k + "near", () => SceneArtist.Hills(t, false, 1536, 480));
             yield return new Job(k + "ground", () => SceneArtist.Ground(t, 1536, 540));
+            if (SceneArtist.HasMeadowLife(t))
+            {
+                for (int f = 0; f < SceneArtist.FlowerKinds; f++) { int fi = f; yield return new Job(k + "flower" + fi, () => SceneArtist.Flower(fi)); }
+                for (int f = 0; f < SceneArtist.WingKinds; f++) { int fi = f; yield return new Job(k + "wing" + fi, () => SceneArtist.ButterflyWing(fi)); }
+            }
         }
 
         /// <summary>Toutes les couleurs de peau des têtes (le corps de Basile prend celle de la tête portée).</summary>

@@ -621,8 +621,9 @@ namespace Bascule
                             if (list.Count == 0) { _imgWorkers--; return; }
                             next = list[0];
                             list.RemoveAt(0);
-                            // Le deuxième fil ne sert qu'à l'urgent : le préchauffage n'occupe qu'un cœur, la liste reste fluide.
-                            if (list == _imgBack && _imgWorkers > 1) { _imgBack.Insert(0, next); _imgWorkers--; return; }
+                            // Un fil reste toujours libre pour l'urgent ; le préchauffage prend les autres (un seul fil mettait
+                            // plusieurs secondes à préparer un onglet : la pièce touchée n'était presque jamais prête).
+                            if (list == _imgBack && _imgWorkers > Mathf.Max(1, ImgWorkers - 1)) { _imgBack.Insert(0, next); _imgWorkers--; return; }
                         }
                         try
                         {
@@ -818,7 +819,7 @@ namespace Bascule
         /// <summary>
         /// À augmenter à chaque modification des dessins (Core/*Art*.cs) : les images en cache sont alors redessinées.
         /// </summary>
-        public const int ArtVersion = 42;
+        public const int ArtVersion = 43;
 
         static string _cacheDir;
 

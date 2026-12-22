@@ -3330,6 +3330,7 @@ namespace Bascule
             if (_collection.Visible) _collection.Tick(dt);
             if (_avatar.Visible) _avatar.Tick(dt);
             if (_season.Visible) _season.Tick(dt);
+            if (_loot.Visible) _loot.Tick(dt);
             if (_leaderboard.Visible) _leaderboard.Tick(dt);
             if (_gameOver.Visible) _gameOver.Tick(dt);
             if (_chest.Visible) _chest.Tick(dt);

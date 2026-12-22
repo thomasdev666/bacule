@@ -226,6 +226,9 @@ namespace Bascule.UI
             badgeText.text = "!";
             Ui.Stretch(badgeText.rectTransform, -4, -2, -4, 3);
             Ui.Isolate(root.gameObject);
+            // Chaque tuile flotte doucement, à son rythme : le bas de l'accueil n'est jamais figé.
+            var fl = b.gameObject.AddComponent<Rock>();
+            fl.Angle = 1.6f; fl.Bob = 7f; fl.Speed = 1.15f + _tiles.Count * 0.09f; fl.Phase = _tiles.Count * 1.7f;
             return root;
         }
 
@@ -270,6 +273,10 @@ namespace Bascule.UI
             var crest = Ui.Image(bar, Art.LeagueCrest(1), Color.white, "Ecusson");
             Ui.Place(crest.rectTransform, 0, 0.5f, 0, 2, 132, 132, 0, 0.5f);
             crest.preserveAspect = true;
+            // L'écusson se balance et un reflet court sur la barre dorée.
+            var cr = crest.gameObject.AddComponent<Rock>(); cr.Angle = 7f; cr.Speed = 1.9f; cr.Bob = 3f;
+            var xpImg = _xpFill.GetComponent<Image>();
+            if (xpImg != null) MetaUi.Shine(xpImg);
             // Saison : la barre ouvre le parcours ; pastille quand un palier attend d'être récupéré.
             var barHit = Ui.Image(bar, Art.Pixel, new Color(0, 0, 0, 0), "OuvrirSaison");
             Ui.Stretch(barHit.rectTransform);
@@ -283,9 +290,9 @@ namespace Bascule.UI
             var play = Ui.Button(Safe, Loc.Get("play"), Palette.Play, () => App.Play(GameMode.Infinite), Icon.Play, 100, "Jouer");
             Ui.Place((RectTransform)play.transform, 0.5f, 0, 0, PlayY, 720, PlayH, 0.5f, 0);
             var pulse = play.gameObject.AddComponent<Pulse>();
-            pulse.Amount = 0.03f; pulse.Speed = 3.2f;
+            pulse.Amount = 0.045f; pulse.Speed = 3.2f;
             UnityEngine.Object.Destroy(play.GetComponent<PressScale>());
-            Juice.Sheen(play, 3.4f, 1.5f);
+            Juice.Sheen(play, 2.4f, 0.8f);
             // Ruban « partie spéciale » sur le bouton Jouer, quand la prochaine partie en est une.
             var ribbon = Ui.Image(play.transform, Art.Pill, Palette.Purple, "Speciale", true);
             _specialGo = ribbon.gameObject;
@@ -299,6 +306,7 @@ namespace Bascule.UI
 
             _resume = Ui.Button(Safe, Loc.Get("resume"), Palette.Success, App.ResumeSavedRun, Icon.Replay, 48, "Reprendre");
             Ui.Place((RectTransform)_resume.transform, 0.5f, 0, 0, ResumeY, 560, 104, 0.5f, 0);
+            Juice.Sheen(_resume, 4.2f, 2.6f);
         }
 
         Text _levelBarText;
@@ -334,6 +342,7 @@ namespace Bascule.UI
                     Ui.Place(tab.rectTransform, 0.5f, 0, x, -180, slot, NavHeight + 230, 0.5f, 0);
                     var home = Ui.IconButton(tab.transform, Icon.Home, Palette.Play, null, "Accueil");
                     Ui.Place((RectTransform)home.transform, 0.5f, 1, 0, -18, 132, 138, 0.5f, 1);
+                    home.gameObject.AddComponent<Pulse>().Amount = 0.04f;
                     var hl = Ui.Title(tab.transform, Loc.Get("home"), 40, Color.white, "Legende");
                     Ui.Place(hl.rectTransform, 0.5f, 0, 0, 180 + 10, slot - 8, 50, 0.5f, 0);
                     continue;
@@ -349,6 +358,9 @@ namespace Bascule.UI
                 var ic = Ui.Icon(cell.transform, it.pic ?? Art.IconSprite(it.icon), "Icone");
                 ic.preserveAspect = true;
                 Ui.Place(ic.rectTransform, 0.5f, 1, 0, -14, 104, 104, 0.5f, 1);
+                // Les icônes de la barre sursautent chacune à leur tour.
+                Ui.Isolate(cell.gameObject);
+                var nw = ic.gameObject.AddComponent<Wiggle>(); nw.Angle = 11f; nw.Period = 6.4f; nw.Delay = 0.9f + i * 1.5f;
                 if (it.pic == null && it.key != "heads" && it.key != "av_nav") ic.color = it.key == "shop" ? Palette.Accent : it.key == "duel" ? ArtCache.Hex("#8FB4FF") : Color.white;
                 if (it.key == "heads" || it.key == "av_nav") _navHead = ic;
                 var lbl = Ui.Title(cell.transform, Loc.Get(it.key), 34, Palette.Soft, "Legende");
@@ -372,6 +384,7 @@ namespace Bascule.UI
                     // Dans le coin de la case, comme les pastilles de la boutique : posée au-dessus, elle était coupée.
                     Ui.Place(live.rectTransform, 1, 1, 2, -2, 118, 40, 1, 1);
                     Ui.Ring(live, Color.white, 3f);
+                    live.gameObject.AddComponent<Pulse>().Amount = 0.07f;
                     var lt = Ui.Title(live.transform, Loc.Get("live_tag"), 26, Color.white);
                     Ui.Stretch(lt.rectTransform, 6, 0, 6, 2);
                 }
