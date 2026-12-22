@@ -141,8 +141,9 @@ namespace Bascule.Core
             try
             {
                 g = BuildOutfit(new Rgba(224, 172, 105, 0), o);
-                foreach (var key in new[] { "torso", "upperArm", "forearm" })
-                    if (g.TryGetValue(key, out var p) && p != null) g[key + LineSuffix] = LinePart(p, Frame.Line * U);
+                // Robe de fête : sa jupe (la pièce « shorts ») fait partie du vêtement, l'icône montre la robe entière.
+                foreach (var key in new[] { "torso", "upperArm", "forearm", "shorts" })
+                    if ((key != "shorts" || o.Top == Top.Dress) && g.TryGetValue(key, out var p) && p != null) g[key + LineSuffix] = LinePart(p, Frame.Line * U);
             }
             finally { _frame = keep; _only = keepOnly; }
             Part G(string k) => g.TryGetValue(k, out var p) ? p : null;
@@ -162,6 +163,7 @@ namespace Bascule.Core
                 }
             }
             // Comme dans le jeu : les traits sous les pièces de leur groupe, le contour ne coupe ni l'épaule ni le coude.
+            if (o.Top == Top.Dress) { b.Put(G("shorts" + LineSuffix), 0f, MascotRig.ShortsY); b.Put(G("shorts"), 0f, MascotRig.ShortsY); }
             b.Put(G("torso" + LineSuffix), 0f, MascotRig.TorsoY);
             Arms("upperArm", LineSuffix);
             b.Put(G("torso"), 0f, MascotRig.TorsoY);
@@ -216,7 +218,12 @@ namespace Bascule.Core
         {
             var o = AvatarCatalog.OutfitOf(a);
             var skin = Rgba.FromHex(AvatarCatalog.Skins[Math.Max(0, Math.Min(AvatarCatalog.Skins.Length - 1, a.skin))]);
-            var shoe = ShoePart(o.Shoe, Rgba.FromHex(o.ShoeColor), skin);
+            // La chaussure seule se montre entière : arrière du col et intérieur compris.
+            Part shoe;
+            bool keepWhole = _shoeWhole;
+            _shoeWhole = true;
+            try { shoe = ShoePart(o.Shoe, Rgba.FromHex(o.ShoeColor), skin); }
+            finally { _shoeWhole = keepWhole; }
             var b = new Board();
             // En quinconce, celle de derrière un peu plus haut : une paire bien groupée, presque carrée.
             b.Put(shoe, -0.16f, 0.86f, 0f, flipX: true);

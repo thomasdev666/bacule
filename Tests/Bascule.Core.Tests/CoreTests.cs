@@ -2221,7 +2221,7 @@ namespace Bascule.Core.Tests
                 var o = OutfitCatalog.For(h.Id);
                 if (!kinds.Add("t" + o.Top) & !kinds.Add("b" + o.Bottom) & !kinds.Add("s" + o.Shoe) & !kinds.Add("m" + o.Motif) & !kinds.Add("e" + o.Emblem)) continue;
                 var parts = MascotArtist.Build(h.BodyKey);
-                Assert.AreEqual(9, parts.Count);
+                Assert.AreEqual(10, parts.Count);   // dont la main ouverte (handOpen)
                 foreach (var kv in parts)
                 {
                     var p = kv.Value;

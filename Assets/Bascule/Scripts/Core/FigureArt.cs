@@ -13,6 +13,19 @@ namespace Bascule.Core
         /// <summary>Largeur et hauteur de l'image de <see cref="Standing"/>, en unités du squelette ; le sol est à StandingGround.</summary>
         public const float StandingWidth = 5.6f, StandingHeight = 6.9f, StandingGround = 0.2f;
 
+        /// <summary>Vrai si cette main (side : -1 à gauche de l'image, 1 à droite) est ouverte dans cette pose : la main qui salue, les deux mains du haussement d'épaules.</summary>
+        public static bool OpenHand(EmotePose e, int side) => e == EmotePose.Shrug || (e == EmotePose.Wave && side > 0);
+
+        /// <summary>
+        /// Angle de la main (degrés) pour un avant-bras d'angle <paramref name="forearm"/> : dans son prolongement, sauf pour
+        /// le haussement d'épaules, où la paume se tourne vers le ciel, doigts vers l'extérieur.
+        /// </summary>
+        public static float HandAngle(EmotePose e, int side, float forearm) =>
+            e == EmotePose.Shrug ? (side > 0 ? ShrugHand : 180f - ShrugHand) - 90f : forearm - 90f;
+
+        /// <summary>Direction des doigts (degrés) de la main droite de l'image dans le haussement d'épaules.</summary>
+        const float ShrugHand = 12f;
+
         /// <param name="unit">Pixels par unité du squelette.</param>
         public static Raster Standing(HeadDef head, EmotePose e, float unit, Expression expression)
         {
@@ -85,7 +98,12 @@ namespace Bascule.Core
                 {
                     if (part == "upperArm") Put(G(part + suffix), sX[i], sY[i], Angle(sX[i], sY[i], eX[i], eY[i]), flipY: i == 0, len: RestArm);
                     else if (part == "forearm") Put(G(part + suffix), eX[i], eY[i], Angle(eX[i], eY[i], hX[i], hY[i]), len: RestArm);
-                    else Put(G(part + suffix), hX[i], hY[i], Angle(eX[i], eY[i], hX[i], hY[i]) - 90f, flipX: i == 0);
+                    else
+                    {
+                        // Saluer, hausser les épaules : la main ouverte remplace le poing (voir OpenHand, HandAngle).
+                        string key = OpenHand(e, i == 0 ? -1 : 1) ? "handOpen" : "hand";
+                        Put(G(key + suffix), hX[i], hY[i], HandAngle(e, i == 0 ? -1 : 1, Angle(eX[i], eY[i], hX[i], hY[i])), flipX: i == 0);
+                    }
                 }
             }
 

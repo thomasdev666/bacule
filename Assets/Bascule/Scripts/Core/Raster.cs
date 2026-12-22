@@ -285,9 +285,13 @@ namespace Bascule.Core
         /// (<see cref="Rgba.Outline"/>). La forme elle-même est remplie de la même couleur sombre : l'image se pose dessous.
         /// Distance approchée en deux passes (rapide, sans calcul pixel par pixel sur tout le voisinage).
         /// </summary>
-        public Raster OutlineLayer(float width, int pad)
+        /// <param name="tint">Assombrit le trait (1 : couleur de contour habituelle) ; 0 : garde la couleur du bord tel quel
+        /// (pièce qui a déjà son propre contour, que le trait ne fait qu'épaissir).</param>
+        public Raster OutlineLayer(float width, int pad, float tint = 1f)
         {
             int w = Width + pad * 2, h = Height + pad * 2;
+            // Le bord est mesuré plus fin qu'un pixel (un point à moitié couvert avance le bord d'un demi-pixel) : sur un
+            // bord en biais, le trait ne monte pas en escalier.
             var near = new int[w * h];          // indice (dans this) du point plein le plus proche, -1 si aucun
             var dist = new float[w * h];
             const float Inf = 1e9f;
@@ -295,16 +299,16 @@ namespace Bascule.Core
                 for (int x = 0; x < w; x++)
                 {
                     int sx = x - pad, sy = y - pad, i = y * w + x;
-                    bool solid = sx >= 0 && sy >= 0 && sx < Width && sy < Height && Pixels[sy * Width + sx].a > 127;
+                    bool solid = sx >= 0 && sy >= 0 && sx < Width && sy < Height && Pixels[sy * Width + sx].a > 24;
                     near[i] = solid ? sy * Width + sx : -1;
-                    dist[i] = solid ? 0f : Inf;
+                    dist[i] = solid ? 1f - Pixels[sy * Width + sx].a / 255f : Inf;
                 }
             void Relax(int i, int x, int y, int j)
             {
                 int n = near[j];
                 if (n < 0) return;
                 float dx = x - (n % Width + pad), dy = y - (n / Width + pad);
-                float d = dx * dx + dy * dy;
+                float d = (float)Math.Sqrt(dx * dx + dy * dy) + 1f - Pixels[n].a / 255f;
                 if (d < dist[i]) { dist[i] = d; near[i] = n; }
             }
             for (int y = 0; y < h; y++)
@@ -325,10 +329,10 @@ namespace Bascule.Core
             for (int i = 0; i < o.Pixels.Length; i++)
             {
                 if (near[i] < 0) continue;
-                float d = (float)Math.Sqrt(dist[i]);
-                float k = Math.Min(1f, Math.Max(0f, width + 0.5f - d));
+                float k = Math.Min(1f, Math.Max(0f, width + 0.5f - dist[i]));
                 if (k <= 0f) continue;
-                var c = Pixels[near[i]].Outline();
+                var c = Pixels[near[i]];
+                if (tint > 0f) c = c.WithAlpha((byte)255).Outline().Shade(tint);
                 c.a = (byte)(255 * k + 0.5f);
                 o.Pixels[i] = c;
             }
