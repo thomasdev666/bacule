@@ -509,7 +509,8 @@ def home_screen(head=0, body="mascot", expression="Calm"):
 
 
 def gift_screen():
-    """Cadeau du jour (GiftScreen V20) : 3 + 3 tuiles, puis le gros cadeau du jour 7 ; aujourd'hui brille, demain annoncé."""
+    """Cadeau du jour (GiftScreen V20) : 3 + 3 tuiles, puis le gros cadeau du jour 7 ; aujourd'hui brille, demain annoncé.
+    Ancienne maquette (semaine de base) : l'aperçu à jour des semaines à thème 1.7 est Tools/screens_preview_cadeau.py."""
     c = home_screen()
     img = c.img
     img.alpha_composite(Image.new("RGBA", (W, H), (26, 20, 51, 170)))

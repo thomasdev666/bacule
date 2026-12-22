@@ -151,3 +151,23 @@ Les nouvelles dépenses donnent toujours un objectif proche : une planche, une s
 
 - **Coffres** : Commun 56 %, Rare 28 %, Épique 10 %, Légendaire 6 % (`Chest.TierOdds`, affichées sous le coffre). Un coffre **rare** contient une fois sur deux un petit objet de la boutique (400 pièces au plus) en plus des pièces ; l'épique toujours (500 au plus) ; le légendaire un objet réservé aux coffres. Moyenne en pièces inchangée (environ 85).
 - **Machine à surprises** (1 000 pièces) : 65 % un objet, 20 % une planche, 13 % 1 200 pièces, 2 % le jackpot de 3 000. Le lot de 400 pièces est supprimé : on ne reçoit jamais moins que le prix payé.
+
+## Cadeau du jour : six semaines à thème (1.7)
+
+Un cadeau par jour, sept jours de suite, le septième étant le gros cadeau. Chaque série de sept jours est une **semaine
+à thème** ; la série suivante prend la semaine d'après, même quand on repart au jour 1 après un jour manqué (on ne revoit
+donc jamais deux fois de suite la même semaine). Chaque joueur commence à une semaine différente.
+
+| Semaine | Ce qu'on y gagne | Gros cadeau du jour 7 |
+|---|---|---|
+| Semaine style | pièces, un objet pour Basile, coffre, surprise gratuite | un objet plus rare (500 à 900 en boutique) + 100 pièces |
+| Semaine des coffres | quatre coffres, pièces, un protège-série | un coffre + 300 pièces |
+| Semaine de saison | XP de saison (40, 60, 80), pièces, coffre, surprise | 240 XP de saison (deux paliers) |
+| Semaine en or | pièces chaque jour ou presque, coffre, surprise | 400 pièces |
+| Semaine de la planche | pièces, coffres, XP de saison, surprise | une planche + 150 pièces |
+| Semaine surprise | trois surprises gratuites, un objet, coffre, protège-série | une surprise gratuite + 300 pièces |
+
+Règles : l'objet offert est toujours un objet de la boutique que le joueur n'a pas (jamais de doublon), et la tuile montre
+le vrai objet. S'il ne reste rien à offrir, des pièces à la place (objet 150, objet rare 400, protège-série 150 quand la
+réserve est pleine, une pièce par XP quand la saison est finie). Rien ici ne change le score. Réglages : `dailyGiftWeeks`
+et `dailyGiftThemes` de `bascule_tuning.json`.

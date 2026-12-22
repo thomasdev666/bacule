@@ -448,6 +448,9 @@ class Player:
             self.gift_day = day
             # Cadeau du jour V20 (bascule_tuning.json : dailyGift et dailyGiftItems) : pièces, coffre, surprise
             # gratuite, planche au jour 7 (sinon 600 pièces).
+            # 1.7 : six semaines à thème (dailyGiftWeeks) remplacent cette semaine de base ; elles donnent à peu près
+            # autant de pièces en moyenne (300 à 650 par semaine) et, en plus, des objets, de l'XP de saison et des
+            # protège-séries, qui ne changent pas le porte-monnaie : le modèle garde la semaine de base.
             k = (self.gift_streak - 1) % 7
             gift = [40, 0, 80, 0, 120, 0, 200][k]
             if k in (1, 5):

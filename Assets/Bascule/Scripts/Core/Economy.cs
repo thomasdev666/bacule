@@ -33,14 +33,23 @@ namespace Bascule.Core
         /// 1.6 : les semaines du cadeau changent. Une semaine par ligne, 7 jours séparés par « | » : objet, ou
         /// objet:pièces (objets : coins, chest, ticket, plank, head = une tête Trésor). Chaque série de 7 jours prend la
         /// semaine suivante ; chaque joueur commence à une semaine différente. Vide : dailyGift et dailyGiftItems.
+        /// 1.7 : objets en plus : item (un objet pour Basile que le joueur n'a pas), bigitem (un objet plus rare),
+        /// xp (le nombre est alors de l'XP de saison, pas des pièces), shield (un protège-série).
         /// </summary>
         public string[] dailyGiftWeeks =
         {
-            "coins:40|chest|coins:80|ticket|coins:120|chest|plank:200",
-            "coins:50|ticket|coins:100|chest|coins:150|ticket|head:150",
-            "chest|coins:60|ticket|coins:120|chest|coins:200|chest:300",
-            "coins:60|chest|ticket|coins:150|chest|coins:220|head:200",
+            "coins:40|item|coins:60|chest|ticket|coins:100|bigitem:100",
+            "chest|coins:50|chest|coins:80|chest|shield|chest:300",
+            "xp:40|coins:50|xp:60|chest|xp:80|ticket|xp:240",
+            "coins:30|coins:50|chest|coins:70|ticket|coins:100|coins:400",
+            "coins:40|chest|xp:50|ticket|coins:90|chest|plank:150",
+            "ticket|coins:50|item|chest|ticket|shield|ticket:300",
         };
+        /// <summary>
+        /// 1.7 : le thème de chaque semaine de dailyGiftWeeks, dans le même ordre (nom affiché : texte
+        /// « gift_week_&lt;thème&gt; » ; thèmes connus : style, chests, season, gold, plank, surprise).
+        /// </summary>
+        public string[] dailyGiftThemes = { "style", "chests", "season", "gold", "plank", "surprise" };
         /// <summary>Bonus quand les 3 missions du jour sont faites.</summary>
         public int missionsBonus = 60;
         public int missionXp = 40;
@@ -129,6 +138,11 @@ namespace Bascule.Core
     {
         public string lastDay = "";
         public int streak;
+        /// <summary>
+        /// 1.7 : nombre de séries de 7 jours commencées. Chaque nouvelle série (même après un jour manqué) prend la
+        /// semaine de cadeaux suivante. 0 sur un ancien profil : déduit de la série (DailyGift.Cycles).
+        /// </summary>
+        public int cycles;
     }
 
     [Serializable]
@@ -256,7 +270,7 @@ namespace Bascule.Core
         }
     }
 
-    public enum GiftItem { Coins, Chest, Ticket, Plank, Head }
+    public enum GiftItem { Coins, Chest, Ticket, Plank, Head, Item, BigItem, Xp, Shield }
 
     /// <summary>Ce que donne un jour du cadeau : des pièces et, certains jours, un coffre, un ticket ou une planche.</summary>
     public sealed class GiftResult
@@ -268,6 +282,12 @@ namespace Bascule.Core
         public PlankSkin Plank;
         /// <summary>Tête Trésor donnée (jour « head »), ou null.</summary>
         public HeadDef Head;
+        /// <summary>Objet pour Basile donné (jours « item » et « bigitem »), ou null s'il n'en restait pas.</summary>
+        public AvatarItem Avatar;
+        /// <summary>XP de saison donnée (jour « xp »), 0 si elle a été changée en pièces.</summary>
+        public int Xp;
+        /// <summary>Un protège-série a été ajouté (jour « shield »).</summary>
+        public bool Shield;
         /// <summary>Pièces que la vidéo « ×2 » double : celles du jour et celles du coffre.</summary>
         public int DoublableCoins => Coins + (Chest?.Coins ?? 0);
     }
@@ -276,6 +296,12 @@ namespace Bascule.Core
     {
         /// <summary>Pièces données au jour 7 si l'on a déjà toutes les planches.</summary>
         public const int PlankFallbackCoins = 600;
+        /// <summary>Pièces à la place d'un objet pour Basile quand il n'en reste plus à offrir (petit, gros).</summary>
+        public const int ItemFallbackCoins = 150, BigItemFallbackCoins = 400;
+        /// <summary>Pièces à la place d'un protège-série quand la réserve est pleine.</summary>
+        public const int ShieldFallbackCoins = 150;
+        /// <summary>Prix de boutique des objets offerts : « item » jusqu'à 400, « bigitem » de 500 à 900.</summary>
+        public const int ItemMaxPrice = 400, BigItemMinPrice = 500, BigItemMaxPrice = 900;
 
         /// <summary>
         /// Un cadeau par jour, et seulement si la date a avancé depuis le dernier : reculer l'horloge du téléphone ne
@@ -300,23 +326,49 @@ namespace Bascule.Core
         /// <summary>Nombre de semaines différentes du cadeau (1 si dailyGiftWeeks est vide).</summary>
         public static int WeekCount(EconomyTuning t) => t.dailyGiftWeeks != null && t.dailyGiftWeeks.Length > 0 ? t.dailyGiftWeeks.Length : 1;
 
+        /// <summary>Séries de 7 jours déjà commencées (ancien profil sans compteur : déduit de la série en cours).</summary>
+        public static int Cycles(GiftState g, int cycle) => g.cycles > 0 ? g.cycles : g.streak > 0 ? (g.streak - 1) / Math.Max(1, cycle) + 1 : 0;
+
+        /// <summary>
+        /// Numéro (à partir de 0) de la série de 7 jours que le joueur voit : celle en cours, ou la suivante si le
+        /// prochain cadeau est un jour 1. Une série recommencée après un jour manqué compte comme une nouvelle série :
+        /// on ne retombe pas sur la même semaine de cadeaux.
+        /// </summary>
+        public static int CycleNumber(EconomyTuning t, GiftState g, string today, int shields)
+        {
+            int cycle = Cycle(t), started = Cycles(g, cycle);
+            bool starts = Available(g, today) && NextDay(g, today, cycle, shields) == 1;
+            return starts ? started : Math.Max(0, started - 1);
+        }
+
         /// <summary>
         /// Semaine du cadeau que verra ce joueur pour sa série en cours (celle du prochain cadeau s'il est disponible) :
-        /// les séries de 7 jours se suivent dans l'ordre des semaines, en partant d'une semaine propre au joueur.
+        /// les séries se suivent dans l'ordre des semaines, en partant d'une semaine propre au joueur.
         /// </summary>
         public static int WeekIndex(EconomyTuning t, GiftState g, string today, int shields, string playerId)
         {
-            int cycle = Cycle(t), n = WeekCount(t);
-            int streak = Available(g, today) ? (StreakShield.Continues(g.lastDay, today, shields, out _) ? g.streak + 1 : 1) : Math.Max(1, g.streak);
-            int block = (streak - 1) / cycle;
+            int n = WeekCount(t);
             int offset = (int)(GameRng.HashSeed((playerId ?? "") + "|cadeau") % (uint)n);
-            return (block + offset) % n;
+            return (CycleNumber(t, g, today, shields) + offset) % n;
         }
 
         public static int WeekIndex(EconomyTuning t, Profile p, string today) => WeekIndex(t, p.gift, today, p.streakShields, p.playerId);
 
-        /// <summary>Objet et pièces du jour <paramref name="day"/> (1 à 7) de la semaine <paramref name="week"/>.</summary>
-        static (GiftItem item, int coins) DayOf(EconomyTuning t, int day, int week)
+        /// <summary>Thème de la semaine (« style », « chests »…), ou "" si elle n'en a pas.</summary>
+        public static string Theme(EconomyTuning t, int week)
+        {
+            var th = t.dailyGiftThemes;
+            int n = WeekCount(t);
+            if (th == null || th.Length == 0 || t.dailyGiftWeeks == null || t.dailyGiftWeeks.Length == 0) return "";
+            int i = ((week % n) + n) % n;
+            return i < th.Length ? th[i] ?? "" : "";
+        }
+
+        /// <summary>
+        /// Objet, pièces et XP de saison du jour <paramref name="day"/> (1 à 7) de la semaine <paramref name="week"/>.
+        /// Le nombre écrit après l'objet est des pièces, sauf pour « xp » où c'est de l'XP de saison.
+        /// </summary>
+        static (GiftItem item, int coins, int xp) DayOf(EconomyTuning t, int day, int week)
         {
             day = Math.Max(1, day);
             if (t.dailyGiftWeeks != null && t.dailyGiftWeeks.Length > 0)
@@ -325,15 +377,17 @@ namespace Bascule.Core
                 if (day <= days.Length)
                 {
                     var parts = days[day - 1].Trim().Split(':');
-                    int coins = 0;
-                    if (parts.Length > 1) int.TryParse(parts[1].Trim(), out coins);
-                    return (Parse(parts[0].Trim()), Math.Max(0, coins));
+                    int number = 0;
+                    if (parts.Length > 1) int.TryParse(parts[1].Trim(), out number);
+                    number = Math.Max(0, number);
+                    var kind = Parse(parts[0].Trim());
+                    return kind == GiftItem.Xp ? (kind, 0, number) : (kind, number, 0);
                 }
             }
             var items = t.dailyGiftItems;
             var item = items == null || items.Length == 0 ? GiftItem.Coins : Parse(items[Math.Min(items.Length, day) - 1]);
             int amount = t.dailyGift == null || t.dailyGift.Length == 0 ? 0 : t.dailyGift[Math.Min(t.dailyGift.Length, day) - 1];
-            return (item, amount);
+            return (item, amount, 0);
         }
 
         static GiftItem Parse(string item)
@@ -344,6 +398,10 @@ namespace Bascule.Core
                 case "ticket": return GiftItem.Ticket;
                 case "plank": return GiftItem.Plank;
                 case "head": return GiftItem.Head;
+                case "item": return GiftItem.Item;
+                case "bigitem": return GiftItem.BigItem;
+                case "xp": return GiftItem.Xp;
+                case "shield": return GiftItem.Shield;
                 default: return GiftItem.Coins;
             }
         }
@@ -351,6 +409,34 @@ namespace Bascule.Core
         public static int Amount(EconomyTuning t, int day, int week = 0) => DayOf(t, day, week).coins;
 
         public static GiftItem ItemOf(EconomyTuning t, int day, int week = 0) => DayOf(t, day, week).item;
+
+        /// <summary>XP de saison du jour (jours « xp »), 0 les autres jours.</summary>
+        public static int XpOf(EconomyTuning t, int day, int week = 0) => DayOf(t, day, week).xp;
+
+        /// <summary>L'XP de saison sert encore à ce joueur (saison commencée, dernier palier pas atteint) ; sinon elle devient des pièces.</summary>
+        public static bool XpUseful(Profile p) => p.avatarSeason >= 1 && SeasonPath.Tier(p) < SeasonPath.Tiers;
+
+        /// <summary>Le protège-série du jour « shield » peut être ajouté (réserve pas pleine) ; sinon des pièces.</summary>
+        public static bool ShieldUseful(Profile p) => p.streakShields < StreakShield.Max;
+
+        /// <summary>
+        /// L'objet pour Basile que donnerait un jour « item » (<paramref name="big"/> : « bigitem ») de la série
+        /// <paramref name="cycleNumber"/> : un objet de la boutique que le joueur n'a pas, avec un dessin (pas une couleur,
+        /// une planche ni une emote), toujours le même pour une même série tant qu'il ne l'a pas acheté. Null s'il n'en
+        /// reste plus dans cette gamme de prix. Ne le donne pas.
+        /// </summary>
+        public static AvatarItem NextItem(Profile p, int cycleNumber, int day, bool big)
+        {
+            if (p.avatarSeason < 1) return null;
+            int min = big ? BigItemMinPrice : 0, max = big ? BigItemMaxPrice : ItemMaxPrice;
+            var pool = new List<AvatarItem>();
+            foreach (var it in AvatarCatalog.All)
+                if (it.Unlock == ItemUnlock.Coins && !it.IsColor && it.Tab != AvatarTab.Plank && it.Tab != AvatarTab.Emote
+                    && it.UnlockValue >= min && it.UnlockValue <= max && !AvatarCatalog.Owns(p, it)) pool.Add(it);
+            if (pool.Count == 0) return null;
+            var rng = new GameRng(GameRng.HashSeed((p.playerId ?? "") + "|cadeau|objet|" + cycleNumber + "|" + day));
+            return pool[(int)(rng.NextFloat() * pool.Count) % pool.Count];
+        }
 
         /// <summary>La planche que donnerait le jour « planche » : la moins chère qu'on n'a pas encore (ou null). Jamais une planche de luxe.</summary>
         public static PlankSkin NextPlank(Profile p)
@@ -369,8 +455,12 @@ namespace Bascule.Core
         {
             var g = p.gift;
             if (!Available(g, today)) return null;
-            int day = NextDay(g, today, Cycle(t), p.streakShields);
+            int cycle = Cycle(t);
+            int day = NextDay(g, today, cycle, p.streakShields);
             int week = WeekIndex(t, p, today);
+            int number = CycleNumber(t, g, today, p.streakShields);
+            // Un jour 1 commence une nouvelle série : la suivante prendra la semaine d'après.
+            if (day == 1) g.cycles = Cycles(g, cycle) + 1;
             // Jour manqué : un protège-série en réserve garde la série (il est consommé).
             bool keeps = StreakShield.Continues(g.lastDay, today, p.streakShields, out int used);
             if (keeps && used > 0) { p.streakShields -= used; ShieldsUsedLastClaim = used; } else ShieldsUsedLastClaim = 0;
@@ -390,6 +480,21 @@ namespace Bascule.Core
                     r.Head = NextHead(p);
                     if (r.Head != null) p.unlockedHeads.Add(r.Head.Id);
                     else r.Coins += HeadCatalog.TreasureFallbackCoins;
+                    break;
+                case GiftItem.Item:
+                case GiftItem.BigItem:
+                    r.Avatar = NextItem(p, number, day, r.Item == GiftItem.BigItem);
+                    if (r.Avatar != null) AvatarCatalog.Grant(p, r.Avatar.Key);
+                    else r.Coins += r.Item == GiftItem.BigItem ? BigItemFallbackCoins : ItemFallbackCoins;
+                    break;
+                case GiftItem.Xp:
+                    int xp = XpOf(t, day, week);
+                    if (XpUseful(p)) { r.Xp = xp; SeasonPath.AddXp(p, xp); }
+                    else r.Coins += xp; // saison finie : une pièce par XP
+                    break;
+                case GiftItem.Shield:
+                    if (ShieldUseful(p)) { p.streakShields++; r.Shield = true; }
+                    else r.Coins += ShieldFallbackCoins;
                     break;
             }
             Wallet.Add(p, r.Coins);

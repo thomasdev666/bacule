@@ -2454,6 +2454,25 @@ namespace Bascule
                         }
                         else _toast.Reward(Icon.Gift, Palette.Primary, Loc.Get("gift_title"), Loc.Format("gift_day", r.Day), coins);
                         break;
+                    case GiftItem.Item:
+                    case GiftItem.BigItem:
+                        if (r.Avatar != null)
+                        {
+                            // L'objet pour Basile : on le montre, et on propose de le porter tout de suite.
+                            var gift = r.Avatar;
+                            _confirm.Ask(Loc.Format("gift_item_title", gift.Name(Loc.Language)), coins > 0 ? "+" + Loc.FormatScore(coins) + " " + Loc.Get("coins_word") : "", Art.ItemIcon(gift) ?? Art.IconSprite(Icon.Gift),
+                                Loc.Get("wear_item"), () => WearAvatarItem(gift), Loc.Get("later"), null);
+                        }
+                        else _toast.Reward(Icon.Gift, Palette.Primary, Loc.Get("gift_title"), Loc.Format("gift_day", r.Day), coins);
+                        break;
+                    case GiftItem.Xp:
+                        if (r.Xp > 0) _toast.Reward(Icon.Star, Palette.Secondary, Loc.Get("gift_xp_title"), Loc.Format("gift_xp", Loc.FormatScore(r.Xp)), coins);
+                        else _toast.Reward(Icon.Gift, Palette.Primary, Loc.Get("gift_title"), Loc.Format("gift_day", r.Day), coins);
+                        break;
+                    case GiftItem.Shield:
+                        if (r.Shield) _toast.Reward(Icon.Calendar, Palette.Accent, Loc.Get("gift_shield_title"), Loc.Format("shield_stock", Profile.streakShields, StreakShield.Max), coins);
+                        else _toast.Reward(Icon.Gift, Palette.Primary, Loc.Get("gift_title"), Loc.Format("gift_day", r.Day), coins);
+                        break;
                     case GiftItem.Plank:
                         if (r.Plank != null)
                         {
@@ -2473,11 +2492,20 @@ namespace Bascule
         }
 
         /// <summary>Ce que le cadeau de tel jour fera gagner, en quelques mots (rappel « demain »).</summary>
-        string GiftWords(int day, int week)
+        string GiftWords(int day, int week, int number)
         {
             var t = Tuning.economy;
-            switch (DailyGift.ItemOf(t, day, week))
+            var kind = DailyGift.ItemOf(t, day, week);
+            switch (kind)
             {
+                case GiftItem.Item:
+                case GiftItem.BigItem:
+                    return DailyGift.NextItem(Profile, number, day, kind == GiftItem.BigItem) != null ? Loc.Get("gift_notif_item")
+                        : Loc.Format("gift_notif_coins", Loc.FormatScore(DailyGift.Amount(t, day, week) + (kind == GiftItem.BigItem ? DailyGift.BigItemFallbackCoins : DailyGift.ItemFallbackCoins)));
+                case GiftItem.Xp:
+                    return Loc.Format(DailyGift.XpUseful(Profile) ? "gift_notif_xp" : "gift_notif_coins", Loc.FormatScore(DailyGift.XpOf(t, day, week)));
+                case GiftItem.Shield:
+                    return DailyGift.ShieldUseful(Profile) ? Loc.Get("gift_notif_shield") : Loc.Format("gift_notif_coins", Loc.FormatScore(DailyGift.Amount(t, day, week) + DailyGift.ShieldFallbackCoins));
                 case GiftItem.Chest: return Loc.Get("gift_notif_chest");
                 case GiftItem.Ticket: return Loc.Get("gift_notif_ticket");
                 case GiftItem.Plank: return DailyGift.NextPlank(Profile) != null ? Loc.Get("gift_notif_plank") : Loc.Format("gift_notif_coins", Loc.FormatScore(DailyGift.Amount(t, day, week) + DailyGift.PlankFallbackCoins));
@@ -2716,7 +2744,7 @@ namespace Bascule
             string tomorrow = today.AddDays(1).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
             int nextDay = DailyGift.NextDay(Profile.gift, tomorrow, DailyGift.Cycle(Tuning.economy));
             int nextWeek = DailyGift.WeekIndex(Tuning.economy, Profile.gift, tomorrow, 0, Profile.playerId);
-            Add("cadeau", Loc.Get("notif_gift_title"), Loc.Format("notif_gift_body", GiftWords(nextDay, nextWeek)), today.AddDays(1).AddHours(18).AddMinutes(30));
+            Add("cadeau", Loc.Get("notif_gift_title"), Loc.Format("notif_gift_body", GiftWords(nextDay, nextWeek, DailyGift.CycleNumber(Tuning.economy, Profile.gift, tomorrow, 0))), today.AddDays(1).AddHours(18).AddMinutes(30));
             // Superstar : plus que quelques vidéos (seulement si le joueur a commencé).
             int views = Profile.adRewards.headViews, need = AdRewards.HeadNeeded(Tuning.ads);
             if (views > 0 && !AdRewards.HeadOwned(Profile))

@@ -90,13 +90,16 @@
     "levelCoinsStep": 4,
     "dailyGift": [40, 0, 80, 0, 120, 0, 200],
     "dailyGiftItems": ["coins", "chest", "coins", "ticket", "coins", "chest", "plank"],
-    "_aide_semaines": "1.6 : le cadeau du jour change chaque semaine. Une semaine par ligne, 7 jours séparés par | : objet ou objet:pièces (coins, chest = coffre, ticket = surprise gratuite, plank = planche, head = tête Trésor). Chaque série de 7 jours passe à la semaine suivante ; chaque joueur part d'une semaine différente.",
+    "_aide_semaines": "Le cadeau du jour change chaque semaine. Une semaine par ligne, 7 jours séparés par | : objet ou objet:nombre. Objets : coins (pièces), chest (coffre), ticket (surprise gratuite), plank (planche), item (un objet pour Basile que le joueur n'a pas, prix boutique jusqu'à 400), bigitem (objet plus rare, 500 à 900), xp (le nombre est de l'XP de saison, 120 = un palier), shield (protège-série). Pour les autres objets, le nombre est des pièces en plus. Chaque nouvelle série de 7 jours, même après un jour manqué, prend la semaine suivante ; chaque joueur commence à une semaine différente. dailyGiftThemes : le thème de chaque semaine, dans le même ordre (style, chests, season, gold, plank, surprise) : il donne le nom et la couleur affichés.",
     "dailyGiftWeeks": [
-      "coins:40|chest|coins:80|ticket|coins:120|chest|plank:200",
-      "coins:50|ticket|coins:100|chest|coins:150|ticket|head:150",
-      "chest|coins:60|ticket|coins:120|chest|coins:200|chest:300",
-      "coins:60|chest|ticket|coins:150|chest|coins:220|head:200"
+      "coins:40|item|coins:60|chest|ticket|coins:100|bigitem:100",
+      "chest|coins:50|chest|coins:80|chest|shield|chest:300",
+      "xp:40|coins:50|xp:60|chest|xp:80|ticket|xp:240",
+      "coins:30|coins:50|chest|coins:70|ticket|coins:100|coins:400",
+      "coins:40|chest|xp:50|ticket|coins:90|chest|plank:150",
+      "ticket|coins:50|item|chest|ticket|shield|ticket:300"
     ],
+    "dailyGiftThemes": ["style", "chests", "season", "gold", "plank", "surprise"],
     "missionsBonus": 60,
     "missionXp": 40
   },

@@ -493,10 +493,13 @@ namespace Bascule.UI
     public sealed class GiftScreen : UiScreen
     {
         // Sept jours en tuiles (3 + 3, puis le grand cadeau du jour 7 en large) : chaque tuile montre ce qu'on y gagne
-        // (pièces, coffre, surprise gratuite, planche). Les jours passés sont cochés, celui d'aujourd'hui brille,
-        // celui de demain est annoncé : on a envie de revenir.
+        // (pièces, coffre, surprise gratuite, planche, objet pour Basile, XP de saison, protège-série). Les jours passés
+        // sont cochés, celui d'aujourd'hui brille, celui de demain est annoncé : on a envie de revenir.
+        // 1.7 : chaque série de 7 jours est une semaine à thème (nom et couleur sous le titre), jamais deux fois de suite
+        // la même.
         RectTransform _days;
-        Text _sub;
+        Text _sub, _nextWeek;
+        Image _theme;
         Button _claim, _double;
         const float Tile = 262f, TileGap = 18f;
 
@@ -507,8 +510,11 @@ namespace Bascule.UI
             card.gameObject.AddComponent<PopIn>();
             var title = Ui.Title(card.transform, Loc.Get("gift_title"), 84, Palette.Accent);
             Ui.Place(title.rectTransform, 0.5f, 1, 0, -92, 880, 120);
-            _sub = Ui.Label(card.transform, "", 40, Palette.Soft);
-            Ui.Place(_sub.rectTransform, 0.5f, 1, 0, -176, 860, 56);
+            // Le thème de la semaine et le jour de la série, dans une pastille à la couleur du thème.
+            _theme = Ui.Image(card.transform, Art.Pill, Palette.Purple, "Semaine", true);
+            Ui.Place(_theme.rectTransform, 0.5f, 1, 0, -178, 780, 64);
+            _sub = Ui.Title(_theme.transform, "", 38);
+            Ui.Stretch(_sub.rectTransform, 28, 0, 28, 3);
             _days = Ui.Rect("Jours", card.transform);
             Ui.Place(_days, 0.5f, 1, 0, -220, 880, 840, 0.5f, 1);
             _claim = Ui.Button(card.transform, "OK", Palette.Play, () => App.ClaimGift(false), Icon.Gift, 60, "Recuperer");
@@ -516,6 +522,10 @@ namespace Bascule.UI
             _double = Ui.Button(card.transform, Loc.Get("gift_double"), Palette.Purple, () => App.ClaimGift(true), Icon.Film, 52, "Doubler");
             Ui.Place((RectTransform)_double.transform, 0.5f, 0, 0, 90, 600, 132); // 30 px sous « Récupérer » (ils se touchaient)
             Juice.Sheen(_claim, 2.8f, 0.8f);
+            // À la place du bouton « x2 » les jours sans pièces : la semaine qui viendra après celle-ci.
+            _nextWeek = Ui.Title(card.transform, "", 40, Palette.Soft, "SemaineSuivante");
+            Ui.Plain(_nextWeek);
+            Ui.Place(_nextWeek.rectTransform, 0.5f, 0, 0, 96, 820, 60);
         }
 
         public override void Refresh()
@@ -526,7 +536,10 @@ namespace Bascule.UI
             int cycle = DailyGift.Cycle(t);
             int todayIndex = DailyGift.NextDay(p.gift, today, cycle, p.streakShields);
             int week = DailyGift.WeekIndex(t, p, today); // les cadeaux changent d'une semaine à l'autre
-            _sub.text = Loc.Format("gift_sub", todayIndex);
+            int number = DailyGift.CycleNumber(t, p.gift, today, p.streakShields);
+            string theme = DailyGift.Theme(t, week), name = WeekName(theme);
+            _sub.text = name != null ? Loc.Format("gift_week_day", name, todayIndex, cycle) : Loc.Format("gift_sub", todayIndex);
+            _theme.color = WeekColor(theme);
             Ui.Clear(_days);
             for (int d = 1; d <= cycle; d++)
             {
@@ -535,7 +548,7 @@ namespace Bascule.UI
                 float w = big ? 880f : Tile, h = big ? 250f : Tile;
                 float x = big ? 0f : (col - 1) * (Tile + TileGap);
                 float y = -(row * (Tile + TileGap)) - (big ? 2 * (Tile + TileGap) - row * (Tile + TileGap) : 0f);
-                DayTile(d, todayIndex, week, t, p, x, y, w, h, big);
+                DayTile(d, todayIndex, week, number, t, p, x, y, w, h, big);
             }
             // À l'ouverture, les sept jours se posent l'un après l'autre.
             if (Opening) Juice.Cascade(_days, 0, 0.05f, 8, 0.1f);
@@ -544,9 +557,35 @@ namespace Bascule.UI
             Ui.ButtonLabel(_claim).text = Loc.Get("gift_claim_now");
             // La vidéo double les pièces : seulement les jours où il y en a (pièces, coffre, planche).
             _double.gameObject.SetActive(coins > 0 || item == GiftItem.Chest);
+            string after = WeekName(DailyGift.Theme(t, week + 1));
+            _nextWeek.gameObject.SetActive(!_double.gameObject.activeSelf && after != null && DailyGift.WeekCount(t) > 1);
+            if (after != null) _nextWeek.text = Loc.Format("gift_week_next", after);
         }
 
-        void DayTile(int d, int todayIndex, int week, EconomyTuning t, Profile p, float x, float y, float w, float h, bool big)
+        /// <summary>Nom affiché d'un thème de semaine, ou null s'il est inconnu (on montre alors seulement le jour).</summary>
+        static string WeekName(string theme)
+        {
+            switch (theme)
+            {
+                case "style": case "chests": case "season": case "gold": case "plank": case "surprise": return Loc.Get("gift_week_" + theme);
+                default: return null;
+            }
+        }
+
+        static Color WeekColor(string theme)
+        {
+            switch (theme)
+            {
+                case "chests": return ArtCache.Hex("#E07A1E");
+                case "season": return Palette.Secondary;
+                case "gold": return ArtCache.Hex("#D9A100");
+                case "plank": return ArtCache.Hex("#2E9E62");
+                case "surprise": return Palette.Primary;
+                default: return Palette.Purple;
+            }
+        }
+
+        void DayTile(int d, int todayIndex, int week, int number, EconomyTuning t, Profile p, float x, float y, float w, float h, bool big)
         {
             bool done = d < todayIndex, now = d == todayIndex, next = d == todayIndex + 1;
             var holder = Ui.Rect("Jour" + d, _days);
@@ -570,7 +609,10 @@ namespace Bascule.UI
             }
             else
             {
-                string text = big ? Loc.Get("gift_big") + (now ? " · " + Loc.Get("gift_today") : next ? " · " + Loc.Get("gift_tomorrow") : "") : Loc.Format("gift_day", d);
+                // Le gros cadeau, aujourd'hui ou demain : libellé court (« Jour 7 · Le gros cadeau · Aujourd'hui » ne tenait
+                // pas dans la case ; le jour est déjà écrit dans la pastille du thème).
+                string text = !big ? Loc.Format("gift_day", d) : now ? Loc.Get("gift_big_short") + " · " + Loc.Get("gift_today")
+                    : next ? Loc.Get("gift_big_short") + " · " + Loc.Get("gift_tomorrow") : Loc.Get("gift_big");
                 // Blanc cerné sur la tuile orange du jour (le rouge ne s'y lisait pas) ; clair sur le panneau bleu.
                 var label = Ui.Title(tile.transform, text, big ? 44 : 40, now ? Color.white : next ? Palette.Accent : Palette.Ink);
                 if (!now) Ui.Plain(label);
@@ -580,10 +622,58 @@ namespace Bascule.UI
 
             var item = DailyGift.ItemOf(t, d, week);
             int coins = DailyGift.Amount(t, d, week);
-            RectTransform visual;
-            string caption;
+            RectTransform visual, halo = null;
+            string caption, sub = null;
+            // Légende : un nombre de pièces en doré, de l'XP en bleu, sinon le nom de l'objet en clair.
+            bool gold = item == GiftItem.Coins, blue = false, bonus = false;
             switch (item)
             {
+                case GiftItem.Item:
+                case GiftItem.BigItem:
+                {
+                    // Le vrai objet que le joueur recevra (le même tant qu'il ne l'achète pas) ; un jour déjà pris ne
+                    // montre plus qu'un cadeau (l'objet suivant n'est pas celui qu'il a eu).
+                    var gift = done ? null : DailyGift.NextItem(p, number, d, item == GiftItem.BigItem);
+                    var icon = gift != null ? Art.ItemIcon(gift) : null;
+                    if (gift != null)
+                    {
+                        var glow = Ui.Image(tile.transform, Art.SoftDisc, CollectionScreen.RarityColor(gift.Rarity), "Halo");
+                        var gc = glow.color; gc.a = 0.55f; glow.color = gc;
+                        halo = glow.rectTransform;
+                    }
+                    var pic = Ui.Image(tile.transform, icon ?? Art.IconSprite(done || gift != null ? Icon.Gift : Icon.Coin), Color.white, "Objet");
+                    pic.preserveAspect = true;
+                    if (icon == null) pic.color = Palette.Accent;
+                    visual = pic.rectTransform;
+                    bonus = gift != null;
+                    gold = !done && gift == null;
+                    caption = gift != null ? (big ? gift.Name(Loc.Language) : Loc.Get("gift_tile_item"))
+                        : Loc.FormatScore(coins + (item == GiftItem.BigItem ? DailyGift.BigItemFallbackCoins : DailyGift.ItemFallbackCoins));
+                    break;
+                }
+                case GiftItem.Xp:
+                {
+                    // XP de saison ; saison finie : des pièces à la place (une par XP).
+                    int xp = DailyGift.XpOf(t, d, week);
+                    bool useful = DailyGift.XpUseful(p);
+                    var star = Ui.Icon(tile.transform, Art.IconSprite(useful ? Icon.Star : Icon.Coin), "XP");
+                    star.color = useful ? ArtCache.Hex("#7DB8FF") : Palette.Accent;
+                    visual = star.rectTransform;
+                    blue = useful; gold = !useful;
+                    caption = useful ? Loc.Format("gift_xp", Loc.FormatScore(xp)) : Loc.FormatScore(xp);
+                    if (useful) sub = Loc.Get("gift_xp_sub");
+                    break;
+                }
+                case GiftItem.Shield:
+                {
+                    bool useful = DailyGift.ShieldUseful(p) || done;
+                    var shield = Ui.Icon(tile.transform, Art.IconSprite(useful ? Icon.Calendar : Icon.Coin), "ProtegeSerie");
+                    shield.color = Palette.Accent;
+                    visual = shield.rectTransform;
+                    gold = !useful;
+                    caption = useful ? Loc.Get("gift_tile_shield") : Loc.FormatScore(coins + DailyGift.ShieldFallbackCoins);
+                    break;
+                }
                 case GiftItem.Chest:
                     // Dessiné directement à sa taille finale (les images du coffre ne suivent pas un changement de taille :
                     // créé à 150 puis réduit, son couvercle débordait sur « Jour N » et l'étiquette « Aujourd'hui »).
@@ -617,22 +707,34 @@ namespace Bascule.UI
                     break;
                 }
                 default:
-                    var coin = Ui.Icon(tile.transform, Art.IconSprite(Icon.Coin), "Pieces");
-                    coin.color = Palette.Accent;
+                    // Le gros cadeau en pièces montre un vrai tas de pièces.
+                    var pile = big ? Art.CoinPile(coins) : null;
+                    var coin = Ui.Icon(tile.transform, pile ?? Art.IconSprite(Icon.Coin), "Pieces");
+                    if (pile == null) coin.color = Palette.Accent;
                     visual = coin.rectTransform;
-                    caption = Loc.FormatScore(coins);
+                    caption = big ? Loc.FormatScore(coins) + " " + Loc.Get("coins_word") : Loc.FormatScore(coins);
                     break;
             }
+            bonus |= item == GiftItem.Chest || item == GiftItem.Ticket || (item == GiftItem.Plank && DailyGift.NextPlank(p) != null) || (item == GiftItem.Head && DailyGift.NextHead(p) != null);
+            var capColor = gold ? Palette.Accent : blue ? ArtCache.Hex("#7DB8FF") : Palette.Ink;
             if (big)
             {
                 // Planche : large et basse ; coffre, tête ou pièces : un carré à gauche.
                 if (item == GiftItem.Plank) Ui.Place(visual, 0, 0.5f, 30, 0, 280, 100, 0, 0.5f);
                 else Ui.Place(visual, 0, 0.5f, 170, 0, 180, item == GiftItem.Chest ? 162 : 180, 0.5f, 0.5f);
-                var cap = Ui.Title(tile.transform, caption, 44, Palette.Ink);
-                Ui.Plain(cap);
+                if (halo != null) Ui.Place(halo, 0, 0.5f, 170, 0, 270, 270, 0.5f, 0.5f);
+                var cap = Ui.Title(tile.transform, caption, gold || blue ? 56 : 44, capColor);
+                if (!gold && !blue) Ui.Plain(cap);
                 cap.alignment = TextAnchor.MiddleLeft;
-                Ui.Place(cap.rectTransform, 0, 0.5f, 330, -4, 510, 60, 0, 0.5f);
-                if (coins > 0 && ((item == GiftItem.Plank && DailyGift.NextPlank(p) != null) || (item == GiftItem.Head && DailyGift.NextHead(p) != null) || item == GiftItem.Chest))
+                Ui.Place(cap.rectTransform, 0, 0.5f, 330, -4, 510, gold || blue ? 70 : 60, 0, 0.5f);
+                if (sub != null)
+                {
+                    var line = Ui.Title(tile.transform, sub, 40, Palette.Soft);
+                    Ui.Plain(line);
+                    line.alignment = TextAnchor.MiddleLeft;
+                    Ui.Place(line.rectTransform, 0, 0.5f, 330, -66, 510, 54, 0, 0.5f);
+                }
+                if (coins > 0 && bonus)
                 {
                     var plus = Ui.Title(tile.transform, "+" + Loc.FormatScore(coins), 52, Palette.Accent);
                     plus.alignment = TextAnchor.MiddleLeft;
@@ -644,8 +746,9 @@ namespace Bascule.UI
             }
             else
             {
-                float vs = item == GiftItem.Chest ? 124f : item == GiftItem.Ticket ? 104f : 100f;
+                float vs = item == GiftItem.Chest ? 124f : item == GiftItem.Item || item == GiftItem.BigItem ? 122f : item == GiftItem.Ticket ? 104f : 100f;
                 Ui.Place(visual, 0.5f, 0.5f, 0, 14, vs, item == GiftItem.Chest ? vs * 0.9f : vs);
+                if (halo != null) Ui.Place(halo, 0.5f, 0.5f, 0, 14, 190, 190);
                 if (done)
                 {
                     // Déjà pris : une coche verte à la place du texte.
@@ -656,8 +759,8 @@ namespace Bascule.UI
                 }
                 else
                 {
-                    var cap = Ui.Title(tile.transform, caption, item == GiftItem.Coins ? 50 : 38, item == GiftItem.Coins ? Palette.Accent : Palette.Ink);
-                    if (item != GiftItem.Coins) Ui.Plain(cap);
+                    var cap = Ui.Title(tile.transform, caption, gold ? 50 : blue ? 46 : 38, capColor);
+                    if (!gold && !blue) Ui.Plain(cap);
                     Ui.Place(cap.rectTransform, 0.5f, 0, 0, 40, w - 24, 52);
                 }
             }

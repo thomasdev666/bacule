@@ -122,3 +122,36 @@ contenu (`Arrange`) et se centre entre le titre et les boutons. À voir dans Uni
   et qu'il ne cache pas la bannière de pub.
 - **« +0 » fugitif** (remarque de T12) : partie sans pièce où un niveau est passé : la pastille reste invisible jusqu'aux
   premières pièces, puis apparaît avec le total.
+
+### T14 Cadeau du jour : semaines à thème (GiftScreen, DailyGift)
+Règles : `Core/Economy.cs` (`DailyGift`), réglages `dailyGiftWeeks` / `dailyGiftThemes`, maquette
+`docs/apercu/cadeau_du_jour_3_semaines.png` (`Tools/screens_preview_cadeau.py`).
+- **Les six semaines** : régler `gift.cycles` de 1 à 6 (avec `gift.streak` = 7 × (cycles − 1) + k et `gift.lastDay` =
+  hier) et capturer l'écran pour chaque thème : style, coffres, saison, en or, planche, surprise. Pastille du thème
+  lisible (« Semaine style · Jour 2/7 »), couleur différente par thème, aucune légende coupée.
+- **Chaque sorte de tuile** vue en petit ET en gros (jour 7) : pièces (tas de pièces au jour 7), coffre, surprise,
+  objet pour Basile (vrai dessin + halo de sa rareté), XP de saison (étoile bleue, « +80 XP »), protège-série,
+  planche. Jour passé = coche ; aujourd'hui = orange qui bat ; demain = étiquette bleue.
+- **Récupérer** chaque sorte : objet → fenêtre « Cadeau : <nom> ! » avec « Le porter » (le Basile change bien) ;
+  XP → bandeau « XP de saison ! » et la barre de saison de l'accueil avance ; protège-série → bandeau avec la
+  réserve ; coffre → il s'ouvre comme avant. L'objet reçu est bien celui montré sur la tuile, et il est dans Mon Basile.
+- **Ligne « Ensuite : Semaine … »** sous « Récupérer » les jours sans bouton « x2 » ; elle disparaît quand « x2 en
+  vidéo » est là. Elle annonce bien la semaine qui arrive après le jour 7.
+- **Jour manqué** : sans protège-série, sauter un jour → retour au jour 1 **sur la semaine suivante** (pas la même).
+- **Cas limites** : saison finie (seasonXp = 3600) → la tuile XP montre des pièces ; réserve de protège-séries
+  pleine (2) → pièces ; 4 formats d'écran (la fenêtre fait 1430 de haut, comme avant).
+
+### T15 Fluidité, puis build iOS pour TestFlight (demande de Thomas : « mets la nouvelle version sur TestFlight après que tout soit bien fluide »)
+À faire seulement quand T13 et T14 sont OK.
+1. **Fluidité** (Profiler ou compteur d'images, « Animations réduites » coupé), écran par écran : accueil, partie
+   (du premier poids au 128), fin de partie, Mon Basile (changer 10 fois de chapeau, de haut, de couleur), boutique,
+   saison (défiler toute la liste, « Tout récupérer »), cadeau du jour, roue, coffre, classement, duel contre un
+   fantôme. Noter le temps d'image moyen et le pire, et toute saccade visible (ouverture d'écran, premier affichage
+   d'une image, défilement). Corriger ce qui est petit et sûr ; décrire le reste.
+2. **Tout relancer** : `dotnet test Tests/Bascule.Core.Tests`, `dotnet test Tests/Bascule.Duel.Tests`,
+   `dotnet build Tools/CompileCheck` (et la variante `UNITY_IOS` avec les paquets), les aperçus (0 serré).
+3. **Build iOS** : Unity 6000.0.85f2, menu Bascule → Configurer le projet (version **1.7**, build **10**), build
+   iOS dans `Documents\bacule-ios`. Console sans erreur.
+4. **Si Thomas le confirme dans la conversation** : recopier vers `Documents\bacule-ios-git` (robocopy habituel),
+   commit « Export iOS 1.7 », `git push origin main`. Écrire dans RESULTATS.md le numéro de commit poussé. La session
+   cloud lance ensuite `Tools/verif_publication.py` ; Thomas lance Codemagic si tout est OK.

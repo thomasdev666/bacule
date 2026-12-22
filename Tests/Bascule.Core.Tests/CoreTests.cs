@@ -2671,41 +2671,139 @@ namespace Bascule.Core.Tests
             Assert.AreEqual(t.dailyGift[6] + DailyGift.PlankFallbackCoins, last.Coins);
         }
 
+        static string WeekText(EconomyTuning t, int w) =>
+            string.Join(",", Enumerable.Range(1, 7).Select(d => DailyGift.ItemOf(t, d, w) + ":" + DailyGift.Amount(t, d, w) + ":" + DailyGift.XpOf(t, d, w)));
+
         [Test]
-        public void DailyGiftWeeksChangeAndGiveTreasureHeads()
+        public void DailyGiftWeeksAreAllDifferentAndWellWritten()
         {
             var t = new EconomyTuning();
-            Assert.GreaterOrEqual(DailyGift.WeekCount(t), 4);
-            // Chaque semaine est différente des autres.
+            int n = DailyGift.WeekCount(t);
+            Assert.GreaterOrEqual(n, 6);
+            Assert.AreEqual(n, t.dailyGiftThemes.Length, "un thème par semaine");
+            Assert.AreEqual(n, t.dailyGiftThemes.Distinct().Count(), "aucun thème en double");
+            var known = new[] { "coins", "chest", "ticket", "plank", "item", "bigitem", "xp", "shield" };
             var weeks = new HashSet<string>();
-            for (int w = 0; w < DailyGift.WeekCount(t); w++)
-                weeks.Add(string.Join(",", Enumerable.Range(1, 7).Select(d => DailyGift.ItemOf(t, d, w) + ":" + DailyGift.Amount(t, d, w))));
-            Assert.AreEqual(DailyGift.WeekCount(t), weeks.Count, "aucune semaine identique");
-            // 28 jours de suite : 4 semaines différentes, et au moins une tête Trésor gagnée.
+            var lastDays = new HashSet<string>();
+            for (int w = 0; w < n; w++)
+            {
+                var days = t.dailyGiftWeeks[w].Split('|');
+                Assert.AreEqual(7, days.Length, "7 jours dans la semaine " + w);
+                foreach (var d in days) Assert.Contains(d.Split(':')[0].Trim(), known, "objet inconnu dans la semaine " + w + " : " + d);
+                Assert.IsNotEmpty(DailyGift.Theme(t, w));
+                weeks.Add(WeekText(t, w));
+                lastDays.Add(DailyGift.ItemOf(t, 7, w) + ":" + DailyGift.Amount(t, 7, w) + ":" + DailyGift.XpOf(t, 7, w));
+                // Le jour 7 est le gros cadeau : jamais seulement quelques pièces.
+                var big = DailyGift.ItemOf(t, 7, w);
+                Assert.True(big != GiftItem.Coins || DailyGift.Amount(t, 7, w) >= 300, "gros cadeau de la semaine " + w);
+                // Au moins trois sortes de cadeaux dans la semaine.
+                Assert.GreaterOrEqual(Enumerable.Range(1, 7).Select(d => DailyGift.ItemOf(t, d, w)).Distinct().Count(), 3, "semaine " + w);
+                // Les têtes n'existent plus depuis la saison 1.
+                Assert.False(Enumerable.Range(1, 7).Any(d => DailyGift.ItemOf(t, d, w) == GiftItem.Head));
+            }
+            Assert.AreEqual(n, weeks.Count, "aucune semaine identique");
+            Assert.AreEqual(n, lastDays.Count, "un gros cadeau différent chaque semaine");
+            // Semaine de base (sans dailyGiftWeeks) : pas de thème.
+            Assert.AreEqual("", DailyGift.Theme(new EconomyTuning { dailyGiftWeeks = new string[0] }, 0));
+        }
+
+        [Test]
+        public void DailyGiftTakesTheNextWeekAtEveryNewSeries()
+        {
+            var t = new EconomyTuning();
+            int n = DailyGift.WeekCount(t);
+            // n semaines de suite sans rater un jour : n semaines différentes, puis on reprend la première.
             var p = NewProfile();
             p.playerId = "joueur-test";
-            var seen = new HashSet<string>();
+            var seen = new List<int>();
             var day = new DateTime(2026, 12, 1);
-            int heads = 0;
-            for (int i = 0; i < 28; i++)
+            for (int i = 0; i < 7 * (n + 1); i++)
             {
                 var key = day.AddDays(i).ToString("yyyy-MM-dd");
+                int before = DailyGift.WeekIndex(t, p, key);
                 var r = DailyGift.Claim(t, p, key, 3);
                 Assert.NotNull(r);
-                if (i % 7 == 0) seen.Add(string.Join(",", Enumerable.Range(1, 7).Select(d => DailyGift.ItemOf(t, d, DailyGift.WeekIndex(t, p, key)))));
-                if (r.Head != null) { heads++; Assert.AreEqual(UnlockKind.Treasure, r.Head.Unlock); }
+                Assert.AreEqual(before, DailyGift.WeekIndex(t, p, key), "la semaine montrée avant et après le cadeau est la même");
+                if (i % 7 == 0) seen.Add(before);
             }
-            Assert.AreEqual(4, seen.Count, "une semaine différente à chaque série de 7 jours");
-            Assert.GreaterOrEqual(heads, 1);
-            // La tête montrée sur la tuile est bien celle donnée.
+            Assert.AreEqual(n, seen.Take(n).Distinct().Count(), "une semaine différente à chaque série de 7 jours");
+            Assert.AreEqual(seen[0], seen[n], "après la dernière, on reprend la première");
+            // Un jour manqué : la série repart au jour 1, mais sur la semaine suivante (pas la même qu'avant).
             var q = NewProfile();
-            q.playerId = "autre";
-            var preview = DailyGift.NextHead(q);
-            Assert.NotNull(preview);
-            Assert.AreEqual(preview.Id, HeadCatalog.NextTreasure(q.unlockedHeads, "autre").Id);
-            // Toutes les têtes Trésor déjà gagnées : des pièces à la place.
-            foreach (var h in HeadCatalog.All) if (h.Unlock == UnlockKind.Treasure) q.unlockedHeads.Add(h.Id);
-            Assert.IsNull(DailyGift.NextHead(q));
+            q.playerId = "distrait";
+            DailyGift.Claim(t, q, "2026-12-01");
+            DailyGift.Claim(t, q, "2026-12-02");
+            int first = DailyGift.WeekIndex(t, q, "2026-12-02");
+            Assert.AreEqual(1, DailyGift.NextDay(q.gift, "2026-12-05", 7));
+            int second = DailyGift.WeekIndex(t, q, "2026-12-05");
+            Assert.AreEqual((first + 1) % n, second);
+            Assert.AreEqual(1, DailyGift.Claim(t, q, "2026-12-05").Day);
+            Assert.AreEqual(second, DailyGift.WeekIndex(t, q, "2026-12-05"));
+            // Ancien profil (sans compteur de séries) : il garde sa semaine en cours, puis passe à la suivante.
+            var old = NewProfile();
+            old.playerId = "ancien";
+            old.gift.streak = 10; old.gift.lastDay = "2026-12-10"; old.gift.cycles = 0; // 2e série, jour 3
+            Assert.AreEqual(1, DailyGift.CycleNumber(t, old.gift, "2026-12-11", 0));
+            for (int d = 11; d <= 14; d++) DailyGift.Claim(t, old, $"2026-12-{d:00}");
+            Assert.AreEqual(2, DailyGift.CycleNumber(t, old.gift, "2026-12-15", 0), "série suivante");
+        }
+
+        [Test]
+        public void DailyGiftGivesItemsSeasonXpAndShields()
+        {
+            var t = new EconomyTuning { dailyGiftWeeks = new[] { "item:20|bigitem:100|xp:60|shield|shield|shield|xp:240" }, dailyGiftThemes = new[] { "style" } };
+            var p = NewProfile();
+            p.playerId = "coquet";
+            SeasonPath.Start(p);
+            // Jour 1 : l'objet montré sur la tuile est celui qu'on reçoit, il vient de la boutique et on ne l'avait pas.
+            var shown = DailyGift.NextItem(p, 0, 1, false);
+            Assert.NotNull(shown);
+            Assert.AreEqual(ItemUnlock.Coins, shown.Unlock);
+            Assert.LessOrEqual(shown.UnlockValue, DailyGift.ItemMaxPrice);
+            Assert.False(shown.IsColor || shown.Tab == AvatarTab.Plank || shown.Tab == AvatarTab.Emote);
+            Assert.False(AvatarCatalog.Owns(p, shown));
+            Assert.AreEqual(shown.Key, DailyGift.NextItem(p, 0, 1, false).Key, "le même tant qu'on ne l'a pas");
+            int coins = p.coins;
+            var r1 = DailyGift.Claim(t, p, "2027-01-01");
+            Assert.AreEqual(shown.Key, r1.Avatar.Key);
+            Assert.True(AvatarCatalog.Owns(p, shown));
+            Assert.AreEqual(coins + 20, p.coins);
+            // Jour 2 : un objet plus rare.
+            var big = DailyGift.NextItem(p, 0, 2, true);
+            Assert.That(big.UnlockValue, Is.InRange(DailyGift.BigItemMinPrice, DailyGift.BigItemMaxPrice));
+            Assert.AreEqual(big.Key, DailyGift.Claim(t, p, "2027-01-02").Avatar.Key);
+            // Jour 3 : de l'XP de saison, pas de pièces.
+            int xp = p.seasonXp; coins = p.coins;
+            var r3 = DailyGift.Claim(t, p, "2027-01-03");
+            Assert.AreEqual(60, r3.Xp);
+            Assert.AreEqual(xp + 60, p.seasonXp);
+            Assert.AreEqual(coins, p.coins);
+            Assert.AreEqual(0, r3.DoublableCoins, "rien à doubler en vidéo");
+            // Jours 4 et 5 : un protège-série chacun ; jour 6 : la réserve est pleine, des pièces à la place.
+            p.streakShields = 0;
+            Assert.True(DailyGift.Claim(t, p, "2027-01-04").Shield);
+            Assert.True(DailyGift.Claim(t, p, "2027-01-05").Shield);
+            Assert.AreEqual(StreakShield.Max, p.streakShields);
+            coins = p.coins;
+            var r6 = DailyGift.Claim(t, p, "2027-01-06");
+            Assert.False(r6.Shield);
+            Assert.AreEqual(DailyGift.ShieldFallbackCoins, r6.Coins);
+            Assert.AreEqual(coins + DailyGift.ShieldFallbackCoins, p.coins);
+            // Saison finie : l'XP devient des pièces.
+            p.seasonXp = SeasonPath.Tiers * SeasonPath.XpPerTier;
+            Assert.False(DailyGift.XpUseful(p));
+            coins = p.coins;
+            var r7 = DailyGift.Claim(t, p, "2027-01-07");
+            Assert.AreEqual(0, r7.Xp);
+            Assert.AreEqual(coins + 240, p.coins);
+            // Plus aucun objet à offrir : des pièces à la place.
+            var rich = NewProfile();
+            SeasonPath.Start(rich);
+            foreach (var it in AvatarCatalog.All) if (it.Unlock == ItemUnlock.Coins) AvatarCatalog.Grant(rich, it.Key);
+            Assert.IsNull(DailyGift.NextItem(rich, 0, 1, false));
+            var none = DailyGift.Claim(t, rich, "2027-01-01");
+            Assert.IsNull(none.Avatar);
+            Assert.AreEqual(20 + DailyGift.ItemFallbackCoins, none.Coins);
         }
 
         [Test]
