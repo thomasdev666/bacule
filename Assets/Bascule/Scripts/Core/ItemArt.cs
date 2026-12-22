@@ -252,13 +252,27 @@ namespace Bascule.Core
             bare.accessory = bare.eyewear = bare.beard = bare.mark = 0;
             var dressed = bare.Clone();
             AvatarCatalog.Wear(dressed, it);
-            int big = n * 2;
             var head = AvatarCatalog.ToHead(dressed);
+            var plain = AvatarCatalog.ToHead(bare);
+            // Une petite pièce (trèfle, fleur, nœud) est redessinée plus grand, pour arriver dans la carte à sa taille
+            // finale sans jamais être agrandie (une image agrandie est floue).
+            var only = AccessoryLayer(head, plain, n * 2);
+            int span = InkSpan(only);
+            if (span > 0 && span < n)
+                only = AccessoryLayer(head, plain, Math.Min(n * 8, (int)(n * 2 * (n * 1.02f / span)) + 2));
+            // Marge fine : une pièce large (lunettes, bandeau) remplit sa carte.
+            // Le monocle, presque carré, garde de l'air autour.
+            return only.FitSquare(n, it.Tab == AvatarTab.Eyewear && it.Value == (int)Accessory.Monocle ? 0.12f : 0.03f);
+        }
+
+        /// <summary>L'objet seul, dessiné sur une tête de côté <paramref name="big"/> puis détouré.</summary>
+        static Raster AccessoryLayer(HeadDef head, HeadDef plain, int big)
+        {
             HeadArtist.HatShadowOff = true;
             Raster without, with, layer;
             try
             {
-                without = HeadArtist.Portrait(AvatarCatalog.ToHead(bare), big, Expression.Calm);
+                without = HeadArtist.Portrait(plain, big, Expression.Calm);
                 with = HeadArtist.Portrait(head, big, Expression.Calm);
                 // L'objet lui-même (calque du dessus) : ses vrais pixels, sans la peau ni les yeux vus à travers.
                 layer = HeadArtist.Front(head, big, 2);
@@ -275,8 +289,21 @@ namespace Bascule.Core
                 int d = Math.Abs(p.r - q.r) + Math.Abs(p.g - q.g) + Math.Abs(p.b - q.b) + Math.Abs(p.a - q.a) * 2;
                 if (d > 40) only.Pixels[i] = p;
             }
-            // Marge fine : une pièce large (lunettes, bandeau) remplit sa carte. Le monocle, presque carré, garde de l'air autour.
-            return only.FitSquare(n, it.Tab == AvatarTab.Eyewear && it.Value == (int)Accessory.Monocle ? 0.12f : 0.03f);
+            return only;
+        }
+
+        /// <summary>Plus grand côté de la zone dessinée d'une image (0 : image vide).</summary>
+        static int InkSpan(Raster img)
+        {
+            int x0 = img.Width, x1 = -1, y0 = img.Height, y1 = -1;
+            for (int y = 0; y < img.Height; y++)
+                for (int x = 0; x < img.Width; x++)
+                    if (img.Pixels[y * img.Width + x].a > 8)
+                    {
+                        if (x < x0) x0 = x; if (x > x1) x1 = x;
+                        if (y < y0) y0 = y; if (y > y1) y1 = y;
+                    }
+            return x1 < 0 ? 0 : Math.Max(x1 - x0, y1 - y0) + 1;
         }
 
         /// <summary>

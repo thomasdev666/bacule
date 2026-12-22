@@ -114,6 +114,11 @@ namespace Bascule.Core.Tests
             Assert.AreNotEqual(ha.AccKey, AvatarCatalog.ToHead(hat).AccKey);
             Assert.IsFalse(ha.HasAccLayer);
             Assert.IsTrue(AvatarCatalog.ToHead(hat).HasAccLayer);
+            // Un chapeau se resserre sur un crâne nu : c'est un autre dessin ; entre deux coiffures avec cheveux, le même.
+            var hatBuzz = hat.Clone(); hatBuzz.hair = (int)HairStyle.Buzz;
+            var hatAfro = hat.Clone(); hatAfro.hair = (int)HairStyle.Afro;
+            Assert.AreNotEqual(AvatarCatalog.ToHead(hat).AccKey, AvatarCatalog.ToHead(hatBuzz).AccKey);
+            Assert.AreEqual(AvatarCatalog.ToHead(hat).AccKey, AvatarCatalog.ToHead(hatAfro).AccKey);
         }
 
         [Test]
