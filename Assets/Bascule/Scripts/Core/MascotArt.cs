@@ -112,7 +112,7 @@ namespace Bascule.Core
         public const string LineSuffix = "_line";
 
         /// <summary>Pièces qui reçoivent un trait commun (toutes sauf la serviette).</summary>
-        public static readonly string[] LinedParts = { "torso", "shorts", "thigh", "shin", "upperArm", "forearm", "hand", "handOpen", "shoe" };
+        public static readonly string[] LinedParts = { "torso", "shorts", "thigh", "shin", "upperArm", "forearm", "hand", "handOpen", "handPeace", "handFlat", "handHeart", "shoe" };
 
         /// <summary>
         /// Teinte et épaisseur du trait commun. Les mains et les chaussures ont déjà leur propre contour (0,04 environ) : leur
@@ -120,7 +120,7 @@ namespace Bascule.Core
         /// contour net, au lieu de deux traits de deux couleurs l'un autour de l'autre).
         /// </summary>
         const float LineTint = 0.86f, OwnLine = 0.012f;
-        static bool HasOwnLine(string part) => part == "shoe" || part == "hand" || part == "handOpen";
+        static bool HasOwnLine(string part) => part == "shoe" || part.StartsWith("hand", StringComparison.Ordinal);
 
         /// <summary>
         /// Corps du jeu (saison 1) : la carrure naturelle d'un seul tenant. Chaque membre est dessiné sans trait, et chaque
@@ -306,7 +306,7 @@ namespace Bascule.Core
                     _only = bodyKey[g + 2];
                     try
                     {
-                        var all = BuildOutfit(skin, AvatarCatalog.OutfitOf(state));
+                        var all = AddEmoteHands(BuildOutfit(skin, AvatarCatalog.OutfitOf(state)), skin, state);
                         var mine = new Dictionary<string, Part>();
                         foreach (var kv in all) if (kv.Value != null && GroupOf(kv.Key) == _only) mine[kv.Key] = kv.Value;
                         return mine;
@@ -319,7 +319,7 @@ namespace Bascule.Core
             if (av >= 0)
             {
                 var state = AvatarCatalog.Parse(bodyKey.Substring(av + 2));
-                if (state != null) return BuildOutfit(skin, AvatarCatalog.OutfitOf(state));
+                if (state != null) return AddEmoteHands(BuildOutfit(skin, AvatarCatalog.OutfitOf(state)), skin, state);
             }
             // « peau_h12 » : la tenue de la tête 12.
             int h = bodyKey.IndexOf("_h", StringComparison.Ordinal);
@@ -648,6 +648,100 @@ namespace Bascule.Core
             }
             return part;
         }
+
+        /// <summary>
+        /// Les mains des emotes du passe de saison (V, main à plat, demi-cœur) : pour les avatars seulement, les anciennes
+        /// têtes ne font pas d'emote. Rien à faire si le haut n'est pas dessiné (bas ou chaussures seuls).
+        /// </summary>
+        static Dictionary<string, Part> AddEmoteHands(Dictionary<string, Part> d, Rgba skin, AvatarState a)
+        {
+            if (!Wanted('U')) return d;
+            var color = AvatarCatalog.OutfitOf(a).Top == Top.Space ? Glove : skin;
+            d["handPeace"] = HandPeace(color);
+            d["handFlat"] = HandFlat(color);
+            d["handHeart"] = HandHeart(color);
+            return d;
+        }
+
+        static readonly Toon.Style EmoteHand = new Toon.Style { Outline = 0.08f, Shade = 0.07f, Soft = 0.12f, ShadeStrength = 0.82f, Rim = 0.05f, RimOpacity = 0.45f, Specular = false };
+        /// <summary>Doigts repliés et pouce posés sur la paume : trait un peu plus fin que celui du bord de la main.</summary>
+        static readonly Toon.Style EmoteFinger = new Toon.Style { Outline = 0.06f, Shade = 0.05f, Soft = 0.1f, ShadeStrength = 0.82f, Rim = 0.04f, RimOpacity = 0.45f, Specular = false };
+
+        /// <summary>
+        /// Main qui fait le V, paume de face : l'index et le majeur écartés, les deux autres doigts repliés sur la paume, le
+        /// pouce posé dessus. Même pivot (le poignet) et même paume que la main ouverte.
+        /// </summary>
+        static Part HandPeace(Rgba skin)
+        {
+            var part = Canvas(1.1f, 1.3f, out var img, out float cx, out float cy);
+            float u = U;
+            Shape F(float x, float y, float r, float tx, float ty, float tr) => Shape.Tapered(cx + x * u, cy + y * u, r * u, cx + tx * u, cy + ty * u, tr * u);
+            var palm = Shape.Smooth(Shape.Ellipse(cx, cy + 0.02f * u, 0.19f * u, 0.18f * u), Shape.Box(cx, cy + 0.09f * u, 0.17f * u, 0.08f * u, 0.07f * u), 0.05f * u);
+            var hand = Shape.Smooth(Shape.Smooth(palm, F(-0.085f, 0.12f, 0.07f, -0.2f, 0.47f, 0.064f), 0.03f * u), F(0.03f, 0.13f, 0.07f, 0.115f, 0.5f, 0.064f), 0.03f * u);
+            Toon.Part(img, hand, skin, 0.5f * u, EmoteHand);
+            // Annulaire et auriculaire repliés, puis le pouce par-dessus.
+            Toon.Part(img, F(0.145f, 0.15f, 0.056f, 0.135f, 0.03f, 0.052f), skin, 0.5f * u, EmoteFinger);
+            Toon.Part(img, F(0.045f, 0.17f, 0.058f, 0.045f, 0.03f, 0.054f), skin, 0.5f * u, EmoteFinger);
+            Toon.Part(img, Shape.Smooth(F(-0.13f, -0.06f, 0.08f, -0.05f, 0.03f, 0.064f), F(-0.05f, 0.03f, 0.064f, 0.075f, 0.055f, 0.054f), 0.03f * u), skin, 0.5f * u, EmoteFinger);
+            return part;
+        }
+
+        /// <summary>Main à plat, doigts joints, pouce serré contre l'index (salut militaire, dab).</summary>
+        static Part HandFlat(Rgba skin)
+        {
+            var part = Canvas(1.0f, 1.2f, out var img, out float cx, out float cy);
+            float u = U;
+            var fingers = new (float x, float tx, float ty, float r)[] { (-0.115f, -0.1f, 0.35f, 0.058f), (-0.038f, -0.033f, 0.42f, 0.06f), (0.04f, 0.036f, 0.4f, 0.058f), (0.115f, 0.1f, 0.32f, 0.054f) };
+            Shape hand = Shape.Smooth(Shape.Ellipse(cx, cy + 0.01f * u, 0.175f * u, 0.17f * u), Shape.Box(cx, cy + 0.1f * u, 0.17f * u, 0.09f * u, 0.06f * u), 0.05f * u);
+            foreach (var f in fingers) hand = Shape.Smooth(hand, Shape.Tapered(cx + f.x * u, cy + 0.1f * u, f.r * u, cx + f.tx * u, cy + f.ty * u, f.r * 0.92f * u), 0.02f * u);
+            var thumb = Shape.Union(Shape.Tapered(cx - 0.1f * u, cy - 0.05f * u, 0.08f * u, cx - 0.185f * u, cy + 0.07f * u, 0.062f * u),
+                Shape.Tapered(cx - 0.185f * u, cy + 0.07f * u, 0.062f * u, cx - 0.2f * u, cy + 0.17f * u, 0.052f * u));
+            hand = Shape.Smooth(hand, thumb, 0.03f * u);
+            Toon.Part(img, hand, skin, 0.5f * u, EmoteHand);
+            // Les doigts se touchent : un trait doux entre deux.
+            var fold = skin.Shadow(0.6f);
+            for (int i = 0; i < 3; i++)
+            {
+                float x0 = (fingers[i].x + fingers[i + 1].x) * 0.5f, x1 = (fingers[i].tx + fingers[i + 1].tx) * 0.5f;
+                float top = Math.Min(fingers[i].ty, fingers[i + 1].ty) + 0.03f;
+                img.FillClipped(hand, Shape.Tapered(cx + x0 * u, cy + 0.13f * u, 0.007f * u, cx + x1 * u, cy + top * u, 0.013f * u), fold, 1.5f, 0.85f);
+            }
+            return part;
+        }
+
+        /// <summary>
+        /// La moitié droite d'un cœur fait avec les mains : les doigts montent et se courbent jusqu'au creux du haut, le pouce
+        /// descend jusqu'à la pointe. L'autre main est son miroir. Un cœur rose remplit le vide entre les doigts. Le pivot est
+        /// le poignet ; le milieu du cœur est à HeartReach vers le centre.
+        /// </summary>
+        static Part HandHeart(Rgba skin)
+        {
+            var part = Canvas(1.3f, 1.3f, out var img, out float cx, out float cy);
+            float k = HeartScale * U, mx = cx - HeartReach * U, my = cy + 0.07f * U;
+            Shape F(float x, float y, float r, float tx, float ty, float tr) => Shape.Tapered(mx + x * k, my + y * k, r * k, mx + tx * k, my + ty * k, tr * k);
+            // Le cœur entre les mains : la moitié droite, qui ne dépasse le milieu qu'entre les doigts et les pouces (pas de
+            // couture entre les deux moitiés, et le trait des doigts de l'autre main reste entier).
+            var lobe = Shape.Union(Shape.Circle(mx + 0.13f * k, my + 0.09f * k, 0.18f * k), Shape.Poly(mx - 0.1f * k, my + 0.13f * k, mx + 0.29f * k, my + 0.02f * k, mx, my - 0.32f * k, mx - 0.1f * k, my - 0.32f * k));
+            var fill = Shape.Intersect(lobe, Shape.Union(Shape.HalfPlane(-1, 0, -mx), Shape.Box(mx, my - 0.085f * k, 0.035f * k, 0.155f * k)));
+            img.Fill(fill, Rgba.FromHex("#FF4D7E"));
+            // Doigts : du poignet au creux du haut du cœur. Pouce : du poignet à la pointe.
+            var hand = Shape.Smooth(F(0.32f, -0.07f, 0.12f, 0.365f, 0.1f, 0.105f), F(0.365f, 0.1f, 0.105f, 0.275f, 0.285f, 0.09f), 0.07f * k);
+            hand = Shape.Smooth(hand, F(0.275f, 0.285f, 0.09f, 0.14f, 0.32f, 0.08f), 0.07f * k);
+            hand = Shape.Smooth(hand, F(0.14f, 0.32f, 0.08f, 0.066f, 0.2f, 0.064f), 0.07f * k);
+            var thumb = Shape.Smooth(F(0.29f, -0.1f, 0.105f, 0.175f, -0.235f, 0.074f), F(0.175f, -0.235f, 0.074f, 0.06f, -0.34f, 0.06f), 0.03f * k);
+            hand = Shape.Smooth(hand, thumb, 0.04f * k);
+            Toon.Part(img, hand, skin, 0.5f * U, EmoteHand);
+            // Les doigts serrés l'un derrière l'autre : deux traits doux qui suivent leur courbe, et le pli du pouce.
+            var fold = skin.Shadow(0.6f);
+            var inner = hand.Grow(-0.015f * k);
+            img.FillClipped(inner, Shape.Arc(mx + 0.2f * k, my + 0.12f * k, 0.2f * k, -5f, 100f, 0.012f * k), fold, 1.5f, 0.6f);
+            img.FillClipped(inner, F(0.33f, -0.12f, 0.007f, 0.235f, -0.11f, 0.014f), fold, 1.5f, 0.75f);
+            return part;
+        }
+
+        /// <summary>Distance du poignet au milieu du cœur (voir <see cref="HandHeart"/>).</summary>
+        const float HeartReach = 0.39f;
+        const float HeartScale = 1.12f;
 
         // ------------------------------------------------------------------ Chaussures : outils communs
         // Une chaussure est vue de trois quarts (le bout vers l'avant et vers l'extérieur), la cheville au pivot

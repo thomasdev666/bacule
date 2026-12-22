@@ -58,7 +58,12 @@ namespace Bascule.Core
     }
 
     /// <summary>Emote : la pose de Basile hors partie (accueil, Mon Basile, fin de partie, duel).</summary>
-    public enum EmotePose { Victory, Standing, Relaxed, Wave, Strong, Crossed, Shrug }
+    public enum EmotePose
+    {
+        Victory, Standing, Relaxed, Wave, Strong, Crossed, Shrug,
+        // Passe de saison. Toujours ajouter à la fin : les valeurs sont sauvegardées.
+        Peace, Heart, Salute, Dab, Hero,
+    }
 
     /// <summary>L'avatar porté (sauvegardé). Couleurs : positions dans les palettes d'AvatarCatalog.</summary>
     [Serializable]
@@ -390,6 +395,12 @@ namespace Bascule.Core
             l.Add(I("emote.Wave", AvatarTab.Emote, (int)EmotePose.Wave, "Coucou", "Wave", ItemUnlock.Coins, 500));
             l.Add(I("emote.Strong", AvatarTab.Emote, (int)EmotePose.Strong, "Costaud", "Strong", ItemUnlock.DuelWins, 5));
             l.Add(I("emote.Crossed", AvatarTab.Emote, (int)EmotePose.Crossed, "Bras croisés", "Arms crossed", ItemUnlock.Season, 5));
+            // Emotes du passe de saison (déblocages provisoires).
+            l.Add(I("emote.Peace", AvatarTab.Emote, (int)EmotePose.Peace, "Peace", "Peace", ItemUnlock.Coins, 500));
+            l.Add(I("emote.Heart", AvatarTab.Emote, (int)EmotePose.Heart, "Cœur", "Heart", ItemUnlock.Coins, 500));
+            l.Add(I("emote.Salute", AvatarTab.Emote, (int)EmotePose.Salute, "Salut", "Salute", ItemUnlock.Coins, 500));
+            l.Add(I("emote.Dab", AvatarTab.Emote, (int)EmotePose.Dab, "Dab", "Dab", ItemUnlock.Coins, 500));
+            l.Add(I("emote.Hero", AvatarTab.Emote, (int)EmotePose.Hero, "Héros", "Hero", ItemUnlock.Coins, 500));
             return l;
         }
 
