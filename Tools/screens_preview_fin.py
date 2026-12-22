@@ -22,6 +22,13 @@ INK, SOFT, ACCENT, PRIMARY, PLAY, SECONDARY = "#F1EEFF", "#B8BEEA", "#FFC93C", "
 CARD_W, ROW_W, TITLE_BOTTOM = 960, 884, 205
 SHARE_Y, REPLAY_Y, REVIVE_Y, COINS_Y = 246, 418, 590, 730
 TRACK = (18, 13, 61, 153)  # Palette.Track
+CHIP_H, CHIP_WEIGHT = 136, 112  # ChipH, ChipWeight
+PLATE_CENTER_Y = 0.395          # WeightArtist.PlateCenterY
+
+
+def digit_height(n):
+    """WeightArtist.DigitHeight."""
+    return 0.17 if n >= 3 else 0.24 if n == 2 else 0.28
 
 
 def well(img, box):
@@ -53,6 +60,11 @@ def screen(d):
     sp.mascot_scene(c, angle=-28.0, expression="Sad", weights=False, defeated=True, squash=0.25)
     img = c.img
     img.alpha_composite(Image.new("RGBA", (W, H), (26, 20, 51, 158)))
+    # Voile de nuit derrière les boutons (VeilHeight, VeilBelow, VeilAlpha) : fondu retourné, opaque en bas.
+    fade = sp.load("ui/fade.png").transpose(Image.FLIP_TOP_BOTTOM).resize((W, 1150), Image.BICUBIC)
+    veil = Image.new("RGBA", fade.size, (18, 14, 46, 255))
+    veil.putalpha(fade.split()[3].point(lambda a: int(a * 0.8)))
+    img.alpha_composite(veil, (0, H + 220 - 1150))
     if d.get("rays"):
         rb = sp.place(0.5, 1, 0, -560, 1500, 1500)
         v14.rays(img, rb, (255, 235, 153, 89))
@@ -61,12 +73,12 @@ def screen(d):
 
     # --- Arrange() : la carte prend la hauteur de son contenu
     items, chest_btn, revive = d.get("items"), d.get("chest_btn"), d.get("revive", True)
-    y = 256
+    y = 252
     best_y = chips_y = next_y = items_y = None
     if d.get("best"):
         best_y = y + 30; y += 66
     if not items:
-        y += 8; chips_y = y + 58; y += 116
+        y += 8; chips_y = y + CHIP_H / 2; y += CHIP_H
     y += 14; level_y = y + 48; y += 96
     y += 12
     if chest_btn:
@@ -77,7 +89,7 @@ def screen(d):
         y += 24; items_y = y + 115; y += 230
     elif d.get("next"):
         y += 12; next_y = y + 70; y += 140
-    y += 34
+    y += 30
     coins_y = COINS_Y if revive else REVIVE_Y + 6
     twice = d.get("double")
     floor = coins_y + 58 + 16 if d.get("coins") or twice else REVIVE_Y + 70 + 20 if revive else REPLAY_Y + 85 + 24
@@ -100,16 +112,28 @@ def screen(d):
 
     # --- Trois chiffres
     if chips_y:
-        row = child(cb, 0.5, 1, 0, -chips_y, ROW_W, 116)
-        pics = [tint("ui/icon_Trophy.png", ACCENT, 64), tint("ui/icon_Flame.png", "#FF8A3C", 64),
-                sp.load(f"weights/{d['weight']}.png").resize((64, 64), Image.LANCZOS)]
-        for i, (cap, val) in enumerate([("RECORD", d["record_value"]), ("COMBO", d["combo"]), ("POIDS MAX", str(d["weight"]))]):
-            chip = child(row, 0.5, 0.5, (i - 1) * 300, 0, 284, 116)
+        row = child(cb, 0.5, 1, 0, -chips_y, ROW_W, CHIP_H)
+        pics = [tint("ui/icon_Trophy.png", ACCENT, 68), tint("ui/icon_Flame.png", "#FF8A3C", 68)]
+        for i, (cap, val) in enumerate([("RECORD", d["record_value"]), ("COMBO", d["combo"])]):
+            chip = child(row, 0.5, 0.5, (i - 1) * 300, 0, 284, CHIP_H)
             well(img, chip)
-            pb = child(chip, 0, 0.5, 16, 0, 64, 64, 0, 0.5)
+            pb = child(chip, 0, 0.5, 18, 0, 68, 68, 0, 0.5)
             img.alpha_composite(pics[i], (int(pb[0]), int(pb[1])))
-            text(img, cap, child(chip, 0, 0.5, 92, 30, 184, 40, 0, 0.5), 30, SOFT, "lm", outline=False)
-            text(img, val, child(chip, 0, 0.5, 92, -20, 184, 60, 0, 0.5), 50, ACCENT if i == 0 and d.get("record") else INK, "lm")
+            text(img, cap, child(chip, 0, 0.5, 94, 32, 176, 40, 0, 0.5), 30, SOFT, outline=False)
+            text(img, val, child(chip, 0, 0.5, 94, -20, 176, 64, 0, 0.5), 52, ACCENT if i == 0 and d.get("record") else INK)
+        # Le plus gros poids : le vrai poids, son chiffre sur sa plaque (ShowChipWeight), intitulé sur deux lignes.
+        chip = child(row, 0.5, 0.5, 300, 0, 284, CHIP_H)
+        well(img, chip)
+        wb = child(chip, 0, 0.5, 12, 2, CHIP_WEIGHT, CHIP_WEIGHT, 0, 0.5)
+        img.alpha_composite(sp.load(f"weights/{d['weight']}.png").resize((CHIP_WEIGHT, CHIP_WEIGHT), Image.LANCZOS), (int(wb[0]), int(wb[1])))
+        num = str(d["weight"])
+        h = digit_height(len(num)) * CHIP_WEIGHT * 1.7
+        nb = child(wb, 0.5, 0.5, 0, (PLATE_CENTER_Y - 0.5) * CHIP_WEIGHT, CHIP_WEIGHT * 2 / 3, h)
+        text(img, num, nb, round(h), "#2B2D42", title=False)
+        cb2 = child(chip, 0, 0.5, 130, 0, 140, 84, 0, 0.5)
+        mid = (cb2[1] + cb2[3]) / 2
+        text(img, "POIDS", (cb2[0], mid - 36, cb2[2], mid), 30, SOFT, outline=False)
+        text(img, "MAX", (cb2[0], mid - 2, cb2[2], mid + 34), 30, SOFT, outline=False)
 
     # --- Niveau
     row = child(cb, 0.5, 1, 0, -level_y, ROW_W, 96)

@@ -107,3 +107,18 @@ contenu (`Arrange`) et se centre entre le titre et les boutons. À voir dans Uni
 - Toucher la ligne « prochain lot » : ouvre la saison (après le coffre s'il attend) ; retour → accueil.
 - La barre d'XP qui passe un niveau : la pastille « Niv. X +… » jaillit bien de la barre (pas ailleurs).
 - Les lignes apparaissent l'une après l'autre ; avec « Animations réduites », tout est là d'un coup.
+
+### T13 Fin de partie : retouches après T12 (à voir sur iPhone SE et Android 20:9)
+- **Case « Poids max »** : le vrai poids de la partie (dessin à 112, son chiffre sur sa plaque comme le « poids suivant »
+  en jeu), qui se balance doucement, avec « POIDS / MAX » sur deux lignes à côté. Vérifier avec un poids à 1, 2, 3 et
+  4 chiffres (8, 64, 128, 1024) : chiffre centré sur la plaque, lisible, pas coupé. Le haut du poids peut dépasser un peu
+  de la case (voulu) mais ne doit pas toucher « NOUVEAU RECORD ! ».
+- **Cases « Record » et « Combo »** : intitulé et valeur centrés l'un sous l'autre, à droite du dessin. Record à 6
+  chiffres (« 123 456 ») : il rétrécit sans sortir de la case.
+- **Hauteur** : les cases font 136 au lieu de 116. Cas le plus haut (record + coffre gagné + ligne de saison + Revivre +
+  pièces) sur iPhone SE : la carte ne touche ni le titre ni la rangée des pièces.
+- **Voile de nuit en bas** : derrière les boutons, le décor s'assombrit vers le bas (Basile couché et la planche ne
+  brouillent plus les boutons). Vérifier qu'il n'y a pas de bord net, qu'il couvre bien jusqu'en bas (encoche comprise)
+  et qu'il ne cache pas la bannière de pub.
+- **« +0 » fugitif** (remarque de T12) : partie sans pièce où un niveau est passé : la pastille reste invisible jusqu'aux
+  premières pièces, puis apparaît avec le total.

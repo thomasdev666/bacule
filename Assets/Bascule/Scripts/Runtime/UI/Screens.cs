@@ -1061,8 +1061,13 @@ namespace Bascule.UI
         // de son contenu et se centre entre le titre et la rangée des pièces (plus de trou quand une ligne manque).
         const float CardW = 960f, RowW = 884f, TitleBottom = 205f;
         const float ShareY = 246f, ReplayY = 418f, ReviveY = 590f, CoinsY = 730f;
+        const float VeilHeight = 1150f, VeilBelow = 220f, VeilAlpha = 0.8f;
+        CanvasGroup _coinsGroup;
         RectTransform _chips, _levelRow, _chestRow, _nextRt, _nextTrackRt;
-        readonly Text[] _chipValue = new Text[3];
+        // Cases des chiffres : 136 de haut ; le poids y est dessiné à 112, son chiffre écrit sur sa plaque comme en partie.
+        const float ChipH = 136f, ChipWeight = 112f;
+        readonly Text[] _chipValue = new Text[2];
+        Text _chipNumber;
         Image _chipWeight, _nextArrow;
         Pulse _bestPulse, _nextPulse;
         float _levelY = -418f, _arrangedFor = -1f;
@@ -1108,6 +1113,18 @@ namespace Bascule.UI
             Ui.Place(_rays, 0.5f, 1, 0, -560, 1500, 1500);
             _rays.gameObject.AddComponent<Spin>().Speed = 12f;
 
+            // Voile de nuit derrière les boutons : Basile couché et la planche ne brouillent plus le bas de l'écran.
+            // L'image du fondu est opaque en haut : retournée autour de son bord haut, posé sous le bas de l'écran
+            // (elle couvre aussi la marge du bas des téléphones à encoche), elle est opaque en bas.
+            var veil = Ui.Image(Safe, Art.Fade, new Color(0.07f, 0.055f, 0.18f, VeilAlpha), "VoileBas");
+            Ui.Stretch(veil.rectTransform);
+            veil.rectTransform.anchorMax = new Vector2(1, 0);
+            veil.rectTransform.sizeDelta = new Vector2(0, VeilHeight);
+            veil.rectTransform.pivot = new Vector2(0.5f, 1);
+            veil.rectTransform.anchoredPosition = new Vector2(0, -VeilBelow);
+            veil.rectTransform.localScale = new Vector3(1, -1, 1);
+            veil.raycastTarget = false;
+
             // En haut : « Basile a lâché ! » puis le titre de la partie, celui qu'on a envie de montrer (ou d'avouer).
             _subtitle = Ui.Title(Safe, "", 44, ArtCache.Hex("#BFE0FF"));
             Ui.Place(_subtitle.rectTransform, 0.5f, 1, 0, -70, 1000, 60);
@@ -1149,10 +1166,10 @@ namespace Bascule.UI
 
             // Trois chiffres de la partie, chacun dans sa case : record, meilleur combo, plus gros poids.
             _chips = Ui.Rect("Chiffres", card.transform);
-            Ui.Place(_chips, 0.5f, 1, 0, -370, RowW, 116);
+            Ui.Place(_chips, 0.5f, 1, 0, -370, RowW, ChipH);
             Chip(0, "go_chip_best", Art.IconSprite(Icon.Trophy), Palette.Accent);
             Chip(1, "go_chip_combo", Art.IconSprite(Icon.Flame), ArtCache.Hex("#FF8A3C"));
-            _chipWeight = Chip(2, "go_chip_weight", Art.Weight(2), Color.white);
+            WeightChip(2);
 
             // Niveau : la barre d'XP se remplit à chaque partie, même ratée.
             _levelRow = Row("Niveau", 96, 0.9f);
@@ -1252,6 +1269,7 @@ namespace Bascule.UI
             _coins = MetaUi.CoinPill(Safe, Art, out var coinsRt, 56);
             Ui.Place(coinsRt, 0.5f, 0, -200, CoinsY, 340, 116);
             _coinsRt = coinsRt;
+            _coinsGroup = coinsRt.gameObject.AddComponent<CanvasGroup>();
             _double = Ui.Button(Safe, Loc.Get("coins_double"), Palette.Purple, App.DoubleRunCoins, Icon.Film, 54, "Doubler");
             Ui.Place((RectTransform)_double.transform, 0.5f, 0, 200, CoinsY, 340, 132);
             _double.gameObject.AddComponent<Pulse>().Amount = 0.04f;
@@ -1280,24 +1298,63 @@ namespace Bascule.UI
             return row.rectTransform;
         }
 
-        /// <summary>Une case « chiffre » : dessin à gauche, petit intitulé, valeur en gros.</summary>
-        Image Chip(int i, string caption, Sprite picture, Color tint)
+        RectTransform ChipBox(int i)
         {
             var chip = Ui.Image(_chips, Art.Well ?? Art.Pill, Color.white, "Chiffre", true);
-            Ui.Place(chip.rectTransform, 0.5f, 0.5f, (i - 1) * 300f, 0, 284, 116);
-            var pic = Ui.Icon(chip.transform, picture, "Dessin");
-            pic.color = tint;
-            Ui.Place(pic.rectTransform, 0, 0.5f, 16, 0, 64, 64, 0, 0.5f);
-            var cap = Ui.Title(chip.transform, Loc.Get(caption), 30, Palette.Soft, "Intitule");
-            Ui.Plain(cap);
-            cap.alignment = TextAnchor.MiddleLeft;
-            Ui.Place(cap.rectTransform, 0, 0.5f, 92, 30, 184, 40, 0, 0.5f);
-            _chipValue[i] = Ui.Title(chip.transform, "0", 50, Palette.Ink, "Valeur");
-            _chipValue[i].alignment = TextAnchor.MiddleLeft;
-            Ui.Place(_chipValue[i].rectTransform, 0, 0.5f, 92, -20, 184, 60, 0, 0.5f);
-            _chipValue[i].resizeTextForBestFit = true; _chipValue[i].resizeTextMinSize = 34; _chipValue[i].resizeTextMaxSize = 50;
+            Ui.Place(chip.rectTransform, 0.5f, 0.5f, (i - 1) * 300f, 0, 284, ChipH);
             chip.gameObject.AddComponent<PopIn>().Delay = 0.5f + i * 0.22f;
-            return pic;
+            return chip.rectTransform;
+        }
+
+        /// <summary>Petit intitulé d'une case (« RECORD ») : centré dans la zone de droite, à droite du dessin.</summary>
+        Text ChipCaption(RectTransform chip, string key, float left, float y, float height)
+        {
+            var cap = Ui.Title(chip, Loc.Get(key), 30, Palette.Soft, "Intitule");
+            Ui.Plain(cap);
+            Ui.Place(cap.rectTransform, 0, 0.5f, left, y, 284 - left - 14, height, 0, 0.5f);
+            return cap;
+        }
+
+        /// <summary>Une case « chiffre » : dessin à gauche ; à droite, l'intitulé et la valeur en gros, centrés l'un sous l'autre.</summary>
+        void Chip(int i, string caption, Sprite picture, Color tint)
+        {
+            var chip = ChipBox(i);
+            var pic = Ui.Icon(chip, picture, "Dessin");
+            pic.color = tint;
+            Ui.Place(pic.rectTransform, 0, 0.5f, 18, 0, 68, 68, 0, 0.5f);
+            ChipCaption(chip, caption, 94, 32, 40);
+            _chipValue[i] = Ui.Title(chip, "0", 52, Palette.Ink, "Valeur");
+            Ui.Place(_chipValue[i].rectTransform, 0, 0.5f, 94, -20, 176, 64, 0, 0.5f);
+            _chipValue[i].resizeTextForBestFit = true; _chipValue[i].resizeTextMinSize = 34; _chipValue[i].resizeTextMaxSize = 52;
+        }
+
+        /// <summary>
+        /// La case du plus gros poids : le vrai poids de la partie, avec son chiffre sur sa plaque (comme le « poids
+        /// suivant » en jeu), et l'intitulé sur deux lignes à côté.
+        /// </summary>
+        void WeightChip(int i)
+        {
+            var chip = ChipBox(i);
+            _chipWeight = Ui.Icon(chip, Art.Weight(2), "Poids");
+            Ui.Place(_chipWeight.rectTransform, 0, 0.5f, 12, 2, ChipWeight, ChipWeight, 0, 0.5f);
+            _chipWeight.gameObject.AddComponent<Rock>().Angle = 4f;
+            _chipNumber = Ui.Label(_chipWeight.transform, "2", 44, Palette.InkDark);
+            _chipNumber.resizeTextForBestFit = true; _chipNumber.resizeTextMinSize = 18; _chipNumber.resizeTextMaxSize = 60;
+            ChipCaption(chip, "go_chip_weight", 130, 0, 84).lineSpacing = 0.9f;
+            Ui.Isolate(_chipWeight.gameObject); // il se balance : son propre sous-canvas
+        }
+
+        /// <summary>Montre ce poids dans sa case, chiffre posé sur la plaque (mêmes proportions que HudScreen).</summary>
+        void ShowChipWeight(int value)
+        {
+            value = Mathf.Max(2, value);
+            string text = value.ToString();
+            _chipWeight.sprite = Art.Weight(value);
+            _chipNumber.text = text;
+            float h = WeightArtist.DigitHeight(text.Length) * ChipWeight * 1.7f;
+            Ui.Place(_chipNumber.rectTransform, 0.5f, 0.5f, 0, (WeightArtist.PlateCenterY - 0.5f) * ChipWeight, ChipWeight * 2f / 3f, h);
+            _chipNumber.fontSize = Mathf.RoundToInt(h);
+            _chipNumber.resizeTextMaxSize = _chipNumber.fontSize;
         }
 
         /// <summary>
@@ -1306,9 +1363,9 @@ namespace Bascule.UI
         /// </summary>
         void Arrange()
         {
-            float y = 256f; // sous le gros chiffre
+            float y = 252f; // sous le gros chiffre
             if (_best.gameObject.activeSelf) { Ui.Place(_best.rectTransform, 0.5f, 1, 0, -(y + 30), 880, 60); y += 66; }
-            if (_chips.gameObject.activeSelf) { y += 8; Ui.Place(_chips, 0.5f, 1, 0, -(y + 58), RowW, 116); y += 116; }
+            if (_chips.gameObject.activeSelf) { y += 8; Ui.Place(_chips, 0.5f, 1, 0, -(y + ChipH * 0.5f), RowW, ChipH); y += ChipH; }
             y += 14;
             _levelY = -(y + 48);
             Ui.Place(_levelRow, 0.5f, 1, 0, _levelY, RowW, 96); y += 96;
@@ -1317,7 +1374,7 @@ namespace Bascule.UI
             else { Ui.Place(_chestRow, 0.5f, 1, 0, -(y + 52), RowW, 104); y += 104; }
             if (_heads.gameObject.activeSelf) { y += 24; Ui.Place(_heads, 0.5f, 1, 0, -(y + 115), 880, 230); y += 230; }
             else if (_nextBlock.activeSelf) { y += 12; Ui.Place(_nextRt, 0.5f, 1, 0, -(y + 70), RowW, 140); y += 140; }
-            y += 34;
+            y += 30;
 
             // Sous la carte : les pièces gagnées (rien du tout plutôt qu'un « +0 »), puis les boutons.
             bool revive = _revive.gameObject.activeSelf, coins = _coinsRt.gameObject.activeSelf, twice = _double.gameObject.activeSelf;
@@ -1376,8 +1433,7 @@ namespace Bascule.UI
             _chipValue[0].text = best;
             _chipValue[0].color = rewards.NewBest ? Palette.Accent : Palette.Ink;
             _chipValue[1].text = r.BestChain >= 2 ? "×" + r.BestChain : "–";
-            _chipValue[2].text = r.MaxValue > 0 ? Loc.FormatScore(r.MaxValue) : "–";
-            _chipWeight.sprite = Art.Weight(Mathf.Max(2, r.MaxValue));
+            ShowChipWeight(r.MaxValue);
             _xp.text = Loc.Format("xp_gain", gain.Xp);
             // Les pièces du coffre s'ajoutent quand on l'ouvre ; celles des niveaux, quand la barre passe chaque niveau.
             RefreshCoins();
@@ -1509,6 +1565,9 @@ namespace Bascule.UI
             // compris), pour que la carte ne bouge pas pendant que la barre d'XP se remplit.
             bool show = _gain.Total > 0;
             if (_coinsRt.gameObject.activeSelf != show) { _coinsRt.gameObject.SetActive(show); if (_arrangedFor > 0f) Arrange(); }
+            // Sa place est gardée, mais elle reste invisible tant qu'elle afficherait « +0 » (pièces d'un niveau ou d'un
+            // coffre pas encore comptées) : elle apparaît avec les premières pièces.
+            _coinsGroup.alpha = total > 0 ? 1f : 0f;
         }
 
         /// <summary>La barre vient de passer un niveau : récompense visible, son, vibration, pièces au compteur.</summary>

@@ -59,7 +59,7 @@ namespace Bascule.Core
             ["best_combo"] = new[] { "Meilleur combo : ×{0}", "Best combo: ×{0}" },
             ["go_chip_best"] = new[] { "RECORD", "BEST" },
             ["go_chip_combo"] = new[] { "COMBO", "COMBO" },
-            ["go_chip_weight"] = new[] { "POIDS MAX", "TOP WEIGHT" },
+            ["go_chip_weight"] = new[] { "POIDS\nMAX", "TOP\nWEIGHT" },
             ["next_head_left"] = new[] { "Fais {0} en une partie pour la débloquer (record : {1})", "Score {0} in one run to unlock it (best: {1})" },
             ["pause"] = new[] { "Pause", "Pause" },
             ["pause_score"] = new[] { "Score : {0}   ·   Record : {1}", "Score: {0}   ·   Best: {1}" },
