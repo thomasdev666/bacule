@@ -524,15 +524,21 @@ namespace Bascule.UI
     public sealed class PressScale : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
     {
         float _target = 1f, _scale = 1f, _vel;
-        public void OnPointerDown(PointerEventData e) => _target = 0.92f;
-        public void OnPointerUp(PointerEventData e) => _target = 1f;
-        public void OnPointerExit(PointerEventData e) => _target = 1f;
+        bool _rest = true;
+        public void OnPointerDown(PointerEventData e) { _target = 0.92f; _rest = false; }
+        public void OnPointerUp(PointerEventData e) { _target = 1f; _rest = false; }
+        public void OnPointerExit(PointerEventData e) { _target = 1f; _rest = false; }
+        void OnDisable() { _target = _scale = 1f; _vel = 0f; _rest = true; transform.localScale = Vector3.one; }
 
         void Update()
         {
-            float dt = Time.unscaledDeltaTime;
+            // Au repos, rien à faire : un écran a des dizaines de boutons, et réécrire leur échelle à chaque image
+            // redessinait l'interface pour rien.
+            if (_rest) return;
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
             _vel += ((_target - _scale) * 600f - _vel * 26f) * dt;
             _scale += _vel * dt;
+            if (_target == 1f && Mathf.Abs(_scale - 1f) < 0.001f && Mathf.Abs(_vel) < 0.01f) { _scale = 1f; _vel = 0f; _rest = true; }
             transform.localScale = new Vector3(_scale, _scale, 1f);
         }
     }

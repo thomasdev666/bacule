@@ -933,6 +933,20 @@ namespace Bascule.UI
 
         void UpdateProgress(int score)
         {
+            // Saison : les têtes de score n'existent plus. La jauge vise le record à battre, un but vrai à chaque partie.
+            if (App.Profile.avatarSeason >= 1)
+            {
+                int best = App.Profile.bestScore;
+                _progress.SetActive(best > 0 && !(App.Duel != null && App.Duel.InMatch));
+                if (best <= 0) return;
+                float k = Mathf.Clamp01(score / (float)best);
+                _progressFillRt.sizeDelta = new Vector2(Mathf.Max(34f, ProgressWidth * k), 0);
+                var cup = Art.IconSprite(Icon.Trophy);
+                if (_nextHead.sprite != cup) _nextHead.sprite = cup;
+                _nextHead.color = score >= best ? Color.white : new Color(1, 1, 1, 0.7f);
+                return;
+            }
+            _nextHead.color = Color.white;
             var nextHead = HeadCatalog.NextScoreHead(App.Profile.unlockedHeads);
             _progress.SetActive(nextHead != null && !(App.Duel != null && App.Duel.InMatch));
             if (nextHead == null) return;
