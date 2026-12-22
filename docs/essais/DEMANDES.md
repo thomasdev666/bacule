@@ -27,3 +27,7 @@ Version à tester : dernier commit de `v1.1-poids-pubs-achats`. Mode Portrait 10
   « Statistiques ». Pour chacune, capture. Vérifier : la fenêtre a la hauteur de son contenu (pas de grand vide, rien
   qui déborde ni ne touche les boutons), rayons qui tournent derrière le médaillon, image bien centrée dans le
   médaillon, jauge de pièces « 201 / 1 000 » lisible, texte long (Statistiques) qui tient.
+- **E10 Coffre de la roue sous la partie.** Thomas a vu l'écran « Coffre de la roue ! » resté ouvert sous une partie en
+  cours (score, pause et poids suivant par-dessus). Désormais, StartRun ferme les fenêtres restées ouvertes. Vérifier :
+  gagner un coffre à la roue, l'ouvrir normalement ; puis chercher comment une partie a pu démarrer coffre ouvert
+  (touche du clavier, bouton encore cliquable dessous, pilote automatique ?) et le noter.

@@ -1022,6 +1022,10 @@ namespace Bascule
             _bannerShownThisRun = false;
             Session.BannerLift = _bannerRun ? BannerLift() : 0f;
             Session.FirstGameOpening = mode == GameMode.Infinite && Profile.gamesPlayed == 0 && !Profile.tutorialDone;
+            // Une partie démarre : aucune fenêtre ne doit rester ouverte dessous (un coffre de la roue encore à l'écran
+            // se retrouvait sous le score et le poids suivant). Les lots sont déjà gagnés : fermer ne fait rien perdre.
+            foreach (var over in new UiScreen[] { _chest, _wheelScreen, _surprise, _headReveal, _loot, _passOffer })
+                if (over != null && over.Visible) over.Hide();
             Session.StartRun(mode, seed, mode == GameMode.Daily ? TodayKey : "");
             Show(_hud);
             if (Session.Special != SpecialKind.None)
