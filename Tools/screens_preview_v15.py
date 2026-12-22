@@ -103,24 +103,57 @@ def duel_search(progress=0.45):
     return s
 
 
-def confirm(img, title, body, yes, no, head):
-    """ConfirmScreen (UI/MetaScreens.cs), mêmes positions : titre, image, texte, deux boutons."""
+def confirm(img, title, body, yes, no, head, picture=None, coins=None):
+    """ConfirmScreen (UI/MetaScreens.cs, méthode Arrange), mêmes positions : la fenêtre prend la hauteur de son contenu.
+    Titre, médaillon (rayons, halo, cercle nuit cerclé d'or, image), jauge de pièces (have, price), texte, boutons."""
     img.alpha_composite(Image.new("RGBA", (W, H), (26, 20, 51, 150)))
-    cb = at(0.5, 0.5, 0, 40, 920, 1140)
-    sp.card(img, cb)
-    sp.title(img, title, child(cb, 0.5, 1, 0, -100, 840, 140), 70, color=c("Accent"))
-    ib = child(cb, 0.5, 1, 0, -330, 280, 280)
-    img.alpha_composite(sp.load(f"heads/{head:02d}.png").resize((280, 280), Image.LANCZOS), (int(ib[0]), int(ib[1])))
-    # Texte : zone de 800 px de large, de 500 px sous le haut à 300 px du bas (340 px de haut).
-    lines = v14.wrap(img, body, 800, 46)
-    if len(lines) * 56 > 340:
-        sp.TIGHT.append(f"texte de la fenêtre « {title} » : {len(lines)} lignes pour 340 px")
-    y = cb[1] + 500
+    has_image = head is not None or picture is not None
+    lines = v14.wrap(img, body, 790, 46) if body else []
+    body_h = min(560, max(80, len(lines) * 56 + 24)) if lines else 0
+    if lines and len(lines) * 56 + 24 > 560:
+        sp.TIGHT.append(f"texte de la fenêtre « {title} » : {len(lines)} lignes pour 560 px")
+    y = 190 + (370 if has_image else 0)
+    bar_y = y
+    if coins:
+        y += 124
+    text_y = y
+    if lines:
+        y += body_h + 30
+    height = y + (372 if no else 250)
+    cb = at(0.5, 0.5, 0, 40, 920, height)
+    sp.card(img, cb, tint=hexc("#3336A8"))  # panneau bleu nuit du jeu (Ui.Card)
+    sp.title(img, title, child(cb, 0.5, 1, 0, -104, 820, 130), 70, color=c("Accent"))
+    if has_image:
+        st = child(cb, 0.5, 1, 0, -350, 400, 400)
+        cx, cy = (st[0] + st[2]) / 2, (st[1] + st[3]) / 2
+
+        def stage(layer):
+            rays(layer, (cx - 380, cy - 380, cx + 380, cy + 380), (255, 217, 115, 77))
+        masked(img, cb, stage)
+        glow(img, (cx - 235, cy - 235, cx + 235, cy + 235), (255, 230, 140, 128), blur=50)
+        disc(img, (cx - 165, cy - 165, cx + 165, cy + 165), c("Accent") + (255,))
+        disc(img, (cx - 158, cy - 158, cx + 158, cy + 158), sp.rgb("#241854") + (255,))
+        pic = sp.load(picture) if picture else sp.load(f"heads/{head:02d}.png")
+        k = 236 / max(pic.size)
+        pic = pic.resize((max(1, int(pic.width * k)), max(1, int(pic.height * k))), Image.LANCZOS)
+        img.alpha_composite(pic, (int(cx - pic.width / 2), int(cy - pic.height / 2)))
+    if coins:
+        have, price = coins
+        bb = child(cb, 0.5, 1, 20, -(bar_y + 50), 620, 84)
+        sp.bar(img, bb, min(1.0, have / max(1, price)), "Accent")
+        coin = sp.load("ui/icon_Coin.png").resize((104, 104), Image.LANCZOS)
+        coin = v14.ImageChops.multiply(coin, Image.new("RGBA", coin.size, c("Accent") + (255,)))
+        img.alpha_composite(coin, (int(bb[0] - 6 - 52), int((bb[1] + bb[3]) / 2 - 52)))
+        sp.title(img, f"{have:,} / {price:,}".replace(",", " "), (bb[0] + 70, bb[1], bb[2] - 20, bb[3] - 4), 42)
+    ty = cb[1] + text_y + 10
     for ln in lines:
-        sp.title(img, ln, (cb[0] + 60, y, cb[2] - 60, y + 52), 46, color=INK, outline=False)
-        y += 56
-    sp.button(img, child(cb, 0.5, 0, 0, 260, 760, 160), "Play", yes, None, 56)
-    sp.button(img, child(cb, 0.5, 0, 0, 100, 560, 120), "Muted", no, None, 48)
+        sp.title(img, ln, (cb[0] + 65, ty, cb[2] - 65, ty + 52), 46, color=(255, 255, 255), outline=False)
+        ty += 56
+    if no:
+        sp.button(img, child(cb, 0.5, 0, 0, 262, 760, 160), "Play", yes, None, 56)
+        sp.button(img, child(cb, 0.5, 0, 0, 104, 560, 120), "Muted", no, None, 48)
+    else:
+        sp.button(img, child(cb, 0.5, 0, 0, 140, 640, 160), "Play", yes, None, 56)
 
 
 def duel_ghost_offer():

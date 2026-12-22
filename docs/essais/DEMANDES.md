@@ -24,3 +24,12 @@ Version à tester : dernier commit de `v1.1-poids-pubs-achats`. Mode Portrait 10
   (sous la barre du haut de l'accueil, pas derrière), pastille « Direct » dans le coin de la case Duel, icône
   chronomètre sur la mission « Tiens … ».
 - **E8 Console.** Lister toutes les erreurs et avertissements nouveaux de la Console (texte exact, première ligne de pile).
+- **E9 Fenêtres de question (ConfirmScreen refaite).** Mon Basile : toucher un objet trop cher (« Il te manque … pièces »),
+  un objet qu'on peut payer, un objet de coffre ; Réglages : « Supprimer mes données en ligne » (sans valider) et
+  « Statistiques ». Pour chacune, capture. Vérifier : la fenêtre a la hauteur de son contenu (pas de grand vide, rien
+  qui déborde ni ne touche les boutons), rayons qui tournent derrière le médaillon, image bien centrée dans le
+  médaillon, jauge de pièces « 201 / 1 000 » lisible, texte long (Statistiques) qui tient.
+- **E10 Coffre de la roue sous la partie.** Thomas a vu l'écran « Coffre de la roue ! » resté ouvert sous une partie en
+  cours (score, pause et poids suivant par-dessus). Désormais, StartRun ferme les fenêtres restées ouvertes. Vérifier :
+  gagner un coffre à la roue, l'ouvrir normalement ; puis chercher comment une partie a pu démarrer coffre ouvert
+  (touche du clavier, bouton encore cliquable dessous, pilote automatique ?) et le noter.

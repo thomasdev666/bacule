@@ -1022,6 +1022,10 @@ namespace Bascule
             _bannerShownThisRun = false;
             Session.BannerLift = _bannerRun ? BannerLift() : 0f;
             Session.FirstGameOpening = mode == GameMode.Infinite && Profile.gamesPlayed == 0 && !Profile.tutorialDone;
+            // Une partie démarre : aucune fenêtre ne doit rester ouverte dessous (un coffre de la roue encore à l'écran
+            // se retrouvait sous le score et le poids suivant). Les lots sont déjà gagnés : fermer ne fait rien perdre.
+            foreach (var over in new UiScreen[] { _chest, _wheelScreen, _surprise, _headReveal, _loot, _passOffer })
+                if (over != null && over.Visible) over.Hide();
             Session.StartRun(mode, seed, mode == GameMode.Daily ? TodayKey : "");
             Show(_hud);
             if (Session.Special != SpecialKind.None)
@@ -2277,8 +2281,9 @@ namespace Bascule
             if (h.Unlock != UnlockKind.Shop) { _toast.Say(Loc.UnlockText(h)); return; }
             if (Profile.coins < h.UnlockValue)
             {
-                _confirm.Ask(Loc.Format("missing_coins", Loc.FormatScore(h.UnlockValue - Profile.coins)), Loc.Get("p_coins_desc"), Art.Portrait(h),
+                _confirm.Ask(Loc.Format("missing_coins", Loc.FormatScore(h.UnlockValue - Profile.coins)), Loc.Get("missing_coins_body"), Art.Portrait(h),
                     Loc.Get("shop"), () => ShowShop("tete"), Loc.Get("cancel"), null);
+                _confirm.ShowCoins(Profile.coins, h.UnlockValue);
                 return;
             }
             _confirm.Ask(Loc.Format("buy_head", h.Name(Loc.Language)), Loc.FormatScore(h.UnlockValue), Art.Portrait(h),
@@ -2299,8 +2304,9 @@ namespace Bascule
         void MissingCoins(int price, Sprite image)
         {
             _audio.Play(Sfx.Deny, 1, 0.8f);
-            _confirm.Ask(Loc.Format("missing_coins", Loc.FormatScore(price - Profile.coins)), Loc.Get("p_coins_desc"), image,
+            _confirm.Ask(Loc.Format("missing_coins", Loc.FormatScore(price - Profile.coins)), Loc.Get("missing_coins_body"), image,
                 Loc.Get("see_coins"), () => { ShowShop("manque"); _shop.ScrollToCoins(); }, Loc.Get("cancel"), null);
+            _confirm.ShowCoins(Profile.coins, price);
         }
 
         /// <summary>Planche touchée dans la boutique : la choisir, ou l'acheter.</summary>

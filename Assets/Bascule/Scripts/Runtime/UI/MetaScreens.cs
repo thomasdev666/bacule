@@ -181,25 +181,65 @@ namespace Bascule.UI
     /// <summary>Question avec une image, un texte et un ou deux boutons (achat de tête, offre, rappels, statistiques).</summary>
     public sealed class ConfirmScreen : UiScreen
     {
-        Text _title, _body;
+        Text _title, _body, _coinsText;
         Image _image;
+        RectTransform _card, _stage, _coins, _coinsFill;
         Button _ok, _cancel;
         Action _onOk, _onCancel;
+        bool _hasImage, _two;
+
+        const float Width = 920f, BodyWidth = 790f;
 
         protected override void Build()
         {
+            // Quelques poussières dorées montent derrière la fenêtre : même une question simple a de la vie.
+            Ambient(new Color(1f, 0.92f, 0.6f, 0.7f), 14);
             var card = Ui.Card(Safe, "Fenetre");
-            Ui.Place(card.rectTransform, 0.5f, 0.5f, 0, 40, 920, 1140);
+            _card = card.rectTransform;
+            Ui.Place(_card, 0.5f, 0.5f, 0, 40, Width, 1140);
             card.gameObject.AddComponent<PopIn>();
+            card.gameObject.AddComponent<RectMask2D>();
             _title = Ui.Title(card.transform, "", 70, Palette.Accent);
-            Ui.Place(_title.rectTransform, 0.5f, 1, 0, -100, 840, 140);
-            _title.resizeTextForBestFit = true; _title.resizeTextMinSize = 48; _title.resizeTextMaxSize = _title.fontSize;
-            _image = Ui.Icon(card.transform, null, "Image");
-            Ui.Place(_image.rectTransform, 0.5f, 1, 0, -330, 280, 280);
+            Ui.Place(_title.rectTransform, 0.5f, 1, 0, -104, 820, 130);
+            _title.resizeTextForBestFit = true; _title.resizeTextMinSize = 46; _title.resizeTextMaxSize = _title.fontSize;
+
+            // La scène de l'image : rayons qui tournent, halo qui bat, médaillon cerclé d'or, l'objet qui se balance.
+            _stage = Ui.Rect("Scene", card.transform);
+            Ui.Place(_stage, 0.5f, 1, 0, -350, 400, 400);
+            var rays = Ui.Image(_stage, Art.Rays, new Color(1f, 0.85f, 0.45f, 0.30f), "Rayons");
+            Ui.Place(rays.rectTransform, 0.5f, 0.5f, 0, 0, 760, 760);
+            rays.gameObject.AddComponent<Spin>().Speed = 16f;
+            var glow = Ui.Image(_stage, Art.SoftDisc, new Color(1f, 0.9f, 0.55f, 0.5f), "Halo");
+            Ui.Place(glow.rectTransform, 0.5f, 0.5f, 0, 0, 470, 470);
+            glow.gameObject.AddComponent<Pulse>().Amount = 0.09f;
+            var disc = Ui.Image(_stage, Art.Circle, ArtCache.Hex("#241854"), "Medaillon");
+            Ui.Place(disc.rectTransform, 0.5f, 0.5f, 0, 0, 316, 316);
+            Ui.Ring(disc, Palette.Accent, 7f);
+            _image = Ui.Icon(_stage, null, "Image");
+            _image.preserveAspect = true;
+            Ui.Place(_image.rectTransform, 0.5f, 0.5f, 0, 0, 236, 236);
+            var rock = _image.gameObject.AddComponent<Rock>(); rock.Angle = 5f; rock.Speed = 1.7f; rock.Bob = 6f;
+            _image.gameObject.AddComponent<PopIn>().Delay = 0.12f;
+
+            // Pièces : où on en est par rapport au prix (« 201 / 1 000 »), quand il en manque.
+            _coins = Ui.Rect("Pieces", card.transform);
+            var track = Ui.Image(_coins, Art.Chip ?? Art.Pill, Color.white, "Rail", true);
+            Ui.Stretch(track.rectTransform);
+            _coinsFill = MetaUi.Bar(track.transform, Art, Palette.Accent, "Jauge");
+            var inner = (RectTransform)_coinsFill.parent;
+            Ui.Stretch(inner, 8, 8, 8, 8);
+            inner.GetComponent<Image>().color = new Color(0, 0, 0, 0);
+            var coin = Ui.Icon(_coins, Art.IconSprite(Icon.Coin), "Piece");
+            Ui.Place(coin.rectTransform, 0, 0.5f, -6, 0, 104, 104);
+            coin.gameObject.AddComponent<Pulse>().Amount = 0.06f;
+            _coinsText = Ui.Title(track.transform, "", 42, Color.white);
+            Ui.Stretch(_coinsText.rectTransform, 70, 0, 20, 4);
+
             _body = Ui.Label(card.transform, "", 46, Palette.Ink, TextAnchor.UpperCenter);
-            Ui.Stretch(_body.rectTransform, 60, 500, 60, 370);
             // Libellé provisoire : un bouton créé sans texte n'a pas de Label à modifier ensuite.
             _ok = Ui.Button(card.transform, "OK", Palette.Play, () => { var a = _onOk; Hide(); a?.Invoke(); }, null, 56, "Oui");
+            Juice.Sheen(_ok, 2.8f, 0.9f);
+            _ok.gameObject.AddComponent<Pulse>().Amount = 0.025f;
             _cancel = Ui.Button(card.transform, "OK", Palette.Muted, () => { var a = _onCancel; Hide(); a?.Invoke(); }, null, 48, "Non");
         }
 
@@ -209,19 +249,60 @@ namespace Bascule.UI
             _title.text = title;
             _body.text = body ?? "";
             _image.sprite = image;
-            _image.gameObject.SetActive(image != null);
+            _hasImage = image != null;
+            _stage.gameObject.SetActive(_hasImage);
+            _coins.gameObject.SetActive(false);
             _onOk = onOk;
             _onCancel = onCancel;
             Ui.ButtonLabel(_ok).text = okLabel;
-            bool two = !string.IsNullOrEmpty(cancelLabel);
-            _cancel.gameObject.SetActive(two);
-            if (two)
+            _two = !string.IsNullOrEmpty(cancelLabel);
+            _cancel.gameObject.SetActive(_two);
+            if (_two) Ui.ButtonLabel(_cancel).text = cancelLabel;
+            Arrange();
+        }
+
+        /// <summary>À appeler après Ask quand il manque des pièces : montre la jauge « ce que j'ai / le prix ».</summary>
+        public void ShowCoins(int have, int price)
+        {
+            _coins.gameObject.SetActive(true);
+            _coinsText.text = Loc.FormatScore(Mathf.Max(0, have)) + " / " + Loc.FormatScore(price);
+            MetaUi.SetFill(_coinsFill, 0f);
+            MetaUi.FillTo(_coinsFill, price > 0 ? (float)have / price : 0f);
+            Arrange();
+        }
+
+        /// <summary>
+        /// La fenêtre prend la hauteur de son contenu (avant : une hauteur fixe, avec un grand vide sous un texte court) :
+        /// titre, image, jauge de pièces, texte, boutons, chacun à sa place.
+        /// </summary>
+        void Arrange()
+        {
+            float y = 190f;
+            if (_hasImage) y += 370f;
+            bool bar = _coins.gameObject.activeSelf;
+            if (bar)
             {
-                Ui.ButtonLabel(_cancel).text = cancelLabel;
-                Ui.Place((RectTransform)_ok.transform, 0.5f, 0, 0, 260, 760, 160);
-                Ui.Place((RectTransform)_cancel.transform, 0.5f, 0, 0, 100, 560, 120);
+                Ui.Place(_coins, 0.5f, 1, 20, -(y + 50f), 620, 84);
+                y += 124f;
             }
-            else Ui.Place((RectTransform)_ok.transform, 0.5f, 0, 0, 150, 640, 160);
+            float bodyH = 0f;
+            bool text = !string.IsNullOrEmpty(_body.text);
+            _body.gameObject.SetActive(text);
+            if (text)
+            {
+                _body.rectTransform.sizeDelta = new Vector2(BodyWidth, 100);
+                bodyH = Mathf.Clamp(_body.preferredHeight + 24f, 80f, 560f);
+                Ui.Place(_body.rectTransform, 0.5f, 1, 0, -(y + 10f), BodyWidth, bodyH, 0.5f, 1);
+                y += bodyH + 30f;
+            }
+            float buttons = _two ? 372f : 250f;
+            Ui.Place(_card, 0.5f, 0.5f, 0, 40, Width, y + buttons);
+            if (_two)
+            {
+                Ui.Place((RectTransform)_ok.transform, 0.5f, 0, 0, 262, 760, 160);
+                Ui.Place((RectTransform)_cancel.transform, 0.5f, 0, 0, 104, 560, 120);
+            }
+            else Ui.Place((RectTransform)_ok.transform, 0.5f, 0, 0, 140, 640, 160);
         }
     }
 

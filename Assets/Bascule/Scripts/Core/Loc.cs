@@ -438,6 +438,7 @@ namespace Bascule.Core
             ["coins_double"] = new[] { "x2", "x2" },
             ["coins_doubled"] = new[] { "Pièces doublées !", "Coins doubled!" },
             ["missing_coins"] = new[] { "Il te manque {0} pièces", "You need {0} more coins" },
+            ["missing_coins_body"] = new[] { "Joue, ouvre des coffres et termine tes missions pour en gagner !", "Play, open chests and finish your missions to earn more!" },
             ["buy_head"] = new[] { "Acheter {0} ?", "Buy {0}?" },
             ["can_buy_head"] = new[] { "Tu peux t'offrir {0} !", "You can get {0}!" },
             ["see_head"] = new[] { "Voir", "See" },
