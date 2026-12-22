@@ -545,7 +545,7 @@ namespace Bascule.UI
         float _t = 1f;
 
         void Awake() { _group = GetComponent<CanvasGroup>(); if (_group == null) _group = gameObject.AddComponent<CanvasGroup>(); }
-        void OnEnable() { _t = 0f; Apply(); }
+        void OnEnable() { _t = Juice.Calm ? 1f : 0f; Apply(); }
 
         void Update()
         {
@@ -616,7 +616,12 @@ namespace Bascule.UI
         public float Delay;
         float _t = -1f;
 
-        void OnEnable() { _t = -Delay; transform.localScale = Vector3.one * 0.01f; }
+        void OnEnable()
+        {
+            // « Animations réduites » : l'élément est là tout de suite, à sa taille.
+            if (Juice.Calm) { _t = 1f; transform.localScale = Vector3.one; return; }
+            _t = -Delay; transform.localScale = Vector3.one * 0.01f;
+        }
 
         void Update()
         {
@@ -759,6 +764,7 @@ namespace Bascule.UI
         void Awake() => Ui.Isolate(gameObject);
         void Update()
         {
+            if (Juice.Calm) { if (transform.localScale != Vector3.one) transform.localScale = Vector3.one; return; }
             float s = 1f + Mathf.Sin(Time.unscaledTime * Speed) * Amount;
             transform.localScale = new Vector3(s, s, 1);
         }
@@ -769,7 +775,7 @@ namespace Bascule.UI
     {
         public float Speed = 20f;
         void Awake() => Ui.Isolate(gameObject);
-        void Update() => transform.Rotate(0, 0, Speed * Time.unscaledDeltaTime);
+        void Update() { if (!Juice.Calm) transform.Rotate(0, 0, Speed * Time.unscaledDeltaTime); }
     }
 
     /// <summary>
@@ -827,6 +833,11 @@ namespace Bascule.UI
         void Start() { _base = ((RectTransform)transform).anchoredPosition; }
         void Update()
         {
+            if (Juice.Calm)
+            {
+                if (transform.localRotation != Quaternion.identity) { transform.localRotation = Quaternion.identity; ((RectTransform)transform).anchoredPosition = _base; }
+                return;
+            }
             float t = Time.unscaledTime * Speed + Phase;
             transform.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(t) * Angle);
             ((RectTransform)transform).anchoredPosition = _base + new Vector2(0, Mathf.Sin(t * 2f) * Bob);

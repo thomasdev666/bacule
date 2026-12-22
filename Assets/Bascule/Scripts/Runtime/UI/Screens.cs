@@ -1141,10 +1141,10 @@ namespace Bascule.UI
             Ui.Place((RectTransform)_double.transform, 0.5f, 1, 220, -1155, 330, 124);
             _double.gameObject.AddComponent<Pulse>().Amount = 0.04f;
 
-            _revive = Ui.Button(Safe, Loc.Get("revive"), Palette.Play, App.ReviveWithAd, Icon.Film, 60, "Revivre");
+            // Rejouer est l'action principale (vert, comme JOUER) ; revivre en vidéo reste un second choix, sans insister.
+            _revive = Ui.Button(Safe, Loc.Get("revive"), Palette.Purple, App.ReviveWithAd, Icon.Film, 60, "Revivre");
             Ui.Place((RectTransform)_revive.transform, 0.5f, 0, 0, 610, 780, 160);
-            _revive.gameObject.AddComponent<Pulse>().Amount = 0.03f;
-            var replay = Ui.Button(Safe, Loc.Get("replay"), Palette.Primary, App.Replay, Icon.Replay, 64, "Rejouer");
+            var replay = Ui.Button(Safe, Loc.Get("replay"), Palette.Play, App.Replay, Icon.Replay, 64, "Rejouer");
             Juice.Sheen(replay, 3.2f, 2.2f);
             Ui.Place((RectTransform)replay.transform, 0.5f, 0, 0, 424, 780, 170);
             var share = Ui.Button(Safe, Loc.Get("share"), Palette.Secondary, App.ShareScore, Icon.Share, 50, "Partager");

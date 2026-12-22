@@ -3217,12 +3217,13 @@ namespace Bascule.Core.Tests
         }
 
         [Test]
-        public void SummaryCarriesScoreCodeAndLink()
+        public void SummaryCarriesScoreAndLink()
         {
             var b = Run(); b.BestChain = 3;
             string s = Brag.Summary(b);
             StringAssert.Contains(Loc.FormatScore(2000), s);
-            StringAssert.Contains(ChallengeCode.Encode(12345), s);
+            // Pas de code de défi tant que le jeu n'a pas d'écran pour le saisir : on ne promet rien d'impossible.
+            StringAssert.DoesNotContain(ChallengeCode.Encode(12345), s);
             StringAssert.Contains(Brag.Site, s);
             StringAssert.DoesNotContain("🟩", s); // la frise est sur l'image, pas dans le message
             Assert.True(s.Length < 400, "un résumé doit tenir dans une légende");

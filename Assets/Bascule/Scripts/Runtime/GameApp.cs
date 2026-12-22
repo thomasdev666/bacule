@@ -1784,7 +1784,7 @@ namespace Bascule
             var rewards = Progress.ApplyRun(preview, result.Mode, result.Achievements, TodayKey);
             _pendingRewards = rewards;
             _pendingGain = EconomyRun.Apply(Tuning.economy, preview, result.Stats, LocalDay);
-            _celebration = rewards.NewBest || rewards.NewHeads.Count > 0 || _pendingGain.LevelHeads.Count > 0;
+            _celebration = rewards.NewBest || rewards.NewHeads.Count > 0 || rewards.NewItems.Count > 0 || _pendingGain.LevelHeads.Count > 0;
             _lastRunSeconds = result.Seconds;
             // Classements : le score part tout de suite (avant, il partait en quittant l'écran de fin).
             // Une seconde chance ne peut que l'améliorer : le meilleur des deux est gardé.
@@ -2224,6 +2224,7 @@ namespace Bascule
                     Session.SetPlank(s);
                     _toast.Reward(Icon.Star, Palette.Secondary, Loc.Format("bought_plank", s.Name(Loc.Language)), Loc.Get("plank_equipped_detail"), 0);
                     _shop.Refresh();
+                    if (_avatar.Visible) _avatar.Refresh(); // achetée depuis Mon Basile : la carte perd son prix tout de suite
                 }, Loc.Get("cancel"), null);
         }
 
@@ -3245,6 +3246,7 @@ namespace Bascule
                 else if (_welcome.Visible) { _welcome.Hide(); AfterWelcome(); }
                 else if (_onboard.Visible) { /* questions du premier lancement : on y répond */ }
                 else if (_duelInvite.Visible) _duelInvite.Hide();
+                else if (_friendPicker.Visible) _friendPicker.Hide();
                 else if (_wheelScreen.Visible) _wheelScreen.Back();
                 else if (_questScreen.Visible) _questScreen.Hide();
                 else if (_eventScreen.Visible) _eventScreen.Hide();
@@ -3253,7 +3255,8 @@ namespace Bascule
                 else if (_current == _duelLobby) DuelCancel();
                 else if (_current == _duelResult) DuelHome();
                 else if (_current == _hud && Session.IsRunning) { if (_pause.Visible) ResumeGame(); else PauseGame(); }
-                else if (_current == _collection || _current == _leaderboard || _current == _settings || _current == _missions || _current == _shop) GoHome();
+                else if (_current == _season) ShowAvatar();
+                else if (_current == _avatar || _current == _collection || _current == _leaderboard || _current == _settings || _current == _missions || _current == _shop) GoHome();
             }
         }
 

@@ -20,22 +20,23 @@ namespace Bascule.Services
 
         public Profile LoadProfile()
         {
-            Profile p = null;
-            try
-            {
-                if (File.Exists(ProfilePath)) p = JsonUtility.FromJson<Profile>(File.ReadAllText(ProfilePath));
-            }
-            catch (Exception e) { Debug.LogWarning("[Bascule] Profil illisible : " + e.Message); }
-            // Application fermée au milieu d'une écriture (entre l'effacement de l'ancien fichier et le renommage du
-            // nouveau), ou fichier abîmé : la copie temporaire, complète, sert de secours au lieu de tout perdre.
+            // Ordre de lecture : le fichier, puis la copie temporaire (application fermée au milieu d'une écriture),
+            // puis la sauvegarde précédente (.bak). Un fichier abîmé ne fait donc perdre, au pire, qu'une sauvegarde.
+            Profile p = TryRead(ProfilePath) ?? TryRead(ProfilePath + ".tmp") ?? TryRead(ProfilePath + ".bak");
             if (p == null)
             {
+                // Rien de lisible alors qu'un fichier existe : on le met de côté au lieu de l'écraser par un profil neuf.
                 try
                 {
-                    string tmp = ProfilePath + ".tmp";
-                    if (File.Exists(tmp)) p = JsonUtility.FromJson<Profile>(File.ReadAllText(tmp));
+                    if (File.Exists(ProfilePath) && new FileInfo(ProfilePath).Length > 0)
+                    {
+                        string aside = Path.Combine(_dir, "profile.illisible.json");
+                        if (File.Exists(aside)) File.Delete(aside);
+                        File.Move(ProfilePath, aside);
+                        Debug.LogWarning("[Bascule] Sauvegarde illisible mise de côté : " + aside);
+                    }
                 }
-                catch (Exception e) { Debug.LogWarning("[Bascule] Copie de secours illisible, on repart à zéro : " + e.Message); }
+                catch (Exception e) { Debug.LogWarning("[Bascule] " + e.Message); }
             }
             bool existed = p != null;
             FreshInstall = !existed;
@@ -47,6 +48,17 @@ namespace Bascule.Services
             SeasonReset = wiped;
             if (changed) SaveProfile(p);
             return p;
+        }
+
+        static Profile TryRead(string path)
+        {
+            try
+            {
+                if (!File.Exists(path)) return null;
+                string json = File.ReadAllText(path);
+                return string.IsNullOrWhiteSpace(json) ? null : JsonUtility.FromJson<Profile>(json);
+            }
+            catch (Exception e) { Debug.LogWarning("[Bascule] " + Path.GetFileName(path) + " illisible : " + e.Message); return null; }
         }
 
         /// <summary>Aucune sauvegarde au lancement : le jeu vient d'être installé (statistiques : jour d'installation).</summary>
@@ -85,7 +97,8 @@ namespace Bascule.Services
         public void DeleteAll()
         {
             ClearRun();
-            try { if (File.Exists(ProfilePath)) File.Delete(ProfilePath); }
+            Flush(); // une écriture en attente recréerait le fichier juste après
+            try { foreach (var f in new[] { ProfilePath, ProfilePath + ".tmp", ProfilePath + ".bak", RunPath + ".bak", Path.Combine(_dir, "profile.illisible.json") }) if (File.Exists(f)) File.Delete(f); }
             catch (Exception e) { Debug.LogWarning("[Bascule] " + e.Message); }
         }
 
@@ -142,7 +155,17 @@ namespace Bascule.Services
                 {
                     var tmp = path + ".tmp";
                     File.WriteAllText(tmp, content);
-                    if (File.Exists(path)) File.Delete(path);
+                    // L'ancien fichier devient la copie de secours (.bak) : à tout instant, au moins un fichier complet existe.
+                    if (File.Exists(path))
+                    {
+                        var bak = path + ".bak";
+                        if (new FileInfo(path).Length > 0)
+                        {
+                            if (File.Exists(bak)) File.Delete(bak);
+                            File.Move(path, bak);
+                        }
+                        else File.Delete(path);
+                    }
                     File.Move(tmp, path);
                 }
                 catch (Exception e) { UnityEngine.Debug.LogWarning("[Bascule] Sauvegarde impossible : " + e.Message); }

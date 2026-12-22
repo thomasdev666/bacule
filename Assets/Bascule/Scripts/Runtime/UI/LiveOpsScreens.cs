@@ -238,7 +238,8 @@ namespace Bascule.UI
                 }
                 case WheelPrize.Jackpot when Wheel.LuckyHead != null:
                 {
-                    var face = Ui.Icon(arm, Art.Portrait(Wheel.LuckyHead), "Tete");
+                    // Depuis la saison, le gros lot est un objet pour Basile : un cadeau, plus l'ancienne tête « Chanceux ».
+                    var face = Ui.Icon(arm, App.Profile.avatarSeason >= 1 ? Art.IconSprite(Icon.Gift) : Art.Portrait(Wheel.LuckyHead), "Tete");
                     Ui.Place(face.rectTransform, 0.5f, 0.5f, 0, iconY, 136, 136);
                     break;
                 }
