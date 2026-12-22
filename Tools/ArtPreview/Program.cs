@@ -252,6 +252,44 @@ static class BasileExport
         Looks[1].edit(mine);
         System.Threading.Tasks.Parallel.ForEach((EmotePose[])Enum.GetValues(typeof(EmotePose)), pose =>
             Png.Save(MascotArtist.Standing(AvatarCatalog.ToHead(mine), pose, 120f, Expr(pose)), Path.Combine(dir, "emote_" + pose + ".png")));
+        // Basile de départ, bras levés, avec les visages de l'effort : pour l'icône et les visuels de la fiche (docs/store).
+        var start = new AvatarState();
+        Looks[0].edit(start);
+        foreach (var e in new[] { Expression.Grimace, Expression.Effort, Expression.Tense, Expression.Surprised })
+            Png.Save(MascotArtist.Standing(AvatarCatalog.ToHead(start), EmotePose.Victory, 200f, e), Path.Combine(dir, "effort_" + e + ".png"));
+        // Basile de départ, souriant, bras levés, dans plusieurs hauts du jeu : essais de tenue pour l'icône.
+        var tries = new (int top, int color)[] { (2, 3), (22, 9), (35, 0), (13, 0), (10, 0), (26, 5), (37, 7), (17, 9), (8, 5), (34, 6), (38, 3), (3, 9) };
+        System.Threading.Tasks.Parallel.ForEach(tries, t =>
+        {
+            var a = new AvatarState { top = t.top, topColor = t.color };
+            Png.Save(MascotArtist.Standing(AvatarCatalog.ToHead(a), EmotePose.Victory, 200f, Expression.Happy), Path.Combine(dir, "tenue_" + t.top + "_" + t.color + ".png"));
+        });
+        // Basile stylé pour l'icône : tenue + accessoires, un bras un peu plus haut (la planche penche de 3,8°).
+        var styles = new (string name, Action<AvatarState> edit)[]
+        {
+            ("sweat_aviateur", x => { x.top = 2; x.topColor = 3; x.accessory = (int)Accessory.Headband; x.eyewear = (int)Accessory.Aviators; }),
+            ("blouson_casquette", x => { x.top = 26; x.topColor = 5; x.accessory = (int)Accessory.BackCap; x.hatColor = 3; x.eyewear = (int)Accessory.Sunglasses; }),
+            ("maillot_bandeau", x => { x.top = 22; x.topColor = 9; x.accessory = (int)Accessory.Headband; x.mark = (int)Accessory.Lightning; }),
+            ("zigzag_neon", x => { x.top = 37; x.topColor = 7; x.hair = (int)HairStyle.Quiff; x.eyewear = (int)Accessory.NeonShades; }),
+            ("sweat_casque", x => { x.top = 2; x.topColor = 3; x.accessory = (int)Accessory.Headphones; x.eyewear = (int)Accessory.StarGlasses; }),
+            ("flammes_bandana", x => { x.top = 38; x.topColor = 3; x.accessory = (int)Accessory.Bandana; x.eyewear = (int)Accessory.Sunglasses; }),
+            ("blouson_banane", x => { x.top = 26; x.topColor = 5; x.hair = (int)HairStyle.Quiff; x.eyewear = (int)Accessory.Aviators; x.beard = (int)Accessory.Stubble; }),
+            ("sweat_bandeau", x => { x.top = 2; x.topColor = 3; x.accessory = (int)Accessory.Headband; x.mark = (int)Accessory.StarPaint; }),
+        };
+        System.Threading.Tasks.Parallel.ForEach(styles, st =>
+        {
+            var x = new AvatarState();
+            st.edit(x);
+            Png.Save(MascotArtist.Standing(AvatarCatalog.ToHead(x), EmotePose.Victory, 200f, Expression.Happy, 0f, 0.08f), Path.Combine(dir, "style_" + st.name + ".png"));
+        });
+        // Icône officielle 2.0 : Basile de départ en chemise blanche, souriant, la main gauche un peu plus haute
+        // (la planche penche de 3,8° vers la droite). Le pull noué sur les épaules est ajouté par Tools/icone_v20.py.
+        foreach (var col in new[] { 5, 1 })
+            Png.Save(MascotArtist.Standing(AvatarCatalog.ToHead(new AvatarState { top = 5, topColor = col }), EmotePose.Victory, 200f, Expression.Happy, 0f, -0.08f),
+                Path.Combine(dir, "icone_chemise_" + col + ".png"));
+        // Les mêmes, un bras plus tendu que l'autre (planche qui penche vers la gauche de l'image).
+        foreach (var e in new[] { Expression.Grimace, Expression.Effort, Expression.Tense })
+            Png.Save(MascotArtist.Standing(AvatarCatalog.ToHead(start), EmotePose.Victory, 200f, e, 0f, 0.13f), Path.Combine(dir, "penche_" + e + ".png"));
     }
 
     // Visage de chaque emote : celui du jeu.

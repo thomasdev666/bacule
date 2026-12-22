@@ -376,3 +376,18 @@ Captures : `captures/T13_poids_iphone_se.png`, `T13_plus_haut.png`, `T14_semaine
   HTTP 504 » ; au second, OK.
 - Reste à faire par Thomas : lancer Codemagic, puis les tests sur iPhone de `docs/AVANT_PUBLICATION.md`. Rien n'a été
   envoyé à Apple ni changé sur un compte.
+
+## Build Codemagic de la 2.0 et envoi à TestFlight (23 décembre 2026)
+
+- Build Codemagic n° 23 (commit `d9936a7`) : **échec** à « Compiler et créer l'IPA » en 18 s (« Failed to archive », code 65),
+  sans message d'erreur lisible. Cause : `xcode: latest` dans `codemagic.yaml` est passé à **Xcode 27.2** ; le dernier build
+  réussi (1.6, n° 22) avait été compilé avec **Xcode 26.6**. L'export 2.0 n'y est pour rien (mêmes réglages que la 1.6).
+- Correction dans le dépôt `bacule-ios` (commit `1de7b20`) : `xcode: 26.6` et le journal `xcodebuild` gardé dans les
+  artefacts (`/tmp/xcodebuild_logs/*.log`) pour voir la vraie erreur la prochaine fois.
+- Build n° 24 : **réussi** (compilation 6 min 30), IPA envoyée à App Store Connect sans erreur, remise à TestFlight lancée.
+- **À prévoir** : Apple prévient (avertissement 90725) qu'à partir d'**avril 2027** les apps devront être compilées avec
+  Xcode 27 (SDK iOS 27). Il faudra donc trouver pourquoi l'archive échoue avec Xcode 27 (Unity 6000.0.85f2 ou un SDK de pub)
+  avant cette date ; le journal gardé dans les artefacts servira à ça.
+- Visuels de la fiche : propositions de logo et nouveaux visuels des achats dans `docs/store/propositions` (rien n'est
+  encore choisi ni envoyé sur App Store Connect). Pour le logo, `MascotArtist.Standing` a reçu un paramètre facultatif
+  `armTilt` (0 dans le jeu : aucun dessin du jeu ne change) et `Tools/ArtPreview` exporte les Basile d'essai.
