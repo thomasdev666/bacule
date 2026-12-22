@@ -230,7 +230,7 @@ namespace Bascule.Core
         /// Une coiffure seule, comme une perruque (icône de l'onglet Cheveux : sans visage, on ne la confond pas avec
         /// le portrait de l'onglet Visage).
         /// </summary>
-        public static Raster HairOnly(HairStyle style, int hairColor, int n)
+        public static Raster HairOnly(HairStyle style, int hairColor, int n, bool halo = true)
         {
             var bare = new AvatarState { hair = (int)HairStyle.None, hairColor = hairColor };
             var haired = bare.Clone();
@@ -251,7 +251,8 @@ namespace Bascule.Core
                 int d = Math.Abs(p.r - q.r) + Math.Abs(p.g - q.g) + Math.Abs(p.b - q.b) + Math.Abs(p.a - q.a) * 2;
                 if (d > 40) only.Pixels[i] = p;
             }
-            return Halo(only.FitSquare(n, 0.06f));
+            // Sans lueur pour l'icône de l'onglet Cheveux, posée sur un bouton bleu comme les cinq autres.
+            return halo ? Halo(only.FitSquare(n, 0.06f)) : only.FitSquare(n, 0.06f);
         }
 
         static Raster AccessoryOnly(AvatarState a, AvatarItem it, int n)

@@ -180,7 +180,7 @@ namespace Bascule.Core
 
         /// <summary>Icônes des grands onglets de Mon Basile qui ne sont pas une pièce : une coiffure seule, un Basile qui pose.</summary>
         public const string TabHairKey = "tab_hair", TabEmoteKey = "tab_emote";
-        public static Raster TabHair() => MascotArtist.HairOnly(HairStyle.Wavy, 3, ItemIconSize);
+        public static Raster TabHair() => MascotArtist.HairOnly(HairStyle.Wavy, 3, ItemIconSize, false);
         public static Raster TabEmote() => MascotArtist.Standing(AvatarStart, EmotePose.Victory, 96f, Expression.Happy).FitSquare(ItemIconSize, 0.02f);
 
         /// <summary>Icône de l'onglet Tenue : un haut sans la lueur claire des cartes, comme les autres onglets.</summary>

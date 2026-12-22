@@ -17,22 +17,26 @@ namespace Bascule.UI
     public sealed class AvatarScreen : UiScreen
     {
         const float Unit = 100f;          // pixels d'interface par unité du squelette (Basile fait environ 580 px)
-        const float StageFeetY = -822f;   // pieds de Basile, depuis le haut de l'écran
+        const float StageFeetY = -818f;   // pieds de Basile, depuis le haut de l'écran
         const float TabsY = -866f, TabW = 158f, TabH = 112f, TabStep = 170f;
         const float ChipsY = -990f, ChipH = 68f, ChipsWidth = 988f; // mêmes bords que les cartes (46 px de chaque côté)
         // Pastilles de couleur : toujours la même taille ; au-delà d'une largeur d'écran, la rangée glisse sur le côté.
         const float ColorsY = -1072f, ColorsH = 80f, ColorsWidth = 1080f, ColorStep = 86f, ColorSize = 70f, ColorEdge = 84f;
-        // Haut de la liste. Elle commence GridPad plus bas, hors du fondu du haut.
-        const float GridTop = 1142f, GridTopNoColors = 1050f, GridTopAlone = 968f;
+        // Haut de la liste (juste sous les couleurs, les sous-onglets ou les onglets). Les cartes commencent GridPad plus
+        // bas, hors du fondu du haut.
+        const float GridTop = 1146f, GridTopNoColors = 1054f, GridTopAlone = 974f;
         const int GridPad = 32, GridFoot = 90; // GridFoot : hauteur du fondu du bas, et air sous la dernière rangée
         const int Columns = 4;
         const float CardW = 240f, CardH = 284f, CardGap = 16f;
         // Cartes des emotes : plus hautes, le mini Basile y tient debout au-dessus de son nom.
         const float EmoteCardH = 336f, EmoteUnit = 38f;
-        // Dans chaque carte : bandeau d'état, puis nom, puis image. 10 px d'air entre le bandeau ou le nom et le bord.
-        const float FootW = 200f, FootH = 52f, FootY = 20f, NameW = 200f, NameH = 38f, NameY = 76f;
-        const int FootFont = 36, NameFont = 30;
+        // Dans chaque carte : bandeau d'état, puis nom, puis image. Le fond clair de la carte fait 220 px de large : le
+        // bandeau garde 10 px d'air de chaque côté, et un nom au moins 9 px (FitText n'utilise que 97 % de sa zone).
+        const float FootW = 200f, FootH = 52f, FootY = 20f, NameW = 208f, NameH = 38f, NameY = 76f;
+        const int FootFont = 32, NameFont = 28;
         const float IconY = -92f, IconBox = 150f;
+        // Cadre « portée » ou « essayée » : il dépasse de 6 px le contour de la carte et suit ses coins.
+        const float FrameOut = 5f, FrameCorner = 58f;
 
         // Les grands onglets et leurs sous-onglets, du visage vers les vêtements (comme un créateur d'avatar).
         static readonly AvatarTab[][] Groups =
@@ -110,7 +114,7 @@ namespace Bascule.UI
             var podium = Ui.Image(_stage, Art.SoftDisc, new Color(0.04f, 0.02f, 0.12f, 0.7f), "Socle");
             Ui.Place(podium.rectTransform, 0.5f, 0.5f, 0, -6, 520, 120);
             var top = Ui.Image(_stage, Art.Circle, ArtCache.Hex("#3B2E8F"), "Disque");
-            // L'anneau du disque s'arrête 16 px au-dessus des onglets (866) : le podium flotte, il n'est pas posé dessus.
+            // L'anneau du disque s'arrête 18 px au-dessus des onglets (866) : le podium flotte, il n'est pas posé dessus.
             Ui.Place(top.rectTransform, 0.5f, 0.5f, 0, 14, 430, 80);
             Ui.Ring(top, ArtCache.Hex("#FFC93C"), 4f);
             _figureHolder = Ui.Rect("Basile", _stage);
@@ -181,10 +185,6 @@ namespace Bascule.UI
             _tabCount = Ui.Label(Safe, "", 44, Palette.Soft, TextAnchor.MiddleRight, "Compte");
             Ui.Place(_tabCount.rectTransform, 1, 1, -44, StageFeetY + 96, 260, 64, 1, 1);
 
-            // Sous-onglets du grand onglet ouvert (visage : peau, forme, yeux, sourcils, nez, bouche).
-            _chips = Ui.Rect("SousOnglets", Safe);
-            Ui.Place(_chips, 0.5f, 1, 0, ChipsY, ChipsWidth, ChipH, 0.5f, 1);
-
             var area = Ui.Rect("Zone", Safe);
             Ui.Stretch(area, 24, GridTop, 24, 0);
             _grid = Ui.Scroll(area, out _);
@@ -202,14 +202,21 @@ namespace Bascule.UI
             Ui.Isolate(_grid.gameObject);
 
             // Bas de la liste : elle se fond dans la nuit au lieu d'être coupée net (on voit qu'elle continue). Dans son
-            // propre sous-canvas, sinon la liste, qui a le sien, passerait devant.
+            // propre sous-canvas, sinon la liste, qui a le sien, passerait devant. L'image du fondu est opaque en haut :
+            // retournée (échelle -1 autour de son bord haut, posé sur le bas de l'écran), elle est opaque en bas.
             var foot = Ui.Image(Safe, Art.Fade, ArtCache.Hex("#1A1440"), "FonduBas");
             Ui.Stretch(foot.rectTransform);
             foot.rectTransform.anchorMax = new Vector2(1, 0);
             foot.rectTransform.sizeDelta = new Vector2(0, GridFoot);
-            foot.rectTransform.pivot = new Vector2(0.5f, 0);
+            foot.rectTransform.pivot = new Vector2(0.5f, 1);
             foot.rectTransform.anchoredPosition = Vector2.zero;
+            foot.rectTransform.localScale = new Vector3(1, -1, 1);
             Ui.Isolate(foot.gameObject);
+
+            // Sous-onglets du grand onglet ouvert (visage : peau, forme, yeux, sourcils, nez, bouche). Créés après la
+            // liste, dont le haut passe 4 px sous eux : ils restent devant et gardent toute leur zone de toucher.
+            _chips = Ui.Rect("SousOnglets", Safe);
+            Ui.Place(_chips, 0.5f, 1, 0, ChipsY, ChipsWidth, ChipH, 0.5f, 1);
 
             BuildColorRow();
         }
@@ -610,11 +617,12 @@ namespace Bascule.UI
         {
             var cell = Ui.Rect("Case", _grid);
             // Cadre derrière la carte, collé à son contour (coins de la carte, plus l'épaisseur du cadre). Un Ui.Ring sur la
-            // carte ne se voyait pas : il recopie l'image, contour foncé compris. Sans CapsuleSlice : l'image est posée après.
+            // carte ne se voyait pas : il recopie l'image, contour foncé compris. Sans CapsuleSlice (l'image est posée
+            // après) : les coins de la pilule, de 46 px, sont agrandis à la taille de ceux de la carte.
             var frame = Ui.Image(cell, null, Color.white, "Cadre", true);
             frame.sprite = Art.Pill;
-            frame.pixelsPerUnitMultiplier = 46f / 68f;
-            Ui.Stretch(frame.rectTransform, -8, -8, -8, -8);
+            frame.pixelsPerUnitMultiplier = 46f / FrameCorner;
+            Ui.Stretch(frame.rectTransform, -FrameOut, -FrameOut, -FrameOut, -FrameOut);
             frame.enabled = false;
             bg = Ui.Image(cell, Art.Panel, RarityTint(rarity), "Carte", true);
             Ui.Stretch(bg.rectTransform);
