@@ -25,6 +25,7 @@ RAIL_DARK, ORB_BLUE, COIN_CARD = "#17134A", "#3B3FC4", "#4F7BFF"
 GOLD, GOLD_DEEP, PREMIUM_CARD, GOLD_INK = "#FFC93C", "#E08A00", "#7A3FE0", "#4A2A00"
 PLAY, ACCENT = "#2DC653", "#FFC93C"
 TIERS, XP_PER_TIER = 30, 120
+BAR_W = 540.0
 RARITY = dict(Common="#8D99AE", Rare="#4A9BFF", Epic="#B16CFF", Legendary="#FFB020")
 
 
@@ -56,11 +57,35 @@ def orb(img, box, color, ring_color, ring_w):
     d.ellipse((l - ring_w, t - ring_w, r + ring_w, b + ring_w), outline=ring_color, width=int(ring_w))
 
 
+def rays_at(img, cx, cy, size, color):
+    """Art.Rays teinté, centré."""
+    r = sp.load("ui/rays.png").resize((int(size), int(size)))
+    r = ImageChops.multiply(r, Image.new("RGBA", r.size, color))
+    layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    layer.paste(r, (int(cx - size / 2), int(cy - size / 2)))
+    img.alpha_composite(layer)
+
+
+def next_big(free, paid, tier):
+    """SeasonScreen.NextBig : le premier légendaire après le palier atteint (Premium d'abord), sinon le premier objet."""
+    first = None
+    for i in range(tier, TIERS):
+        for r in (paid[i], free[i]):
+            if not r[1]:
+                continue
+            if r[1]["rarity"] == "Legendary":
+                return r
+            first = first or r
+    return first
+
+
 def reward_card(img, row, r, side, cy, claimed, claim, premium_track, pass_locked):
     tier, item, coins = r
     cx = (row[0] + row[2]) / 2 + side * CARD_X
     my = (row[1] + row[3]) / 2 - cy
     card = (cx - CARD_W / 2, my - CARD_H / 2, cx + CARD_W / 2, my + CARD_H / 2)
+    if claim:
+        bz.soft_disc(img, (cx - CARD_W / 2 - 75, my - CARD_H / 2 - 75, cx + CARD_W / 2 + 75, my + CARD_H / 2 + 75), (255, 219, 89, 153))
     tint = RARITY[item["rarity"]] if item else PREMIUM_CARD if premium_track else COIN_CARD
     tint = mix(tint, "#2A2C6E", 0.72) if claimed else rgba(tint)
     bz.sprite("panel", card, (70, 70, 70, 70), tint=tint)
@@ -73,6 +98,8 @@ def reward_card(img, row, r, side, cy, claimed, claim, premium_track, pass_locke
     glow = (255, 230, 140, 15 if claimed else 92) if premium_track else (255, 255, 255, 15 if claimed else 71)
     bz.soft_disc(img, (cx - 125, card[1] - 6, cx + 125, card[1] - 6 + 190), glow)
     icon_box = (cx - 105, card[1] + 14, cx + 105, card[1] + 14 + 156)
+    if item and item["rarity"] == "Legendary" and not claimed:
+        rays_at(img, cx, card[1] + 92, 196, (255, 247, 178, 140))
     if item:
         # Emote : la pose de Basile (comme la carte d'emote de Mon Basile) ; sinon l'icône de la pièce.
         pic = (Image.open(os.path.join(bz.ART, "basile", "emote_" + item["key"].split(".")[1] + ".png")).convert("RGBA")
@@ -130,14 +157,21 @@ def screen(name, xp, premium, claimed_free, claimed_paid, first_row=None):
         if y > H:
             break
         row = (0, y, W, y + h)
-        ImageDraw.Draw(img).rectangle((W / 2 - 11, y - 1, W / 2 + 11, y + h + 1), fill=rgba(ACCENT if reached else RAIL_DARK))
         cy = h * 0.5 - ROW_H * 0.5
         my = y + h / 2 - cy
+        milestone, is_next = f[0] % 5 == 0, f[0] == tier + 1
+        if milestone:
+            bz.soft_disc(img, (W / 2 - 620, my - (CARD_H + 150) / 2, W / 2 + 620, my + (CARD_H + 150) / 2), (255, 209, 77, 51 if reached else 33))
+        ImageDraw.Draw(img).rectangle((W / 2 - 11, y - 1, W / 2 + 11, y + h + 1), fill=rgba(ACCENT if reached else RAIL_DARK))
+        if is_next:
+            ln = (h * 0.5 - cy) * ((xp % XP_PER_TIER) / XP_PER_TIER)
+            ImageDraw.Draw(img).rectangle((W / 2 - 11, y - 1, W / 2 + 11, y + ln), fill=rgba(ACCENT))
+            bz.soft_disc(img, (W / 2 - 32, y + ln - 32, W / 2 + 32, y + ln + 32), (255, 242, 153, 242))
         done = f_claimed and (p_claimed or not premium)
-        s = 112 if claim else 100
+        s = 124 if milestone else 112 if claim else 100
         orb(img, (W / 2 - s / 2, my - s / 2, W / 2 + s / 2, my + s / 2), PLAY if done and reached else ACCENT if reached else ORB_BLUE,
-            (255, 255, 255, 255) if reached else rgba(RAIL_DARK), 5)
-        sp.title(img, str(f[0]), (W / 2 - s / 2, my - s / 2, W / 2 + s / 2, my + s / 2 - 4), 56 if claim else 50,
+            (255, 255, 255, 255) if reached else rgba(GOLD) if milestone else rgba(RAIL_DARK), 7 if milestone else 5)
+        sp.title(img, str(f[0]), (W / 2 - s / 2, my - s / 2, W / 2 + s / 2, my + s / 2 - 4), 60 if milestone else 56 if claim else 50,
                  color=sp.rgb(GOLD_INK) if reached and not done else (255, 255, 255), outline=not (reached and not done))
         reward_card(img, row, f, -1, cy, f_claimed, f_claim, False, False)
         reward_card(img, row, p, 1, cy, p_claimed, p_claim, True, not premium)
@@ -161,17 +195,32 @@ def screen(name, xp, premium, claimed_free, claimed_paid, first_row=None):
     sp.title(img, "NIV.", bz.child(o, 0.5, 1, 0, -22, 140, 40, 0.5, 1), 30)
     sp.title(img, str(tier), bz.child(o, 0.5, 0.5, 0, -16, 150, 100), 86)
     done_all = tier >= TIERS
+    nb = next_big(free, paid, tier)
     sp.title(img, "Tous les paliers atteints !" if done_all else f"{xp % XP_PER_TIER} / {XP_PER_TIER} XP",
-             bz.child(hero, 0, 1, 226, -22, 740, 72, 0, 1), 58, align="lm")
-    bar = bz.child(hero, 0, 0.5, 226, -8, 740, 52, 0, 0.5)
+             bz.child(hero, 0, 1, 226, -22, BAR_W if nb else 740, 72, 0, 1), 58, align="lm")
+    bar = bz.child(hero, 0, 0.5, 226, 4, BAR_W, 46, 0, 0.5)
     sp.pill(img, bar, color=(255, 255, 255, 46))
     k = 1.0 if done_all else (xp % XP_PER_TIER) / XP_PER_TIER
-    sp.pill(img, (bar[0], bar[1], bar[0] + max(52, 740 * k), bar[3]), color=rgba(ACCENT))
+    sp.pill(img, (bar[0], bar[1], bar[0] + max(52, BAR_W * k), bar[3]), color=rgba(ACCENT))
     many = len(waiting_free) + (len(waiting_paid) if premium else 0) >= 2
     if many:
         sp.button(img, bz.child(hero, 0, 0, 226, 10, 520, 84, 0, 0), PLAY, "Tout récupérer", None, 44)
     else:
-        bz.label(img, "Tes parties font gagner de l'XP et des lots.", bz.child(hero, 0, 0, 226, 22, 760, 48, 0, 0), 32, bz.SOFT, align="lm")
+        hint = f"Palier {nb[0]} : {nb[1]['name']}" if nb else "Tes parties font gagner de l'XP et des lots."
+        bz.label(img, hint, bz.child(hero, 0, 0, 226, 22, BAR_W, 48, 0, 0), 32, bz.SOFT, align="lm")
+    if nb:
+        box = bz.child(hero, 1, 0.5, -22, 0, 196, 204, 1, 0.5)
+        bx, by = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+        rays_at(img, bx, by, 230, (255, 219, 89, 128))
+        bz.soft_disc(img, (bx - 100, by - 100, bx + 100, by + 100), (255, 237, 153, 140))
+        key = nb[1]["key"]
+        pic = (Image.open(os.path.join(bz.ART, "basile", "emote_" + key.split(".")[1] + ".png")).convert("RGBA")
+               if key.startswith("emote.") else bz.item_icon(key))
+        bz.paste_fit(img, pic, (bx - 78, by - 14 - 78, bx + 78, by - 14 + 78), 1.0)
+        tag = bz.child(box, 0.5, 0, 0, -6, 184, 50, 0.5, 0)
+        sp.pill(img, tag, color=rgba(GOLD_DEEP))
+        bz.ring(img, tag, (255, 255, 255, 255), 3)
+        sp.title(img, f"Palier {nb[0]}", (tag[0] + 10, tag[1], tag[2] - 10, tag[3] - 2), 32)
 
     if premium:
         act = at(0.5, 1, 0, -452, 1008, 84, 0.5, 1)
@@ -195,13 +244,16 @@ def screen(name, xp, premium, claimed_free, claimed_paid, first_row=None):
     hd = at(0.5, 1, 0, -top, 1008, 68, 0.5, 1)
     fr = bz.child(hd, 0.5, 0.5, -CARD_X, 0, CARD_W, 68)
     sp.pill(img, fr, color=rgba(ORB_BLUE))
-    sp.title(img, "GRATUIT", fr, 40)
+    sp.title(img, "GRATUIT", (fr[0] + 24, fr[1], fr[2] - 150, fr[3] - 2), 40)
+    sp.title(img, f"{len(claimed_free)}/{TIERS}", bz.child(fr, 1, 0.5, -22, 2, 130, 52, 1, 0.5), 36, align="rm")
     pr = bz.child(hd, 0.5, 0.5, CARD_X, 0, CARD_W, 68)
     sp.pill(img, pr, color=rgba(GOLD))
-    sp.title(img, "PREMIUM", (pr[0] + 70, pr[1], pr[2] - 70, pr[3] - 2), 40, color=sp.rgb(GOLD_INK), outline=False)
+    sp.title(img, "PREMIUM", (pr[0] + 76, pr[1], pr[2] - 150, pr[3] - 2), 40, color=sp.rgb(GOLD_INK), outline=False)
     bz.tinted_icon(img, "Crown", bz.child(pr, 0, 0.5, 22, 0, 44, 44, 0, 0.5), GOLD_INK)
     if not premium:
         bz.tinted_icon(img, "Lock", bz.child(pr, 1, 0.5, -22, 0, 38, 38, 1, 0.5), GOLD_INK)
+    else:
+        sp.title(img, f"{len(claimed_paid)}/{TIERS}", bz.child(pr, 1, 0.5, -22, 2, 130, 52, 1, 0.5), 36, color=sp.rgb(GOLD_INK), outline=False, align="rm")
 
     path = os.path.join(OUT, name + ".png")
     img.convert("RGB").save(path)

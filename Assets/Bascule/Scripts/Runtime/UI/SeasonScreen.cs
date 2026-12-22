@@ -18,10 +18,14 @@ namespace Bascule.UI
         Button _claimAll, _passBuy;
         GameObject _passOffer, _passActive, _premiumLock;
         RectTransform _fill;
+        Image _orb, _nextIcon;
+        Text _freeCount, _paidCount, _nextTag;
+        GameObject _nextBox;
+        int _nextTier;
         ScrollRect _scroll;
         bool _scrollToCurrent;
 
-        const float RowH = 286f, RowClaimH = 386f, CardW = 424f, CardH = 250f, CardX = 292f;
+        const float RowH = 286f, RowClaimH = 386f, CardW = 424f, CardH = 250f, CardX = 292f, BarW = 540f;
         static readonly Color RailDark = ArtCache.Hex("#17134A"), OrbBlue = ArtCache.Hex("#3B3FC4"), CoinCard = ArtCache.Hex("#4F7BFF");
         // Voie Premium : or chaud (bandeau, liseré des cartes) et violet profond (cartes de pièces).
         static readonly Color Gold = ArtCache.Hex("#FFC93C"), GoldDeep = ArtCache.Hex("#E08A00"), PremiumCard = ArtCache.Hex("#7A3FE0"), GoldInk = ArtCache.Hex("#4A2A00");
@@ -52,18 +56,19 @@ namespace Bascule.UI
             var orb = Ui.Image(hero.transform, Art.Orb ?? Art.Circle, Palette.Secondary, "Pastille");
             Ui.Place(orb.rectTransform, 0, 0.5f, 28, 0, 168, 168, 0, 0.5f);
             Ui.Ring(orb, Color.white, 5f);
+            _orb = orb;
             var niv = Ui.Title(orb.transform, Loc.Get("season_tier_abbr"), 30, Color.white, "Niv");
             Ui.Place(niv.rectTransform, 0.5f, 1, 0, -22, 140, 40, 0.5f, 1);
             _tier = Ui.Title(orb.transform, "", 86, Color.white, "Niveau");
             Ui.Place(_tier.rectTransform, 0.5f, 0.5f, 0, -16, 150, 100);
             _tier.horizontalOverflow = HorizontalWrapMode.Overflow;
             _xp = Ui.Title(hero.transform, "", 58, Color.white, "XP");
-            Ui.Place(_xp.rectTransform, 0, 1, 226, -22, 740, 72, 0, 1);
+            Ui.Place(_xp.rectTransform, 0, 1, 226, -22, BarW, 72, 0, 1);
             _xp.alignment = TextAnchor.MiddleLeft;
             _fill = MetaUi.Bar(hero.transform, Art, Palette.Accent, "Barre");
-            Ui.Place((RectTransform)_fill.parent, 0, 0.5f, 226, -8, 740, 52, 0, 0.5f);
+            Ui.Place((RectTransform)_fill.parent, 0, 0.5f, 226, 4, BarW, 46, 0, 0.5f);
             var hint = Ui.Label(hero.transform, Loc.Get("season_hint"), 32, Palette.Soft, TextAnchor.MiddleLeft, "Rappel");
-            Ui.Place(hint.rectTransform, 0, 0, 226, 22, 760, 48, 0, 0);
+            Ui.Place(hint.rectTransform, 0, 0, 226, 22, BarW, 48, 0, 0);
             _hint = hint;
             // Plusieurs paliers en attente : un seul bouton les prend tous (au lieu de trente touches).
             _claimAll = Ui.Button(hero.transform, Loc.Get("season_claim_all"), Palette.Play, () =>
@@ -74,6 +79,36 @@ namespace Bascule.UI
             Ui.Place((RectTransform)_claimAll.transform, 0, 0, 226, 10, 520, 84, 0, 0);
             Juice.Sheen(_claimAll, 2.6f, 0.6f);
             _claimAll.gameObject.SetActive(false);
+
+            // Le prochain gros lot, mis en vitrine à droite : des rayons dorés tournent derrière, il se balance doucement.
+            // Un toucher fait défiler le chemin jusqu'à son palier.
+            var box = Ui.Rect("ProchainLot", hero.transform);
+            Ui.Place(box, 1, 0.5f, -22, 0, 196, 204, 1, 0.5f);
+            _nextBox = box.gameObject;
+            var boxRays = Ui.Image(box, Art.Rays, new Color(1f, 0.86f, 0.35f, 0.5f), "Rayons");
+            Ui.Place(boxRays.rectTransform, 0.5f, 0.5f, 0, 0, 230, 230);
+            boxRays.gameObject.AddComponent<Spin>().Speed = 16f;
+            var boxGlow = Ui.Image(box, Art.SoftDisc, new Color(1f, 0.93f, 0.6f, 0.55f), "Lueur");
+            Ui.Place(boxGlow.rectTransform, 0.5f, 0.5f, 0, 0, 200, 200);
+            boxGlow.gameObject.AddComponent<Pulse>().Amount = 0.07f;
+            _nextIcon = Ui.Icon(box, Art.IconSprite(Icon.Star), "Lot");
+            _nextIcon.preserveAspect = true;
+            Ui.Place(_nextIcon.rectTransform, 0.5f, 0.5f, 0, 14, 156, 156);
+            var nw = _nextIcon.gameObject.AddComponent<Wiggle>(); nw.Period = 3f; nw.Angle = 6f;
+            // Étiquette : à quel palier on le gagne.
+            var tag = Ui.Image(box, Art.Pill, GoldDeep, "Etiquette", true);
+            Ui.Place(tag.rectTransform, 0.5f, 0, 0, -6, 184, 50, 0.5f, 0);
+            Ui.Ring(tag, Color.white, 3f);
+            _nextTag = Ui.Title(tag.transform, "Palier 10", 32, Color.white, "Palier");
+            Ui.Stretch(_nextTag.rectTransform, 10, 0, 10, 2);
+            var boxHit = Ui.Image(box, null, new Color(0, 0, 0, 0), "Toucher");
+            Ui.Stretch(boxHit.rectTransform);
+            boxHit.raycastTarget = true;
+            var boxBtn = boxHit.gameObject.AddComponent<Button>();
+            var bn = boxBtn.navigation; bn.mode = Navigation.Mode.None; boxBtn.navigation = bn;
+            boxBtn.transition = Selectable.Transition.None;
+            boxBtn.onClick.AddListener(() => { Ui.Click?.Invoke(); ScrollTo(_nextTier); });
+            box.gameObject.AddComponent<PressScale>().Depth = 0.94f;
 
             // Bandeau du passe Premium : couronne, ce qu'il apporte, prix du magasin. Une fois acheté : « Premium actif ».
             var offer = Ui.Image(Safe, Art.Panel, GoldDeep, "PassePremium", true);
@@ -113,12 +148,18 @@ namespace Bascule.UI
             Ui.Place(free.rectTransform, 0.5f, 0.5f, -CardX, 0, CardW, 68);
             Ui.Ring(free, new Color(1f, 1f, 1f, 0.5f), 3f);
             var freeText = Ui.Title(free.transform, Loc.Get("pass_free"), 40, Color.white);
-            Ui.Stretch(freeText.rectTransform, 12, 0, 12, 2);
+            Ui.Stretch(freeText.rectTransform, 24, 0, 150, 2);
+            _freeCount = Ui.Title(free.transform, "0/30", 36, new Color(1f, 1f, 1f, 0.85f), "Compte");
+            Ui.Place(_freeCount.rectTransform, 1, 0.5f, -22, 2, 130, 52, 1, 0.5f);
+            _freeCount.alignment = TextAnchor.MiddleRight;
             var prem = Ui.Image(_headers, Art.Pill, Gold, "Premium", true);
             Ui.Place(prem.rectTransform, 0.5f, 0.5f, CardX, 0, CardW, 68);
             Ui.Ring(prem, Color.white, 3f);
             var premText = Ui.Title(prem.transform, Loc.Get("pass_premium"), 40, GoldInk);
-            Ui.Stretch(premText.rectTransform, 70, 0, 70, 2);
+            Ui.Stretch(premText.rectTransform, 76, 0, 150, 2);
+            _paidCount = Ui.Title(prem.transform, "0/30", 36, GoldInk, "Compte");
+            Ui.Place(_paidCount.rectTransform, 1, 0.5f, -22, 2, 130, 52, 1, 0.5f);
+            _paidCount.alignment = TextAnchor.MiddleRight;
             var premCrown = Ui.Icon(prem.transform, Art.IconSprite(Icon.Crown), "Couronne");
             Ui.Place(premCrown.rectTransform, 0, 0.5f, 22, 0, 44, 44, 0, 0.5f);
             premCrown.color = GoldInk;
@@ -155,11 +196,32 @@ namespace Bascule.UI
             _claimAll.gameObject.SetActive(many);
             _hint.gameObject.SetActive(!many);
 
+            // Vitrine : le prochain gros lot (légendaire d'abord, sinon le prochain objet), et son palier dans le rappel.
+            var next = NextBig(tier);
+            _nextTier = next != null ? next.Tier : 0;
+            _nextBox.SetActive(next != null);
+            // Sans vitrine (chemin terminé), le texte reprend toute la largeur.
+            Ui.Place(_xp.rectTransform, 0, 1, 226, -22, next != null ? BarW : 740, 72, 0, 1);
+            if (next != null)
+            {
+                var it = AvatarCatalog.Get(next.Item);
+                _nextIcon.sprite = Art.ItemIcon(it) ?? Art.IconSprite(Icon.Star);
+                _hint.text = Loc.Format("season_next", next.Tier, it.Name(Loc.Language));
+                _nextTag.text = Loc.Format("season_tier_tag", next.Tier);
+            }
+            else _hint.text = Loc.Get("season_hint");
+            _freeCount.text = p.seasonClaimed.Count + "/" + SeasonPath.Tiers;
+            // Lots en attente : le palier fête l'arrivée sur l'écran.
+            if (Opening && SeasonPath.Unclaimed(p) > 0 && !Juice.Calm)
+                Juice.BurstAt(Safe, _orb.transform, 18, new Color(1f, 0.86f, 0.32f, 1f), 700f, 50f);
+
             // Passe Premium : l'offre (avec le vrai prix du magasin) ou la bande « Premium actif », plus fine.
             bool premium = SeasonPath.HasPremium(p);
             _passOffer.SetActive(!premium);
             _passActive.SetActive(premium);
             _premiumLock.SetActive(!premium);
+            _paidCount.gameObject.SetActive(premium);
+            _paidCount.text = p.seasonClaimedPremium.Count + "/" + SeasonPath.Tiers;
             if (!premium)
             {
                 int waiting = SeasonPath.PremiumWaiting(p);
@@ -187,6 +249,37 @@ namespace Bascule.UI
             _scroll.verticalNormalizedPosition = 1f - target / (float)Math.Max(1, SeasonPath.Tiers - 1);
         }
 
+        /// <summary>Fait défiler le chemin jusqu'à un palier (vitrine du prochain gros lot).</summary>
+        void ScrollTo(int tier)
+        {
+            if (_scroll == null || tier <= 0) return;
+            _scroll.StopMovement();
+            _scroll.verticalNormalizedPosition = 1f - Mathf.Clamp01((tier - 1.5f) / Math.Max(1, SeasonPath.Tiers - 1));
+        }
+
+        /// <summary>
+        /// Le prochain gros lot après le palier atteint : le premier objet légendaire (voie Premium d'abord), sinon le
+        /// premier objet tout court. Null quand tout le chemin est parcouru.
+        /// </summary>
+        static SeasonPath.Reward NextBig(int tier)
+        {
+            SeasonPath.Reward first = null;
+            for (int i = tier; i < SeasonPath.Tiers; i++)
+            {
+                var paid = SeasonPath.PremiumRewards[i];
+                var free = SeasonPath.Rewards[i];
+                foreach (var r in new[] { paid, free })
+                {
+                    if (r.Item == null) continue;
+                    var it = AvatarCatalog.Get(r.Item);
+                    if (it == null) continue;
+                    if (it.Rarity == Rarity.Legendary) return r;
+                    if (first == null) first = r;
+                }
+            }
+            return first;
+        }
+
         /// <summary>
         /// Un palier du chemin : le rail au centre avec sa pastille numérotée (dorée quand il est atteint), le lot de la
         /// voie gratuite à gauche et celui de la voie Premium à droite, chacun dans la couleur de sa rareté.
@@ -206,12 +299,32 @@ namespace Bascule.UI
             var rail = Ui.Image(row, Art.Pixel, reached ? Palette.Accent : RailDark, "Rail");
             Ui.Place(rail.rectTransform, 0.5f, 0.5f, 0, 0, 22, h + 2);
             float cy = h * 0.5f - RowH * 0.5f; // la pastille et les cartes restent en haut d'une ligne plus haute
+            bool milestone = free.Tier % 5 == 0, isNext = free.Tier == tier + 1;
+            if (milestone)
+            {
+                // Palier d'étape (5, 10, 15…) : une bande de lumière dorée derrière toute la ligne.
+                var band = Ui.Image(row, Art.SoftDisc, new Color(1f, 0.82f, 0.3f, reached ? 0.2f : 0.13f), "Etape");
+                Ui.Place(band.rectTransform, 0.5f, 0.5f, 0, cy, 1240, CardH + 150);
+                band.transform.SetAsFirstSibling();
+            }
+            if (isNext)
+            {
+                // Le rail se remplit vers le prochain palier, au rythme de l'XP : une tête lumineuse marque où on en est.
+                float len = (h * 0.5f - cy) * Mathf.Clamp01(SeasonPath.TierFraction(p));
+                var prog = Ui.Image(row, Art.Pixel, Palette.Accent, "Avance");
+                Ui.Place(prog.rectTransform, 0.5f, 1, 0, 1, 22, len + 1, 0.5f, 1);
+                var head = Ui.Image(row, Art.SoftDisc, new Color(1f, 0.95f, 0.6f, 0.95f), "Tete");
+                Ui.Place(head.rectTransform, 0.5f, 1, 0, -len, 64, 64);
+                head.gameObject.AddComponent<Pulse>().Amount = 0.18f;
+            }
             bool done = freeClaimed && (paidClaimed || !premium);
             var disc = Ui.Image(row, Art.Orb ?? Art.Circle, done && reached ? Palette.Play : reached ? Palette.Accent : OrbBlue, "Numero");
-            Ui.Place(disc.rectTransform, 0.5f, 0.5f, 0, cy, claim ? 112 : 100, claim ? 112 : 100);
-            Ui.Ring(disc, reached ? Color.white : RailDark, 5f);
+            float ds = milestone ? 124 : claim ? 112 : 100;
+            Ui.Place(disc.rectTransform, 0.5f, 0.5f, 0, cy, ds, ds);
+            Ui.Ring(disc, reached ? Color.white : milestone ? Gold : RailDark, milestone ? 7f : 5f);
             if (claim) disc.gameObject.AddComponent<Pulse>().Amount = 0.06f; // le palier à prendre bat doucement
-            var num = Ui.Title(disc.transform, free.Tier.ToString(), claim ? 56 : 50, reached && !done ? GoldInk : Color.white);
+            else if (isNext) disc.gameObject.AddComponent<Pulse>().Amount = 0.035f; // le prochain palier aussi, plus discrètement
+            var num = Ui.Title(disc.transform, free.Tier.ToString(), milestone ? 60 : claim ? 56 : 50, reached && !done ? GoldInk : Color.white);
             Ui.Stretch(num.rectTransform, 0, 0, 0, 4);
             num.horizontalOverflow = HorizontalWrapMode.Overflow;
 
@@ -226,6 +339,13 @@ namespace Bascule.UI
         void RewardCard(RectTransform row, SeasonPath.Reward r, float side, float cy, bool claimed, bool claim, bool premiumTrack, bool passLocked)
         {
             var item = r.Item != null ? AvatarCatalog.Get(r.Item) : null;
+            if (claim)
+            {
+                // Lot à prendre : un halo doré bat derrière la carte.
+                var halo = Ui.Image(row, Art.SoftDisc, new Color(1f, 0.86f, 0.35f, 0.6f), "Halo");
+                Ui.Place(halo.rectTransform, 0.5f, 0.5f, side * CardX, cy, CardW + 150, CardH + 150);
+                halo.gameObject.AddComponent<Pulse>().Amount = 0.06f;
+            }
             var card = Ui.Card(row, premiumTrack ? "CartePremium" : "Carte");
             Ui.Place(card.rectTransform, 0.5f, 0.5f, side * CardX, cy, CardW, CardH);
             Color tint = item != null ? CollectionScreen.RarityColor(item.Rarity) : premiumTrack ? PremiumCard : CoinCard;
@@ -238,6 +358,13 @@ namespace Bascule.UI
             Ui.Place(shine.rectTransform, 0.5f, 1, 0, -10, CardW - 28, CardH * 0.42f, 0.5f, 1);
             var glow = Ui.Image(card.transform, Art.SoftDisc, premiumTrack ? new Color(1f, 0.9f, 0.55f, claimed ? 0.06f : 0.36f) : new Color(1, 1, 1, claimed ? 0.06f : 0.28f), "Lueur");
             Ui.Place(glow.rectTransform, 0.5f, 1, 0, 6, 250, 190, 0.5f, 1);
+            if (item != null && item.Rarity == Rarity.Legendary && !claimed)
+            {
+                // Lot légendaire : des rayons dorés tournent derrière l'objet.
+                var lr = Ui.Image(card.transform, Art.Rays, new Color(1f, 0.97f, 0.7f, 0.55f), "Rayons");
+                Ui.Place(lr.rectTransform, 0.5f, 1, 0, -92, 196, 196);
+                lr.gameObject.AddComponent<Spin>().Speed = 14f;
+            }
             var ic = Ui.Icon(card.transform, icon, "Recompense");
             ic.preserveAspect = true;
             Ui.Place(ic.rectTransform, 0.5f, 1, 0, -14, 210, 156, 0.5f, 1);

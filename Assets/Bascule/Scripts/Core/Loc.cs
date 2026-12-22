@@ -143,6 +143,8 @@ namespace Bascule.Core
             ["season_xp"] = new[] { "Encore {0} XP pour le palier suivant (l'XP vient de tes parties).", "{0} more XP to the next tier (XP comes from your games)." },
             ["season_tier_abbr"] = new[] { "NIV.", "LV." },
             ["season_xp_count"] = new[] { "{0} / {1} XP", "{0} / {1} XP" },
+            ["season_next"] = new[] { "Palier {0} : {1}", "Tier {0}: {1}" },
+            ["season_tier_tag"] = new[] { "Palier {0}", "Tier {0}" },
             ["season_hint"] = new[] { "Tes parties font gagner de l'XP et des lots.", "Your games earn XP and rewards." },
             ["pass_free"] = new[] { "GRATUIT", "FREE" },
             ["pass_premium"] = new[] { "PREMIUM", "PREMIUM" },

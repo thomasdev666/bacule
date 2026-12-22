@@ -275,6 +275,7 @@ namespace Bascule
                 _fx.Dust(p, 1f);
                 _fx.Dust(p + new Vector2(-1.5f, 0), 0.8f);
                 _fx.Shake(0.7f);
+                _fx.Burst(p + new Vector2(0, 0.4f), new Color(1f, 0.86f, 0.3f, 1f), 6, 1.2f);
                 _audio.Play(Sfx.Thud, 64, 1f);
                 _haptics.Medium();
             };
@@ -1233,14 +1234,27 @@ namespace Bascule
             LoseStarted?.Invoke();
             _lossSnapshot = Capture();
             Current = State.Losing;
-            _loseTimer = 2.2f; // le temps de voir la mascotte tomber
+            _loseTimer = 2.6f; // le temps de voir la mascotte tomber, rebondir et voir trente-six chandelles
             if (_held != null) { Destroy(_held.gameObject); _held = null; }
             _dragging = false;
             _mascot.LetGo(Mathf.Abs(_plank.Angle) > 1f ? Mathf.Sign(_plank.Angle) : 1f);
             _plankBody.bodyType = RigidbodyType2D.Dynamic;
             _plankBody.gravityScale = 1.2f;
             _plankBody.mass = 4f;
-            _plankBody.angularVelocity = -Mathf.Sign(_plank.Angle) * 90f;
+            _plankBody.angularVelocity = -Mathf.Sign(_plank.Angle) * 220f;
+            if (!_fx.ReducedMotion)
+            {
+                // La planche saute en vrillant et les poids giclent comme du pop-corn : la défaite fait rire.
+                // (La partie est déjà finie : plus aucun poids ne compte.)
+                _plankBody.SetVelocity(new Vector2(-Mathf.Sign(_plank.Angle) * 1.5f, 5.5f));
+                foreach (var w in _weights)
+                {
+                    if (w == null || w.Merging) continue;
+                    var v = w.Body.GetVelocity();
+                    w.Body.SetVelocity(v + new Vector2(UnityEngine.Random.Range(-3.2f, 3.2f), UnityEngine.Random.Range(4.5f, 8.5f)));
+                    w.Body.angularVelocity = UnityEngine.Random.Range(-420f, 420f);
+                }
+            }
             _fx.Shake(1f);
             _audio.Play(Sfx.Fall);
             _haptics.Heavy();

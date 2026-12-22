@@ -37,6 +37,10 @@ namespace Bascule
         float _fallAngle, _fallVel;
         int _fallDir = 1;
         bool _fallen;
+        // Chute « dessin animé » : nombre de rebonds, écrasement à l'impact, étoiles qui tournent au-dessus de la tête.
+        int _bounces;
+        float _impact;
+        readonly System.Collections.Generic.List<SpriteRenderer> _dizzy = new System.Collections.Generic.List<SpriteRenderer>();
         /// <summary>La mascotte vient de toucher le sol (poussière, secousse).</summary>
         public event System.Action<Vector2> HitGround;
 
@@ -166,6 +170,10 @@ namespace Bascule
             _defeated = false;
             _fallen = false;
             _fallAngle = _fallVel = 0;
+            _bounces = 0;
+            _impact = 0;
+            foreach (var d in _dizzy) if (d != null) d.enabled = false;
+            transform.localScale = Vector3.one;
             transform.localRotation = Quaternion.identity;
             Walking = false;
             HandsOverride = false;
@@ -192,7 +200,9 @@ namespace Bascule
         {
             _defeated = true;
             _fallDir = direction >= 0 ? 1 : -1;
-            _fallVel = 0;
+            // Un temps d'élan vers l'arrière (« ho ho hooo… ») avant de basculer pour de bon.
+            _fallVel = -150f;
+            _bounces = 0;
         }
 
         /// <summary>Points d'émission de sueur (tempes), en monde.</summary>
@@ -324,12 +334,48 @@ namespace Bascule
                     if (_fallAngle >= ground)
                     {
                         _fallAngle = ground;
-                        _fallVel = -_fallVel * 0.25f;
-                        if (Mathf.Abs(_fallVel) < 40f) _fallen = true;
+                        // Il rebondit comme un ballon : deux ou trois rebonds de plus en plus petits.
+                        _fallVel = -_fallVel * 0.42f;
+                        _bounces++;
+                        _impact = 1f;
+                        if (Mathf.Abs(_fallVel) < 45f || _bounces >= 4) _fallen = true;
                         HitGround?.Invoke(transform.TransformPoint(new Vector3(_fallDir * 3.2f, 0.3f, 0)));
                     }
                 }
                 transform.localRotation = Quaternion.Euler(0, 0, -_fallDir * _fallAngle);
+                // Écrasement élastique à chaque impact (il s'aplatit puis reprend sa forme).
+                _impact = Mathf.MoveTowards(_impact, 0f, dt * 3.2f);
+                float sq = Mathf.Sin(_impact * Mathf.PI) * 0.16f;
+                transform.localScale = new Vector3(1f - sq, 1f + sq, 1f);
+                if (_bounces > 0) Dizzy();
+            }
+        }
+
+        /// <summary>Trois étoiles tournent au-dessus de la tête de Basile, sonné par sa chute (toujours droites, face à l'écran).</summary>
+        void Dizzy()
+        {
+            if (_art == null || _face == null) return;
+            var star = _art.IconSprite(Icon.Star);
+            if (star == null) return;
+            while (_dizzy.Count < 3)
+            {
+                var sr = SpriteUtil.Make("Etoile", transform, star, new Color(1f, 0.86f, 0.3f, 1f), _headFront.sortingOrder + 6);
+                _dizzy.Add(sr);
+            }
+            float size = 0.42f / Mathf.Max(0.01f, star.bounds.size.y);
+            Vector3 center = _face.transform.position + Vector3.up * 1.15f;
+            for (int i = 0; i < _dizzy.Count; i++)
+            {
+                var sr = _dizzy[i];
+                sr.enabled = true;
+                float a = _time * 4.2f + i * (Mathf.PI * 2f / 3f);
+                // Une ellipse aplatie : l'étoile qui passe « derrière » rapetisse.
+                float depth = Mathf.Sin(a);
+                sr.transform.position = center + new Vector3(Mathf.Cos(a) * 0.95f, depth * 0.24f, 0f);
+                sr.transform.rotation = Quaternion.Euler(0, 0, _time * 120f + i * 40f);
+                float k = size * (1f - depth * 0.22f);
+                var ls = transform.lossyScale;
+                sr.transform.localScale = new Vector3(k / Mathf.Max(0.01f, Mathf.Abs(ls.x)), k / Mathf.Max(0.01f, Mathf.Abs(ls.y)), 1f);
             }
         }
 
