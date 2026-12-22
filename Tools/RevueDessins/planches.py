@@ -42,7 +42,7 @@ def planches(nom, prefixes, cols, rangs, case=256, cadre=None):
 
 THEMES = {
     # Chaque chapeau sur trois têtes (a : cheveux courts, b : cheveux longs, c : crâne rasé), puis son icône.
-    'chapeaux': lambda: planches('chapeaux_portes', ['W'], 6, 3) + planches('icones_chapeaux', ['I05'], 7, 5, 192),
+    'chapeaux': lambda: planches('chapeaux_portes', ['W'], 6, 3) + planches('chapeaux_coiffures', ['H', 'K'], 6, 3) + planches('icones_chapeaux', ['I05'], 7, 5, 192),
     'lunettes_details': lambda: planches('lunettes_portees', ['7lunettes_'], 5, 3) + planches('details_portes', ['8detail_'], 4, 3)
     + planches('icones_lunettes_details', ['I14', 'I15'], 7, 4, 192),
     # Têtes qui mélangent chapeau, coiffure, lunettes, barbe et détail : est-ce que tout va ensemble ?

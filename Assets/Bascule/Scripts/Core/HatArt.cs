@@ -12,9 +12,16 @@ namespace Bascule.Core
     {
         /// <summary>
         /// Crâne nu sous un chapeau (rien, tondu, crête) : les chapeaux enveloppants se resserrent sur la tête. Compte dans
-        /// la clé du calque des objets (AvatarCatalog.ToHead).
+        /// la clé du calque des objets (AvatarCatalog.ToHead, par HatFit).
         /// </summary>
         public static bool BareSkull(HairStyle s) => s == HairStyle.None || s == HairStyle.Buzz || s == HairStyle.Mohawk;
+
+        /// <summary>
+        /// Ce que le dessin d'un chapeau retient de la coiffure : 0 des cheveux (il s'élargit et se pose dessus), 1 un crâne
+        /// tondu ou une crête, 2 aucun cheveu. Seule donnée de coiffure dans la clé du calque des objets : changer de
+        /// coiffure sans changer de catégorie ne redessine pas le chapeau.
+        /// </summary>
+        public static int HatFit(HairStyle s) => s == HairStyle.None ? 2 : BareSkull(s) ? 1 : 0;
 
         /// <summary>
         /// Tout ce qui est au-dessus d'un bord de chapeau : à la hauteur k sur les côtés (à w rayons du milieu) et k - d au
@@ -74,7 +81,11 @@ namespace Bascule.Core
         {
             // La crête ne se montre qu'au-dessus du bandeau : rien ne ressort dessous, sur le front.
             if (h.Hair == HairStyle.Mohawk && h.Accessory == Accessory.Headband) return Above(cx, cy, r, 0.95f, 0.22f).Not();
+            // Casque d'astronaute : rien ne sort de la bulle (la coupe passe sous son cerclage).
+            if (h.Accessory == Accessory.Astronaut) return Shape.Circle(cx, cy + AstroY * r, (AstroR - 0.07f) * r).Not();
             if (!HatSeat(h.Accessory, BareSkull(h.Hair), out float k, out float d, out float w)) return null;
+            // Crête rentrée tout entière sous un chapeau couvrant : rien ne doit en ressortir sur le front.
+            if (h.Hair == HairStyle.Mohawk) return new Shape((x, y) => -1e4f, -1e5f, -1e5f, 1e5f, 1e5f);
             const float flare = 0.42f, fall = 0.5f;
             bool brim = d > 0f;
             float lift = 0.05f, cw = brim ? 1.15f : w, edge = w - 0.05f;
@@ -92,8 +103,11 @@ namespace Bascule.Core
             }, -1e5f, cy + (Math.Min(k, k - d) - fall) * r - 2f, 1e5f, 1e5f);
         }
 
-        /// <summary>Crête rentrée tout entière sous un chapeau couvrant : rien ne doit en ressortir sur le front.</summary>
-        static bool HairHidden(HeadDef h) => h.Hair == HairStyle.Mohawk && HatSeat(h.Accessory, true, out _, out _, out _);
+        /// <summary>Bulle du casque d'astronaute : hauteur du centre et rayon, en rayons de tête.</summary>
+        const float AstroY = 0.2f, AstroR = 1.45f;
+
+        /// <summary>Vrai si les cheveux sont écrasés sous un chapeau couvrant (l'afro et les boucles n'en montrent que le bord).</summary>
+        static bool HairUnderHat(HeadDef h) => HatSeat(h.Accessory, BareSkull(h.Hair), out _, out _, out _);
 
         /// <summary>Pièce de cheveux, coupée sous le chapeau (les coins de la coupe sont arrondis).</summary>
         static void HairPart(Raster img, Shape s, Rgba c, float size, Toon.Style st, Shape cut) =>
@@ -168,9 +182,7 @@ namespace Bascule.Core
         /// </summary>
         static void Hoop(Raster img, HeadDef h, float cx, float cy, float r, Rgba c, float w = 0.085f, float span = 48f)
         {
-            float half = HatShadowOff ? 86f : span;
-            var arc = HatShadowOff ? Shape.Intersect(Edge(Shape.Oval(cx, cy + 0.2f * r, 0.86f * r, 0.88f * r), w * 0.5f * r), Shape.HalfPlane(0, -1, -(cy + 0.3f * r)))
-                : Shape.Arc(cx, cy + 0.12f * r, 0.96f * r, 90f - half, 90f + half, w * r);
+            var arc = Shape.Arc(cx, cy + 0.12f * r, 0.96f * r, 90f - (HatShadowOff ? 84f : span), 90f + (HatShadowOff ? 84f : span), w * r);
             HeadShadow(img, h, cx, cy, r, arc.Move(0.01f * r, -0.07f * r), 0.28f);
             Piece(img, arc, c, r, 0.5f, 0.045f, false);
         }
@@ -443,7 +455,6 @@ namespace Bascule.Core
                     // Bandeau de sport : il fait le tour de la tête en suivant son arrondi (plus bas au milieu du front,
                     // comme le bord des chapeaux) et s'arrête au bord de la tête ou des cheveux. Jamais une barre droite.
                     var c = tint ?? Accent;
-                    bool bare = h.Hair == HairStyle.None || h.Hair == HairStyle.Buzz || h.Hair == HairStyle.Mohawk;
                     const float kb = 0.84f, db = 0.22f, hb = 0.2f;
                     var skull = FaceOutline(cx, cy, r, h.Shape);
                     var head = bare ? skull.Grow(R(0.03f)) : Shape.Union(skull, Shape.Ellipse(cx, cy + 0.86f * r, 1.06f * r, 0.52f * r));
@@ -671,17 +682,25 @@ namespace Bascule.Core
                 }
                 case Accessory.Chef:
                 {
-                    // Toque : un ballon plissé au-dessus d'une bande droite.
-                    Shape puff = Shape.Box(cx, Y(1.14f), R(0.7f), R(0.24f), R(0.12f));
+                    // Toque : un haut ballon plissé qui s'évase et déborde, au-dessus d'une bande qui entoure le front.
+                    var fold = Rgba.FromHex("#AEB9D6");
+                    float q = w / 0.97f;
+                    Shape puff = Shape.Smooth(Shape.Box(cx, Y(1.0f), R(0.8f * q), R(0.2f), R(0.1f)), Shape.Box(cx, Y(1.32f), R(0.9f * q), R(0.2f), R(0.18f)), R(0.2f));
                     for (int i = -2; i <= 2; i++)
-                        puff = Shape.Smooth(puff, Shape.Circle(X(i * 0.33f), Y(1.44f - 0.05f * i * i), R(0.33f)), R(0.06f));
-                    Toon.Part(img, puff, white, sz, acc);
-                    for (int i = -2; i <= 2; i++)
-                        Detail(img, puff, Shape.Tapered(X(i * 0.15f), Y(1.04f), R(0.02f), X(i * 0.23f), Y(1.58f - 0.04f * i * i), R(0.006f)), Rgba.FromHex("#CFC8B6").WithAlpha(0.85f), R(0.02f));
-                    var band = Shape.Intersect(Shape.Subtract(above, Seat(0.3f)), Shape.Box(cx, Y(k0), R(0.98f), R(1.2f))).Grow(R(0.012f));
-                    Toon.Part(img, band, white, sz, new Toon.Style { Outline = acc.Outline, Shade = 0.03f, Soft = 0.03f, ShadeStrength = 0.5f, Rim = 0f, Specular = false });
-                    Detail(img, band, Edge(Seat(0.255f), R(0.007f)), Rgba.FromHex("#CFC8B6"));
-                    Detail(img, band, Seat(0.05f).Not(), Rgba.FromHex("#E4DECF").WithAlpha(0.7f), R(0.03f));
+                        puff = Shape.Smooth(puff, Shape.Circle(X(i * 0.39f * q), Y(1.52f - 0.05f * i * i), R(0.32f)), R(0.05f));
+                    Toon.Part(img, puff, white, sz, new Toon.Style { Outline = acc.Outline, Shade = 0.1f, Soft = 0.1f, ShadeStrength = 0.9f, Rim = 0f, Specular = false });
+                    // Gros plis : ils partent de la bande et s'ouvrent vers les bosses du haut.
+                    foreach (var f in new[] { -1.5f, -0.5f, 0.5f, 1.5f })
+                    {
+                        Detail(img, puff, Shape.Tapered(X(f * 0.3f * q), Y(1.0f), R(0.05f), X(f * 0.39f * q), Y(1.62f - 0.07f * f * f), R(0.012f)), fold.WithAlpha(0.8f), R(0.04f));
+                        Detail(img, puff, Shape.Tapered(X(f * 0.3f * q), Y(1.0f), R(0.016f), X(f * 0.39f * q), Y(1.66f - 0.07f * f * f), R(0.008f)), fold.Shadow(0.8f).WithAlpha(0.9f));
+                    }
+                    // Ombre du ballon qui déborde sur lui-même, côté droit.
+                    Detail(img, puff, puff.Move(-R(0.12f), R(0.1f)).Not(), fold.WithAlpha(0.55f), R(0.1f));
+                    var band = BandOf(0.27f, w + 0.03f, -0.01f, 0.1f);
+                    Toon.Part(img, band, white, sz, new Toon.Style { Outline = acc.Outline, Shade = 0.05f, Soft = 0.05f, ShadeStrength = 0.9f, Rim = 0f, Specular = false });
+                    Detail(img, band, Seat(0.2f), fold.WithAlpha(0.5f), R(0.05f));
+                    Detail(img, band, Edge(Seat(0.045f), R(0.008f)), fold.Shadow(0.85f).WithAlpha(0.8f));
                     break;
                 }
                 case Accessory.GradCap:
@@ -751,19 +770,301 @@ namespace Bascule.Core
                         Toon.Part(img, ear, white, sz * 0.5f, acc);
                         Detail(img, ear, Shape.Oval(X(sd * 0.42f), Y(1.32f), R(0.085f), R(0.36f), -sd * 10f), Pink.Light(1.25f), R(0.03f));
                     }
-                    Toon.Part(img, Shape.Arc(cx, Y(0.1f), R(0.95f), 60f, 120f, R(0.075f)), white.Shade(0.92f), sz * 0.3f, acc);
+                    Hoop(img, h, cx, cy, r, white.Shade(0.9f));
                     break;
                 }
                 case Accessory.BearEars:
                 {
                     var fur = Rgba.FromHex("#8B5E3C");
-                    Toon.Part(img, Shape.Arc(cx, Y(0.1f), R(0.97f), 40f, 140f, R(0.085f)), fur.Shade(0.8f), sz * 0.3f, acc);
+                    Hoop(img, h, cx, cy, r, fur.Shade(0.8f));
                     for (int sd = -1; sd <= 1; sd += 2)
                     {
                         var ear = Shape.Circle(X(sd * 0.58f), Y(1.1f), R(0.29f));
                         Toon.Part(img, ear, fur, sz * 0.4f, acc);
                         Detail(img, ear, Shape.Circle(X(sd * 0.58f), Y(1.07f), R(0.165f)), Rgba.FromHex("#E9C9A0"), R(0.02f));
                     }
+                    break;
+                }
+                // ------------------------------------------------------ Serre-têtes : oreilles, cornes, antennes
+                case Accessory.CatEars:
+                {
+                    var fur = h.Hair == HairStyle.None ? Rgba.FromHex("#4A4A63") : hair;
+                    Hoop(img, h, cx, cy, r, fur.Shade(0.8f));
+                    for (int sd = -1; sd <= 1; sd += 2)
+                    {
+                        float bx = cx + sd * 0.56f * r, by = cy + 0.88f * r;
+                        var ear = Shape.Poly(bx - sd * 0.3f * r, by - 0.02f * r, bx + sd * 0.32f * r, by - 0.14f * r, bx + sd * 0.16f * r, by + 0.66f * r).Grow(0.05f * r);
+                        Piece(img, ear, fur, r, 0.6f, 0.05f, false);
+                        img.FillClipped(ear, Shape.Poly(bx - sd * 0.12f * r, by + 0.03f * r, bx + sd * 0.19f * r, by - 0.03f * r, bx + sd * 0.12f * r, by + 0.46f * r).Grow(0.015f * r), Pink.Light(1.15f), 2f);
+                    }
+                    // Moustaches de chat, sur les joues (pas dans l'icône : il n'y a pas de joues).
+                    if (!HatShadowOff)
+                        for (int sd = -1; sd <= 1; sd += 2)
+                            for (int i = -1; i <= 1; i++)
+                                img.Fill(Shape.Capsule(cx + sd * 0.42f * r, cy - 0.2f * r + i * 0.06f * r, cx + sd * 0.9f * r, cy - 0.16f * r + i * 0.14f * r, 0.014f * r), Ink.WithAlpha(0.8f));
+                    break;
+                }
+                case Accessory.DevilHorns:
+                {
+                    var red = Rgba.FromHex("#D21F2B");
+                    Hoop(img, h, cx, cy, r, Rgba.FromHex("#3A2030"));
+                    for (int sd = -1; sd <= 1; sd += 2)
+                    {
+                        var horn = Shape.Smooth(Shape.Tapered(X(sd * 0.5f), Y(0.96f), R(0.17f), X(sd * 0.78f), Y(1.3f), R(0.085f)),
+                            Shape.Tapered(X(sd * 0.78f), Y(1.3f), R(0.085f), X(sd * 0.62f), Y(1.62f), R(0.015f)), R(0.05f));
+                        Piece(img, horn, red, r, 0.5f, 0.05f, false);
+                        // Anneaux de la corne et reflet.
+                        for (int i = 0; i < 2; i++)
+                            Detail(img, horn, Curve(X(sd * (0.3f + i * 0.1f)), Y(1.08f + i * 0.13f), X(sd * (0.5f + i * 0.1f)), Y(1.0f + i * 0.13f), X(sd * (0.72f + i * 0.08f)), Y(1.06f + i * 0.13f), R(0.014f), R(0.014f)), red.Shadow(0.6f).WithAlpha(0.7f));
+                        Detail(img, horn, Curve(X(sd * 0.5f - 0.07f), Y(1.12f), X(sd * 0.72f - 0.07f), Y(1.3f), X(sd * 0.66f - 0.04f), Y(1.5f), R(0.03f), R(0.008f)), Rgba.White.WithAlpha(0.45f), R(0.02f));
+                    }
+                    break;
+                }
+                case Accessory.Antennas:
+                {
+                    var metal = Rgba.FromHex("#C9D2E0");
+                    Hoop(img, h, cx, cy, r, Rgba.FromHex("#5A6080"));
+                    for (int sd = -1; sd <= 1; sd += 2)
+                    {
+                        // Tige souple plantée dans son embase, boule lumineuse au bout.
+                        var stem = Curve(X(sd * 0.34f), Y(1.04f), X(sd * 0.3f), Y(1.38f), X(sd * 0.58f), Y(1.5f), R(0.04f), R(0.032f));
+                        Piece(img, stem, metal, r, 0.3f, 0.045f, false);
+                        Piece(img, Shape.Oval(X(sd * 0.34f), Y(1.05f), R(0.1f), R(0.065f)), Rgba.FromHex("#5A6080"), r, 0.25f, 0.045f, false);
+                        var ball = Shape.Circle(X(sd * 0.61f), Y(1.52f), R(0.13f));
+                        Piece(img, ball, Gold, r, 0.35f, 0.05f, false);
+                        Detail(img, ball, Shape.Oval(X(sd * 0.61f - 0.045f), Y(1.565f), R(0.045f), R(0.03f), 25f), Rgba.White.WithAlpha(0.8f), R(0.015f));
+                    }
+                    break;
+                }
+                case Accessory.Unicorn:
+                {
+                    Hoop(img, h, cx, cy, r, Rgba.FromHex("#EADCF7"));
+                    // Corne torsadée et nacrée.
+                    var ivory = Rgba.FromHex("#FFE9A8");
+                    var horn = Shape.Tapered(cx, Y(1.04f), R(0.165f), X(0.1f), Y(1.8f), R(0.025f));
+                    Piece(img, horn, ivory, r, 0.6f, 0.05f, false);
+                    for (int i = 0; i < 5; i++)
+                    {
+                        float t = i / 5f, gy = 1.04f + 0.7f * (1f - (1f - t) * (1f - t) * 0.9f) - 0.07f, gw = 0.24f * (1f - t * 0.75f), gx = 0.1f * t;
+                        Detail(img, horn, Curve(X(gx - gw), Y(gy - 0.02f), X(gx), Y(gy - 0.05f), X(gx + gw), Y(gy + 0.1f), R(0.02f), R(0.02f)), Gold.Shadow(0.72f).WithAlpha(0.85f));
+                        Detail(img, horn, Curve(X(gx - gw), Y(gy + 0.025f), X(gx), Y(gy - 0.005f), X(gx + gw), Y(gy + 0.145f), R(0.012f), R(0.012f)), Rgba.White.WithAlpha(0.55f));
+                    }
+                    Detail(img, horn, Shape.Tapered(X(-0.06f), Y(1.08f), R(0.03f), X(0.06f), Y(1.62f), R(0.008f)), Rgba.White.WithAlpha(0.4f), R(0.02f));
+                    // Petites fleurs et feuilles au pied de la corne.
+                    foreach (var (fx, fy, fr, col, rot) in new[] { (-0.33f, 1.0f, 0.085f, "#FF8FB8", 0.3f), (0.33f, 1.0f, 0.085f, "#B79CFF", 1.1f), (0f, 0.93f, 0.07f, "#7FD6FF", 0.7f) })
+                    {
+                        if (fx != 0f) Piece(img, Shape.Oval(X(fx * 1.62f), Y(fy - 0.08f), R(0.11f), R(0.055f), fx > 0 ? -32f : 32f), Rgba.FromHex("#4CB944"), r, 0.2f, 0.04f, false);
+                        Shape petals = null;
+                        for (int p = 0; p < 5; p++)
+                        {
+                            double b = p * 2 * Math.PI / 5 + rot;
+                            var one = Shape.Circle(X(fx) + (float)Math.Cos(b) * R(fr), Y(fy) + (float)Math.Sin(b) * R(fr), R(fr * 0.82f));
+                            petals = petals == null ? one : Shape.Union(petals, one);
+                        }
+                        var petal = Rgba.FromHex(col);
+                        Piece(img, petals, petal, r, 0.3f, 0.04f, false);
+                        for (int p = 0; p < 5; p++)
+                        {
+                            double b = (p + 0.5) * 2 * Math.PI / 5 + rot;
+                            Detail(img, petals, Shape.Capsule(X(fx), Y(fy), X(fx) + (float)Math.Cos(b) * R(fr * 1.3f), Y(fy) + (float)Math.Sin(b) * R(fr * 1.3f), R(0.009f)), petal.Shadow(0.7f).WithAlpha(0.7f));
+                        }
+                        Piece(img, Shape.Circle(X(fx), Y(fy), R(fr * 0.55f)), Gold, r, 0.12f, 0.03f, false);
+                    }
+                    break;
+                }
+
+                // ------------------------------------------------------ Posés sur le dessus de la tête
+                case Accessory.Crown:
+                {
+                    // Couronne vue d'un peu au-dessus : bandeau courbe, cinq pointes à boule devant, l'arrière visible entre elles.
+                    float yb = bare ? 0.84f : 1.0f, rx = 0.6f, ry = 0.13f, hb = 0.2f, rx2 = 0.66f;
+                    float Mid(float x) => yb + hb - ry * (float)Math.Sqrt(Math.Max(0f, 1f - x * x / (rx2 * rx2)));
+                    float BackY(float x) => yb + hb + ry * (float)Math.Sqrt(Math.Max(0f, 1f - x * x / (rx2 * rx2)));
+                    HeadShadow(img, h, cx, cy, r, Shape.Oval(cx, Y(yb - 0.09f), R(rx + 0.04f), R(ry + 0.03f)), 0.32f);
+                    // Arrière : l'intérieur du cercle et ses pointes, dans l'ombre.
+                    Shape back = Shape.Oval(cx, Y(yb + hb), R(rx2), R(ry));
+                    foreach (var bxp in new[] { -0.52f, -0.19f, 0.19f, 0.52f })
+                        back = Shape.Union(back, Shape.Poly(X(bxp - 0.15f), Y(BackY(bxp - 0.15f) - 0.03f), X(bxp + 0.15f), Y(BackY(bxp + 0.15f) - 0.03f), X(bxp * 1.04f), Y(yb + hb + (Math.Abs(bxp) < 0.3f ? 0.44f : 0.36f))));
+                    Piece(img, back.Grow(R(0.015f)), Gold.Shadow(0.62f), r, 1.2f, 0.05f, false);
+                    // Devant : bandeau et pointes d'un seul tenant.
+                    var tips = new[] { (-0.75f, 0.5f), (-0.38f, 0.58f), (0f, 0.74f), (0.38f, 0.58f), (0.75f, 0.5f) };
+                    var pts = new System.Collections.Generic.List<float>();
+                    for (int i = 0; i <= 12; i++)
+                    {
+                        double t = (-90 + 180.0 * i / 12) * Math.PI / 180;
+                        pts.Add(X(rx * (float)Math.Sin(t))); pts.Add(Y(yb - ry * (float)Math.Cos(t)));
+                    }
+                    for (int i = tips.Length - 1; i >= 0; i--)
+                    {
+                        pts.Add(X(tips[i].Item1)); pts.Add(Y(yb + tips[i].Item2));
+                        if (i > 0) { float vx = (tips[i].Item1 + tips[i - 1].Item1) * 0.5f; pts.Add(X(vx)); pts.Add(Y(Mid(vx) + 0.03f)); }
+                    }
+                    var front = Shape.Poly(pts.ToArray()).Grow(R(0.02f));
+                    Toon.Part(img, front, Gold, sz * 0.8f, new Toon.Style { Outline = 0.05f / 1.6f, Shade = 0.14f, Soft = 0.1f, Rim = 0.04f, RimOpacity = 0.6f, Specular = false });
+                    // Liserés du bandeau, reflet de l'or.
+                    var bandTop = RingBand(cx, Y(yb + hb - 0.03f), R(rx2), R(ry), cx, Y(yb + hb + 0.015f), R(rx2), R(ry));
+                    var bandLow = RingBand(cx, Y(yb + 0.03f), R(rx), R(ry), cx, Y(yb + 0.075f), R(rx), R(ry));
+                    Detail(img, front, bandTop, Gold.Shadow(0.62f).WithAlpha(0.9f));
+                    Detail(img, front, bandLow, Gold.Shadow(0.62f).WithAlpha(0.9f));
+                    Detail(img, front, bandTop.Move(0, R(0.035f)), Gold.Light(1.5f).WithAlpha(0.7f));
+                    Detail(img, front, Shape.Box(X(-0.43f), Y(yb + 0.2f), R(0.045f), R(0.36f), R(0.04f), -6f), Rgba.White.WithAlpha(0.42f), R(0.03f));
+                    Detail(img, front, Shape.Box(X(-0.32f), Y(yb + 0.2f), R(0.015f), R(0.3f), R(0.015f), -6f), Rgba.White.WithAlpha(0.3f), R(0.02f));
+                    // Gemmes serties.
+                    float gy0 = yb + hb * 0.5f;
+                    var ruby = Shape.Oval(cx, Y(gy0 - ry + 0.005f), R(0.085f), R(0.095f));
+                    Piece(img, ruby, Accent, r, 0.22f, 0.04f, false);
+                    Detail(img, ruby, Shape.Oval(X(-0.025f), Y(gy0 - ry + 0.04f), R(0.03f), R(0.022f), 25f), Rgba.White.WithAlpha(0.85f));
+                    for (int sd = -1; sd <= 1; sd += 2)
+                    {
+                        float gx = sd * 0.37f, gyy = gy0 - ry * (float)Math.Sqrt(1f - gx * gx / (rx * rx)) + 0.01f;
+                        var gem = Shape.Circle(X(gx), Y(gyy), R(0.06f));
+                        Piece(img, gem, Blue, r, 0.16f, 0.035f, false);
+                        Detail(img, gem, Shape.Circle(X(gx - 0.02f), Y(gyy + 0.022f), R(0.018f)), Rgba.White.WithAlpha(0.85f));
+                    }
+                    // Boules d'or au bout des pointes.
+                    foreach (var (tx, th) in tips)
+                    {
+                        var ball = Shape.Circle(X(tx), Y(yb + th + 0.02f), R(0.065f));
+                        Piece(img, ball, Gold.Light(1.12f), r, 0.18f, 0.04f, false);
+                        Detail(img, ball, Shape.Circle(X(tx - 0.02f), Y(yb + th + 0.045f), R(0.02f)), Rgba.White.WithAlpha(0.8f));
+                    }
+                    break;
+                }
+                case Accessory.PartyHat:
+                {
+                    var c = tint ?? Blue;
+                    // Cône de carton vu d'un peu au-dessus : ouverture en ellipse sur la tête, bandes qui tournent autour.
+                    float bx0 = 0.02f, yb = bare ? 0.9f : 1.0f, rx = 0.62f, ry = 0.15f, ax = 0.14f, ay = yb + (bare ? 0.8f : 0.68f);
+                    Shape Ring(float t0, float t1) => RingBand(X(bx0 + (ax - bx0) * t0), Y(yb + (ay - yb) * t0), R(rx * (1f - t0)), R(ry * (1f - t0)),
+                        X(bx0 + (ax - bx0) * t1), Y(yb + (ay - yb) * t1), R(rx * (1f - t1)), R(ry * (1f - t1)));
+                    HeadShadow(img, h, cx, cy, r, Shape.Oval(X(bx0), Y(yb - 0.08f), R(rx + 0.05f), R(ry + 0.03f)), 0.32f);
+                    var cone = Ring(0f, 0.985f).Grow(R(0.02f));
+                    Toon.Part(img, cone, c, sz * 0.8f, new Toon.Style { Outline = 0.06f / 1.6f, Shade = 0.15f, Soft = 0.1f, Rim = 0.04f, RimOpacity = 0.5f, Specular = false });
+                    Detail(img, cone, Ring(0.22f, 0.37f), Gold);
+                    Detail(img, cone, Ring(0.53f, 0.66f), Gold);
+                    foreach (var (px, pt) in new[] { (-0.5f, 0.12f), (0f, 0.08f), (0.5f, 0.12f), (-0.3f, 0.45f), (0.35f, 0.45f), (0f, 0.76f) })
+                        Detail(img, cone, Shape.Circle(X(bx0 + (ax - bx0) * pt + px * rx * (1f - pt)), Y(yb + (ay - yb) * pt - ry * (1f - pt) * 0.6f), R(0.035f)), white.WithAlpha(0.95f));
+                    Relight(img, cone, r, 0.9f);
+                    // Bord roulé et pompon.
+                    Piece(img, Ring(-0.035f, 0.065f).Grow(R(0.012f)), Gold.Light(1.1f), r, 0.3f, 0.045f, false);
+                    Fluff(img, X(ax), Y(ay + 0.03f), R(0.115f), Accent, sz * 0.3f, new Toon.Style { Outline = 0.045f / 0.6f, Shade = 0.15f, Soft = 0.1f, Rim = 0.04f, Specular = false }, 7);
+                    break;
+                }
+                case Accessory.Halo:
+                {
+                    // Anneau de lumière : creux (on voit au travers), l'arrière plus sombre, la lueur autour du tube seulement.
+                    const float yh = 1.5f;
+                    var outer = Shape.Oval(cx, Y(yh), R(0.64f), R(0.2f));
+                    var hole = Shape.Oval(cx, Y(yh + 0.012f), R(0.46f), R(0.1f));
+                    var ring = Shape.Subtract(outer, hole);
+                    var glow = new Raster(img.Width, img.Height);
+                    glow.Fill(ring.Grow(R(0.05f)), Rgba.FromHex("#FFE27A").WithAlpha(0.6f));
+                    glow.Blur((int)R(0.06f) + 1, 2);
+                    glow.Erase(hole.Grow(-R(0.03f)), R(0.03f));
+                    img.Composite(glow);
+                    img.Fill(Shape.Subtract(outer.Grow(R(0.04f)), hole), Rgba.FromHex("#C07A12"));
+                    img.Fill(ring, Gold);
+                    var upper = Shape.HalfPlane(0, -1, -Y(yh + 0.02f));
+                    Detail(img, ring, upper, Gold.Shade(0.8f), R(0.05f));
+                    Detail(img, ring, Shape.Intersect(Edge(hole, R(0.014f)), upper), Rgba.FromHex("#C07A12").WithAlpha(0.9f));
+                    var core = Edge(Shape.Oval(cx, Y(yh + 0.006f), R(0.55f), R(0.15f)), R(0.022f));
+                    Detail(img, ring, Shape.Subtract(core, upper), Rgba.FromHex("#FFF8D0"), R(0.012f));
+                    Detail(img, ring, Shape.Intersect(core, upper), Rgba.FromHex("#FFF8D0").WithAlpha(0.55f), R(0.012f));
+                    img.Fill(Sparkle(X(0.52f), Y(yh + 0.2f), R(0.07f)), Rgba.White);
+                    break;
+                }
+                case Accessory.Clover:
+                {
+                    // Chanceux : un trèfle à quatre feuilles en cœur, piqué au-dessus de la tempe gauche.
+                    float tx = X(-0.39f), ty = Y(0.92f), L = R(0.24f);
+                    var green = Rgba.FromHex("#52B788");
+                    const double turn = 215 * Math.PI / 180;
+                    Piece(img, Curve(tx, ty, tx - R(0.12f), ty - R(0.03f), tx - R(0.27f), ty - R(0.22f), R(0.036f), R(0.028f)), Rgba.FromHex("#2D6A4F"), r, 0.3f, 0.045f, false);
+                    for (int i = 0; i < 4; i++)
+                    {
+                        double a = turn + Math.PI / 4 + i * Math.PI / 2;
+                        float ox = tx + (float)Math.Cos(a) * L * 0.1f, oy = ty + (float)Math.Sin(a) * L * 0.1f;
+                        Shape Lobe(double b) => Shape.Tapered(ox, oy, L * 0.06f, tx + (float)Math.Cos(b) * L * 0.62f, ty + (float)Math.Sin(b) * L * 0.62f, L * 0.33f);
+                        var leaf = Shape.Union(Lobe(a - 0.42), Lobe(a + 0.42));
+                        Piece(img, leaf, green, r, 0.35f, 0.045f, false);
+                        Detail(img, leaf, Shape.Tapered(ox, oy, L * 0.045f, tx + (float)Math.Cos(a) * L * 0.6f, ty + (float)Math.Sin(a) * L * 0.6f, L * 0.012f), Rgba.FromHex("#B7E4C7").WithAlpha(0.9f));
+                    }
+                    break;
+                }
+
+                // ------------------------------------------------------ Casque audio, casque d'astronaute
+                case Accessory.Headphones:
+                {
+                    var c = tint ?? Accent;
+                    var shell = Rgba.FromHex("#4A4D68");
+                    // Arceau passé par-dessus les cheveux (il les écrase un peu), ou posé sur le crâne nu.
+                    float top = bare ? 1.15f : 1.4f, side = bare ? 1.12f : 1.2f, th = 0.14f;
+                    var upper = Shape.HalfPlane(0, -1, -Y(0.2f));
+                    float corner = bare ? 1.0f : 0.8f;
+                    var inner = Shape.Box(cx, Y(0.1f), R(side - th), R(top - 0.1f - th), R(corner - th));
+                    var band = Shape.Intersect(Shape.Subtract(Shape.Box(cx, Y(0.1f), R(side), R(top - 0.1f), R(corner)), inner), upper);
+                    HeadShadow(img, h, cx, cy, r, band.Move(0, -R(0.08f)), 0.3f);
+                    Toon.Part(img, band, shell, sz, new Toon.Style { Outline = acc.Outline, Shade = 0.05f, Soft = 0.05f, Rim = 0.02f, RimOpacity = 0.6f, Specular = false });
+                    // Coussin du dessus, à la couleur du casque.
+                    var pad = Shape.Intersect(band, Shape.Box(cx, Y(top), R(0.46f), R(0.5f), R(0.1f)));
+                    Detail(img, band, pad, c);
+                    Detail(img, pad, inner.Grow(R(0.045f)), c.Shadow(0.7f).WithAlpha(0.6f), R(0.02f));
+                    Detail(img, band, Edge(Shape.Box(cx, Y(top), R(0.46f), R(0.5f), R(0.1f)), R(0.012f)), Ink.WithAlpha(0.7f));
+                    for (int sd = -1; sd <= 1; sd += 2)
+                    {
+                        // Coussinet sombre contre l'oreille, coque et pastille de couleur.
+                        Piece(img, Shape.Box(X(sd * 1.0f), Y(-0.02f), R(0.12f), R(0.3f), R(0.11f)), Rgba.FromHex("#2E3047"), r, 0.5f, 0.05f, false);
+                        var cup = Shape.Box(X(sd * 1.15f), Y(-0.02f), R(0.15f), R(0.35f), R(0.14f));
+                        Piece(img, cup, shell, r, 0.7f, 0.05f, false);
+                        var plate = Shape.Box(X(sd * 1.18f), Y(-0.02f), R(0.07f), R(0.22f), R(0.07f));
+                        Detail(img, cup, plate.Grow(R(0.02f)), Ink.WithAlpha(0.6f));
+                        Detail(img, cup, plate, c);
+                        Detail(img, cup, Shape.Box(X(sd * 1.18f - 0.02f), Y(0.07f), R(0.018f), R(0.09f), R(0.018f)), Rgba.White.WithAlpha(0.5f));
+                    }
+                    break;
+                }
+                case Accessory.Astronaut:
+                {
+                    // Bulle de verre qui enferme toute la tête (les cheveux sont coupés par HairCut), col de scaphandre, antenne.
+                    var glass = Shape.Circle(cx, Y(AstroY), R(AstroR));
+                    var steel = Rgba.FromHex("#E8EEF7");
+                    var dark = Rgba.FromHex("#3A4666");
+                    bool icon = HatShadowOff;
+                    // Antenne, plantée sur le cerclage.
+                    Piece(img, Shape.Capsule(X(0.9f), Y(AstroY + 1.15f), X(1.1f), Y(AstroY + 1.4f), R(0.03f)), Rgba.FromHex("#AAB4C3"), r, 0.3f, 0.045f, false);
+                    Piece(img, Shape.Circle(X(1.13f), Y(AstroY + 1.44f), R(0.075f)), Accent, r, 0.2f, 0.045f, true);
+                    // Verre : presque invisible au centre (le visage garde ses couleurs), bleuté vers le bord.
+                    float gx = cx, gyc = Y(AstroY), gr = R(AstroR);
+                    var c0 = Rgba.FromHex("#D6EEFF"); var c1 = Rgba.FromHex("#5FA8FF");
+                    img.Fill(glass, Paint.Custom((x, y) =>
+                    {
+                        float t = Math.Min(1f, (float)Math.Sqrt((x - gx) * (x - gx) + (y - gyc) * (y - gyc)) / gr), t4 = t * t * t * t;
+                        return Rgba.Lerp(c0, c1, t4).WithAlpha(icon ? 0.5f + 0.4f * t4 : 0.02f + 0.5f * t4 * t4);
+                    }));
+                    Detail(img, glass, Shape.Arc(cx, Y(AstroY), R(AstroR - 0.2f), 108f, 150f, R(0.1f)), Rgba.White.WithAlpha(0.85f));
+                    Detail(img, glass, Shape.Arc(cx, Y(AstroY), R(AstroR - 0.2f), 157f, 167f, R(0.085f)), Rgba.White.WithAlpha(0.75f));
+                    Detail(img, glass, Shape.Arc(cx, Y(AstroY), R(AstroR - 0.15f), 296f, 328f, R(0.05f)), Rgba.White.WithAlpha(0.35f));
+                    // Cerclage.
+                    var hoop = Shape.Subtract(glass.Grow(R(0.075f)), glass);
+                    img.Fill(Shape.Subtract(glass.Grow(R(0.13f)), glass.Grow(-R(0.045f))), dark);
+                    img.Fill(hoop, steel);
+                    Detail(img, hoop, glass.Move(-R(0.05f), R(0.07f)).Grow(R(0.04f)).Not(), steel.Shadow(0.72f), R(0.03f));
+                    // Col annelé du scaphandre : il ferme la bulle sur le cou.
+                    var metal = Rgba.FromHex("#B8C2D3");
+                    var wall = Shape.Union(RingBand(cx, Y(-1.27f), R(1.0f), R(0.15f), cx, Y(-1.13f), R(1.0f), R(0.15f)), Shape.Oval(cx, Y(-1.13f), R(1.0f), R(0.15f)));
+                    Toon.Part(img, wall, metal.Shade(0.86f), sz, new Toon.Style { Outline = acc.Outline, Shade = 0.04f, Soft = 0.04f, Rim = 0f, Specular = false });
+                    var lip = Shape.Oval(cx, Y(-1.13f), R(1.0f), R(0.15f));
+                    Detail(img, wall, lip, steel);
+                    Detail(img, wall, Edge(lip, R(0.012f)), dark.WithAlpha(0.8f));
+                    Detail(img, wall, Shape.Oval(cx, Y(-1.12f), R(0.84f), R(0.09f)), metal.Shade(0.8f), R(0.02f));
+                    // Cannelures, rivets et voyant du col.
+                    foreach (var gxv in new[] { -0.78f, -0.4f, 0.4f, 0.78f })
+                    {
+                        float gyv = -1.2f - 0.15f * (float)Math.Sqrt(1f - gxv * gxv);
+                        Detail(img, wall, Shape.Circle(X(gxv), Y(gyv), R(0.04f)), dark.WithAlpha(0.85f));
+                        Detail(img, wall, Shape.Circle(X(gxv - 0.008f), Y(gyv + 0.008f), R(0.022f)), steel);
+                    }
+                    Piece(img, Shape.Circle(cx, Y(-1.35f), R(0.05f)), Rgba.FromHex("#3DDC97"), r, 0.12f, 0.035f, false);
                     break;
                 }
                 default:

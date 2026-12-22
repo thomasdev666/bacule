@@ -41,7 +41,7 @@ namespace Bascule.Core
             var hair = Rgba.FromHex(h.HairColor);
             var skin = Rgba.FromHex(h.Skin);
             float sz = r * 2f;
-            var cut = HairCut(h.Accessory, cx, cy, r);
+            var cut = HairCut(h, cx, cy, r);
 
             switch (h.Hair)
             {
@@ -69,8 +69,6 @@ namespace Bascule.Core
                     break;
             }
             if (cut != null) img.Erase(cut.Grow(-0.075f * r));
-            if (h.Accessory == Accessory.Headphones)
-                Toon.Part(img, Shape.Arc(cx, cy + 0.08f * r, 1.12f * r, 5f, 175f, 0.16f * r), Ink.Light(1.6f), sz, Line(0.02f, 0.1f));
 
             // Oreilles.
             for (int s = -1; s <= 1; s += 2)
@@ -621,7 +619,7 @@ namespace Bascule.Core
             Shape Cap(float drop = 0f) =>
                 Shape.Smooth(Shape.Ellipse(cx, cy + (0.9f - drop) * r, 1.04f * r, 0.42f * r), Shape.Box(cx, cy + (1.02f - drop) * r, 0.88f * r, 0.24f * r, 0.22f * r), 0.2f * r);
 
-            var cut = HairCut(h.Accessory, cx, cy, r);
+            var cut = HairCut(h, cx, cy, r);
             void Fringe(Shape s) => HairPart(img, s, hair, sz, hairStyle, cut);
 
             if (part != 2)
@@ -671,7 +669,7 @@ namespace Bascule.Core
                     break;
                 }
                 case HairStyle.Curly:
-                    if (cut != null) { Fringe(CurlRow(cx, cy, r)); break; }
+                    if (HairUnderHat(h)) { Fringe(CurlRow(cx, cy, r)); break; }
                     Fringe(Shape.Union(Shape.Intersect(Puff(cx, cy + 0.82f * r, 0.95f * r, 11, 0.24f * r), Shape.HalfPlane(0, -1, -(cy + 0.8f * r))), CurlRow(cx, cy, r)));
                     break;
                 case HairStyle.Curls:
@@ -708,7 +706,7 @@ namespace Bascule.Core
                     break;
                 }
                 case HairStyle.Afro:
-                    if (cut != null) { Fringe(CurlRow(cx, cy, r)); break; }
+                    if (HairUnderHat(h)) { Fringe(CurlRow(cx, cy, r)); break; }
                     Fringe(Shape.Union(Shape.Intersect(Puff(cx, cy + 0.86f * r, 0.92f * r, 10, 0.22f * r), Shape.HalfPlane(0, -1, -(cy + 0.8f * r))), CurlRow(cx, cy, r)));
                     break;
                 case HairStyle.Cascade:
@@ -773,23 +771,6 @@ namespace Bascule.Core
             if (DrawEyewear(img, which, cx, cy, r)) return;
             switch (which)
             {
-                case Accessory.Clover:
-                {
-                    // Chanceux : un trèfle à quatre feuilles piqué dans les cheveux, au-dessus de l'oreille gauche.
-                    float tx = cx - 0.62f * r, ty = cy + 0.86f * r, lr = 0.17f * r;
-                    var green = Rgba.FromHex("#52B788");
-                    Toon.Part(img, Shape.Capsule(tx, ty, tx - 0.12f * r, ty - 0.34f * r, 0.035f * r), Rgba.FromHex("#2D6A4F"), sz * 0.2f, acc);
-                    for (int i = 0; i < 4; i++)
-                    {
-                        double a = Math.PI / 4 + i * Math.PI / 2;
-                        float lx = tx + (float)Math.Cos(a) * lr * 0.95f, ly = ty + (float)Math.Sin(a) * lr * 0.95f;
-                        var leaf = Shape.Smooth(Shape.Circle(lx + (float)Math.Cos(a + 0.6) * lr * 0.35f, ly + (float)Math.Sin(a + 0.6) * lr * 0.35f, lr * 0.62f),
-                            Shape.Circle(lx + (float)Math.Cos(a - 0.6) * lr * 0.35f, ly + (float)Math.Sin(a - 0.6) * lr * 0.35f, lr * 0.62f), lr * 0.2f);
-                        Toon.Part(img, leaf, green, sz * 0.25f, acc);
-                    }
-                    img.Fill(Shape.Circle(tx, ty, lr * 0.28f), Rgba.FromHex("#95D5B2"));
-                    break;
-                }
                 case Accessory.StarGlasses:
                 {
                     // Superstar : lunettes en étoile, monture rose, verres violet nuit, un éclat sur chaque verre.
@@ -810,68 +791,20 @@ namespace Bascule.Core
                         Shape.Poly(sx - k, sy, sx, sy + k * 0.24f, sx + k, sy, sx, sy - k * 0.24f)), Rgba.FromHex("#FFD60A"), 1f);
                     break;
                 }
-                case Accessory.Crown:
-                {
-                    var crown = Shape.Poly(cx - 0.62f * r, cy + 0.8f * r, cx + 0.62f * r, cy + 0.8f * r, cx + 0.7f * r, cy + 1.42f * r, cx + 0.35f * r, cy + 1.12f * r,
-                        cx, cy + 1.5f * r, cx - 0.35f * r, cy + 1.12f * r, cx - 0.7f * r, cy + 1.42f * r);
-                    Toon.Part(img, crown, Gold, sz, acc);
-                    Toon.Part(img, Shape.Circle(cx, cy + 0.98f * r, 0.1f * r), Accent, sz * 0.2f, acc);
-                    Toon.Part(img, Shape.Circle(cx - 0.4f * r, cy + 0.95f * r, 0.07f * r), Blue, sz * 0.15f, acc);
-                    Toon.Part(img, Shape.Circle(cx + 0.4f * r, cy + 0.95f * r, 0.07f * r), Blue, sz * 0.15f, acc);
-                    break;
-                }
                 case Accessory.Bow:
                 {
-                    float bx = cx + 0.62f * r, by = cy + 0.95f * r;
+                    // Sur un crâne nu, le nœud se rapproche pour rester posé sur la tête.
+                    float bx = cx + (BareSkull(h.Hair) ? 0.47f : 0.62f) * r, by = cy + (BareSkull(h.Hair) ? 0.9f : 0.95f) * r;
                     var bow = Shape.Union(Shape.Poly(bx, by, bx - 0.38f * r, by + 0.22f * r, bx - 0.38f * r, by - 0.22f * r).Grow(0.04f * r),
                         Shape.Poly(bx, by, bx + 0.38f * r, by + 0.22f * r, bx + 0.38f * r, by - 0.22f * r).Grow(0.04f * r));
                     Toon.Part(img, bow, (tint ?? Pink), sz * 0.6f, acc);
                     Toon.Part(img, Shape.Circle(bx, by, 0.1f * r), (tint ?? Pink).Shade(0.85f), sz * 0.2f, acc);
                     break;
                 }
-                case Accessory.Halo:
-                {
-                    var halo = Shape.Subtract(Shape.Ellipse(cx, cy + 1.36f * r, 0.66f * r, 0.2f * r), Shape.Ellipse(cx, cy + 1.36f * r, 0.5f * r, 0.1f * r));
-                    var glow = new Raster(img.Width, img.Height);
-                    glow.Fill(halo.Grow(0.08f * r), Gold.WithAlpha(0.7f));
-                    glow.Blur((int)(0.06f * r) + 1, 2);
-                    img.Composite(glow);
-                    Toon.Part(img, halo, Gold, sz * 0.6f, acc);
-                    break;
-                }
-                case Accessory.Headphones:
-                    for (int s = -1; s <= 1; s += 2)
-                    {
-                        Toon.Part(img, Shape.Box(cx + s * 1.04f * r, cy, 0.18f * r, 0.3f * r, 0.16f * r), Ink.Light(1.6f), sz * 0.5f, acc);
-                        Toon.Part(img, Shape.Box(cx + s * 1.0f * r, cy, 0.09f * r, 0.2f * r, 0.08f * r), (tint ?? Accent), sz * 0.2f, acc);
-                    }
-                    break;
-                case Accessory.Antennas:
-                    for (int s = -1; s <= 1; s += 2)
-                    {
-                        Toon.Part(img, Shape.Tapered(cx + s * 0.32f * r, cy + 0.85f * r, 0.06f * r, cx + s * 0.6f * r, cy + 1.42f * r, 0.035f * r), Rgba.FromHex(h.Skin).Shade(0.8f), sz * 0.3f, acc);
-                        Toon.Part(img, Shape.Circle(cx + s * 0.62f * r, cy + 1.48f * r, 0.13f * r), Gold, sz * 0.3f, acc);
-                    }
-                    break;
-                case Accessory.CatEars:
-                {
-                    var fur = h.Hair == HairStyle.None ? Rgba.FromHex("#3B3B4F") : hair;
-                    for (int sd = -1; sd <= 1; sd += 2)
-                    {
-                        float bx = cx + sd * 0.6f * r, by = cy + 0.82f * r;
-                        var ear = Shape.Poly(bx - sd * 0.32f * r, by - 0.05f * r, bx + sd * 0.34f * r, by - 0.12f * r, bx + sd * 0.16f * r, by + 0.72f * r).Grow(0.05f * r);
-                        Toon.Part(img, ear, fur, sz * 0.5f, acc);
-                        img.FillClipped(ear, Shape.Poly(bx - sd * 0.12f * r, by + 0.02f * r, bx + sd * 0.2f * r, by - 0.02f * r, bx + sd * 0.12f * r, by + 0.48f * r), Pink.Light(1.15f), 2f);
-                    }
-                    // Moustaches de chat.
-                    for (int sd = -1; sd <= 1; sd += 2)
-                        for (int k = -1; k <= 1; k++)
-                            img.Fill(Shape.Capsule(cx + sd * 0.42f * r, cy - 0.2f * r + k * 0.06f * r, cx + sd * 0.9f * r, cy - 0.16f * r + k * 0.14f * r, 0.012f * r), Ink.WithAlpha(0.8f));
-                    break;
-                }
                 case Accessory.Flower:
                 {
-                    float fx = cx + 0.62f * r, fy = cy + 0.92f * r;
+                    // Sur un crâne nu, la fleur se rapproche pour rester posée sur la tête.
+                    float fx = cx + (BareSkull(h.Hair) ? 0.47f : 0.62f) * r, fy = cy + (BareSkull(h.Hair) ? 0.86f : 0.92f) * r;
                     var petal = Rgba.FromHex("#FF8FB8");
                     for (int i = 0; i < 6; i++)
                     {
@@ -882,41 +815,6 @@ namespace Bascule.Core
                     Toon.Part(img, Shape.Ellipse(fx - 0.36f * r, fy - 0.12f * r, 0.16f * r, 0.07f * r, 30f), Rgba.FromHex("#4CB944"), sz * 0.2f, acc);
                     break;
                 }
-                case Accessory.PartyHat:
-                {
-                    float tx = cx + 0.12f * r, ty = cy + 1.66f * r;
-                    var cone = Shape.Poly(cx - 0.42f * r, cy + 0.82f * r, cx + 0.5f * r, cy + 0.86f * r, tx, ty).Grow(0.03f * r);
-                    Toon.Part(img, cone, (tint ?? Blue), sz, acc);
-                    for (int i = 0; i < 3; i++)
-                        img.FillClipped(cone, Shape.Capsule(cx - 0.6f * r, cy + (0.9f + i * 0.3f) * r, cx + 0.7f * r, cy + (1.12f + i * 0.3f) * r, 0.06f * r), Gold, 1f);
-                    Toon.Part(img, Puff(tx, ty, 0.12f * r, 7, 0.04f * r), Accent, sz * 0.2f, acc);
-                    break;
-                }
-                case Accessory.Astronaut:
-                {
-                    var glass = Shape.Circle(cx, cy + 0.08f * r, 1.32f * r);
-                    img.Fill(glass, Paint.Radial(Rgba.FromHex("#BFE6FF").WithAlpha(0.18f), cx - 0.4f * r, cy + 0.6f * r, Rgba.FromHex("#7FB8FF").WithAlpha(0.3f), 1.4f * r));
-                    img.Fill(Shape.Subtract(glass.Grow(0.07f * r), glass), Rgba.FromHex("#E8EEF7"));
-                    img.Fill(Shape.Subtract(glass.Grow(0.09f * r), glass.Grow(0.06f * r)), Ink.WithAlpha(0.6f));
-                    img.Fill(Shape.Arc(cx, cy + 0.08f * r, 1.12f * r, 110f, 150f, 0.1f * r), Rgba.White.WithAlpha(0.75f));
-                    img.Fill(Shape.Arc(cx, cy + 0.08f * r, 1.12f * r, 158f, 168f, 0.08f * r), Rgba.White.WithAlpha(0.6f));
-                    break;
-                }
-                case Accessory.Unicorn:
-                {
-                    var horn = Shape.Tapered(cx, cy + 0.9f * r, 0.17f * r, cx + 0.12f * r, cy + 1.78f * r, 0.02f * r);
-                    Toon.Part(img, horn, Gold.Light(1.1f), sz * 0.6f, acc);
-                    for (int i = 0; i < 4; i++)
-                        img.FillClipped(horn, Shape.Capsule(cx - 0.3f * r, cy + (0.95f + i * 0.2f) * r, cx + 0.3f * r, cy + (1.08f + i * 0.2f) * r, 0.02f * r), Gold.Shade(0.8f), 1f);
-                    foreach (var (fx, fy, c) in new[] { (-0.55f, 0.92f, "#FF8FB8"), (-0.28f, 1.02f, "#9B5DE5"), (0.34f, 1.0f, "#3A86FF") })
-                        Toon.Part(img, Shape.Circle(cx + fx * r, cy + fy * r, 0.12f * r), Rgba.FromHex(c), sz * 0.15f, acc);
-                    break;
-                }
-                case Accessory.DevilHorns:
-                    for (int sd = -1; sd <= 1; sd += 2)
-                        Toon.Part(img, Shape.Smooth(Shape.Tapered(cx + sd * 0.52f * r, cy + 0.82f * r, 0.17f * r, cx + sd * 0.8f * r, cy + 1.25f * r, 0.08f * r),
-                            Shape.Tapered(cx + sd * 0.8f * r, cy + 1.25f * r, 0.08f * r, cx + sd * 0.66f * r, cy + 1.55f * r, 0.015f * r), 0.04f * r), Rgba.FromHex("#C1121F"), sz * 0.4f, acc);
-                    break;
                 default:
                     DrawAccessoryExtra(img, h, which, cx, cy, r, hair, tint, acc);
                     break;

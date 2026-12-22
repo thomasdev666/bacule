@@ -39,6 +39,11 @@ var hairs = new[] { HairStyle.Short, HairStyle.Afro, HairStyle.Long, HairStyle.Q
 for (int i = 0; i < hats.Length; i++) { var v = hats[i]; var hs = hairs[i % hairs.Length]; var hs2 = hairs[(i + 3) % hairs.Length];
   Add("H" + i.ToString("00") + "a_" + v + "_" + hs, h => { h.Accessory = v; h.Hair = hs; });
   Add("H" + i.ToString("00") + "b_" + v + "_" + hs2, h => { h.Accessory = v; h.Hair = hs2; h.HairColor = "#1B1B24"; h.HatColor = Accessories.Tintable(v) ? "#2E9E5B" : null; }); }
+// Pièces posées sur la tête (casque audio, bulle, couronne…) sur les coiffures volumineuses.
+{ var tops = new[] { Accessory.Headphones, Accessory.Astronaut, Accessory.Crown, Accessory.PartyHat, Accessory.CatEars, Accessory.Unicorn };
+  var bigs = new[] { HairStyle.Afro, HairStyle.Curly, HairStyle.SpaceBuns, HairStyle.Ponytail, HairStyle.Quiff, HairStyle.Mohawk };
+  for (int i = 0; i < tops.Length; i++) for (int j = 0; j < bigs.Length; j++) { var v = tops[i]; var hs = bigs[j]; int c = j;
+    Add("K" + i + j + "_" + v + "_" + hs, h => { h.Accessory = v; h.Hair = hs; h.HairColor = new[] { "#1B1B24", "#C8551E", "#F25CA2", "#6B3E26", "#F4C430", "#2E9E5B" }[c]; }); } }
 // Tous les chapeaux du catalogue, portés : cheveux courts, cheveux longs, sans cheveux.
 { int wi = 0;
 foreach (var item in AvatarCatalog.All)
