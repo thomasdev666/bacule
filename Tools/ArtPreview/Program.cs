@@ -246,21 +246,8 @@ static class BasileExport
             Png.Save(MascotArtist.Standing(AvatarCatalog.ToHead(mine), pose, 120f, Expr(pose)), Path.Combine(dir, "emote_" + pose + ".png")));
     }
 
-    // Visage de chaque emote : comme MascotFigure.ExpressionOf (Runtime/UI/HeadRevealScreen.cs).
-    static Expression Expr(EmotePose e)
-    {
-        switch (e)
-        {
-            case EmotePose.Victory: return Expression.Happy;
-            case EmotePose.Standing: return Expression.Calm;
-            case EmotePose.Relaxed: return Expression.Smirk;
-            case EmotePose.Wave: return Expression.Grin;
-            case EmotePose.Strong: return Expression.Effort;
-            case EmotePose.Crossed: return Expression.Smirk;
-            case EmotePose.Shrug: return Expression.Tongue;
-            default: return Expression.Grin;
-        }
-    }
+    // Visage de chaque emote : celui du jeu.
+    static Expression Expr(EmotePose e) => MascotArtist.EmoteFace(e);
 }
 
 static class Png

@@ -21,7 +21,8 @@ namespace Bascule.UI
         readonly Image _shadow, _torso, _back, _face, _front, _brow, _acc, _cushion, _plank;
         readonly HeadDef _head;
         Image _shorts;
-        readonly Image[] _thigh = new Image[2], _shin = new Image[2], _shoe = new Image[2], _upper = new Image[2], _fore = new Image[2], _hand = new Image[2], _handOpen = new Image[2];
+        readonly Image[] _thigh = new Image[2], _shin = new Image[2], _shoe = new Image[2], _upper = new Image[2], _fore = new Image[2], _hand = new Image[2], _handOpen = new Image[2], _handOpenLine = new Image[2];
+        readonly string[] _handKey = { "handOpen", "handOpen" };
         // Traits du corps d'un seul tenant : chaque trait est une image sœur posée AVANT les pièces de son groupe dans la
         // hiérarchie (donc dessinée dessous), recalée sur sa pièce après chaque pose.
         readonly List<(Image fill, Image line)> _lines = new List<(Image, Image)>();
@@ -86,9 +87,9 @@ namespace Bascule.UI
             }
             var handL = Lines("hand", 2);
             for (int i = 0; i < 2; i++) _hand[i] = Part(P("hand"), "Main");
-            // Main ouverte des emotes (saluer, hausser les épaules) : elle remplace le poing, au même endroit.
+            // Main des emotes (ouverte, V, à plat, demi-cœur : voir ShowHand) : elle remplace le poing, au même endroit.
             var openL = Lines("handOpen", 2);
-            for (int i = 0; i < 2; i++) { _handOpen[i] = Part(P("handOpen"), "MainOuverte"); _handOpen[i].enabled = false; }
+            for (int i = 0; i < 2; i++) { _handOpen[i] = Part(P("handOpen"), "MainOuverte"); _handOpen[i].enabled = false; _handOpenLine[i] = openL[i]; }
             for (int i = 0; i < 2; i++)
             {
                 _lines.Add((_thigh[i], thighL[i])); _lines.Add((_shin[i], shinL[i])); _lines.Add((_shoe[i], shoeL[i]));
@@ -157,19 +158,41 @@ namespace Bascule.UI
         }
 
         /// <summary>Visage de chaque emote (celui des maquettes).</summary>
-        public static Expression ExpressionOf(EmotePose e)
+        public static Expression ExpressionOf(EmotePose e) => MascotArtist.EmoteFace(e);
+
+        /// <summary>
+        /// Main d'une emote : le poing, ou une main dessinée pour l'emote (posée sur la même image, qui change de dessin). Si
+        /// ce corps n'a pas cette main (images d'une version plus ancienne), on garde le poing.
+        /// </summary>
+        void ShowHand(int i, string key, Vector2 at, float angle)
         {
-            switch (e)
+            bool special = key != "hand";
+            if (special && _handKey[i] != key)
             {
-                case EmotePose.Victory: return Expression.Happy;
-                case EmotePose.Standing: return Expression.Calm;
-                case EmotePose.Relaxed: return Expression.Smirk;
-                case EmotePose.Wave: return Expression.Grin;
-                case EmotePose.Strong: return Expression.Effort;
-                case EmotePose.Crossed: return Expression.Smirk;
-                case EmotePose.Shrug: return Expression.Tongue;
-                default: return Expression.Grin;
+                var parts = _art.MascotParts(_head.BodyKey);
+                if (parts.TryGetValue(key, out var s) && s != null)
+                {
+                    parts.TryGetValue(key + MascotArtist.LineSuffix, out var line);
+                    Swap(_handOpen[i], s);
+                    Swap(_handOpenLine[i], line);
+                    _handKey[i] = key;
+                }
+                else special = false;
             }
+            special = special && _handOpen[i].sprite != null;
+            _hand[i].enabled = !special && _hand[i].sprite != null;
+            _handOpen[i].enabled = special;
+            At(_hand[i], at, angle);
+            At(_handOpen[i], at, angle);
+        }
+
+        /// <summary>Change le dessin d'une pièce : pivot et taille suivent.</summary>
+        void Swap(Image img, Sprite s)
+        {
+            img.sprite = s;
+            if (s == null) return;
+            img.rectTransform.pivot = new Vector2(s.pivot.x / s.rect.width, s.pivot.y / s.rect.height);
+            img.rectTransform.sizeDelta = s.rect.size / s.pixelsPerUnit * _u;
         }
 
         /// <summary>
@@ -182,13 +205,17 @@ namespace Bascule.UI
             _plank.enabled = false;
             _cushion.enabled = false;
             float breathe = 0.025f + 0.02f * Mathf.Sin(time * 2.4f);
-            float lift = -breathe;
+            // Emotes du passe de saison : la pose est décrite une seule fois, dans Core (MascotArtist.BodyOf et ArmOf).
+            bool posed = MascotArtist.IsPosed(e);
+            var body = posed ? MascotArtist.BodyOf(e, time) : new MascotArtist.EmoteBody { Chest = 1f };
+            float lift = -breathe + body.Lift;
+            float ankleX = body.AnkleX > 0f ? body.AnkleX : RestAnkleX;
             for (int i = 0; i < 2; i++)
             {
                 int side = i == 0 ? -1 : 1;
                 var hip = new Vector2(side * MascotRig.HipX, MascotRig.HipY + lift);
                 // Debout : jambes presque tendues, pieds sous les hanches.
-                var ankle = new Vector2(side * RestAnkleX, MascotRig.AnkleY);
+                var ankle = new Vector2(side * ankleX, MascotRig.AnkleY);
                 MascotRig.TwoBone(hip.x, hip.y, ankle.x, ankle.y, MascotRig.Thigh * RestLeg, MascotRig.Shin * RestLeg, side, out float kx, out float ky);
                 var knee = new Vector2(kx, ky);
                 Bone(_thigh[i], hip, knee, RestLeg);
@@ -198,13 +225,26 @@ namespace Bascule.UI
             float shrug = e == EmotePose.Shrug ? 0.08f + 0.04f * Mathf.Sin(time * 3f) : 0f;
             At(_shorts, new Vector2(0, MascotRig.ShortsY + lift * 0.8f), 0f);
             At(_torso, new Vector2(0, MascotRig.TorsoY + lift), 0f);
-            float tilt = e == EmotePose.Shrug ? 6f * Mathf.Sin(time * 1.5f) : e == EmotePose.Relaxed ? -4f : 0f;
-            var headPos = new Vector2(0, MascotRig.HeadY + lift + shrug * 0.5f);
+            _torso.rectTransform.localScale = new Vector3(body.Chest, 1f, 1f);
+            float tilt = e == EmotePose.Shrug ? 6f * Mathf.Sin(time * 1.5f) : e == EmotePose.Relaxed ? -4f : body.Tilt;
+            var headPos = new Vector2(body.HeadX, MascotRig.HeadY + body.HeadY + lift + shrug * 0.5f);
             At(_back, headPos, tilt); At(_face, headPos, tilt); At(_front, headPos, tilt); At(_brow, headPos, tilt); At(_acc, headPos, tilt);
             for (int i = 0; i < 2; i++)
             {
                 int side = i == 0 ? -1 : 1;
                 var shoulder = new Vector2(side * MascotRig.ShoulderX, MascotRig.ShoulderY + lift + shrug);
+                if (posed)
+                {
+                    var arm = MascotArtist.ArmOf(e, side, time);
+                    var wrist = new Vector2(arm.X, arm.Y + lift);
+                    MascotArtist.ElbowOf(arm, shoulder.x, shoulder.y, wrist.x, wrist.y, RestArm, out float jx, out float jy);
+                    var joint = new Vector2(jx, jy);
+                    Bone(_upper[i], shoulder, joint, arm.UpperOr(RestArm));
+                    Bone(_fore[i], joint, wrist, arm.ForeOr(RestArm));
+                    float along = arm.FixedAngle ? 0f : Mathf.Atan2(wrist.y - jy, wrist.x - jx) * Mathf.Rad2Deg - 90f;
+                    ShowHand(i, arm.Hand, wrist, along + side * arm.HandAngle);
+                    continue;
+                }
                 Vector2 hand; bool down = false;
                 // Positions des mains reprises des maquettes (Tools/maquettes_da/corps.py), relatives à l'épaule.
                 var hanging = shoulder + new Vector2(side * 0.08f, -1.57f);
@@ -223,12 +263,8 @@ namespace Bascule.UI
                 Bone(_fore[i], elbow, hand, RestArm);
                 var d = hand - elbow;
                 // Même main et même angle que les aperçus (MascotArtist.Standing) : ouverte pour saluer et hausser les épaules.
-                bool open = MascotArtist.OpenHand(e, side) && _handOpen[i].sprite != null;
                 float handAngle = MascotArtist.HandAngle(e, side, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
-                _hand[i].enabled = !open && _hand[i].sprite != null;
-                _handOpen[i].enabled = open;
-                At(_hand[i], hand, handAngle);
-                At(_handOpen[i], hand, handAngle);
+                ShowHand(i, MascotArtist.OpenHand(e, side) ? "handOpen" : "hand", hand, handAngle);
             }
             var sh = _shadow.rectTransform;
             sh.anchoredPosition = new Vector2(0, 0.05f * _u);
@@ -266,6 +302,7 @@ namespace Bascule.UI
             }
             At(_shorts, new Vector2(0, MascotRig.ShortsY + lift * 0.8f), 0f);
             At(_torso, new Vector2(0, MascotRig.TorsoY + lift), 0f);
+            _torso.rectTransform.localScale = Vector3.one;
             float tilt = Mathf.Clamp(plankAngle * 0.15f, -6f, 6f);
             var headPos = new Vector2(0, MascotRig.HeadY + lift);
             At(_back, headPos, tilt); At(_face, headPos, tilt); At(_front, headPos, tilt); At(_brow, headPos, tilt); At(_acc, headPos, tilt);

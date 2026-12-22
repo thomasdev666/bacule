@@ -137,7 +137,7 @@ foreach (var item in AvatarCatalog.All)
     if (it.Tab == AvatarTab.Top) jobs.Add(("V_top_" + it.Value.ToString("00") + "_" + it.NameFr.Replace(' ', '-'), () => { var a = new AvatarState { top = it.Value, topColor = (it.Value * 5 + 1) % 11, bottom = it.Value % 4, bottomColor = (it.Value * 3) % 7, shoe = it.Value % 5, shoeColor = it.Value % 7 }; return MascotArtist.Standing(AvatarCatalog.ToHead(a), EmotePose.Standing, 120f, Expression.Grin); }));
     if (it.Tab == AvatarTab.Bottom) for (int c = 0; c < 3; c++) { int col = new[] { 1, 4, 6 }[c]; jobs.Add(("V_bas_" + it.Value + "_" + it.NameFr.Replace(' ', '-') + "_c" + col, () => { var a = new AvatarState { top = 0, topColor = 2, bottom = it.Value, bottomColor = col, shoe = c, shoeColor = 0 }; return MascotArtist.Standing(AvatarCatalog.ToHead(a), c == 1 ? EmotePose.Relaxed : EmotePose.Standing, 120f, Expression.Calm); })); }
     if (it.Tab == AvatarTab.Shoes) for (int c = 0; c < 3; c++) { int col = new[] { 0, 3, 5 }[c]; int bot = c; jobs.Add(("V_chaussure_" + it.Value + "_" + it.NameFr.Replace(' ', '-') + "_bas" + bot, () => { var a = new AvatarState { top = 3, topColor = 1, bottom = bot, bottomColor = 4, shoe = it.Value, shoeColor = col }; return MascotArtist.Standing(AvatarCatalog.ToHead(a), EmotePose.Standing, 120f, Expression.Calm); })); }
-    if (it.Tab == AvatarTab.Emote) jobs.Add(("V_emote_" + it.Value + "_" + it.NameFr.Replace(' ', '-'), () => { var a = new AvatarState { top = 7, topColor = 3, bottom = 2, bottomColor = 5, shoe = 1, shoeColor = 2, hair = (int)HairStyle.Quiff, beard = (int)Accessory.Goatee }; return MascotArtist.Standing(AvatarCatalog.ToHead(a), (EmotePose)it.Value, 120f, Expression.Grin); }));
+    if (it.Tab == AvatarTab.Emote) jobs.Add(("V_emote_" + it.Value + "_" + it.NameFr.Replace(' ', '-'), () => { var a = new AvatarState { top = 7, topColor = 3, bottom = 2, bottomColor = 5, shoe = 1, shoeColor = 2, hair = (int)HairStyle.Quiff, beard = (int)Accessory.Goatee }; return MascotArtist.Standing(AvatarCatalog.ToHead(a), (EmotePose)it.Value, 120f, MascotArtist.EmoteFace((EmotePose)it.Value)); }));
 }
 // Combinaisons : chapeau + lunettes + barbe + coiffure + forme de visage (est-ce que tout va ensemble ?).
 {
@@ -161,7 +161,7 @@ foreach (var item in AvatarCatalog.All)
 // Zoom sur le short et les chaussettes (unité 220).
 for (int z = 0; z < 4; z++) { int zz = z; jobs.Add(("Z_short_" + zz, () => { var a = new AvatarState { top = new[] { 0, 3, 5, 9 }[zz], topColor = new[] { 2, 5, 0, 8 }[zz], bottom = 0, bottomColor = new[] { 4, 1, 6, 2 }[zz], shoe = zz, shoeColor = new[] { 1, 0, 3, 5 }[zz], skin = new[] { 1, 3, 0, 4 }[zz] }; return MascotArtist.Standing(AvatarCatalog.ToHead(a), zz == 3 ? EmotePose.Relaxed : EmotePose.Standing, 220f, Expression.Grin); })); }
 // Pièces du corps seules (contrôle) : P_<pièce>, pour une tenue en short et une en pantalon.
-foreach (var pk in new[] { "thigh", "thigh_trim", "shin", "shin_line", "shoe", "shoe_line", "shorts", "hand", "handOpen", "handOpen_line", "torso" })
+foreach (var pk in new[] { "thigh", "thigh_trim", "shin", "shin_line", "shoe", "shoe_line", "shorts", "hand", "handOpen", "handOpen_line", "handPeace", "handFlat", "handHeart", "torso" })
     for (int v = 0; v < 3; v++)
     {
         string key = pk; int vv = v;
