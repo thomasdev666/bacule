@@ -144,7 +144,8 @@ namespace Bascule.Core.Tests
 
             // La preuve par le dessin : pour chaque coiffure, deux chapeaux de même coupe donnent le même fond et les mêmes cheveux.
             const int n = 48;
-            foreach (var hair in new[] { HairStyle.None, HairStyle.Buzz, HairStyle.Mohawk, HairStyle.Short, HairStyle.Afro })
+            // Toutes les coiffures : une image partagée à tort montrerait les cheveux d'un autre chapeau.
+            foreach (HairStyle hair in System.Enum.GetValues(typeof(HairStyle)))
             {
                 var first = new Dictionary<string, (Accessory hat, Raster back, Raster front)>();
                 foreach (Accessory hat in System.Enum.GetValues(typeof(Accessory)))
@@ -158,6 +159,22 @@ namespace Bascule.Core.Tests
                     if (!first.TryGetValue(key, out var f)) { first[key] = (hat, back, front); continue; }
                     Assert.IsTrue(SamePixels(f.back, back), $"fond différent : {f.hat} et {hat}, coiffure {hair}");
                     Assert.IsTrue(SamePixels(f.front, front), $"cheveux différents : {f.hat} et {hat}, coiffure {hair}");
+                }
+            }
+
+            // Lunettes et couleur du chapeau : elles ne sont pas dans la clé du fond ni des cheveux, donc elles ne doivent
+            // rien y dessiner, quelles que soient la coiffure et les lunettes.
+            foreach (HairStyle hair in System.Enum.GetValues(typeof(HairStyle)))
+            {
+                var plain = AvatarCatalog.ToHead(new AvatarState { hair = (int)hair, accessory = (int)Accessory.Cap });
+                Raster back0 = HeadArtist.Back(plain, n), front0 = HeadArtist.Front(plain, n, 1);
+                foreach (Accessory eye in System.Enum.GetValues(typeof(Accessory)))
+                {
+                    var st = new AvatarState { hair = (int)hair, accessory = (int)Accessory.Cap, eyewear = (int)eye, hatColor = 3 };
+                    var h = AvatarCatalog.ToHead(st);
+                    if (h.LayerKey != plain.LayerKey || h.HairKey != plain.HairKey) continue; // clé différente : image à part
+                    Assert.IsTrue(SamePixels(back0, HeadArtist.Back(h, n)), $"fond différent avec {eye}, coiffure {hair}");
+                    Assert.IsTrue(SamePixels(front0, HeadArtist.Front(h, n, 1)), $"cheveux différents avec {eye}, coiffure {hair}");
                 }
             }
         }
