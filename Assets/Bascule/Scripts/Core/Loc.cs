@@ -153,6 +153,7 @@ namespace Bascule.Core
             ["pass_locked_title"] = new[] { "Lot Premium", "Premium reward" },
             ["pass_locked_body"] = new[] { "Ce lot fait partie de la voie Premium. Le passe s'achète une seule fois pour toute la saison : il ouvre les 30 lots Premium, y compris ceux des paliers que tu as déjà atteints. Que du style : aucun avantage en partie.", "This reward is on the Premium track. The pass is a one-time purchase for the whole season: it opens all 30 Premium rewards, including those of tiers you already reached. Style only: no gameplay advantage." },
             ["pass_buy"] = new[] { "Débloquer", "Unlock" },
+            ["pass_see"] = new[] { "Voir le passe", "See the pass" },
             ["pass_thanks"] = new[] { "Passe Premium activé !", "Premium Pass activated!" },
             ["pass_thanks_sub"] = new[] { "Tes lots Premium sont prêts.", "Your Premium rewards are ready." },
             ["p_pass"] = new[] { "Passe Premium", "Premium Pass" },

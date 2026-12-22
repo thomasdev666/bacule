@@ -880,6 +880,13 @@ namespace Bascule
                     () => { done?.Invoke(); ShowShop("objet_" + it.Key); }, Loc.Get("later"), done);
                 return;
             }
+            if (it.Unlock == ItemUnlock.Season || it.Unlock == ItemUnlock.Pass)
+            {
+                // Pièce du passe de saison : on peut aller voir le parcours (les deux voies y sont côte à côte).
+                _confirm.Ask(name, AvatarScreen.Condition(it, false), pic, Loc.Get("pass_see"),
+                    () => { done?.Invoke(); ShowSeason(); }, Loc.Get("later"), done);
+                return;
+            }
             _confirm.Ask(name, AvatarScreen.Condition(it, false), pic, Loc.Get("pseudo_ok"), done, null, null);
         }
 
