@@ -195,23 +195,69 @@ namespace Bascule
             }
         }
 
-        /// <summary>Le 128 devient une montgolfière qui s'envole.</summary>
+        /// <summary>
+        /// Le 128 devient une montgolfière qui s'envole. Elle se gonfle d'un coup, le brûleur rugit, puis elle monte en se
+        /// balançant : la nacelle suit avec un temps de retard, la flamme repart par bouffées et des étincelles tombent derrière.
+        /// </summary>
         public void Balloon(Vector2 pos)
         {
+            const float H = ArtCache.BalloonHeight;
             var root = new GameObject("Montgolfiere");
             root.transform.SetParent(transform, false);
             root.transform.position = pos;
-            SpriteUtil.Make("Ballon", root.transform, _art.Balloon, Color.white, Layers.Effects + 1).transform.localPosition = new Vector3(0, 0.5f, 0);
-            var label = new GameObject("128");
-            label.transform.SetParent(root.transform, false);
-            label.transform.localPosition = new Vector3(0, 0.85f, 0);
-            var tm = label.AddComponent<TextMesh>();
-            tm.font = _font; tm.text = "128"; tm.fontSize = 96; tm.characterSize = 0.05f;
-            tm.anchor = TextAnchor.MiddleCenter; tm.color = Color.white;
-            var mr = label.GetComponent<MeshRenderer>();
-            if (_font != null) mr.sharedMaterial = _font.material;
-            mr.sortingOrder = Layers.Effects + 2;
-            root.AddComponent<BalloonFlight>();
+            // Le fond de la nacelle part de l'endroit où était le poids.
+            var body = new GameObject("Corps").transform;
+            body.SetParent(root.transform, false);
+            body.localPosition = new Vector3(0, H * 0.44f, 0);
+
+            var glow = SpriteUtil.Make("Lueur", body, _art.SoftDisc, new Color(1f, 0.9f, 0.6f, 0f), Layers.Effects);
+            glow.transform.localPosition = new Vector3(0, H * 0.14f, 0);
+            glow.transform.localScale = Vector3.one * 5.2f;
+
+            // La nacelle pend au col de l'enveloppe : elle tourne autour de ce point.
+            float throat = (BalloonArtist.ThroatY - 0.5f) * H, burner = (BalloonArtist.BurnerY - 0.5f) * H;
+            var hang = new GameObject("Suspente").transform;
+            hang.SetParent(body, false);
+            hang.localPosition = new Vector3(0, throat, 0);
+            SpriteUtil.Make("Nacelle", hang, _art.BalloonBasket, Color.white, Layers.Effects + 1).transform.localPosition = new Vector3(0, -throat, 0);
+            var fire = new GameObject("Bruleur").transform;
+            fire.SetParent(hang, false);
+            fire.localPosition = new Vector3(0, burner - throat, 0);
+            SpriteUtil.Make("Flamme", fire, _art.BalloonFlame, Color.white, Layers.Effects + 2).transform.localPosition = new Vector3(0, -burner, 0);
+            var env = SpriteUtil.Make("Enveloppe", body, _art.BalloonEnvelope, Color.white, Layers.Effects + 3);
+
+            // « 128 » brodé sur l'enveloppe, avec son ombre pour rester lisible sur les fuseaux.
+            for (int k = 0; k < 2; k++)
+            {
+                var label = new GameObject(k == 0 ? "128 ombre" : "128");
+                label.transform.SetParent(env.transform, false);
+                label.transform.localPosition = new Vector3(k == 0 ? 0.03f : 0f, H * 0.27f - (k == 0 ? 0.04f : 0f), 0);
+                var tm = label.AddComponent<TextMesh>();
+                tm.font = _font; tm.text = "128"; tm.fontSize = 110; tm.characterSize = 0.052f;
+                tm.anchor = TextAnchor.MiddleCenter; tm.color = k == 0 ? new Color(0.23f, 0.14f, 0.25f, 0.85f) : Color.white;
+                var mr = label.GetComponent<MeshRenderer>();
+                if (_font != null) mr.sharedMaterial = _font.material;
+                mr.sortingOrder = Layers.Effects + 4 + k;
+            }
+
+            // Bouffée de fumée au gonflage.
+            int puffs = ReducedMotion ? 3 : Lighter(9);
+            for (int i = 0; i < puffs; i++)
+            {
+                float a = i / (float)puffs * Mathf.PI * 2f;
+                var p = Spawn("Bouffee", _art.Puff, new Color(1f, 1f, 1f, 0.9f), Layers.Effects, pos + new Vector2(Mathf.Cos(a) * 0.3f, 0.2f), Quaternion.identity, Random.Range(0.4f, 0.7f));
+                if (p == null) break;
+                p.Init(new Vector2(Mathf.Cos(a) * Random.Range(2f, 3.6f), Random.Range(0.4f, 1.6f)), 0.7f, -1.2f, 0f, true, 1.9f);
+            }
+            root.AddComponent<BalloonFlight>().Init(this, body, hang, fire, env, glow, ReducedMotion);
+        }
+
+        /// <summary>Étincelle dorée qui tombe de la nacelle pendant l'envol.</summary>
+        void BalloonSpark(Vector3 at)
+        {
+            var gold = Random.value < 0.5f ? new Color(1f, 0.85f, 0.35f) : Color.white;
+            var p = Spawn("Etincelle", _art.Spark, gold, Layers.Effects, at + new Vector3(Random.Range(-0.25f, 0.25f), 0, 0), Quaternion.Euler(0, 0, Random.Range(0, 90f)), Random.Range(0.22f, 0.42f));
+            p?.Init(new Vector2(Random.Range(-0.6f, 0.6f), Random.Range(-1.2f, 0.2f)), Random.Range(0.6f, 1f), -3f, Random.Range(-240f, 240f), false, 0.3f);
         }
 
         public void Shake(float amount)
@@ -334,21 +380,75 @@ namespace Bascule
 
         sealed class BalloonFlight : MonoBehaviour
         {
-            float _t;
+            const float Inflate = 0.5f, Hover = 0.65f;
+            Effects _owner;
+            Transform _body, _hang, _fire;
+            SpriteRenderer _env, _glow;
+            bool _calm;
+            float _t, _flame, _sparkIn;
             Vector3 _start;
 
-            void Start() { _start = transform.position; }
+            public void Init(Effects owner, Transform body, Transform hang, Transform fire, SpriteRenderer env, SpriteRenderer glow, bool calm)
+            {
+                _owner = owner; _body = body; _hang = hang; _fire = fire; _env = env; _glow = glow; _calm = calm;
+                _start = transform.position;
+                transform.localScale = new Vector3(0.2f, 0.1f, 1);
+            }
+
+            // Dépasse la taille finale puis revient : l'enveloppe « claque » en se gonflant.
+            static float Back(float k) { k -= 1f; return 1f + k * k * (2.7f * k + 1.7f); }
 
             void Update()
             {
-                _t += Time.deltaTime;
-                float y = _start.y + _t * _t * 1.8f + _t * 1.2f;
-                float x = _start.x + Mathf.Sin(_t * 2.4f) * 0.4f;
+                float dt = Time.deltaTime;
+                _t += dt;
+                float u = Mathf.Max(0f, _t - Inflate - Hover);      // temps d'envol
+                // 1. Gonflage : large d'abord, haute ensuite.
+                float g = Mathf.Clamp01(_t / Inflate);
+                float sx = Mathf.LerpUnclamped(0.2f, 1f, Back(Mathf.Clamp01(g * 1.25f)));
+                float sy = Mathf.LerpUnclamped(0.1f, 1f, Back(g));
+                // Elle rapetisse un peu en s'éloignant dans le ciel.
+                float far = Mathf.Lerp(1f, 0.78f, Mathf.Clamp01(u / 3.2f));
+                transform.localScale = new Vector3(sx * far, sy * far, 1);
+
+                // 2. Elle tire sur ses amarres, puis 3. monte de plus en plus vite en se balançant.
+                float bob = _t > Inflate ? Mathf.Sin((_t - Inflate) * 7f) * 0.06f * Mathf.Clamp01(1f - u) : 0f;
+                float sway = _calm ? 0f : Mathf.Clamp01(u * 0.9f);
+                float y = _start.y + Mathf.Clamp01((_t - Inflate) / Hover) * 0.25f + bob + u * u * 1.25f + u * 0.5f;
+                float x = _start.x + Mathf.Sin(u * 1.9f) * 0.5f * sway;
                 transform.position = new Vector3(x, y, 0);
-                transform.rotation = Quaternion.Euler(0, 0, Mathf.Sin(_t * 2.4f + 0.6f) * 8f);
-                float s = Mathf.Min(1f, _t * 4f);
-                transform.localScale = new Vector3(s, s, 1);
-                if (_t > 4f) Destroy(gameObject);
+                transform.rotation = Quaternion.Euler(0, 0, -Mathf.Cos(u * 1.9f) * 6f * sway);
+                // La nacelle suit avec un temps de retard, comme un pendule.
+                _hang.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(u * 1.9f - 1.1f) * 11f * sway + Mathf.Sin(_t * 9f) * 2f * Mathf.Clamp01(1f - u));
+
+                // Brûleur : un long rugissement au départ, puis des bouffées.
+                bool roar = _t > Inflate * 0.6f && (u < 0.5f || Mathf.Repeat(u, 1.3f) < 0.5f);
+                _flame = Mathf.MoveTowards(_flame, roar ? 1f : 0.25f, dt * 6f);
+                float flick = _calm ? 1f : 1f + 0.16f * Mathf.Sin(_t * 43f) + 0.08f * Mathf.Sin(_t * 71f);
+                _fire.localScale = new Vector3(Mathf.Lerp(0.7f, 1.35f, _flame) * (2f - flick), Mathf.Lerp(0.5f, 1.9f, _flame) * flick, 1);
+                var gc = _glow.color; gc.a = 0.24f * _flame * g; _glow.color = gc;
+                _env.color = Color.Lerp(Color.white, new Color(1f, 0.95f, 0.82f), _flame * 0.6f);
+
+                // Traînée d'étincelles sous la nacelle.
+                if (!_calm && u > 0f)
+                {
+                    _sparkIn -= dt;
+                    if (_sparkIn <= 0f)
+                    {
+                        _sparkIn = 0.07f;
+                        _owner.BalloonSpark(_hang.position + _hang.TransformVector(new Vector3(0, -1.2f, 0)));
+                    }
+                }
+                // Sortie : elle s'efface une fois loin au-dessus de l'écran.
+                float gone = Mathf.Clamp01((u - 3.4f) / 0.6f);
+                if (gone > 0f)
+                {
+                    foreach (var r in GetComponentsInChildren<Renderer>())
+                    {
+                        if (r is SpriteRenderer sr && sr != _glow) { var c = sr.color; c.a = 1f - gone; sr.color = c; }
+                    }
+                }
+                if (u > 4f) Destroy(gameObject);
             }
         }
     }

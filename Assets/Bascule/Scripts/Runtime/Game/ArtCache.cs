@@ -29,6 +29,11 @@ namespace Bascule
         public Sprite Sweat { get; private set; }
         public Sprite Confetti { get; private set; }
         public Sprite Balloon { get; private set; }
+        /// <summary>Hauteur en unités du monde de la montgolfière du 128 (ses trois images partagent ce cadre).</summary>
+        public const float BalloonHeight = 3.6f;
+        public Sprite BalloonEnvelope { get; private set; }
+        public Sprite BalloonBasket { get; private set; }
+        public Sprite BalloonFlame { get; private set; }
         public Sprite Pixel { get; private set; }
 
         // Interface
@@ -100,6 +105,10 @@ namespace Bascule
             Sweat = Cached("sweat", () => ShapeArtist.SweatDrop(64), 64 / 0.22f, Vector4.zero);
             Confetti = Cached("confetti", () => ShapeArtist.Confetti(32), 32 / 0.18f, Vector4.zero);
             Balloon = Cached("balloon", () => ShapeArtist.Balloon(256, WeightCatalog.Color(128)), 256 / 2.8f, Vector4.zero);
+            float bppu = ArtCatalog.BalloonSize / BalloonHeight;
+            BalloonEnvelope = Cached("balloon_env", () => BalloonArtist.Draw(ArtCatalog.BalloonSize, WeightCatalog.Color(128), BalloonArtist.Piece.Envelope), bppu, Vector4.zero);
+            BalloonBasket = Cached("balloon_basket", () => BalloonArtist.Draw(ArtCatalog.BalloonSize, WeightCatalog.Color(128), BalloonArtist.Piece.Basket), bppu, Vector4.zero);
+            BalloonFlame = Cached("balloon_flame", () => BalloonArtist.Draw(ArtCatalog.BalloonSize, WeightCatalog.Color(128), BalloonArtist.Piece.Flame), bppu, Vector4.zero);
             var px = new Raster(4, 4); px.Fill(Rgba.White);
             Pixel = ToSprite(px, 4, Vector4.zero);
 
@@ -808,7 +817,7 @@ namespace Bascule
         /// <summary>
         /// À augmenter à chaque modification des dessins (Core/*Art*.cs) : les images en cache sont alors redessinées.
         /// </summary>
-        public const int ArtVersion = 40;
+        public const int ArtVersion = 41;
 
         static string _cacheDir;
 

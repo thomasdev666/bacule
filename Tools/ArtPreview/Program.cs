@@ -191,6 +191,14 @@ static class BasileExport
         ("tenue", a => { a.skin = 5; a.hair = (int)HairStyle.SpaceBuns; a.hairColor = 6; a.eyes = (int)EyeShape.Sparkle; a.eyeColor = 7; a.brows = (int)BrowShape.Thin; a.browColor = 6;
             a.mark = (int)Accessory.Glitter; a.eyewear = (int)Accessory.HeartGlasses; a.top = 16; a.topColor = 7; a.bottom = (int)Bottom.Shorts; a.bottomColor = 8;
             a.shoe = (int)Shoe.Flats; a.shoeColor = 12; a.emote = (int)EmotePose.Victory; }),
+        // Trois Basile habillés avec les lots de la voie Premium (image du passe pour les stores).
+        ("passe1", a => { a.skin = 2; a.hair = (int)HairStyle.Quiff; a.hairColor = 2; a.accessory = (int)Accessory.IceCrown; a.eyewear = (int)Accessory.NeonShades;
+            a.top = 41; a.topColor = 5; a.bottom = (int)Bottom.Baggy; a.bottomColor = 6; a.shoe = (int)Shoe.Runners; a.shoeColor = 0; a.emote = (int)EmotePose.Hero; }),
+        ("passe2", a => { a.skin = 4; a.hair = (int)HairStyle.Short; a.hairColor = 1; a.accessory = (int)Accessory.DragonHood; a.mark = (int)Accessory.Lightning;
+            a.top = 45; a.bottom = (int)Bottom.Joggers; a.bottomColor = 4; a.shoe = (int)Shoe.RainBoots; a.shoeColor = 3; a.emote = (int)EmotePose.Dab; }),
+        ("passe3", a => { a.skin = 1; a.hair = (int)HairStyle.Wavy; a.hairColor = 5; a.accessory = (int)Accessory.Laurel; a.mark = (int)Accessory.StarFreckles;
+            a.eyes = (int)EyeShape.Sparkle; a.eyeColor = 2; a.top = 42; a.topColor = 10; a.bottom = (int)Bottom.Baggy; a.bottomColor = 2; a.shoe = (int)Shoe.Runners; a.shoeColor = 7;
+            a.emote = (int)EmotePose.Heart; }),
     };
 
     public static void Run(string outDir)

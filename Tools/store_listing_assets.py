@@ -99,18 +99,91 @@ purchase("bascule.coins.large", "6 000 pièces", coins("coins_6", 680))
 purchase("bascule.legends", "Pack Légendes", legends, theme=4)
 
 
-def season_pass(img):
-    """Passe Premium de la saison : ses lots les plus marquants (icônes exportées par ArtPreview « basile »)."""
-    def item(key):
-        return sp.load(f"basile/items/{key}.png")
-    for key, (x, y, w, r) in zip(("acc_IceCrown", "acc_DragonHood", "top_41", "acc_NeonShades", "acc_Knight"),
-                                 ((215, 265, 330, 8), (809, 275, 340, -8), (225, 610, 300, -6), (800, 625, 320, 6), (512, 430, 470, 0))):
-        put(img, item(key), x, y, w, rot=r)
-    put(img, sp.load("ui/icon_Crown.png"), 512, 150, 150)
+def season_pass():
+    """
+    Passe Premium de la saison : trois Basile habillés avec ses lots (ArtPreview « basile » : debout_passe1 à 3), un fond
+    violet et or, le nombre de lots exclusifs et un aperçu des pièces. Tout ce qui est montré se gagne dans le passe.
+    """
+    W = 1024
+    # Fond : nuit violette vers magenta, rayons dorés, lueur derrière le héros.
+    img = Image.new("RGBA", (W, W))
+    top, bot = (38, 22, 96), (136, 54, 196)
+    px = img.load()
+    for y in range(W):
+        k = y / (W - 1)
+        c = tuple(int(top[i] + (bot[i] - top[i]) * k) for i in range(3)) + (255,)
+        for x in range(W):
+            px[x, y] = c
+    side = int(W * 1.7)
+    r = sp.load("ui/rays.png").resize((side, side), Image.LANCZOS)
+    gold = Image.new("RGBA", r.size, (255, 205, 80, 0))
+    gold.putalpha(r.getchannel("A").point(lambda a: int(a * 0.5)))
+    img.alpha_composite(gold, ((W - side) // 2, 430 - side // 2))
+    glow = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    ImageDraw.Draw(glow).ellipse((212, 130, 812, 730), fill=(255, 226, 140, 170))
+    img.alpha_composite(glow.filter(ImageFilter.GaussianBlur(90)))
+    # Étoiles semées sur le fond.
+    star = sp.load("ui/icon_Star.png")
+    for x, y, w, a in ((90, 120, 46, 200), (930, 170, 60, 220), (160, 330, 30, 150), (880, 400, 34, 160), (60, 520, 38, 170), (960, 560, 28, 140), (300, 70, 26, 150), (720, 60, 32, 170)):
+        st = star.resize((w, w), Image.LANCZOS)
+        st.putalpha(st.getchannel("A").point(lambda v, a=a: v * a // 255))
+        img.alpha_composite(st, (x - w // 2, y - w // 2))
+
+    def basile(n, cx, foot, height, flip=False):
+        b = Image.open(os.path.join(ART, "basile", f"debout_passe{n}.png")).convert("RGBA")
+        b = b.crop(b.getbbox())
+        if flip:
+            b = b.transpose(Image.FLIP_LEFT_RIGHT)
+        k = height / b.height
+        b = b.resize((int(b.width * k), int(height)), Image.LANCZOS)
+        sh = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+        ImageDraw.Draw(sh).ellipse((cx - b.width * 0.36, foot - 22, cx + b.width * 0.36, foot + 22), fill=(20, 10, 50, 130))
+        img.alpha_composite(sh.filter(ImageFilter.GaussianBlur(10)))
+        img.alpha_composite(b, (int(cx - b.width / 2), int(foot - b.height)))
+
+    # Les deux compagnons en retrait, le héros (couronne de glace, lunettes néon) devant.
+    basile(2, 232, 700, 470)
+    basile(3, 778, 716, 420, flip=True)
+    basile(1, 512, 742, 590)
+
+    # Bandeau du haut : la saison.
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((352, 28, 672, 92), 32, fill=(255, 201, 60, 255), outline=(58, 36, 64, 255), width=6)
+    sp.title(img, "SAISON 1", (360, 30, 664, 90), 44, color=(58, 36, 64), outline=False, titre=True)
+
+    # Pastille « 24 lots exclusifs ».
+    d.ellipse((786, 40, 1006, 260), fill=(58, 36, 64, 255))
+    d.ellipse((796, 50, 996, 250), fill=(255, 79, 94, 255))
+    sp.title(img, "24", (806, 64, 986, 164), 104)
+    sp.title(img, "LOTS", (806, 158, 986, 198), 38)
+    sp.title(img, "EXCLUSIFS", (812, 194, 980, 230), 26)
+
+    # Rangée de lots : quelques pièces du passe dans leurs cases.
+    keys = ("acc_Knight", "acc_DragonHood", "top_45", "acc_NeonShades", "shoe_Runners", "acc_IceCrown")
+    cell, gap = 132, 14
+    x0 = (W - (cell * len(keys) + gap * (len(keys) - 1))) // 2
+    for i, key in enumerate(keys):
+        x = x0 + i * (cell + gap)
+        legend = i in (0, 1, 5)
+        d.rounded_rectangle((x, 760, x + cell, 760 + cell), 26, fill=(36, 24, 84, 255), outline=(255, 201, 60, 255) if legend else (150, 120, 230, 255), width=6)
+        path = os.path.join(ART, "basile", "items", key + ".png")
+        if os.path.exists(path):
+            it = Image.open(path).convert("RGBA")
+            it = it.crop(it.getbbox())
+            k = min((cell - 28) / it.width, (cell - 28) / it.height)
+            it = it.resize((int(it.width * k), int(it.height * k)), Image.LANCZOS)
+            img.alpha_composite(it, (x + (cell - it.width) // 2, 760 + (cell - it.height) // 2))
+    # Couronne et titre.
+    crown = sp.load("ui/icon_Crown.png").resize((84, 84), Image.LANCZOS)
+    tint = Image.new("RGBA", crown.size, (255, 201, 60, 255))
+    tint.putalpha(crown.getchannel("A"))
+    img.alpha_composite(tint, (150, 908))
+    sp.title(img, "PASSE PREMIUM", (240, 900, 900, 1000), 84, color=(255, 214, 92))
+    save(img, "achats", "bascule.pass.s1.png")
 
 
-if os.path.exists(os.path.join(ART, "basile", "items", "acc_Knight.png")):
-    purchase("bascule.pass.s1", "Passe Premium", season_pass, tint="Accent")
+if os.path.exists(os.path.join(ART, "basile", "debout_passe1.png")):
+    season_pass()
 
 
 # ============================================================================ Événements dans l'app

@@ -53,7 +53,13 @@ namespace Bascule.Core
             yield return new Job("sweat", () => ShapeArtist.SweatDrop(64));
             yield return new Job("confetti", () => ShapeArtist.Confetti(32));
             yield return new Job("balloon", () => ShapeArtist.Balloon(256, WeightCatalog.Color(128)));
+            // Montgolfière du 128 en trois images superposables (même cadre), animées séparément.
+            yield return new Job("balloon_env", () => BalloonArtist.Draw(BalloonSize, WeightCatalog.Color(128), BalloonArtist.Piece.Envelope));
+            yield return new Job("balloon_basket", () => BalloonArtist.Draw(BalloonSize, WeightCatalog.Color(128), BalloonArtist.Piece.Basket));
+            yield return new Job("balloon_flame", () => BalloonArtist.Draw(BalloonSize, WeightCatalog.Color(128), BalloonArtist.Piece.Flame));
         }
+
+        public const int BalloonSize = 512;
 
         /// <summary>Tailles des tas de pièces dessinés (1, 2, 3 ou 6 pièces).</summary>
         public static readonly int[] CoinPiles = { 1, 2, 3, 6 };

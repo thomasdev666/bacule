@@ -716,21 +716,7 @@ namespace Bascule.Core
         }
 
         /// <summary>Montgolfière dessinée pour le 128 qui s'envole.</summary>
-        public static Raster Balloon(int n, Rgba color)
-        {
-            var img = new Raster(n, n);
-            float cx = n * 0.5f;
-            var gold = Rgba.FromHex("#FFC93C");
-            var st = new Toon.Style { Outline = 0.025f, Shade = 0.22f, Soft = 0.15f, Rim = 0.04f, RimOpacity = 0.5f, Specular = true, SpecSize = 0.1f };
-            for (int s = -1; s <= 1; s += 2)
-                img.Fill(Shape.Capsule(cx + s * n * 0.13f, n * 0.2f, cx + s * n * 0.07f, n * 0.36f, n * 0.008f), HeadArtist.Ink);
-            Toon.Part(img, Shape.Box(cx, n * 0.15f, n * 0.13f, n * 0.08f, n * 0.03f), Rgba.FromHex("#B8743F"), n * 0.4f, st);
-            var envelope = Shape.Smooth(Shape.Circle(cx, n * 0.64f, n * 0.31f), Shape.Poly(cx - n * 0.17f, n * 0.55f, cx + n * 0.17f, n * 0.55f, cx + n * 0.08f, n * 0.34f, cx - n * 0.08f, n * 0.34f), n * 0.08f);
-            Toon.Part(img, envelope, color, n * 0.7f, st);
-            for (int i = -1; i <= 1; i++)
-                img.FillClipped(envelope, Shape.Ellipse(cx + i * n * 0.2f, n * 0.62f, n * 0.05f, n * 0.4f), gold.WithAlpha(0.8f), 2f);
-            return img;
-        }
+        public static Raster Balloon(int n, Rgba color) => BalloonArtist.Draw(n, color);
 
         /// <summary>Étoile d'éclat pour les fusions.</summary>
         public static Raster Spark(int n)

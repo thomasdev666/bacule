@@ -1,4 +1,7 @@
 balloon
+balloon_basket
+balloon_env
+balloon_flame
 brow_Calm_d
 brow_Effort_d
 brow_Grimace_d
