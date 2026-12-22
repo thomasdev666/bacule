@@ -606,6 +606,7 @@ namespace Bascule
         {
             foreach (var s in new UiScreen[] { _home, _hud, _gameOver, _collection, _avatar, _season, _leaderboard, _settings, _pause, _missions, _shop, _gift, _confirm, _daily, _welcome, _onboard, _friendPicker, _duelInvite, _wheelScreen, _questScreen, _eventScreen, _duelLobby, _duelResult, _league })
                 if (s != screen) s.Hide();
+            if (_lookDirty && screen != _avatar) { _lookDirty = false; ApplyMyLook(); }
             // Le HUD du duel accompagne le HUD de jeu, juste au-dessus de lui.
             if (screen == _hud && Duel != null && Duel.InMatch)
             {
@@ -770,8 +771,12 @@ namespace Bascule
             if (!AvatarCatalog.Owns(Profile, it)) return;
             AvatarCatalog.Wear(Profile.avatar, it);
             SaveProfile();
-            ApplyMyLook();
+            // Dans Mon Basile, le Basile de la partie est caché : on l'habille une seule fois, en quittant l'écran,
+            // au lieu de redessiner toutes ses expressions à chaque pièce essayée.
+            if (_current == _avatar) _lookDirty = true; else ApplyMyLook();
         }
+
+        bool _lookDirty;
 
         HeadDef _pendingLook;
         float _pendingLookSince;
@@ -784,7 +789,8 @@ namespace Bascule
         {
             var head = AvatarCatalog.MyHead(Profile);
             if (Art.LookReady(head)) { _pendingLook = null; Session.SetHead(head); return; }
-            Art.PrepareLook(head);
+            Art.DropBackground(); // le préchauffage de Mon Basile ne doit pas passer avant la tenue portée
+            Art.PrepareLook(head, true);
             if (_pendingLook == null) _pendingLookSince = Time.unscaledTime;
             _pendingLook = head;
         }

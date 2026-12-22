@@ -555,18 +555,111 @@ namespace Bascule
                 if (!only.HasValue) foreach (var e in AllExpressions) if (e != first) Add(e);
             }
             if (portrait) jobs.Add(new KeyValuePair<string, System.Func<Raster>>("portrait" + head.Id, () => HeadArtist.Portrait(head, PortraitSize)));
-            PrepareInBackground(jobs, true);
+            QueueImages(jobs, urgent);
             var groups = MascotArtist.GroupKeys(h.BodyKey);
             if (groups == null) PrepareBody(h.BodyKey, urgent);
             else foreach (var g in groups) PrepareBody(g, urgent);
         }
 
-        // Les corps se dessinent en arrière-plan sur trois fils au plus (le jeu garde les autres cœurs pour rester
-        // fluide). Le dernier demandé « en urgence » (la pièce que le joueur vient de toucher) passe devant les autres.
+        // ------------------------------------------------------------------ File des calques de tête
+        // Une seule file, deux fils au plus : ce que l'écran attend (« urgent ») passe toujours devant le préchauffage,
+        // et le préchauffage devenu inutile (le joueur a touché autre chose) s'annule avant d'être dessiné. Avant,
+        // chaque tenue lançait son propre fil : la pièce touchée attendait derrière des dizaines de dessins.
+        readonly List<KeyValuePair<string, System.Func<Raster>>> _imgUrgent = new List<KeyValuePair<string, System.Func<Raster>>>();
+        readonly List<KeyValuePair<string, System.Func<Raster>>> _imgBack = new List<KeyValuePair<string, System.Func<Raster>>>();
+        readonly HashSet<string> _imgBusy = new HashSet<string>();
+        readonly object _imgLock = new object();
+        int _imgWorkers;
+        const int ImgWorkers = 2;
+
+        void QueueImages(List<KeyValuePair<string, System.Func<Raster>>> jobs, bool urgent)
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            return; // pas de fils d'exécution sur le web : les images se dessinent à la demande
+#else
+            string dir = CacheDir;
+            int start = 0;
+            lock (_imgLock)
+            {
+                foreach (var it in jobs)
+                {
+                    if (Stored(it.Key)) continue;
+                    if (_imgBusy.Add(it.Key))
+                    {
+                        System.Threading.Interlocked.Increment(ref _pendingJobs);
+                        (urgent ? _imgUrgent : _imgBack).Add(it);
+                    }
+                    else if (urgent)
+                    {
+                        // Déjà en attente dans le préchauffage : elle passe devant.
+                        int i = _imgBack.FindIndex(x => x.Key == it.Key);
+                        if (i >= 0) { _imgUrgent.Add(_imgBack[i]); _imgBack.RemoveAt(i); }
+                    }
+                }
+                int waiting = _imgUrgent.Count + _imgBack.Count;
+                while (_imgWorkers < ImgWorkers && _imgWorkers + start < waiting) { _imgWorkers++; start++; }
+            }
+            for (int w = 0; w < start; w++)
+                System.Threading.Tasks.Task.Run(() =>
+                {
+                    while (true)
+                    {
+                        KeyValuePair<string, System.Func<Raster>> next;
+                        lock (_imgLock)
+                        {
+                            var list = _imgUrgent.Count > 0 ? _imgUrgent : _imgBack;
+                            if (list.Count == 0) { _imgWorkers--; return; }
+                            next = list[0];
+                            list.RemoveAt(0);
+                            // Le deuxième fil ne sert qu'à l'urgent : le préchauffage n'occupe qu'un cœur, la liste reste fluide.
+                            if (list == _imgBack && _imgWorkers > 1) { _imgBack.Insert(0, next); _imgWorkers--; return; }
+                        }
+                        try
+                        {
+                            string file = System.IO.Path.Combine(dir, next.Key + ".rgbz");
+                            if (!System.IO.File.Exists(file))
+                            {
+                                var r = next.Value();
+                                r.BleedEdges();
+                                WriteRaw(file, r.Width, r.Height, ToBytes(r));
+                            }
+                        }
+                        catch (System.Exception) { /* l'image sera dessinée à la demande */ }
+                        finally
+                        {
+                            lock (_imgLock) _imgBusy.Remove(next.Key);
+                            System.Threading.Interlocked.Decrement(ref _pendingJobs);
+                        }
+                    }
+                });
+#endif
+        }
+
+        /// <summary>
+        /// Oublie le préchauffage pas encore commencé (têtes et corps) : le joueur a touché autre chose, ces images ne
+        /// correspondent plus à sa tenue. Ce qui est « urgent » ou déjà en cours de dessin continue.
+        /// </summary>
+        public void DropBackground()
+        {
+            lock (_imgLock)
+            {
+                foreach (var it in _imgBack) { _imgBusy.Remove(it.Key); System.Threading.Interlocked.Decrement(ref _pendingJobs); }
+                _imgBack.Clear();
+            }
+            lock (_bodyLock)
+            {
+                foreach (var k in _bodyQueue) { _bodyBusy.Remove(k); System.Threading.Interlocked.Decrement(ref _pendingJobs); }
+                _bodyQueue.Clear();
+            }
+        }
+
+        // Les corps se dessinent en arrière-plan sur deux fils au plus (le jeu garde les autres cœurs pour rester
+        // fluide). Ceux demandés « en urgence » (la pièce que le joueur vient de toucher) passent devant les autres.
         readonly List<string> _bodyQueue = new List<string>();
+        readonly List<string> _bodyUrgent = new List<string>();
         readonly object _bodyLock = new object();
         int _bodyWorkers;
-        const int BodyWorkers = 3;
+        const int BodyWorkers = 2;
 
         void PrepareBody(string key, bool urgent = false)
         {
@@ -581,10 +674,10 @@ namespace Bascule
                 if (_bodyBusy.Add(key))
                 {
                     System.Threading.Interlocked.Increment(ref _pendingJobs);
-                    if (urgent) _bodyQueue.Add(key); else _bodyQueue.Insert(0, key);
+                    (urgent ? _bodyUrgent : _bodyQueue).Add(key);
                 }
-                else if (urgent && _bodyQueue.Remove(key)) _bodyQueue.Add(key);
-                if (_bodyWorkers >= BodyWorkers || _bodyQueue.Count == 0) return;
+                else if (urgent && _bodyQueue.Remove(key)) _bodyUrgent.Add(key);
+                if (_bodyWorkers >= BodyWorkers || _bodyQueue.Count + _bodyUrgent.Count == 0) return;
                 _bodyWorkers++;
             }
             System.Threading.Tasks.Task.Run(() =>
@@ -594,9 +687,12 @@ namespace Bascule
                     string next;
                     lock (_bodyLock)
                     {
-                        if (_bodyQueue.Count == 0) { _bodyWorkers--; return; }
-                        next = _bodyQueue[_bodyQueue.Count - 1];
-                        _bodyQueue.RemoveAt(_bodyQueue.Count - 1);
+                        var list = _bodyUrgent.Count > 0 ? _bodyUrgent : _bodyQueue;
+                        if (list.Count == 0) { _bodyWorkers--; return; }
+                        // Urgent : le dernier demandé d'abord (la pièce que l'on vient de toucher). Fond : dans l'ordre.
+                        int at = list == _bodyUrgent ? list.Count - 1 : 0;
+                        next = list[at];
+                        list.RemoveAt(at);
                     }
                     DrawBody(next, dir);
                 }

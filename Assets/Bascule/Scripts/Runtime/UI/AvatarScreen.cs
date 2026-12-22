@@ -331,6 +331,11 @@ namespace Bascule.UI
         /// </summary>
         void Prewarm()
         {
+            // Le préchauffage lancé pour la tenue d'avant ne sert plus : on l'oublie avant d'en demander un nouveau.
+            Art.DropBackground();
+            // La tenue portée, complète (toutes les expressions, le portrait) : prête pour l'accueil et la partie
+            // quand on quittera l'écran.
+            if (_preview == null) Art.PrepareLook(AvatarCatalog.MyHead(App.Profile));
             if (_tab == AvatarTab.Plank || _tab == AvatarTab.Emote) return;
             var colors = TabColors();
             if (colors != null) foreach (var it in colors) Warm(it);
@@ -455,7 +460,6 @@ namespace Bascule.UI
             var head = AvatarCatalog.ToHead(a);
             // Changement immédiat : les choix de l'onglet sont dessinés à l'avance (Prewarm) et le corps est en trois
             // morceaux, donc au pire un seul petit morceau reste à dessiner ici. Ni attente, ni rond qui tourne.
-            _loading.gameObject.SetActive(false);
             // Pas encore dessinée (pièce touchée juste après l'ouverture de l'onglet) : elle passe en tête de file, et
             // la tenue d'avant reste à l'écran jusque-là. Le jeu ne se fige jamais pour dessiner.
             var expression = StageExpression(a);
@@ -463,8 +467,11 @@ namespace Bascule.UI
             {
                 Art.PrepareLook(head, true, expression, false);
                 _figureWaiting = true;
+                // Un petit rond qui tourne si l'attente dépasse un instant : le toucher a bien été pris en compte.
+                _loading.gameObject.SetActive(_clock - _waitSince > 0.15f);
                 return;
             }
+            _loading.gameObject.SetActive(false);
             _figureWaiting = false;
             bool swap = _figure != null;
             if (_figure != null) UnityEngine.Object.Destroy(_figure.Root.gameObject);
