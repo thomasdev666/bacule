@@ -37,7 +37,7 @@ namespace Bascule
             public Transform Root;
             public readonly List<SpriteRenderer> Renderers = new List<SpriteRenderer>();
             public readonly List<SpriteRenderer> Clouds = new List<SpriteRenderer>();
-            public SpriteRenderer Stars;
+            public SpriteRenderer Stars, Sun;
             /// <summary>Copies en miroir des collines et de la prairie (décor large) : la copie, l'original, le décalage en largeurs.</summary>
             public readonly List<(SpriteRenderer copy, SpriteRenderer main, int offset)> Copies = new List<(SpriteRenderer, SpriteRenderer, int)>();
             public int Art;
@@ -51,6 +51,9 @@ namespace Bascule
         }
 
         static readonly List<Backdrop> Live = new List<Backdrop>();
+        /// <summary>Le décor affiché est une nuit (étoiles) : les oiseaux ne volent pas.</summary>
+        public bool Night => _current != null && _current.Stars != null;
+
         void Awake() => Live.Add(this);
         void OnDestroy() => Live.Remove(this);
 
@@ -59,6 +62,8 @@ namespace Bascule
             _art = art;
             _cam = cam;
             SetTheme(0, true);
+            // La vie du ciel (oiseaux, montgolfière au loin) : un seul objet pour tout le décor.
+            gameObject.AddComponent<SkyLife>().Init(art, cam, this);
         }
 
         public void SetTheme(int stage, bool instant = false)
@@ -171,6 +176,7 @@ namespace Bascule
             {
                 var sr = Add(it.Name, _art.Scene(it.Key, it.Draw, it.Ppu, it.Pivot), o + it.Order);
                 if (it.Name == "Etoiles") layer.Stars = sr;
+                if (it.Name == "Soleil") layer.Sun = sr;
                 if (it.Name == "Nuage") layer.Clouds.Add(sr);
                 bool repeat = it.Name == "CollinesLoin" || it.Name == "CollinesPres" || it.Name == "Prairie";
                 for (int k = 1; repeat && k <= (Wide - 1) / 2; k++)
@@ -264,6 +270,9 @@ namespace Bascule
                     else if (p.x < -hw) p.x = hw;
                     layer.Clouds[i].transform.localPosition = p;
                 }
+                // Le soleil (ou la lune) respire doucement.
+                if (layer.Sun != null && !Bascule.UI.Juice.Calm)
+                    layer.Sun.transform.localScale = Vector3.one * (1f + Mathf.Sin(Time.unscaledTime * 0.9f) * 0.025f);
                 if (layer.Stars != null)
                     layer.Stars.transform.localScale = Vector3.one * (WorldLayout.HalfWidth(_cam) * Mathf.Max(1, Wide) * 2f / layer.Stars.sprite.bounds.size.x) * (1f + Mathf.Sin(Time.unscaledTime * 1.3f) * 0.01f);
             }

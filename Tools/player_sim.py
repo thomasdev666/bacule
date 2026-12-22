@@ -61,7 +61,7 @@ HYP = {
     "first_chest_after": 3,         # levier testé : premier coffre après N parties (3 aujourd'hui)            # envie de reprendre la partie avec une vidéo (hors presque-record)             # levier testé : événement de la semaine (objectif commun, récompense cosmétique)
 }
 
-PRICES = {"removeads": 2.99, "starter": 3.99, "coins_s": 0.99, "coins_m": 2.99, "coins_l": 6.99, "legends": 4.99, "pass": 4.99}
+PRICES = {"removeads": 2.99, "starter": 3.99, "coins_s": 0.99, "coins_m": 2.99, "coins_l": 6.99, "legends": 4.99, "pass": 2.99}
 
 # ---------------------------------------------------------------------------------------------- versions du jeu
 OLD_SCORE = [s for s in range(500, 5001, 500)] + list(range(6000, 15001, 1000)) + list(range(17500, 35001, 2500)) + list(range(40000, 60001, 5000))

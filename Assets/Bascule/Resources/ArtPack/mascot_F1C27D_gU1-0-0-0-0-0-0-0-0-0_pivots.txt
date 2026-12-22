@@ -4,8 +4,14 @@ forearm 0.16 0.5 160
 hand 0.5 0.5 160
 handOpen 0.5 0.5 160
 cushion 0.5 0.5 160
+handPeace 0.5 0.5 160
+handFlat 0.5 0.5 160
+handHeart 0.5 0.5 160
 torso_line 0.5 0.5 160
 upperArm_line 0.19738562 0.5 160
 forearm_line 0.18344828 0.5 160
 hand_line 0.5 0.5 160
 handOpen_line 0.5 0.5 160
+handPeace_line 0.5 0.5 160
+handFlat_line 0.5 0.5 160
+handHeart_line 0.5 0.5 160

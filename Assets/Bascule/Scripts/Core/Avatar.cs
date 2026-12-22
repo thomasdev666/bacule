@@ -255,27 +255,27 @@ namespace Bascule.Core
             l.Add(I("top.32", AvatarTab.Top, 32, "Maillot cœur", "Heart jersey", ItemUnlock.Season, 19));
             l.Add(I("top.33", AvatarTab.Top, 33, "Tenue étoilée", "Star space suit", ItemUnlock.Season, 28, Rarity.Legendary));
             l.Add(I("top.30", AvatarTab.Top, 30, "Robe lunaire", "Moon robe", ItemUnlock.Chest));
-            l.Add(I("top.35", AvatarTab.Top, 35, "T-shirt flammes", "Flame tee", ItemUnlock.Coins, 500));
-            l.Add(I("top.36", AvatarTab.Top, 36, "Sweat camouflage", "Camo hoodie", ItemUnlock.Coins, 500));
-            l.Add(I("top.37", AvatarTab.Top, 37, "Pull zigzag", "Zigzag sweater", ItemUnlock.Coins, 500));
-            l.Add(I("top.38", AvatarTab.Top, 38, "Maillot flammes", "Flame jersey", ItemUnlock.Coins, 500));
-            l.Add(I("top.39", AvatarTab.Top, 39, "Veste camouflage", "Camo jacket", ItemUnlock.Coins, 500));
-            l.Add(I("top.40", AvatarTab.Top, 40, "Sweat flamme", "Flame hoodie", ItemUnlock.Coins, 500));
-            l.Add(I("top.41", AvatarTab.Top, 41, "T-shirt diamant", "Diamond tee", ItemUnlock.Coins, 500));
-            l.Add(I("top.42", AvatarTab.Top, 42, "Pull planète", "Planet sweater", ItemUnlock.Coins, 500));
-            l.Add(I("top.43", AvatarTab.Top, 43, "Tenue planète", "Planet suit", ItemUnlock.Coins, 500));
+            l.Add(I("top.35", AvatarTab.Top, 35, "T-shirt flammes", "Flame tee", ItemUnlock.Pass, 3));
+            l.Add(I("top.36", AvatarTab.Top, 36, "Sweat camo", "Camo hoodie", ItemUnlock.Pass, 9));
+            l.Add(I("top.37", AvatarTab.Top, 37, "Pull zigzag", "Zigzag sweater", ItemUnlock.Season, 3));
+            l.Add(I("top.38", AvatarTab.Top, 38, "Maillot flammes", "Flame jersey", ItemUnlock.Pass, 14));
+            l.Add(I("top.39", AvatarTab.Top, 39, "Veste camo", "Camo jacket", ItemUnlock.Coins, 700));
+            l.Add(I("top.40", AvatarTab.Top, 40, "Sweat flamme", "Flame hoodie", ItemUnlock.Coins, 600));
+            l.Add(I("top.41", AvatarTab.Top, 41, "T-shirt diamant", "Diamond tee", ItemUnlock.Pass, 28, Rarity.Legendary));
+            l.Add(I("top.42", AvatarTab.Top, 42, "Pull planète", "Planet sweater", ItemUnlock.Pass, 19));
+            l.Add(I("top.43", AvatarTab.Top, 43, "Tenue planète", "Planet suit", ItemUnlock.Coins, 900));
             l.Add(I("top.44", AvatarTab.Top, 44, "Chemise zigzag", "Zigzag shirt", ItemUnlock.Coins, 500));
-            l.Add(I("top.45", AvatarTab.Top, 45, "Robe de feu", "Fire robe", ItemUnlock.Coins, 500));
-            l.Add(I("top.46", AvatarTab.Top, 46, "Débardeur zigzag", "Zigzag tank", ItemUnlock.Coins, 500));
+            l.Add(I("top.45", AvatarTab.Top, 45, "Robe de feu", "Fire robe", ItemUnlock.Pass, 24));
+            l.Add(I("top.46", AvatarTab.Top, 46, "Débardeur zig", "Zigzag tank", ItemUnlock.Coins, 300));
 
             // Bas (valeur = Bottom).
             l.Add(I("bottom.Shorts", AvatarTab.Bottom, (int)Bottom.Shorts, "Short", "Shorts"));
             l.Add(I("bottom.Joggers", AvatarTab.Bottom, (int)Bottom.Joggers, "Jogging", "Joggers"));
             l.Add(I("bottom.Jeans", AvatarTab.Bottom, (int)Bottom.Jeans, "Jean", "Jeans", ItemUnlock.Coins, 400));
             l.Add(I("bottom.Trousers", AvatarTab.Bottom, (int)Bottom.Trousers, "Pantalon", "Trousers", ItemUnlock.Coins, 500));
-            l.Add(I("bottom.Skirt", AvatarTab.Bottom, (int)Bottom.Skirt, "Jupe plissée", "Pleated skirt", ItemUnlock.Coins, 500));
-            l.Add(I("bottom.Cargo", AvatarTab.Bottom, (int)Bottom.Cargo, "Bermuda cargo", "Cargo shorts", ItemUnlock.Coins, 500));
-            l.Add(I("bottom.Baggy", AvatarTab.Bottom, (int)Bottom.Baggy, "Pantalon large", "Baggy pants", ItemUnlock.Coins, 500));
+            l.Add(I("bottom.Skirt", AvatarTab.Bottom, (int)Bottom.Skirt, "Jupe plissée", "Pleated skirt", ItemUnlock.Coins, 600));
+            l.Add(I("bottom.Cargo", AvatarTab.Bottom, (int)Bottom.Cargo, "Bermuda cargo", "Cargo shorts", ItemUnlock.Season, 14));
+            l.Add(I("bottom.Baggy", AvatarTab.Bottom, (int)Bottom.Baggy, "Pantalon large", "Baggy pants", ItemUnlock.Pass, 12));
 
             // Chaussures (valeur = Shoe).
             l.Add(I("shoe.Sneakers", AvatarTab.Shoes, (int)Shoe.Sneakers, "Baskets", "Sneakers"));
@@ -283,9 +283,9 @@ namespace Bascule.Core
             l.Add(I("shoe.Flats", AvatarTab.Shoes, (int)Shoe.Flats, "Ballerines", "Flats", ItemUnlock.Coins, 500));
             l.Add(I("shoe.Dress", AvatarTab.Shoes, (int)Shoe.Dress, "Souliers", "Dress shoes", ItemUnlock.Coins, 600));
             l.Add(I("shoe.Boots", AvatarTab.Shoes, (int)Shoe.Boots, "Bottes", "Boots", ItemUnlock.Coins, 700));
-            l.Add(I("shoe.Slides", AvatarTab.Shoes, (int)Shoe.Slides, "Claquettes", "Slides", ItemUnlock.Coins, 500));
-            l.Add(I("shoe.RainBoots", AvatarTab.Shoes, (int)Shoe.RainBoots, "Bottes de pluie", "Rain boots", ItemUnlock.Coins, 500));
-            l.Add(I("shoe.Runners", AvatarTab.Shoes, (int)Shoe.Runners, "Running", "Running shoes", ItemUnlock.Coins, 500));
+            l.Add(I("shoe.Slides", AvatarTab.Shoes, (int)Shoe.Slides, "Claquettes", "Slides", ItemUnlock.Season, 9));
+            l.Add(I("shoe.RainBoots", AvatarTab.Shoes, (int)Shoe.RainBoots, "Bottes de pluie", "Rain boots", ItemUnlock.Pass, 18));
+            l.Add(I("shoe.Runners", AvatarTab.Shoes, (int)Shoe.Runners, "Running", "Running shoes", ItemUnlock.Pass, 7));
 
             // Chapeaux et coiffes (valeur = Accessory). Les clés gardent « acc. » : elles sont sauvegardées.
             l.Add(I("acc.None", AvatarTab.Accessory, (int)Accessory.None, "Aucun", "None"));
@@ -323,12 +323,12 @@ namespace Bascule.Core
             l.Add(I("acc.BearEars", AvatarTab.Accessory, (int)Accessory.BearEars, "Oreilles d'ours", "Bear ears", ItemUnlock.Chest));
             l.Add(I("acc.Tiara", AvatarTab.Accessory, (int)Accessory.Tiara, "Diadème", "Tiara", ItemUnlock.Chest, 0, Rarity.Legendary));
             // Passe de saison (déblocages provisoires).
-            l.Add(I("acc.Laurel", AvatarTab.Accessory, (int)Accessory.Laurel, "Lauriers d'or", "Golden laurel", ItemUnlock.Coins, 500));
-            l.Add(I("acc.Knight", AvatarTab.Accessory, (int)Accessory.Knight, "Heaume", "Knight helmet", ItemUnlock.Coins, 500));
-            l.Add(I("acc.DragonHood", AvatarTab.Accessory, (int)Accessory.DragonHood, "Capuche dragon", "Dragon hood", ItemUnlock.Coins, 500));
-            l.Add(I("acc.IceCrown", AvatarTab.Accessory, (int)Accessory.IceCrown, "Couronne gelée", "Ice crown", ItemUnlock.Coins, 500));
-            l.Add(I("acc.Ninja", AvatarTab.Accessory, (int)Accessory.Ninja, "Bandeau ninja", "Ninja headband", ItemUnlock.Coins, 500));
-            l.Add(I("acc.Jester", AvatarTab.Accessory, (int)Accessory.Jester, "Bouffon", "Jester hat", ItemUnlock.Coins, 500));
+            l.Add(I("acc.Laurel", AvatarTab.Accessory, (int)Accessory.Laurel, "Lauriers d'or", "Golden laurel", ItemUnlock.Pass, 30, Rarity.Legendary));
+            l.Add(I("acc.Knight", AvatarTab.Accessory, (int)Accessory.Knight, "Heaume", "Knight helmet", ItemUnlock.Pass, 10, Rarity.Legendary));
+            l.Add(I("acc.DragonHood", AvatarTab.Accessory, (int)Accessory.DragonHood, "Capuche dragon", "Dragon hood", ItemUnlock.Pass, 15, Rarity.Legendary));
+            l.Add(I("acc.IceCrown", AvatarTab.Accessory, (int)Accessory.IceCrown, "Couronne gelée", "Ice crown", ItemUnlock.Pass, 20, Rarity.Legendary));
+            l.Add(I("acc.Ninja", AvatarTab.Accessory, (int)Accessory.Ninja, "Bandeau ninja", "Ninja headband", ItemUnlock.Pass, 1));
+            l.Add(I("acc.Jester", AvatarTab.Accessory, (int)Accessory.Jester, "Bouffon", "Jester hat", ItemUnlock.Pass, 25));
 
             // Lunettes.
             l.Add(I("eyewear.None", AvatarTab.Eyewear, (int)Accessory.None, "Aucune", "None"));
@@ -346,9 +346,9 @@ namespace Bascule.Core
             l.Add(I("acc.StarGlasses", AvatarTab.Eyewear, (int)Accessory.StarGlasses, "Lunettes étoiles", "Star glasses", ItemUnlock.Season, 25));
             l.Add(I("acc.Visor", AvatarTab.Eyewear, (int)Accessory.Visor, "Visière du futur", "Future visor", ItemUnlock.Chest, 0, Rarity.Legendary));
             // Passe de saison (déblocages provisoires).
-            l.Add(I("acc.NeonShades", AvatarTab.Eyewear, (int)Accessory.NeonShades, "Lunettes néon", "Neon shades", ItemUnlock.Coins, 500));
-            l.Add(I("acc.HeroMask", AvatarTab.Eyewear, (int)Accessory.HeroMask, "Loup de héros", "Hero mask", ItemUnlock.Coins, 500));
-            l.Add(I("acc.Pixel", AvatarTab.Eyewear, (int)Accessory.Pixel, "Lunettes pixel", "Pixel shades", ItemUnlock.Coins, 500));
+            l.Add(I("acc.NeonShades", AvatarTab.Eyewear, (int)Accessory.NeonShades, "Lunettes néon", "Neon shades", ItemUnlock.Pass, 8));
+            l.Add(I("acc.HeroMask", AvatarTab.Eyewear, (int)Accessory.HeroMask, "Loup de héros", "Hero mask", ItemUnlock.Pass, 17));
+            l.Add(I("acc.Pixel", AvatarTab.Eyewear, (int)Accessory.Pixel, "Lunettes pixel", "Pixel shades", ItemUnlock.Pass, 27));
 
             // Barbes et moustaches (couleur des cheveux).
             l.Add(I("beard.None", AvatarTab.Beard, (int)Accessory.None, "Aucune", "None"));
@@ -377,8 +377,8 @@ namespace Bascule.Core
             l.Add(I("acc.Glitter", AvatarTab.Mark, (int)Accessory.Glitter, "Paillettes", "Glitter", ItemUnlock.Season, 7));
             l.Add(I("acc.Whiskers", AvatarTab.Mark, (int)Accessory.Whiskers, "Petit chat", "Cat whiskers", ItemUnlock.Chest));
             // Passe de saison (déblocages provisoires).
-            l.Add(I("acc.Lightning", AvatarTab.Mark, (int)Accessory.Lightning, "Éclair peint", "Painted bolt", ItemUnlock.Coins, 500));
-            l.Add(I("acc.StarFreckles", AvatarTab.Mark, (int)Accessory.StarFreckles, "Rousseur étoiles", "Star freckles", ItemUnlock.Coins, 500));
+            l.Add(I("acc.Lightning", AvatarTab.Mark, (int)Accessory.Lightning, "Éclair peint", "Painted bolt", ItemUnlock.Pass, 4));
+            l.Add(I("acc.StarFreckles", AvatarTab.Mark, (int)Accessory.StarFreckles, "Rousseur étoiles", "Star freckles", ItemUnlock.Pass, 23));
 
             // Visage. Formes du visage et nez : tous offerts, comme les couleurs de peau (jamais vendus).
             string[] faceFr = { "Rond", "Ovale", "Carré", "Cœur", "Joufflu" }, faceEn = { "Round", "Oval", "Square", "Heart", "Chubby" };

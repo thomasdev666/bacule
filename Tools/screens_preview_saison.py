@@ -161,7 +161,7 @@ def screen(name, xp, premium, claimed_free, claimed_paid, first_row=None):
     sp.title(img, "NIV.", bz.child(o, 0.5, 1, 0, -22, 140, 40, 0.5, 1), 30)
     sp.title(img, str(tier), bz.child(o, 0.5, 0.5, 0, -16, 150, 100), 86)
     done_all = tier >= TIERS
-    sp.title(img, "Tous les paliers sont atteints. Bravo !" if done_all else f"{xp % XP_PER_TIER} / {XP_PER_TIER} XP",
+    sp.title(img, "Tous les paliers atteints !" if done_all else f"{xp % XP_PER_TIER} / {XP_PER_TIER} XP",
              bz.child(hero, 0, 1, 226, -22, 740, 72, 0, 1), 58, align="lm")
     bar = bz.child(hero, 0, 0.5, 226, -8, 740, 52, 0, 0.5)
     sp.pill(img, bar, color=(255, 255, 255, 46))
@@ -190,7 +190,7 @@ def screen(name, xp, premium, claimed_free, claimed_paid, first_row=None):
         sp.title(img, "Passe Premium", bz.child(off, 0, 1, 170, -20, 470, 68, 0, 1), 56, align="lm")
         sub = f"{len(waiting_paid)} lots déjà prêts !" if waiting_paid else "30 lots exclusifs"
         bz.label(img, sub, bz.child(off, 0, 0, 170, 22, 480, 52, 0, 0), 34, "#FFF7DB", align="lm")
-        sp.button(img, bz.child(off, 1, 0.5, -24, 0, 316, 132, 1, 0.5), PLAY, "4,99 €", None, 54)
+        sp.button(img, bz.child(off, 1, 0.5, -24, 0, 316, 132, 1, 0.5), PLAY, "2,99 €", None, 54)
 
     hd = at(0.5, 1, 0, -top, 1008, 68, 0.5, 1)
     fr = bz.child(hd, 0.5, 0.5, -CARD_X, 0, CARD_W, 68)

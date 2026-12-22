@@ -99,7 +99,7 @@ Le parcours de saison (30 paliers, XP des parties) a deux voies, visibles côte 
 
 - **Voie gratuite** : un lot par palier pour tout le monde (pièces ou pièce de Mon Basile).
 - **Voie Premium** : un lot de plus par palier pour qui a le **passe Premium** de la saison (`bascule.pass.s1`,
-  achat unique, non consommable, 4,99 € par défaut ; le prix affiché vient du magasin).
+  achat unique, non consommable, 2,99 € par défaut ; le prix affiché vient du magasin).
 
 Règles (dans `Core/Avatar.cs`, classe `SeasonPath`, testées dans `AvatarTests`) :
 

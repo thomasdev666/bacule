@@ -73,7 +73,7 @@ Catalogue (`Core/Economy.cs → Shop.Products`) : uniquement du confort ou du co
 | `bascule.coins.medium` | consommable | 2,99 € | 2 200 pièces (+20 %) |
 | `bascule.coins.large` | consommable | 6,99 € | 6 000 pièces (+40 %) |
 | `bascule.legends` | non consommable | 4,99 € | 5 têtes exclusives |
-| `bascule.pass.s1` | non consommable | 4,99 € | passe Premium de la saison 1 : ouvre la voie Premium (30 lots de style). Une nouvelle saison = un nouveau produit (`bascule.pass.s2`…) |
+| `bascule.pass.s1` | non consommable | 2,99 € | passe Premium de la saison 1 : ouvre la voie Premium (30 lots de style). Une nouvelle saison = un nouveau produit (`bascule.pass.s2`…) |
 
 1. Package Manager → **In-App Purchasing**, **version 5.x** (la 4.x n'est plus prise en charge depuis juin 2026). Le code utilise l'API « Legacy » que la 5.x fournit encore (avertissements « obsolete » normaux) ; l'assembly s'appelle `Unity.Purchasing`. Le define `BASCULE_IAP` s'active pour [5.0.0, 6.0.0).
 2. Créer ces 7 produits avec **exactement ces identifiants** dans Google Play Console (Monétiser → Produits) et App Store Connect (Achats intégrés).

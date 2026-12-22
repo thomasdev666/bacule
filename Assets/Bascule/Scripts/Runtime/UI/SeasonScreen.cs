@@ -93,7 +93,7 @@ namespace Bascule.UI
             passTitle.alignment = TextAnchor.MiddleLeft;
             _passSub = Ui.Label(offer.transform, Loc.Get("pass_unlock_sub"), 34, new Color(1f, 0.97f, 0.86f, 1f), TextAnchor.MiddleLeft, "Detail");
             Ui.Place(_passSub.rectTransform, 0, 0, 170, 22, 480, 52, 0, 0);
-            _passBuy = Ui.Button(offer.transform, "4,99 €", Palette.Play, App.OfferSeasonPass, null, 54, "Acheter");
+            _passBuy = Ui.Button(offer.transform, "2,99 €", Palette.Play, App.OfferSeasonPass, null, 54, "Acheter");
             Ui.Place((RectTransform)_passBuy.transform, 1, 0.5f, -24, 0, 316, 132, 1, 0.5f);
             _passPrice = Ui.ButtonLabel(_passBuy);
             Juice.Sheen(_passBuy, 2.8f, 0.9f);

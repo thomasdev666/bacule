@@ -159,7 +159,7 @@ namespace Bascule.Core
             ["p_pass"] = new[] { "Passe Premium", "Premium Pass" },
             ["p_pass_desc"] = new[] { "La voie Premium de la saison : 30 lots exclusifs pour Basile", "The season's Premium track: 30 exclusive rewards for Basile" },
             ["badge_season"] = new[] { "SAISON", "SEASON" },
-            ["season_done"] = new[] { "Tous les paliers sont atteints. Bravo !", "Every tier reached. Well done!" },
+            ["season_done"] = new[] { "Tous les paliers atteints !", "Every tier reached. Well done!" },
             ["season_claim"] = new[] { "Récupérer", "Claim" },
             ["season_claim_all"] = new[] { "Tout récupérer", "Claim all" },
             ["season_claimed_many"] = new[] { "{0} paliers récupérés !", "{0} tiers claimed!" },

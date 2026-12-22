@@ -491,28 +491,12 @@ namespace Bascule.Core
             foreach (var dy in new[] { -0.05f, 0.02f, 0.08f })
                 Detail(img, band, p.Lock(kx - 0.04f, ky + dy, 0.018f, kx - 0.2f, ky + dy * 1.4f + 0.1f, kx - 0.4f, ky + dy * 1.6f + 0.16f, 0.004f), c.Shadow(0.5f).WithAlpha(0.6f), 0.012f * r);
 
-            // Plaque d'acier qui suit la courbure du front.
-            var steel = Rgba.FromHex("#C3CDDD");
-            float pw = bare ? 0.46f : 0.5f;
-            var plate = p.Bake(Round(Shape.Subtract(Above(cx, cy, r, kb + 0.025f, db), Above(cx, cy, r, kb + hb - 0.02f, db)), Shape.Box(cx, Y(0.8f), pw * r, 0.6f * r), 0.09f * r));
-            Toon.Part(img, plate, steel, 1.1f * r, new Toon.Style { Outline = 0.05f, Shade = 0.07f, Soft = 0.06f, Rim = 0.05f, RimOpacity = 0.9f, Specular = false });
-            // Bandes de lumière du métal brossé.
-            Detail(img, plate, Shape.Box(X(-0.3f), Y(0.8f), 0.075f * r, 0.4f * r, 0f, -22f), Rgba.White.WithAlpha(0.6f), 0.02f * r);
-            Detail(img, plate, Shape.Box(X(-0.17f), Y(0.8f), 0.02f * r, 0.4f * r, 0f, -22f), Rgba.White.WithAlpha(0.5f), 0.01f * r);
-            Detail(img, plate, Shape.Box(X(0.33f), Y(0.8f), 0.06f * r, 0.4f * r, 0f, -22f), Rgba.White.WithAlpha(0.3f), 0.02f * r);
-            Detail(img, plate, Shape.Subtract(plate.Grow(-0.028f * r), plate.Grow(-0.042f * r)), steel.Shadow(0.6f).WithAlpha(0.6f));
+            // Motif brodé sur le front : un petit soleil blanc (pas de plaque de métal : le dessin reste générique).
             float mid = kb - db + hb * 0.5f;
-            // Emblème gravé : une étoile de jet à quatre branches.
-            var star = Shape.Subtract(Shape.Union(Leaf(X(-0.105f), Y(mid - 0.0f), 0f, 0.21f * r, 0.085f * r), Leaf(X(0f), Y(mid - 0.105f), 90f, 0.21f * r, 0.085f * r)).Grow(0.008f * r), Shape.Circle(X(0f), Y(mid), 0.02f * r));
-            Detail(img, plate, star.Move(0.008f * r, -0.012f * r), Rgba.White.WithAlpha(0.9f));
-            Detail(img, plate, star, Rgba.FromHex("#3A4160"));
-            for (int sd = -1; sd <= 1; sd += 2)
-                foreach (var dy in new[] { -0.07f, 0.07f })
-                {
-                    float vx = sd * (pw - 0.085f), u = vx / 1.15f, vy = kb - db * (1f - u * u) + hb * 0.5f + dy;
-                    img.Fill(Shape.Circle(X(vx), Y(vy), 0.032f * r), steel.Shadow(0.4f));
-                    img.Fill(Shape.Circle(X(vx), Y(vy), 0.021f * r), steel.Light(1.2f));
-                }
+            var sun = Shape.Union(Shape.Circle(X(0f), Y(mid), 0.05f * r),
+                Shape.Union(Leaf(X(-0.105f), Y(mid), 0f, 0.21f * r, 0.05f * r), Leaf(X(0f), Y(mid - 0.105f), 90f, 0.21f * r, 0.05f * r)));
+            Detail(img, band, sun.Move(0.006f * r, -0.01f * r), c.Shadow(0.45f).WithAlpha(0.7f));
+            Detail(img, band, sun, Rgba.White.WithAlpha(0.95f));
             // Nœud, au bord de la tête.
             Piece(img, Shape.Oval(X(kx), Y(ky - 0.01f), 0.09f * r, 0.13f * r, 8f), c.Shade(0.88f), r, 0.4f, 0.05f, false);
             Detail(img, Shape.Oval(X(kx), Y(ky - 0.01f), 0.09f * r, 0.13f * r, 8f), Shape.Oval(X(kx - 0.03f), Y(ky + 0.045f), 0.03f * r, 0.04f * r, 8f), Rgba.White.WithAlpha(0.4f), 0.015f * r);

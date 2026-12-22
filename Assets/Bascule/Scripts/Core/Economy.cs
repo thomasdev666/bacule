@@ -793,7 +793,7 @@ namespace Bascule.Core
             new ProductDef { Id = CoinsMedium, Kind = ProductKind.Consumable, TitleKey = "p_coins_m", DescKey = "p_coins_desc", DefaultPrice = "2,99 €", Coins = 2200, BadgeKey = "badge_plus20" },
             new ProductDef { Id = CoinsLarge, Kind = ProductKind.Consumable, TitleKey = "p_coins_l", DescKey = "p_coins_desc", DefaultPrice = "6,99 €", Coins = 6000, BadgeKey = "badge_plus40" },
             new ProductDef { Id = Legends, Kind = ProductKind.NonConsumable, TitleKey = "p_legends", DescKey = "p_legends_desc", DefaultPrice = "4,99 €", HeadsProduct = Legends },
-            new ProductDef { Id = PassS1, Kind = ProductKind.NonConsumable, TitleKey = "p_pass", DescKey = "p_pass_desc", DefaultPrice = "4,99 €", SeasonPass = 1, BadgeKey = "badge_season" },
+            new ProductDef { Id = PassS1, Kind = ProductKind.NonConsumable, TitleKey = "p_pass", DescKey = "p_pass_desc", DefaultPrice = "2,99 €", SeasonPass = 1, BadgeKey = "badge_season" },
         };
 
         public static ProductDef Get(string id)
