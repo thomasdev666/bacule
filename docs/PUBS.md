@@ -8,6 +8,13 @@ Objectif : chaque pub rapporte plus (eCPM), sans ajouter une seule pub imposée.
 
 Règles des pubs imposées (`AdPolicy`, section `ads` de `bascule_tuning.json`) : pas avant la 6e partie ; **jamais pendant les 4 premières parties de chaque lancement du jeu** (1.4 : un joueur de longue date ne voit plus de pub dès sa première partie) ; ensuite au plus une toutes les 4 parties et 3 minutes ; jamais après un record, une nouvelle tête, une vidéo choisie ou une partie de moins de 25 s. Un retour dans le jeu après plus de 30 min en arrière-plan compte comme un nouveau lancement.
 
+## 2.0 : plus de pub imposée entre les parties
+Les interstitiels sont coupés (`ads.interstitialEnabled: false` dans `bascule_tuning.json`) : ils rapportaient peu et faisaient
+partir les nouveaux joueurs. Le jeu ne les charge même plus. Il reste la **bannière** pendant les parties solo et les
+**vidéos récompensées** choisies par le joueur. Tout ce qui parle d'interstitiel plus bas ne sert que si on les rallume
+(remettre `true`, rien d'autre à changer). « Retirer les publicités » enlève la bannière ; il est proposé une fois, après
+`removeAdsHintAfterGames` parties.
+
 ## Ce que le code fait déjà (1.4)
 
 | Sujet | Où |

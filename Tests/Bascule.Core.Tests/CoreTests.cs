@@ -2914,9 +2914,26 @@ namespace Bascule.Core.Tests
         }
 
         [Test]
+        public void NoForcedAdsSinceVersion2()
+        {
+            // Réglages par défaut (ceux du jeu publié) : jamais de pub imposée, même pour un joueur qui remplit toutes les conditions.
+            var t = new AdTuning();
+            var p = new Profile { gamesPlayed = 500 };
+            var s = new AdState { gamesSinceInterstitial = 99 };
+            Assert.False(t.interstitialEnabled);
+            Assert.False(AdPolicy.ShouldShowInterstitial(t, s, p, false, 600, 1_000_000, "2026-12-24", 50));
+            // « Retirer les publicités » reste proposé une fois, après quelques parties avec la bannière.
+            Assert.False(AdPolicy.ShouldHintRemoveAds(t, s, new Profile { gamesPlayed = t.removeAdsHintAfterGames - 1 }));
+            Assert.True(AdPolicy.ShouldHintRemoveAds(t, s, p));
+            s.removeAdsHintShown = true;
+            Assert.False(AdPolicy.ShouldHintRemoveAds(t, s, p));
+            Assert.False(AdPolicy.ShouldHintRemoveAds(t, new AdState(), new Profile { gamesPlayed = 500, adsRemoved = true }));
+        }
+
+        [Test]
         public void InterstitialRules()
         {
-            var t = new AdTuning();
+            var t = new AdTuning { interstitialEnabled = true };
             var s = new AdState();
             var p = NewProfile();
             string day = "2026-11-03";
@@ -2941,7 +2958,7 @@ namespace Bascule.Core.Tests
         [Test]
         public void NoInterstitialDuringFirstFourGamesOfEachLaunch()
         {
-            var t = new AdTuning();
+            var t = new AdTuning { interstitialEnabled = true };
             Assert.AreEqual(4, t.sessionGraceGames, "4 parties sans pub imposée à chaque lancement");
             Assert.AreEqual(4, t.interstitialEveryGames, "puis au plus une pub toutes les 4 parties");
             var s = new AdState();
@@ -2989,7 +3006,7 @@ namespace Bascule.Core.Tests
         [Test]
         public void InterstitialStillShowsAfterABannerGameUnlessTuned()
         {
-            var t = new AdTuning();
+            var t = new AdTuning { interstitialEnabled = true };
             var s = new AdState();
             var p = NewProfile();
             p.gamesPlayed = 500;
@@ -3020,7 +3037,7 @@ namespace Bascule.Core.Tests
         [Test]
         public void InterstitialDailyCapResetsNextDay()
         {
-            var t = new AdTuning { maxInterstitialsPerDay = 1, interstitialEveryGames = 1, minSecondsBetweenInterstitials = 0, firstInterstitialAfterGames = 0 };
+            var t = new AdTuning { interstitialEnabled = true, maxInterstitialsPerDay = 1, interstitialEveryGames = 1, minSecondsBetweenInterstitials = 0, firstInterstitialAfterGames = 0 };
             var s = new AdState();
             var p = NewProfile();
             AdPolicy.OnRunEnded(s);

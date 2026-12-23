@@ -317,9 +317,9 @@ namespace Bascule
             if (_adsStarted) return;
             _adsStarted = true;
 #if BASCULE_LEVELPLAY && !UNITY_EDITOR
-            _ads = new LevelPlayAdService(AdIds.LevelPlayAppKey, AdIds.LevelPlayRewarded, AdIds.LevelPlayInterstitial, AdPrivacyNow, AdIds.LevelPlayBanner);
+            _ads = new LevelPlayAdService(AdIds.LevelPlayAppKey, AdIds.LevelPlayRewarded, Tuning.ads.interstitialEnabled ? AdIds.LevelPlayInterstitial : null, AdPrivacyNow, AdIds.LevelPlayBanner);
 #elif BASCULE_UNITYADS && !UNITY_EDITOR
-            _ads = new UnityAdsService(AdIds.Game, AdIds.Rewarded, AdIds.Interstitial, AdIds.TestMode, AdPrivacyNow);
+            _ads = new UnityAdsService(AdIds.Game, AdIds.Rewarded, Tuning.ads.interstitialEnabled ? AdIds.Interstitial : null, AdIds.TestMode, AdPrivacyNow);
 #else
             // Pubs simulées seulement dans l'éditeur et les versions de test ; une version publiée sans régie n'en montre aucune.
             if (Application.isEditor || Debug.isDebugBuild)

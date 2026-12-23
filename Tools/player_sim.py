@@ -78,8 +78,9 @@ DESIGNS = {
     "apres": {
         "score_heads": NEW_SCORE, "level_heads": NEW_LEVEL, "levels": True, "coins": True, "missions": True,
         "gift": True, "notifications": True,
-        # 1.4 : jamais pendant les 4 premières parties de chaque session, puis au plus une toutes les 4 parties (Core/Economy.cs AdTuning).
-        "interstitial": {"first_after_games": 6, "session_grace": 4, "every_games": 4, "min_seconds": 180, "after_rewarded": 120, "skip_on_best": True},
+        # 2.0 : plus de pub imposée entre les parties (AdTuning.interstitialEnabled false). Règle d'avant, pour comparer :
+        # {"first_after_games": 6, "session_grace": 4, "every_games": 4, "min_seconds": 180, "after_rewarded": 120, "skip_on_best": True}
+        "interstitial": None,
         # Bannière (Core/Economy.cs BannerPolicy, 1.6) : toutes les parties solo dès la 1re du lancement, sauf la toute
         # première partie du joueur ; les pubs imposées restent (bannerSkipsInterstitial false).
         "banner": {"from_session_game": 1, "every": 1, "first_after": 1, "skip_interstitial": False},

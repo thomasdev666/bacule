@@ -72,6 +72,7 @@ namespace Bascule.Core
             economy.scorePerCoin = Math.Max(1, economy.scorePerCoin);
             economy.xpRootScore = Math.Max(0f, economy.xpRootScore);
             ads.interstitialEveryGames = Math.Max(1, ads.interstitialEveryGames);
+            ads.removeAdsHintAfterGames = Math.Max(1, ads.removeAdsHintAfterGames);
             ads.bannerFromSessionGame = Math.Max(1, ads.bannerFromSessionGame);
             ads.bannerEveryGames = Math.Max(1, ads.bannerEveryGames);
             ads.bannerFirstAfterGames = Math.Max(0, ads.bannerFirstAfterGames);

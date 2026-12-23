@@ -553,5 +553,49 @@ namespace Bascule.Core.Tests
             Assert.IsTrue(string.IsNullOrEmpty(old.Avatar));
             Assert.AreEqual(HeadCatalog.Get(4).Id, AvatarCatalog.HeadOf(4, old.Avatar).Id);
         }
+
+        [Test]
+        public void SortKeepsEveryPieceAndPutsTheRightOnesFirst()
+        {
+            var p = new Profile();
+            var pieces = AvatarCatalog.Pieces(AvatarTab.Top);
+            // J'achète la pièce à pièces la plus chère de l'onglet.
+            AvatarItem dear = null;
+            foreach (var it in pieces) if (it.Unlock == ItemUnlock.Coins && (dear == null || it.UnlockValue > dear.UnlockValue)) dear = it;
+            Assert.NotNull(dear);
+            p.avatarItems.Add(dear.Key);
+
+            foreach (AvatarSort sort in System.Enum.GetValues(typeof(AvatarSort)))
+            {
+                var sorted = AvatarCatalog.Sorted(p, AvatarTab.Top, sort);
+                Assert.AreEqual(pieces.Count, sorted.Count, sort.ToString());
+                CollectionAssert.AreEquivalent(pieces, sorted, sort + " : aucune pièce perdue ni en double");
+            }
+            CollectionAssert.AreEqual(pieces, AvatarCatalog.Sorted(p, AvatarTab.Top, AvatarSort.Style), "style = ordre du catalogue");
+
+            var owned = AvatarCatalog.Sorted(p, AvatarTab.Top, AvatarSort.Owned);
+            bool seenLocked = false;
+            foreach (var it in owned)
+            {
+                if (!AvatarCatalog.Owns(p, it)) seenLocked = true;
+                else Assert.False(seenLocked, "une pièce acquise après une pièce pas encore acquise");
+            }
+
+            var rare = AvatarCatalog.Sorted(p, AvatarTab.Top, AvatarSort.Rarity);
+            for (int k = 1; k < rare.Count; k++) Assert.GreaterOrEqual((int)rare[k - 1].Rarity, (int)rare[k].Rarity);
+
+            var price = AvatarCatalog.Sorted(p, AvatarTab.Top, AvatarSort.Price);
+            int last = -1, lastBuyable = -1; bool pastCoins = false;
+            for (int k = 0; k < price.Count; k++) if (price[k].Unlock == ItemUnlock.Coins && !AvatarCatalog.Owns(p, price[k])) lastBuyable = k;
+            foreach (var it in price)
+            {
+                bool buyable = it.Unlock == ItemUnlock.Coins && !AvatarCatalog.Owns(p, it);
+                if (!buyable) { pastCoins = true; continue; }
+                Assert.False(pastCoins, "une pièce à acheter après celles qui se gagnent ou que j'ai déjà");
+                Assert.GreaterOrEqual(it.UnlockValue, last);
+                last = it.UnlockValue;
+            }
+            Assert.Greater(price.IndexOf(dear), lastBuyable, "ce que j'ai déjà passe après ce qui reste à acheter");
+        }
     }
 }

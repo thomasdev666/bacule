@@ -352,7 +352,7 @@ def reveal(scroll, row, cell, rows, view):
     return max(min(top + cell + GRID_FOOT - view, most), min(scroll, max(0.0, top - GRID_PAD)))
 
 
-def screen(name, look_name, tab, preview_key=None, coins="2 450", really_worn=None):
+def screen(name, look_name, tab, preview_key=None, coins="2 450", really_worn=None, sort_label="Tri : style"):
     """
     look_name : le Basile montré sur le podium. preview_key : pièce essayée (pas encore au joueur), que ce Basile porte ;
     really_worn : la pièce du même onglet que le joueur porte vraiment pendant cet essai.
@@ -502,6 +502,12 @@ def screen(name, look_name, tab, preview_key=None, coins="2 450", really_worn=No
     if cols:
         color_row(img, cols, shown, tab, preview_key)
     label(img, f"{owned} / {total_n}", at(1, 1, -44, STAGE_FEET_Y + 96, 260, 64, 1, 1), 44, SOFT, align="rm")
+    # Bouton de tri (AvatarScreen : SortDrop 74, SortW 276, SortH 60), caché pour les planches et les petits onglets.
+    if tab != "Plank" and total_n > 4:
+        sb = at(1, 1, -44, STAGE_FEET_Y + 96 - 74, 276, 60, 1, 1)
+        sp.pill(img, sb, color=(13, 8, 38, 153))
+        ring(img, sb, (255, 255, 255, 76), 3)
+        label(img, sort_label, (sb[0] + 20, sb[1], sb[2] - 20, sb[3] - 2), 44, "#FFFFFF")
 
     path = os.path.join(OUT, f"basile_{name}.png")
     img.convert("RGB").save(path)

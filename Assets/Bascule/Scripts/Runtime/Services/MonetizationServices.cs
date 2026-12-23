@@ -156,7 +156,7 @@ namespace Bascule.Services
 
         public void ShowInterstitial(Action onDone)
         {
-            if (!_interstitialReady) { onDone?.Invoke(); Load(_interstitialId); return; }
+            if (!_interstitialReady) { onDone?.Invoke(); if (!string.IsNullOrEmpty(_interstitialId)) Load(_interstitialId); return; }
             _interstitialReady = false;
             _interstitialDone = onDone;
             UnityEngine.Advertisements.Advertisement.Show(_interstitialId, this);
@@ -164,7 +164,8 @@ namespace Bascule.Services
 
         void Load(string id) => UnityEngine.Advertisements.Advertisement.Load(id, this);
 
-        public void OnInitializationComplete() { Load(_rewardedId); Load(_interstitialId); }
+        // Sans identifiant (pubs imposées coupées dans les réglages) : rien n'est chargé.
+        public void OnInitializationComplete() { Load(_rewardedId); if (!string.IsNullOrEmpty(_interstitialId)) Load(_interstitialId); }
         public void OnInitializationFailed(UnityEngine.Advertisements.UnityAdsInitializationError error, string message) =>
             Debug.LogWarning("[Bascule] Unity Ads : initialisation impossible (" + error + ") " + message);
 
@@ -336,12 +337,17 @@ namespace Bascule.Services
             _rewarded.OnAdClosed += info => Post(() => GameApp.Instance.StartCoroutine(CloseRewarded()));
             _rewarded.LoadAd();
 
-            _interstitial = new global::Unity.Services.LevelPlay.LevelPlayInterstitialAd(_interstitialId);
-            _interstitial.OnAdLoaded += info => Post(() => { _interstitialRetries = 0; _interstitialState = "prête"; });
-            _interstitial.OnAdLoadFailed += error => Post(() => { _interstitialState = Err(error); RetryLater(false); });
-            _interstitial.OnAdDisplayFailed += (info, error) => Post(FinishInterstitial);
-            _interstitial.OnAdClosed += info => Post(FinishInterstitial);
-            _interstitial.LoadAd();
+            // Pubs imposées coupées dans les réglages (2.0) : pas d'identifiant, donc rien n'est créé ni chargé.
+            if (string.IsNullOrEmpty(_interstitialId)) _interstitialState = "coupée";
+            else
+            {
+                _interstitial = new global::Unity.Services.LevelPlay.LevelPlayInterstitialAd(_interstitialId);
+                _interstitial.OnAdLoaded += info => Post(() => { _interstitialRetries = 0; _interstitialState = "prête"; });
+                _interstitial.OnAdLoadFailed += error => Post(() => { _interstitialState = Err(error); RetryLater(false); });
+                _interstitial.OnAdDisplayFailed += (info, error) => Post(FinishInterstitial);
+                _interstitial.OnAdClosed += info => Post(FinishInterstitial);
+                _interstitial.LoadAd();
+            }
 
             if (_bannerId != null)
             {

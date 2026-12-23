@@ -105,6 +105,8 @@
   },
   "ads": {
     "_aide": "Pub imposée (interstitiel) : seulement entre deux parties, jamais avant la partie numéro firstInterstitialAfterGames, jamais pendant les sessionGraceGames premières parties de chaque lancement du jeu, au plus une toutes les interstitialEveryGames parties ET minSecondsBetweenInterstitials secondes, jamais moins de minSecondsAfterRewarded secondes après une vidéo choisie, jamais après un record ou une partie de moins de minRunSecondsForInterstitial secondes. 1.4 : « 4 parties, puis une pub » à chaque lancement (retour de test : des pubs dès la première partie gâchaient le début).",
+    "interstitialEnabled": false,
+    "_aide_interstitiel": "2.0 : interstitialEnabled false = plus aucune pub imposée entre les parties (ni montrée ni chargée). Il reste la bannière en partie et les vidéos que le joueur choisit. Les réglages ci-dessous ne servent que si on la remet à true. removeAdsHintAfterGames : sans pub imposée, « Retirer les publicités » est proposé une fois après ce nombre de parties.",
     "firstInterstitialAfterGames": 6,
     "sessionGraceGames": 4,
     "interstitialEveryGames": 4,
@@ -119,6 +121,7 @@
     "freeCoinsPerDay": 3,
     "freeCoinsAmount": 50,
     "removeAdsHintAfter": 4,
+    "removeAdsHintAfterGames": 15,
     "starterOfferAfterGames": 8,
     "starterOfferHours": 48,
     "_aide_banniere": "1.5 : bannière la plus petite (320 x 50 points) en bas de l'écran, seulement pendant une partie solo (jamais en duel ni pour ceux qui ont retiré les pubs). À partir de la partie bannerFromSessionGame de chaque lancement (1.6 : 1, dès la première), puis une sur bannerEveryGames (1 : toutes) ; pas pendant les bannerFirstAfterGames premières parties d'un nouveau joueur (1.6 : 1, seulement la toute première, celle du tutoriel). bannerSkipsInterstitial : pas de pub imposée juste après une partie avec bannière (false depuis que la bannière est à toutes les parties : sinon plus aucune interstitielle). Le monde remonte un peu pendant ces parties pour qu'elle ne touche pas Basile.",

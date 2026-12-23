@@ -103,6 +103,7 @@ Règles à garder :
   - `AvatarCatalog` : toutes les pièces, avec leur façon de se débloquer (gratuite, pièces, niveau, score, duels, palier de saison, Basile doré, Légendes). Ne jamais réordonner les listes : le code d'avatar sauvegardé garde des positions.
   - `SeasonPath` : 30 paliers gratuits, de plus en plus longs (150 XP pour le premier, 1 455 pour le dernier, 24 075 en tout) ; une partie donne 10 + racine du score en XP de saison (docs/ECONOMIE.md, 3 bis-3).
   - `DailyShop` : 4 pièces par jour, tirées parmi celles que le joueur n'a pas.
+  - `AvatarCatalog.Sorted` : ordre des pièces dans Mon Basile, choisi par le bouton « Tri » (style, acquis, rareté, prix ; gardé dans `Profile.avatarSort`).
 - **Début de saison** (`SeasonPath.Start`, au lancement, une seule fois) :
   - les têtes ne se gagnent plus ;
   - on garde le classement, « sans publicité », Basile doré (peau dorée et lunettes) et les Légendes ;

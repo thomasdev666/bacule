@@ -45,7 +45,7 @@ Défie un ami en un geste et jouez en même temps, avec les mêmes poids. 3 minu
 • Une musique qui s'emballe quand la chute approche… et le cœur de Basile qui bat de plus en plus vite.
 • Jouable hors ligne, d'une seule main.
 
-Bascule est gratuit. Il contient des publicités entre les parties (personnalisées seulement avec ton accord, à partir de 15 ans) et des achats facultatifs : sans publicité, pièces, tenues, passe Premium. Aucun achat ne donne d'avantage en partie.
+Bascule est gratuit. Il contient des publicités (une petite bannière pendant les parties et des vidéos que tu choisis de regarder ; personnalisées seulement avec ton accord, à partir de 15 ans) et des achats facultatifs : sans publicité, pièces, tenues, passe Premium. Aucun achat ne donne d'avantage en partie.
 
 ## Mots-clés (App Store, 100 caractères)
 
@@ -82,7 +82,7 @@ App Store Connect → Monétisation → Achats intégrés → chaque produit : n
 | Identifiant | Nom affiché (30 max) | Description (45 max) |
 |---|---|---|
 | `bascule.starter` | Offre de départ Bascule | Sans pub imposée, 2 000 pièces, Basile doré |
-| `bascule.removeads` | Bascule sans publicité | Plus aucune pub imposée entre les parties |
+| `bascule.removeads` | Bascule sans publicité | Plus aucune pub imposée ni bannière |
 | `bascule.legends` | Pack Légendes Bascule | 5 accessoires exclusifs pour Basile |
 | `bascule.pass.s1` | Passe Premium Saison 1 | 30 lots exclusifs pour habiller Basile |
 | `bascule.coins.large` | 6 000 pièces Bascule | Pour des tenues, planches et surprises |

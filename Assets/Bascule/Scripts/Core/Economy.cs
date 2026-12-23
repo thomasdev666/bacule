@@ -81,6 +81,11 @@ namespace Bascule.Core
         /// <summary>Pas de pub imposée après une partie de moins de N secondes (la frustration s'ajouterait à la pub).</summary>
         public float minRunSecondsForInterstitial = 25f;
         public int maxInterstitialsPerDay = 12;
+        /// <summary>
+        /// Pubs imposées entre deux parties (2.0 : coupées, elles rapportaient peu et faisaient partir les nouveaux joueurs).
+        /// Faux : aucune n'est montrée ni même chargée ; il reste la bannière en partie et les vidéos choisies par le joueur.
+        /// </summary>
+        public bool interstitialEnabled = false;
         public int maxRewardedPerDay = 30;
         /// <summary>Boutique, vidéos : tête exclusive après N vidéos, planche assortie après N vidéos, coffres par jour.</summary>
         public int adsForExclusiveHead = 8;
@@ -91,6 +96,8 @@ namespace Bascule.Core
         public int freeCoinsAmount = 50;
         /// <summary>Après N pubs imposées vues, on propose une fois de les retirer (achat).</summary>
         public int removeAdsHintAfter = 4;
+        /// <summary>Sans pubs imposées : « Retirer les publicités » est proposé une fois après ce nombre de parties (la bannière est la seule pub vue).</summary>
+        public int removeAdsHintAfterGames = 15;
         /// <summary>Offre de départ : proposée après N parties, valable offerHours heures.</summary>
         public int starterOfferAfterGames = 8;
         public float starterOfferHours = 48f;
@@ -759,6 +766,7 @@ namespace Bascule.Core
             bool afterBannerRun = false)
         {
             Roll(s, today);
+            if (!t.interstitialEnabled) return false; // 2.0 : plus de pub imposée
             if (p.adsRemoved) return false;
             if (afterBannerRun && t.bannerSkipsInterstitial) return false; // la bannière de cette partie suffit
             if (p.gamesPlayed < t.firstInterstitialAfterGames) return false;
@@ -803,7 +811,8 @@ namespace Bascule.Core
 
         /// <summary>Faut-il suggérer (une seule fois) l'achat « sans pubs » ?</summary>
         public static bool ShouldHintRemoveAds(AdTuning t, AdState s, Profile p) =>
-            !p.adsRemoved && !s.removeAdsHintShown && s.interstitialsTotal >= t.removeAdsHintAfter;
+            !p.adsRemoved && !s.removeAdsHintShown
+            && (t.interstitialEnabled ? s.interstitialsTotal >= t.removeAdsHintAfter : t.bannerEnabled && p.gamesPlayed >= t.removeAdsHintAfterGames);
     }
 
     /// <summary>Bannière en bas de l'écran pendant certaines parties (1.5). Voir AdTuning.banner*.</summary>

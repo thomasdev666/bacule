@@ -259,3 +259,26 @@ Retour de Thomas (iPhone, 2.0) : « Récompense de saison à récupérer ! » ap
 1. `set Profile.seasonXp` juste sous un palier, jouer une partie qui le passe : pas de notification sur l'écran de fin, la ligne de saison est dorée « Récompense de saison à récupérer ! ».
 2. Gagner un objet par un exploit (bannière « Nouvel objet ») et toucher « Accueil » aussitôt : la bannière passe sous la barre du haut (niveau, pièces), devant l'accueil, jamais derrière. `film` du passage. Même essai en ouvrant le classement puis en revenant.
 3. La chasser du doigt marche toujours après le déplacement ; pendant une partie elle reste sous le score.
+
+### T27 Plus de pub imposée entre les parties (2.0)
+Réglage `ads.interstitialEnabled: false` (`bascule_tuning.json`, règle `AdPolicy.ShouldShowInterstitial`). Les services de pub ne
+chargent plus d'interstitiel (identifiant `null` passé à `LevelPlayAdService` / `UnityAdsService`).
+1. Jouer 12 parties solo d'affilée (plus de 25 s chacune), revenir à l'accueil ou rejouer à chaque fois : **aucune pub plein écran
+   imposée**, jamais. La bannière en partie et les vidéos choisies (revivre, x2, roue, boutique) marchent toujours.
+2. Journal : aucun `ad_interstitial` dans les statistiques, aucune erreur « interstitial » dans la Console.
+3. Profil avec `gamesPlayed` ≥ 15 et sans achat « Sans publicité » : la fenêtre « Retirer les publicités » apparaît **une seule fois**
+   à l'accueil (texte « Joue sans aucune pub imposée, pour toujours… »). Profil `adsRemoved` : jamais, et pas de bannière.
+4. Sur iPhone (build) : réglages > diagnostic des pubs, la ligne « Entre parties » doit dire « coupée ».
+
+### T28 Bouton de tri dans Mon Basile
+`AvatarScreen` : pastille « Tri : … » sous le compte « 8 / 20 », à droite du podium (`AvatarCatalog.Sorted`, choix gardé dans
+`Profile.avatarSort`).
+1. Onglets Haut, Bas, Chaussures, Chapeaux, Lunettes, Coiffure : toucher la pastille plusieurs fois. Ordre attendu : **style**
+   (ordre habituel) → **acquis** (mes pièces d'abord) → **rareté** (légendaires, épiques, rares, communes) → **prix** (à acheter,
+   du moins cher au plus cher, puis ce qui se gagne, puis ce que j'ai déjà) → style. La liste remonte en haut à chaque toucher.
+2. La pastille ne chevauche ni le podium ni Basile (essayer avec un grand chapeau et la pose bras écartés), sur les 4 formats.
+   Le texte tient sans rétrécir (« Tri : acquis » est le plus long).
+3. Le tri reste le même en changeant d'onglet, et après avoir fermé puis rouvert le jeu.
+4. Pastille cachée dans l'onglet Planche et dans les onglets de 4 pièces ou moins.
+5. Acheter une pièce en tri « prix » ou « acquis » : la liste se range à nouveau sans erreur, la pièce achetée reste portée.
+6. Mesurer le temps de réaction d'un toucher sur l'onglet Haut (71 pièces) : il ne doit pas se voir.

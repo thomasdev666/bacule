@@ -28,6 +28,8 @@ namespace Bascule.Core
         public string shopDay = "";
         public List<string> shopKeys = new List<string>();
         public int avatarSeason;
+        /// <summary>Tri choisi dans Mon Basile (<see cref="AvatarSort"/>).</summary>
+        public int avatarSort;
         /// <summary>Remise à zéro de début de saison déjà faite (SeasonPath.ResetVersion).</summary>
         public int seasonReset;
         public int seasonXp;
