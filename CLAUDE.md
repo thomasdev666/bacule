@@ -54,5 +54,6 @@ Jeu mobile Unity 6 (portrait, Android/iOS). Le cahier des charges et les choix f
 - Monétisation : rien qui donne un avantage en partie contre de l'argent ; les pubs imposées passent uniquement par `AdPolicy`. Pubs personnalisées : seulement avec `PrivacyRules.Personalized` (15 ans et plus + accord) ; réseaux et identifiants : `docs/PUBS.md`, `Editor/AdNetworkSettings.cs`.
 - Commentaires et documentation en français. Le jeu est publié en français uniquement (`Loc.FrenchOnly`).
 - Identité : éditeur Orphex, identifiant `fr.orpheex.bascule`, pages légales dans `docs/site/bascule` (à mettre sur orpheex.fr).
+- Images des magasins 2.0 (App Store et Google Play) : vrais écrans du jeu dans `docs/store/ecrans` (pilote d'essais, action `grand`), mis en page par `python3 Tools/fiche_v20.py Exports/art docs/store [captures|bannieres]`.
 - Fiche App Store (docs/STORE.md) : images des achats mis en avant, des événements et captures avec titre dans `docs/store`, refaites par `python3 Tools/store_listing_assets.py Exports/art docs/apercu docs/store`.
 - **Avant chaque envoi à Apple** : lancer `python3 Tools/verif_publication.py ../bacule-ios` (tout doit être OK) et faire passer à Thomas les tests sur iPhone de `docs/AVANT_PUBLICATION.md`. Ne jamais renommer un classement ni une clé Cloud Save sans copier les données (`Tools/copy_leaderboards.py`).

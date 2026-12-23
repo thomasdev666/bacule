@@ -224,7 +224,7 @@ def week(w, h):
     return img
 
 
-for name, draw in (("duel", duel), ("semaine", week)):
+for name, draw in (("semaine", week),):
     save(draw(1920, 1080), "evenements", f"{name}_carte_1920x1080.png")
     save(draw(1080, 1920), "evenements", f"{name}_detail_1080x1920.png")
 
@@ -348,9 +348,5 @@ def hero():
     save(img, "captures", "1_partie.png")
 
 
-hero()
-capture(2, "ecran_duel_invitation.png", "DUEL EN DIRECT", "Défie tes amis en 1 contre 1", "Primary")
-capture(3, "ecran_montgolfiere.png", "FUSIONNE LES POIDS", "1 + 1 = 2… jusqu'au 128 !", "Success")
-capture(4, "ecran_classement_podium.png", "CLASSEMENT MONDIAL", "Bats le record de tes amis", "Purple")
-capture(5, "ecran_tetes.png", "80 TÊTES À GAGNER", "Collectionne-les toutes", "Accent")
-capture(6, "ecran_roue.png", "CADEAUX CHAQUE JOUR", "Roue, coffres et missions", "Play")
+# Les captures et l'événement « Duel » de la 2.0 sont faits par Tools/fiche_v20.py (vrais écrans du jeu) :
+# hero() et capture() restent pour refaire les images de la 1.6, mais ne sont plus appelées.

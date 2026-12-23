@@ -26,8 +26,11 @@ Bascule, le jeu d'équilibre où Basile tient une planche sur ses épaules… et
 
 Glisse le doigt pour viser, relâche pour lâcher. Deux poids identiques qui se touchent fusionnent : 1 + 1 = 2, 2 + 2 = 4… jusqu'au 128 qui s'envole en montgolfière. Mais attention : la planche penche du côté le plus lourd. Rattrape-la juste à temps, sinon Basile lâche tout !
 
-NOUVEAU : LES TÊTES TRÉSOR
-10 têtes introuvables en boutique : Dragon, Pharaon, Ninja, Yéti… Gagne-les avec le cadeau du jour, les coffres légendaires et le défi de la semaine.
+NOUVEAU : CRÉE TON BASILE
+Peau, visage, coiffure, hauts, bas, chaussures, lunettes, chapeaux… Plus de 290 pièces à combiner pour un Basile qui n'est qu'à toi. Tes amis et le classement le voient tel que tu l'as habillé.
+
+LA SAISON 1
+Joue, gagne de l'XP et ouvre 30 paliers de cadeaux gratuits. Une voie Premium, facultative, ajoute des tenues en plus.
 
 LE DUEL EN DIRECT
 Défie un ami en un geste et jouez en même temps, avec les mêmes poids. 3 minutes maximum : le premier qui lâche a perdu, sinon le meilleur score gagne. Ou lance un duel classé et grimpe dans ta ligue chaque semaine.
@@ -35,14 +38,14 @@ Défie un ami en un geste et jouez en même temps, avec les mêmes poids. 3 minu
 • Facile à prendre en main, difficile à lâcher : une partie dure une à deux minutes.
 • Un score infini : la planche raccourcit et les poids s'alourdissent à mesure que tu progresses.
 • Le classement mondial, le classement du jour et le classement entre amis.
-• 80 têtes à collectionner pour Basile : records, niveaux, roue de la chance, duels, trésors, et des têtes de luxe pour les plus riches.
+• Des tenues à gagner partout : records, niveaux, coffres, duels, saison et cadeau du jour.
 • Un cadeau chaque jour (le calendrier change chaque semaine), la roue de la chance, le défi de la semaine, des missions et des coffres.
 • Des planches à collectionner, de la planche en bois à la planche en diamant.
 • 14 mondes à traverser selon ton score, du village jusqu'à la Lune.
 • Une musique qui s'emballe quand la chute approche… et le cœur de Basile qui bat de plus en plus vite.
 • Jouable hors ligne, d'une seule main.
 
-Bascule est gratuit. Il contient des publicités entre les parties (personnalisées seulement avec ton accord, à partir de 15 ans) et des achats facultatifs : sans publicité, pièces, têtes. Aucun achat ne donne d'avantage en partie.
+Bascule est gratuit. Il contient des publicités entre les parties (personnalisées seulement avec ton accord, à partir de 15 ans) et des achats facultatifs : sans publicité, pièces, tenues, passe Premium. Aucun achat ne donne d'avantage en partie.
 
 ## Mots-clés (App Store, 100 caractères)
 
@@ -74,17 +77,17 @@ Ce qui compte, dans l'ordre :
 
 ### Achats intégrés mis en avant
 
-App Store Connect → Monétisation → Achats intégrés → chaque produit : nom affiché, description, **image 1024 × 1024** (`docs/store/achats/<identifiant>.png`), puis « Promouvoir » (Achats intégrés → Promotion sur l'App Store) dans cet ordre. Les envoyer en vérification **avec la version 1.4**.
+App Store Connect → Monétisation → Achats intégrés → chaque produit : nom affiché, description, **image 1024 × 1024** (`docs/store/achats/<identifiant>.png`), puis « Promouvoir » (Achats intégrés → Promotion sur l'App Store) dans cet ordre. Le nouveau de la 2.0 est `bascule.pass.s1` : il part en vérification **avec la version 2.0**.
 
 | Identifiant | Nom affiché (30 max) | Description (45 max) |
 |---|---|---|
 | `bascule.starter` | Offre de départ Bascule | Sans pub imposée, 2 000 pièces, Basile doré |
 | `bascule.removeads` | Bascule sans publicité | Plus aucune pub imposée entre les parties |
-| `bascule.legends` | Pack Légendes Bascule | 5 têtes exclusives pour habiller Basile |
+| `bascule.legends` | Pack Légendes Bascule | 5 accessoires exclusifs pour Basile |
 | `bascule.pass.s1` | Passe Premium Saison 1 | 30 lots exclusifs pour habiller Basile |
-| `bascule.coins.large` | 6 000 pièces Bascule | Pour des têtes, des planches et des surprises |
-| `bascule.coins.medium` | 2 200 pièces Bascule | Pour des têtes, des planches et des surprises |
-| `bascule.coins.small` | 600 pièces Bascule | Pour des têtes, des planches et des surprises |
+| `bascule.coins.large` | 6 000 pièces Bascule | Pour des tenues, planches et surprises |
+| `bascule.coins.medium` | 2 200 pièces Bascule | Pour des tenues, planches et surprises |
+| `bascule.coins.small` | 600 pièces Bascule | Pour des tenues, planches et surprises |
 
 Les « lots d'apps » (App Bundles) d'Apple ne sont pas possibles ici : il faut au moins deux apps payantes du même éditeur. Les lots de Bascule sont ces achats (Offre de départ, Pack Légendes).
 
@@ -96,42 +99,64 @@ App Store Connect → Événements dans l'app → « + ». Images sans texte dan
 |---|---|---|
 | Badge | Mise à jour majeure | Défi |
 | Nom (30) | Duel en direct entre amis | Défi de la semaine |
-| Description courte (50) | Défie tes amis : 3 minutes, le meilleur gagne ! | Atteins l'objectif, gagne la tête de la semaine |
-| Description longue (120) | Nouveau : invite un ami en un geste et jouez en même temps, avec les mêmes poids. Le premier qui lâche a perdu. | Chaque semaine, un nouvel objectif et trois paliers de récompenses. Joue et débloque la tête exclusive. |
+| Description courte (50) | Défie tes amis : 3 minutes, le meilleur gagne ! | Atteins l'objectif, gagne le lot de la semaine |
+| Description longue (120) | Nouveau : invite un ami en un geste et jouez en même temps, avec les mêmes poids. Le premier qui lâche a perdu. | Chaque semaine, un nouvel objectif et trois paliers de récompenses. Joue et débloque le lot de la semaine. |
 | Images | `duel_carte_1920x1080.png`, `duel_detail_1080x1920.png` | `semaine_carte_1920x1080.png`, `semaine_detail_1080x1920.png` |
 | Objectif | Attirer de nouveaux utilisateurs | Informer les utilisateurs actifs |
 
 ### Texte promotionnel (170 max, modifiable sans nouvelle version)
 
 ```
-Nouveau : 10 têtes Trésor à gagner, un cadeau du jour qui change chaque semaine et des têtes de luxe ! Garde Basile en équilibre et bats ton record.
+Nouveau : crée ton Basile avec plus de 290 pièces et ouvre les 30 paliers de la Saison 1 ! Garde la planche en équilibre et bats le record de tes amis.
 ```
 
-### Nouveautés de la version 1.6 (« Quoi de neuf »)
+### Nouveautés de la version 2.0 (« Quoi de neuf », App Store)
 
 ```
-NOUVEAU DANS BASCULE 1.6
-• 10 têtes Trésor introuvables en boutique : gagne-les avec le cadeau du jour, les coffres légendaires et le défi de la semaine.
-• Un cadeau du jour qui change chaque semaine.
-• Des têtes et des planches de luxe pour les plus riches en pièces.
-• Une boutique mieux rangée : têtes, planches et pièces en un geste.
-• Le défi de la semaine s'adapte à ton niveau.
-• Les chances des coffres sont plus claires.
-• La première partie démarre tout de suite.
-• Plein de petites corrections.
+BASCULE 2.0 : LA SAISON 1 COMMENCE !
+• Mon Basile : habille-le de la tête aux pieds, avec plus de 290 pièces à combiner.
+• Le passe de saison : 30 paliers de cadeaux à gagner en jouant.
+• Duel en direct : tu vois la partie de ton adversaire en même temps que la tienne.
+• Un cadeau du jour à thème, qui change à chaque nouvelle semaine de cadeaux.
+• Le profil des joueurs montre leur Basile en entier et leur niveau.
+• Glisse le doigt pour revenir en arrière ou changer d'onglet.
+• Une nouvelle fin de partie, une nouvelle icône, et un jeu plus fluide.
+Nouvelle saison, nouveau départ : pièces gagnées, niveau et tenues repartent de zéro. Ton record, tes amis et tes achats restent.
 ```
 
-### Captures avec titre (1290 × 2796)
+### Notes de version Google Play (500 caractères max)
 
-Six captures prêtes dans `docs/store/captures`, dans l'ordre : en-tête (logo, partie et têtes Trésor de la 1.6, en haute définition), duel en direct, fusion (128), classement mondial, 80 têtes, cadeaux chaque jour. Elles sont faites avec les aperçus du jeu (`docs/apercu`) ; pour utiliser de vraies captures de l'iPhone, les mettre à la place dans `docs/apercu` et relancer :
-`python3 Tools/store_listing_assets.py Exports/art docs/apercu docs/store`
+```
+BASCULE 2.0 : LA SAISON 1 COMMENCE !
+• Mon Basile : plus de 290 pièces à combiner.
+• Passe de saison : 30 paliers de cadeaux.
+• Duel en direct : tu vois la partie de ton adversaire.
+• Cadeau du jour à thème, profils des joueurs, nouvelle icône.
+Nouveau départ : pièces gagnées, niveau et tenues repartent de zéro. Ton record, tes amis et tes achats restent.
+```
+
+### Images de la 2.0
+
+De vrais écrans du jeu (`docs/store/ecrans`, pris dans Unity par le pilote d'essais, action `grand`), mis en page par
+`python3 Tools/fiche_v20.py Exports/art docs/store`. Dans l'ordre : partie, Mon Basile, duel, fusion, saison, cadeau, roue.
+
+| Où | Images | Taille |
+|---|---|---|
+| App Store, captures iPhone 6,7 / 6,9 pouces | `captures/1…7` | 1290 × 2796 |
+| App Store, en-tête | `entete/` | 3840 × 1646 et 5244 × 2950 |
+| Google Play, captures téléphone | `play/captures/1…7` | 1080 × 1920 |
+| Google Play, image de présentation | `play/image_presentation_1024x500.png` | 1024 × 500 |
+| Google Play, icône | `play/icone_512.png` | 512 × 512 |
+
+Google Play refuse une capture plus de deux fois plus haute que large : ne pas y mettre celles de l'App Store.
+L'app est réservée à l'iPhone : pas de captures iPad.
 
 ## Captures d'écran
 
 À faire dans Unity, en jouant :
 1. Bascule → Format → **Captures App Store (1290 × 2796)**.
 2. Play, puis **Ctrl+Maj+K** (Bascule → Capture d'écran pour les stores) à chaque écran : accueil, partie avec plein de poids, fusion en combo, 128 qui s'envole, fin de partie avec record, collection, classement.
-3. Les images sont dans `Builds/Captures`. Google Play accepte les mêmes (1080 × 1920 minimum).
+3. Les images sont dans `Builds/Captures`. Pour Google Play, voir « Images de la 2.0 » ci-dessus.
 
 Conseil : 5 captures, avec la plus spectaculaire en premier (une planche bien chargée qui penche, avec « COMBO » à l'écran).
 

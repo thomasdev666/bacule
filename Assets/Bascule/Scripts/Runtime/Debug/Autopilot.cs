@@ -159,6 +159,7 @@ namespace Bascule
                 case "mark": _mark = arg; Note("== " + arg); return null;
                 case "wait": return Wait(float.Parse(a[0], inv));
                 case "shot": return Shot(arg);
+                case "grand": return Shot(arg, true); // pleine résolution (images des stores)
                 case "burst": return Burst(a[0], int.Parse(a[1]), float.Parse(a[2], inv));
                 case "call": Call(a.Length > 0 ? a[0] : "", a.Length > 1 ? arg.Substring(a[0].Length).Trim() : null); return null;
                 case "eval": Note(arg + " = " + Eval(arg)); return null;
@@ -174,7 +175,7 @@ namespace Bascule
                 case "bot": return Bot(float.Parse(a[0], inv));
                 case "fpsscroll": return FpsScroll(a[0], float.Parse(a[1], inv));
                 case "mem": Mem(); return null;
-                case "ghostduel": GhostDuel(float.Parse(a[0], inv)); return null;
+                case "ghostduel": GhostDuel(float.Parse(a[0], inv), a.Length > 1 ? a[1] : null); return null;
                 case "fiche": PlayerCardShown(int.Parse(a[0], inv), int.Parse(a[1], inv)); return null;
                 case "texts": ScanTexts(arg.Length > 0 ? arg : _mark); return null;
                 case "tapall": return TapAll(arg);
@@ -195,14 +196,14 @@ namespace Bascule
             while (Time.realtimeSinceStartup < end) yield return null;
         }
 
-        IEnumerator Shot(string name)
+        IEnumerator Shot(string name, bool fullSize = false)
         {
             yield return new WaitForEndOfFrame();
             // Le module ScreenCapture n'est pas activé dans le projet : on relit l'image affichée à la fin de l'image.
             var full = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
             full.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0);
             full.Apply();
-            int w = Mathf.Min(540, full.width), h = Mathf.RoundToInt(full.height * (w / (float)full.width));
+            int w = fullSize ? full.width : Mathf.Min(540, full.width), h = Mathf.RoundToInt(full.height * (w / (float)full.width));
             var rt = RenderTexture.GetTemporary(w, h, 0);
             Graphics.Blit(full, rt);
             var prev = RenderTexture.active;
@@ -724,10 +725,19 @@ namespace Bascule
         /// Lance un duel classé contre un fantôme fabriqué sur place (il lâche après s secondes), sans passer par le
         /// réseau : même chemin que le jeu quand personne n'attend (GameApp.StartGhostDuel).
         /// </summary>
-        void GhostDuel(float seconds)
+        void GhostDuel(float seconds, string who = null)
         {
             var g = new Bascule.Core.GhostRecording { Seed = Bascule.Core.GameRng.RandomSeed() | 1u, Countdown = 3f };
             g.Who.Name = "Fantôme d'essai";
+            if (who != null)
+            {
+                // « ghostduel secondes nom » : adversaire habillé (images de la fiche des stores).
+                g.Who.Name = who;
+                g.Who.Avatar = new Bascule.Core.AvatarState
+                {
+                    skin = 12, hair = (int)Bascule.Core.HairStyle.SpaceBuns, hairColor = 6, top = 64, topColor = 8, accessory = (int)Bascule.Core.Accessory.Cherries,
+                }.Code;
+            }
             uint end = (uint)(seconds * 1000f);
             for (uint t = 0; t <= end; t += 200)
             {

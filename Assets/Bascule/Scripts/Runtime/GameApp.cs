@@ -3785,6 +3785,7 @@ namespace Bascule
 
         void OnApplicationQuit()
         {
+            Art?.DropBackground(); // les dessins en attente ne doivent pas retenir la fermeture
             SaveRunSnapshot();
             FinalizeRun();
             SaveProfile();

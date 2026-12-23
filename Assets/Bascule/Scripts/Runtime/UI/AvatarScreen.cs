@@ -267,6 +267,8 @@ namespace Bascule.UI
 
         public override void Hide()
         {
+            // Le préchauffage (des centaines d'images) ne sert qu'ici : il continuait des minutes après, même en partie.
+            if (Visible && App != null) Art.DropBackground();
             // Les pièces vues pendant la visite ne sont plus « nouvelles ».
             if (Visible && App != null) MarkSeen(_tab);
             base.Hide();

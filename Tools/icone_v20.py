@@ -187,9 +187,11 @@ def sweater(body, pull=False):
     out.paste(body, (0, 0), Image.composite(body.getchannel("A"), Image.new("L", (W, H), 0), m))
     return out
 
-def icon(body, tilt=-3.8, spec=None, lift=LIFT, by=800):
+def icon(body, tilt=-3.8, spec=None, lift=LIFT, by=800, clear=False):
+    """clear : sans le fond, pour poser le même Basile sur une bannière (Tools/fiche_v20.py)."""
     PLANK_Y = 385 - lift
-    im = radial((158, 244, 236), (18, 124, 186), cy=0.6); rays(im, (255, 255, 255), 0.30, cy=0.6)
+    if clear: im = Image.new("RGBA", (N, N))
+    else: im = radial((158, 244, 236), (18, 124, 186), cy=0.6); rays(im, (255, 255, 255), 0.30, cy=0.6)
     bx, bw = 512, 1390
     py = by + (PLANK_Y - 690) * bw / body.width
     hw, th = 405 * bw / 1500, 40 * bw / 1500
