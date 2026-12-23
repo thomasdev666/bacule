@@ -2790,7 +2790,7 @@ namespace Bascule.Core.Tests
             Assert.AreEqual(DailyGift.ShieldFallbackCoins, r6.Coins);
             Assert.AreEqual(coins + DailyGift.ShieldFallbackCoins, p.coins);
             // Saison finie : l'XP devient des pièces.
-            p.seasonXp = SeasonPath.Tiers * SeasonPath.XpPerTier;
+            p.seasonXp = SeasonPath.TotalXp;
             Assert.False(DailyGift.XpUseful(p));
             coins = p.coins;
             var r7 = DailyGift.Claim(t, p, "2027-01-07");

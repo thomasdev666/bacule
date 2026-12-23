@@ -101,12 +101,12 @@ Règles à garder :
 
 - **Règles** : `Core/Avatar.cs`.
   - `AvatarCatalog` : toutes les pièces, avec leur façon de se débloquer (gratuite, pièces, niveau, score, duels, palier de saison, Basile doré, Légendes). Ne jamais réordonner les listes : le code d'avatar sauvegardé garde des positions.
-  - `SeasonPath` : 30 paliers gratuits, 120 XP chacun (l'XP des parties).
+  - `SeasonPath` : 30 paliers gratuits, de plus en plus longs (150 XP pour le premier, 1 455 pour le dernier, 24 075 en tout) ; une partie donne 10 + racine du score en XP de saison (docs/ECONOMIE.md, 3 bis-3).
   - `DailyShop` : 4 pièces par jour, tirées parmi celles que le joueur n'a pas.
 - **Début de saison** (`SeasonPath.Start`, au lancement, une seule fois) :
   - les têtes ne se gagnent plus ;
   - on garde le classement, « sans publicité », Basile doré (peau dorée et lunettes) et les Légendes ;
-  - les anciens joueurs reçoivent 150 pièces par tête qu'ils avaient (6 000 au plus), annoncées par une fenêtre d'accueil.
+  - tout le monde repart de zéro : pièces, niveau, objets, planches achetées (docs/ECONOMIE.md, 3 bis-3) ; une fenêtre d'accueil l'annonce aux anciens joueurs. Il n'y a plus de pièces d'accueil.
 - **Emotes** : seule Victoire est gratuite ; les autres se gagnent ou s'achètent avec des pièces. Jamais en euros.
 - **Coffres légendaires et machine à surprises** : une pièce d'avatar à la place d'une tête, sans doublon. Les chances restent affichées.
 - **Duel** : le message d'accueil envoie le code d'avatar à la fin. Les anciennes versions l'ignorent et voient Basile ou Basile doré (`AvatarCatalog.LegacyHead`).

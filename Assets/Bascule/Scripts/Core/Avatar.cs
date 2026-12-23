@@ -174,10 +174,18 @@ namespace Bascule.Core
         static readonly List<AvatarItem> _items = Build();
         public static IReadOnlyList<AvatarItem> All => _items;
 
+        /// <summary>
+        /// Prix en pièces : jusqu'à 500 un objet commun (un à deux jours de jeu), à partir de 1 000 un objet rare, à
+        /// partir de 4 000 un objet épique (une dizaine de jours). Les couleurs : 600 pour une couleur vive, 1 500 pour
+        /// une couleur originale, 2 000 pour des yeux d'une couleur qui n'existe pas.
+        /// </summary>
+        public const int RarePrice = 1000, EpicPrice = 4000;
+        public const int ColorPrice = 600, SpecialColorPrice = 1500, EyeColorPrice = 2000;
+
         static AvatarItem I(string key, AvatarTab tab, int value, string fr, string en, ItemUnlock unlock = ItemUnlock.Free, int unlockValue = 0, Rarity? rarity = null)
         {
             var r = rarity ?? (unlock == ItemUnlock.Free ? Rarity.Common
-                : unlock == ItemUnlock.Coins ? (unlockValue >= 1500 ? Rarity.Epic : unlockValue >= 700 ? Rarity.Rare : Rarity.Common)
+                : unlock == ItemUnlock.Coins ? (unlockValue >= EpicPrice ? Rarity.Epic : unlockValue >= RarePrice ? Rarity.Rare : Rarity.Common)
                 : unlock == ItemUnlock.Golden || unlock == ItemUnlock.Legends ? Rarity.Legendary
                 : Rarity.Epic);
             return new AvatarItem { Key = key, Tab = tab, Value = value, NameFr = fr, NameEn = en, Unlock = unlock, UnlockValue = unlockValue, Rarity = r };
@@ -199,10 +207,10 @@ namespace Bascule.Core
             l.Add(I("hair.Curly", AvatarTab.Hair, (int)HairStyle.Curly, "Frisé", "Curly"));
             l.Add(I("hair.Long", AvatarTab.Hair, (int)HairStyle.Long, "Longs", "Long"));
             l.Add(I("hair.None", AvatarTab.Hair, (int)HairStyle.None, "Rasé", "Shaved"));
-            l.Add(I("hair.Spiky", AvatarTab.Hair, (int)HairStyle.Spiky, "Hérissé", "Spiky", ItemUnlock.Coins, 600));
-            l.Add(I("hair.Bun", AvatarTab.Hair, (int)HairStyle.Bun, "Chignon", "Bun", ItemUnlock.Coins, 600));
-            l.Add(I("hair.Pigtails", AvatarTab.Hair, (int)HairStyle.Pigtails, "Couettes", "Pigtails", ItemUnlock.Coins, 800));
-            l.Add(I("hair.Curls", AvatarTab.Hair, (int)HairStyle.Curls, "Boucles", "Curls", ItemUnlock.Coins, 800));
+            l.Add(I("hair.Spiky", AvatarTab.Hair, (int)HairStyle.Spiky, "Hérissé", "Spiky", ItemUnlock.Coins, 800));
+            l.Add(I("hair.Bun", AvatarTab.Hair, (int)HairStyle.Bun, "Chignon", "Bun", ItemUnlock.Coins, 800));
+            l.Add(I("hair.Pigtails", AvatarTab.Hair, (int)HairStyle.Pigtails, "Couettes", "Pigtails", ItemUnlock.Coins, 1300));
+            l.Add(I("hair.Curls", AvatarTab.Hair, (int)HairStyle.Curls, "Boucles", "Curls", ItemUnlock.Coins, 1300));
             l.Add(I("hair.Mohawk", AvatarTab.Hair, (int)HairStyle.Mohawk, "Iroquoise", "Mohawk", ItemUnlock.Level, 8));
             l.Add(I("hair.Afro", AvatarTab.Hair, (int)HairStyle.Afro, "Afro", "Afro", ItemUnlock.Score, 2500));
             l.Add(I("hair.Cascade", AvatarTab.Hair, (int)HairStyle.Cascade, "Tresse", "Braid", ItemUnlock.Season, 15, Rarity.Legendary));
@@ -210,11 +218,11 @@ namespace Bascule.Core
             l.Add(I("hair.Ponytail", AvatarTab.Hair, (int)HairStyle.Ponytail, "Queue de cheval", "Ponytail"));
             l.Add(I("hair.Buzz", AvatarTab.Hair, (int)HairStyle.Buzz, "Très court", "Buzz cut"));
             l.Add(I("hair.SidePart", AvatarTab.Hair, (int)HairStyle.SidePart, "Raie sur le côté", "Side part"));
-            l.Add(I("hair.Wavy", AvatarTab.Hair, (int)HairStyle.Wavy, "Ondulés", "Wavy", ItemUnlock.Coins, 600));
-            l.Add(I("hair.Quiff", AvatarTab.Hair, (int)HairStyle.Quiff, "Banane", "Quiff", ItemUnlock.Coins, 600));
-            l.Add(I("hair.FlatTop", AvatarTab.Hair, (int)HairStyle.FlatTop, "Brosse", "Flat top", ItemUnlock.Coins, 700));
-            l.Add(I("hair.Emo", AvatarTab.Hair, (int)HairStyle.Emo, "Mèche longue", "Long fringe", ItemUnlock.Coins, 700));
-            l.Add(I("hair.Braids", AvatarTab.Hair, (int)HairStyle.Braids, "Nattes", "Braids", ItemUnlock.Coins, 800));
+            l.Add(I("hair.Wavy", AvatarTab.Hair, (int)HairStyle.Wavy, "Ondulés", "Wavy", ItemUnlock.Coins, 800));
+            l.Add(I("hair.Quiff", AvatarTab.Hair, (int)HairStyle.Quiff, "Banane", "Quiff", ItemUnlock.Coins, 800));
+            l.Add(I("hair.FlatTop", AvatarTab.Hair, (int)HairStyle.FlatTop, "Brosse", "Flat top", ItemUnlock.Coins, 1000));
+            l.Add(I("hair.Emo", AvatarTab.Hair, (int)HairStyle.Emo, "Mèche longue", "Long fringe", ItemUnlock.Coins, 1000));
+            l.Add(I("hair.Braids", AvatarTab.Hair, (int)HairStyle.Braids, "Nattes", "Braids", ItemUnlock.Coins, 1300));
             l.Add(I("hair.Bangs", AvatarTab.Hair, (int)HairStyle.Bangs, "Frange", "Bangs", ItemUnlock.Season, 2));
             l.Add(I("hair.Dreads", AvatarTab.Hair, (int)HairStyle.Dreads, "Locks", "Locs", ItemUnlock.Season, 17));
             l.Add(I("hair.SpaceBuns", AvatarTab.Hair, (int)HairStyle.SpaceBuns, "Macarons", "Space buns", ItemUnlock.Season, 23));
@@ -226,10 +234,10 @@ namespace Bascule.Core
             l.Add(I("top.9", AvatarTab.Top, 9, "T-shirt à pois", "Polka-dot tee", ItemUnlock.Coins, 400));
             l.Add(I("top.3", AvatarTab.Top, 3, "Pull rayé", "Striped sweater", ItemUnlock.Coins, 500));
             l.Add(I("top.5", AvatarTab.Top, 5, "Chemise", "Shirt", ItemUnlock.Coins, 500));
-            l.Add(I("top.4", AvatarTab.Top, 4, "Maillot", "Jersey", ItemUnlock.Coins, 600));
-            l.Add(I("top.6", AvatarTab.Top, 6, "Bûcheron", "Plaid shirt", ItemUnlock.Coins, 700));
-            l.Add(I("top.7", AvatarTab.Top, 7, "Blouson", "Jacket", ItemUnlock.Coins, 900));
-            l.Add(I("top.11", AvatarTab.Top, 11, "Robe de fête", "Party dress", ItemUnlock.Coins, 1200));
+            l.Add(I("top.4", AvatarTab.Top, 4, "Maillot", "Jersey", ItemUnlock.Coins, 800));
+            l.Add(I("top.6", AvatarTab.Top, 6, "Bûcheron", "Plaid shirt", ItemUnlock.Coins, 1000));
+            l.Add(I("top.7", AvatarTab.Top, 7, "Blouson", "Jacket", ItemUnlock.Coins, 1600));
+            l.Add(I("top.11", AvatarTab.Top, 11, "Robe de fête", "Party dress", ItemUnlock.Coins, 2600));
             l.Add(I("top.8", AvatarTab.Top, 8, "Pull étoilé", "Starry sweater", ItemUnlock.Level, 5));
             l.Add(I("top.12", AvatarTab.Top, 12, "Robe magique", "Wizard robe", ItemUnlock.DuelWins, 10));
             l.Add(I("top.14", AvatarTab.Top, 14, "Costume rayé", "Pinstripe suit", ItemUnlock.DuelWins, 25, Rarity.Legendary));
@@ -240,16 +248,16 @@ namespace Bascule.Core
             l.Add(I("top.18", AvatarTab.Top, 18, "Marinière", "Sailor tee", ItemUnlock.Coins, 400));
             l.Add(I("top.15", AvatarTab.Top, 15, "Sweat cœur", "Heart hoodie", ItemUnlock.Coins, 500));
             l.Add(I("top.20", AvatarTab.Top, 20, "Pull cœur", "Heart sweater", ItemUnlock.Coins, 500));
-            l.Add(I("top.21", AvatarTab.Top, 21, "Pull à carreaux", "Plaid sweater", ItemUnlock.Coins, 600));
-            l.Add(I("top.22", AvatarTab.Top, 22, "Maillot éclair", "Bolt jersey", ItemUnlock.Coins, 600));
-            l.Add(I("top.24", AvatarTab.Top, 24, "Chemise à pois", "Polka-dot shirt", ItemUnlock.Coins, 600));
-            l.Add(I("top.25", AvatarTab.Top, 25, "Chemise rayée", "Striped shirt", ItemUnlock.Coins, 600));
-            l.Add(I("top.16", AvatarTab.Top, 16, "Sweat étoilé", "Starry hoodie", ItemUnlock.Coins, 700));
-            l.Add(I("top.23", AvatarTab.Top, 23, "Maillot rayé", "Striped jersey", ItemUnlock.Coins, 700));
-            l.Add(I("top.26", AvatarTab.Top, 26, "Blouson étoile", "Star jacket", ItemUnlock.Coins, 1000));
-            l.Add(I("top.27", AvatarTab.Top, 27, "Veste tartan", "Plaid jacket", ItemUnlock.Coins, 1100));
-            l.Add(I("top.31", AvatarTab.Top, 31, "Robe à pois", "Polka-dot dress", ItemUnlock.Coins, 1300));
-            l.Add(I("top.29", AvatarTab.Top, 29, "Costume", "Suit", ItemUnlock.Coins, 1500));
+            l.Add(I("top.21", AvatarTab.Top, 21, "Pull à carreaux", "Plaid sweater", ItemUnlock.Coins, 800));
+            l.Add(I("top.22", AvatarTab.Top, 22, "Maillot éclair", "Bolt jersey", ItemUnlock.Coins, 800));
+            l.Add(I("top.24", AvatarTab.Top, 24, "Chemise à pois", "Polka-dot shirt", ItemUnlock.Coins, 800));
+            l.Add(I("top.25", AvatarTab.Top, 25, "Chemise rayée", "Striped shirt", ItemUnlock.Coins, 800));
+            l.Add(I("top.16", AvatarTab.Top, 16, "Sweat étoilé", "Starry hoodie", ItemUnlock.Coins, 1000));
+            l.Add(I("top.23", AvatarTab.Top, 23, "Maillot rayé", "Striped jersey", ItemUnlock.Coins, 1000));
+            l.Add(I("top.26", AvatarTab.Top, 26, "Blouson étoile", "Star jacket", ItemUnlock.Coins, 2000));
+            l.Add(I("top.27", AvatarTab.Top, 27, "Veste tartan", "Plaid jacket", ItemUnlock.Coins, 2300));
+            l.Add(I("top.31", AvatarTab.Top, 31, "Robe à pois", "Polka-dot dress", ItemUnlock.Coins, 3000));
+            l.Add(I("top.29", AvatarTab.Top, 29, "Costume", "Suit", ItemUnlock.Coins, 4000));
             l.Add(I("top.34", AvatarTab.Top, 34, "T-shirt lune", "Moon tee", ItemUnlock.Level, 3));
             l.Add(I("top.28", AvatarTab.Top, 28, "Sweat lune", "Moon hoodie", ItemUnlock.Season, 8));
             l.Add(I("top.32", AvatarTab.Top, 32, "Maillot cœur", "Heart jersey", ItemUnlock.Season, 19));
@@ -259,11 +267,11 @@ namespace Bascule.Core
             l.Add(I("top.36", AvatarTab.Top, 36, "Sweat camo", "Camo hoodie", ItemUnlock.Pass, 9));
             l.Add(I("top.37", AvatarTab.Top, 37, "Pull zigzag", "Zigzag sweater", ItemUnlock.Season, 3));
             l.Add(I("top.38", AvatarTab.Top, 38, "Maillot flammes", "Flame jersey", ItemUnlock.Pass, 14));
-            l.Add(I("top.39", AvatarTab.Top, 39, "Veste camo", "Camo jacket", ItemUnlock.Coins, 700));
-            l.Add(I("top.40", AvatarTab.Top, 40, "Sweat flamme", "Flame hoodie", ItemUnlock.Coins, 600));
+            l.Add(I("top.39", AvatarTab.Top, 39, "Veste camo", "Camo jacket", ItemUnlock.Coins, 1000));
+            l.Add(I("top.40", AvatarTab.Top, 40, "Sweat flamme", "Flame hoodie", ItemUnlock.Coins, 800));
             l.Add(I("top.41", AvatarTab.Top, 41, "T-shirt diamant", "Diamond tee", ItemUnlock.Pass, 28, Rarity.Legendary));
             l.Add(I("top.42", AvatarTab.Top, 42, "Pull planète", "Planet sweater", ItemUnlock.Pass, 19));
-            l.Add(I("top.43", AvatarTab.Top, 43, "Tenue planète", "Planet suit", ItemUnlock.Coins, 900));
+            l.Add(I("top.43", AvatarTab.Top, 43, "Tenue planète", "Planet suit", ItemUnlock.Coins, 1600));
             l.Add(I("top.44", AvatarTab.Top, 44, "Chemise zigzag", "Zigzag shirt", ItemUnlock.Coins, 500));
             l.Add(I("top.45", AvatarTab.Top, 45, "Robe de feu", "Fire robe", ItemUnlock.Pass, 24));
             l.Add(I("top.46", AvatarTab.Top, 46, "Débardeur zig", "Zigzag tank", ItemUnlock.Coins, 300));
@@ -273,7 +281,7 @@ namespace Bascule.Core
             l.Add(I("bottom.Joggers", AvatarTab.Bottom, (int)Bottom.Joggers, "Jogging", "Joggers"));
             l.Add(I("bottom.Jeans", AvatarTab.Bottom, (int)Bottom.Jeans, "Jean", "Jeans", ItemUnlock.Coins, 400));
             l.Add(I("bottom.Trousers", AvatarTab.Bottom, (int)Bottom.Trousers, "Pantalon", "Trousers", ItemUnlock.Coins, 500));
-            l.Add(I("bottom.Skirt", AvatarTab.Bottom, (int)Bottom.Skirt, "Jupe plissée", "Pleated skirt", ItemUnlock.Coins, 600));
+            l.Add(I("bottom.Skirt", AvatarTab.Bottom, (int)Bottom.Skirt, "Jupe plissée", "Pleated skirt", ItemUnlock.Coins, 800));
             l.Add(I("bottom.Cargo", AvatarTab.Bottom, (int)Bottom.Cargo, "Bermuda cargo", "Cargo shorts", ItemUnlock.Season, 14));
             l.Add(I("bottom.Baggy", AvatarTab.Bottom, (int)Bottom.Baggy, "Pantalon large", "Baggy pants", ItemUnlock.Pass, 12));
 
@@ -281,8 +289,8 @@ namespace Bascule.Core
             l.Add(I("shoe.Sneakers", AvatarTab.Shoes, (int)Shoe.Sneakers, "Baskets", "Sneakers"));
             l.Add(I("shoe.HighTops", AvatarTab.Shoes, (int)Shoe.HighTops, "Montantes", "High-tops", ItemUnlock.Coins, 500));
             l.Add(I("shoe.Flats", AvatarTab.Shoes, (int)Shoe.Flats, "Ballerines", "Flats", ItemUnlock.Coins, 500));
-            l.Add(I("shoe.Dress", AvatarTab.Shoes, (int)Shoe.Dress, "Souliers", "Dress shoes", ItemUnlock.Coins, 600));
-            l.Add(I("shoe.Boots", AvatarTab.Shoes, (int)Shoe.Boots, "Bottes", "Boots", ItemUnlock.Coins, 700));
+            l.Add(I("shoe.Dress", AvatarTab.Shoes, (int)Shoe.Dress, "Souliers", "Dress shoes", ItemUnlock.Coins, 800));
+            l.Add(I("shoe.Boots", AvatarTab.Shoes, (int)Shoe.Boots, "Bottes", "Boots", ItemUnlock.Coins, 1000));
             l.Add(I("shoe.Slides", AvatarTab.Shoes, (int)Shoe.Slides, "Claquettes", "Slides", ItemUnlock.Season, 9));
             l.Add(I("shoe.RainBoots", AvatarTab.Shoes, (int)Shoe.RainBoots, "Bottes de pluie", "Rain boots", ItemUnlock.Pass, 18));
             l.Add(I("shoe.Runners", AvatarTab.Shoes, (int)Shoe.Runners, "Running", "Running shoes", ItemUnlock.Pass, 7));
@@ -294,13 +302,13 @@ namespace Bascule.Core
             l.Add(I("acc.Beanie", AvatarTab.Accessory, (int)Accessory.Beanie, "Bonnet", "Beanie", ItemUnlock.Coins, 400));
             l.Add(I("acc.Bow", AvatarTab.Accessory, (int)Accessory.Bow, "Nœud", "Bow", ItemUnlock.Coins, 400));
             l.Add(I("acc.Flower", AvatarTab.Accessory, (int)Accessory.Flower, "Fleur", "Flower", ItemUnlock.Coins, 500));
-            l.Add(I("acc.PartyHat", AvatarTab.Accessory, (int)Accessory.PartyHat, "Fête", "Party hat", ItemUnlock.Coins, 600));
-            l.Add(I("acc.Headphones", AvatarTab.Accessory, (int)Accessory.Headphones, "Casque audio", "Headphones", ItemUnlock.Coins, 700));
-            l.Add(I("acc.CatEars", AvatarTab.Accessory, (int)Accessory.CatEars, "Oreilles de chat", "Cat ears", ItemUnlock.Coins, 800));
-            l.Add(I("acc.Chef", AvatarTab.Accessory, (int)Accessory.Chef, "Toque", "Chef hat", ItemUnlock.Coins, 900));
-            l.Add(I("acc.TopHat", AvatarTab.Accessory, (int)Accessory.TopHat, "Haut-de-forme", "Top hat", ItemUnlock.Coins, 1200));
-            l.Add(I("acc.Pirate", AvatarTab.Accessory, (int)Accessory.Pirate, "Pirate", "Pirate hat", ItemUnlock.Coins, 1500));
-            l.Add(I("acc.Clover", AvatarTab.Accessory, (int)Accessory.Clover, "Trèfle", "Clover", ItemUnlock.Coins, 2000));
+            l.Add(I("acc.PartyHat", AvatarTab.Accessory, (int)Accessory.PartyHat, "Fête", "Party hat", ItemUnlock.Coins, 800));
+            l.Add(I("acc.Headphones", AvatarTab.Accessory, (int)Accessory.Headphones, "Casque audio", "Headphones", ItemUnlock.Coins, 1000));
+            l.Add(I("acc.CatEars", AvatarTab.Accessory, (int)Accessory.CatEars, "Oreilles de chat", "Cat ears", ItemUnlock.Coins, 1300));
+            l.Add(I("acc.Chef", AvatarTab.Accessory, (int)Accessory.Chef, "Toque", "Chef hat", ItemUnlock.Coins, 1600));
+            l.Add(I("acc.TopHat", AvatarTab.Accessory, (int)Accessory.TopHat, "Haut-de-forme", "Top hat", ItemUnlock.Coins, 2600));
+            l.Add(I("acc.Pirate", AvatarTab.Accessory, (int)Accessory.Pirate, "Pirate", "Pirate hat", ItemUnlock.Coins, 4000));
+            l.Add(I("acc.Clover", AvatarTab.Accessory, (int)Accessory.Clover, "Trèfle", "Clover", ItemUnlock.Coins, 6000));
             l.Add(I("acc.Wizard", AvatarTab.Accessory, (int)Accessory.Wizard, "Magicien", "Wizard hat", ItemUnlock.Score, 5000));
             l.Add(I("acc.Crown", AvatarTab.Accessory, (int)Accessory.Crown, "Couronne", "Crown", ItemUnlock.Score, 10000, Rarity.Legendary));
             l.Add(I("acc.Viking", AvatarTab.Accessory, (int)Accessory.Viking, "Casque viking", "Viking helmet", ItemUnlock.Season, 10, Rarity.Legendary));
@@ -313,11 +321,11 @@ namespace Bascule.Core
             l.Add(I("acc.BackCap", AvatarTab.Accessory, (int)Accessory.BackCap, "À l'envers", "Backwards cap", ItemUnlock.Coins, 500));
             l.Add(I("acc.Beret", AvatarTab.Accessory, (int)Accessory.Beret, "Béret", "Beret", ItemUnlock.Coins, 500));
             l.Add(I("acc.BucketHat", AvatarTab.Accessory, (int)Accessory.BucketHat, "Bob", "Bucket hat", ItemUnlock.Coins, 500));
-            l.Add(I("acc.StrawHat", AvatarTab.Accessory, (int)Accessory.StrawHat, "Paille", "Straw hat", ItemUnlock.Coins, 600));
-            l.Add(I("acc.FlowerCrown", AvatarTab.Accessory, (int)Accessory.FlowerCrown, "Fleurs", "Flower crown", ItemUnlock.Coins, 700));
-            l.Add(I("acc.BunnyEars", AvatarTab.Accessory, (int)Accessory.BunnyEars, "Oreilles de lapin", "Bunny ears", ItemUnlock.Coins, 800));
-            l.Add(I("acc.SantaHat", AvatarTab.Accessory, (int)Accessory.SantaHat, "Bonnet de Noël", "Santa hat", ItemUnlock.Coins, 900));
-            l.Add(I("acc.Cowboy", AvatarTab.Accessory, (int)Accessory.Cowboy, "Cow-boy", "Cowboy hat", ItemUnlock.Coins, 900));
+            l.Add(I("acc.StrawHat", AvatarTab.Accessory, (int)Accessory.StrawHat, "Paille", "Straw hat", ItemUnlock.Coins, 800));
+            l.Add(I("acc.FlowerCrown", AvatarTab.Accessory, (int)Accessory.FlowerCrown, "Fleurs", "Flower crown", ItemUnlock.Coins, 1000));
+            l.Add(I("acc.BunnyEars", AvatarTab.Accessory, (int)Accessory.BunnyEars, "Oreilles de lapin", "Bunny ears", ItemUnlock.Coins, 1300));
+            l.Add(I("acc.SantaHat", AvatarTab.Accessory, (int)Accessory.SantaHat, "Bonnet de Noël", "Santa hat", ItemUnlock.Coins, 1600));
+            l.Add(I("acc.Cowboy", AvatarTab.Accessory, (int)Accessory.Cowboy, "Cow-boy", "Cowboy hat", ItemUnlock.Coins, 1600));
             l.Add(I("acc.GradCap", AvatarTab.Accessory, (int)Accessory.GradCap, "Diplômé", "Graduation cap", ItemUnlock.Level, 15));
             l.Add(I("acc.Propeller", AvatarTab.Accessory, (int)Accessory.Propeller, "Hélice", "Propeller cap", ItemUnlock.Season, 26));
             l.Add(I("acc.BearEars", AvatarTab.Accessory, (int)Accessory.BearEars, "Oreilles d'ours", "Bear ears", ItemUnlock.Chest));
@@ -336,11 +344,11 @@ namespace Bascule.Core
             l.Add(I("acc.SquareGlasses", AvatarTab.Eyewear, (int)Accessory.SquareGlasses, "Lunettes carrées", "Square glasses", ItemUnlock.Coins, 400));
             l.Add(I("acc.RoundGlasses", AvatarTab.Eyewear, (int)Accessory.RoundGlasses, "Lunettes dorées", "Golden glasses", ItemUnlock.Coins, 400));
             l.Add(I("acc.Sunglasses", AvatarTab.Eyewear, (int)Accessory.Sunglasses, "Solaires", "Sunglasses", ItemUnlock.Coins, 500));
-            l.Add(I("acc.CatEyeGlasses", AvatarTab.Eyewear, (int)Accessory.CatEyeGlasses, "Papillon", "Cat-eye glasses", ItemUnlock.Coins, 600));
-            l.Add(I("acc.Glasses3D", AvatarTab.Eyewear, (int)Accessory.Glasses3D, "Lunettes 3D", "3D glasses", ItemUnlock.Coins, 600));
-            l.Add(I("acc.HeartGlasses", AvatarTab.Eyewear, (int)Accessory.HeartGlasses, "Lunettes cœur", "Heart glasses", ItemUnlock.Coins, 700));
-            l.Add(I("acc.EyePatch", AvatarTab.Eyewear, (int)Accessory.EyePatch, "Cache-œil", "Eye patch", ItemUnlock.Coins, 700));
-            l.Add(I("acc.Aviators", AvatarTab.Eyewear, (int)Accessory.Aviators, "Aviateur", "Aviators", ItemUnlock.Coins, 800));
+            l.Add(I("acc.CatEyeGlasses", AvatarTab.Eyewear, (int)Accessory.CatEyeGlasses, "Papillon", "Cat-eye glasses", ItemUnlock.Coins, 800));
+            l.Add(I("acc.Glasses3D", AvatarTab.Eyewear, (int)Accessory.Glasses3D, "Lunettes 3D", "3D glasses", ItemUnlock.Coins, 800));
+            l.Add(I("acc.HeartGlasses", AvatarTab.Eyewear, (int)Accessory.HeartGlasses, "Lunettes cœur", "Heart glasses", ItemUnlock.Coins, 1000));
+            l.Add(I("acc.EyePatch", AvatarTab.Eyewear, (int)Accessory.EyePatch, "Cache-œil", "Eye patch", ItemUnlock.Coins, 1000));
+            l.Add(I("acc.Aviators", AvatarTab.Eyewear, (int)Accessory.Aviators, "Aviateur", "Aviators", ItemUnlock.Coins, 1300));
             l.Add(I("acc.Monocle", AvatarTab.Eyewear, (int)Accessory.Monocle, "Monocle", "Monocle", ItemUnlock.Level, 10));
             l.Add(I("acc.SkiGoggles", AvatarTab.Eyewear, (int)Accessory.SkiGoggles, "Masque de ski", "Ski goggles", ItemUnlock.Season, 13));
             l.Add(I("acc.StarGlasses", AvatarTab.Eyewear, (int)Accessory.StarGlasses, "Lunettes étoiles", "Star glasses", ItemUnlock.Season, 25));
@@ -357,8 +365,8 @@ namespace Bascule.Core
             l.Add(I("acc.Sideburns", AvatarTab.Beard, (int)Accessory.Sideburns, "Favoris", "Sideburns", ItemUnlock.Coins, 400));
             l.Add(I("acc.Goatee", AvatarTab.Beard, (int)Accessory.Goatee, "Bouc", "Goatee", ItemUnlock.Coins, 500));
             l.Add(I("acc.ChinStrap", AvatarTab.Beard, (int)Accessory.ChinStrap, "Collier", "Chin strap", ItemUnlock.Coins, 500));
-            l.Add(I("acc.Handlebar", AvatarTab.Beard, (int)Accessory.Handlebar, "Guidon", "Handlebar mustache", ItemUnlock.Coins, 800));
-            l.Add(I("acc.FullBeard", AvatarTab.Beard, (int)Accessory.FullBeard, "Barbe pleine", "Full beard", ItemUnlock.Coins, 900));
+            l.Add(I("acc.Handlebar", AvatarTab.Beard, (int)Accessory.Handlebar, "Guidon", "Handlebar mustache", ItemUnlock.Coins, 1300));
+            l.Add(I("acc.FullBeard", AvatarTab.Beard, (int)Accessory.FullBeard, "Barbe pleine", "Full beard", ItemUnlock.Coins, 1600));
             l.Add(I("acc.Mustache", AvatarTab.Beard, (int)Accessory.Mustache, "Moustache", "Mustache", ItemUnlock.Level, 4));
             l.Add(I("acc.ThinMustache", AvatarTab.Beard, (int)Accessory.ThinMustache, "Fine moustache", "Thin mustache", ItemUnlock.Level, 12));
             l.Add(I("acc.LongBeard", AvatarTab.Beard, (int)Accessory.LongBeard, "Longue barbe", "Long beard", ItemUnlock.Season, 22, Rarity.Legendary));
@@ -372,7 +380,7 @@ namespace Bascule.Core
             l.Add(I("acc.StarPaint", AvatarTab.Mark, (int)Accessory.StarPaint, "Étoile peinte", "Painted star", ItemUnlock.Coins, 400));
             l.Add(I("acc.HeartPaint", AvatarTab.Mark, (int)Accessory.HeartPaint, "Cœur peint", "Painted heart", ItemUnlock.Coins, 400));
             l.Add(I("acc.Scar", AvatarTab.Mark, (int)Accessory.Scar, "Cicatrice", "Scar", ItemUnlock.Coins, 500));
-            l.Add(I("acc.RedNose", AvatarTab.Mark, (int)Accessory.RedNose, "Nez rouge", "Red nose", ItemUnlock.Coins, 600));
+            l.Add(I("acc.RedNose", AvatarTab.Mark, (int)Accessory.RedNose, "Nez rouge", "Red nose", ItemUnlock.Coins, 800));
             l.Add(I("acc.WarPaint", AvatarTab.Mark, (int)Accessory.WarPaint, "Champion", "Champion paint", ItemUnlock.DuelWins, 3));
             l.Add(I("acc.Glitter", AvatarTab.Mark, (int)Accessory.Glitter, "Paillettes", "Glitter", ItemUnlock.Season, 7));
             l.Add(I("acc.Whiskers", AvatarTab.Mark, (int)Accessory.Whiskers, "Petit chat", "Cat whiskers", ItemUnlock.Chest));
@@ -410,27 +418,28 @@ namespace Bascule.Core
             l.Add(I("mouth.6", AvatarTab.Mouth, (int)MouthShape.GoldTooth, "Dent en or", "Gold tooth", ItemUnlock.Chest, 0, Rarity.Legendary));
 
             // Couleurs : les premières sont gratuites ; quelques-unes s'achètent ; l'or vient de l'offre de départ.
+            // Les couleurs originales (cheveux et sourcils de couleur vive, dernières teintes de vêtement) coûtent cher.
             for (int i = 0; i < HairColors.Length; i++)
-                l.Add(I("col.hair." + i, AvatarTab.Hair, i, "Couleur", "Colour", FreeHairColor(i) ? ItemUnlock.Free : ItemUnlock.Coins, 250));
+                l.Add(I("col.hair." + i, AvatarTab.Hair, i, "Couleur", "Colour", FreeHairColor(i) ? ItemUnlock.Free : ItemUnlock.Coins, SpecialColorPrice));
             for (int i = 0; i < ClothColors.Length; i++)
                 foreach (var t in new[] { "top", "bottom", "shoe" })
                 {
                     var tab = t == "top" ? AvatarTab.Top : t == "bottom" ? AvatarTab.Bottom : AvatarTab.Shoes;
                     l.Add(I("col." + t + "." + i, tab, i, "Couleur", "Colour",
-                        i == GoldColor ? ItemUnlock.Golden : i < 7 ? ItemUnlock.Free : ItemUnlock.Coins, 250));
+                        i == GoldColor ? ItemUnlock.Golden : i < 7 ? ItemUnlock.Free : ItemUnlock.Coins, i < GoldColor ? ColorPrice : SpecialColorPrice));
                 }
             // Couleur du chapeau : 0 = d'origine, puis les couleurs de vêtement (mêmes règles).
             l.Add(I("col.hat.0", AvatarTab.Accessory, 0, "D'origine", "Original"));
             for (int i = 0; i < ClothColors.Length; i++)
                 l.Add(I("col.hat." + (i + 1), AvatarTab.Accessory, i + 1, "Couleur", "Colour",
-                    i == GoldColor ? ItemUnlock.Golden : i < 7 ? ItemUnlock.Free : ItemUnlock.Coins, 250));
+                    i == GoldColor ? ItemUnlock.Golden : i < 7 ? ItemUnlock.Free : ItemUnlock.Coins, i < GoldColor ? ColorPrice : SpecialColorPrice));
             // Yeux, sourcils, lèvres : les teintes naturelles sont offertes.
             for (int i = 0; i < EyeColors.Length; i++)
-                l.Add(I("col.eye." + i, AvatarTab.Eyes, i, "Couleur", "Colour", i < 7 ? ItemUnlock.Free : ItemUnlock.Coins, 250));
+                l.Add(I("col.eye." + i, AvatarTab.Eyes, i, "Couleur", "Colour", i < 7 ? ItemUnlock.Free : ItemUnlock.Coins, EyeColorPrice));
             for (int i = 0; i < BrowColors.Length; i++)
-                l.Add(I("col.brow." + i, AvatarTab.Brows, i, "Couleur", "Colour", i < 6 ? ItemUnlock.Free : ItemUnlock.Coins, 250));
+                l.Add(I("col.brow." + i, AvatarTab.Brows, i, "Couleur", "Colour", i < 6 ? ItemUnlock.Free : ItemUnlock.Coins, SpecialColorPrice));
             for (int i = 0; i < LipColors.Length; i++)
-                l.Add(I("col.lip." + i, AvatarTab.Mouth, i, i == 0 ? "Naturelles" : "Couleur", i == 0 ? "Natural" : "Colour", i < 4 ? ItemUnlock.Free : ItemUnlock.Coins, 250));
+                l.Add(I("col.lip." + i, AvatarTab.Mouth, i, i == 0 ? "Naturelles" : "Couleur", i == 0 ? "Natural" : "Colour", i < 4 ? ItemUnlock.Free : ItemUnlock.Coins, ColorPrice));
 
             // Emotes (valeur = EmotePose). Seule Victoire est offerte.
             l.Add(I("emote.Victory", AvatarTab.Emote, (int)EmotePose.Victory, "Victoire", "Victory"));
@@ -848,7 +857,34 @@ namespace Bascule.Core
     {
         public const int Current = 1;
         public const int Tiers = 30;
-        public const int XpPerTier = 120;
+        /// <summary>
+        /// Dosage du parcours (2.0). Un palier coûte de plus en plus d'XP : 150 pour le premier, 45 de plus à chaque
+        /// palier, 1 455 pour le dernier, 24 075 en tout. L'XP de saison d'une partie ne suit pas le score en ligne
+        /// droite (une très grosse partie donnait tout le parcours d'un coup) : 10 + racine du score, soit 32 XP à
+        /// 500 points, 64 à 3 000, 174 à 27 000. Un joueur régulier (10 parties par jour) finit en un mois environ ;
+        /// un très bon joueur en deux semaines ; un joueur occasionnel arrive à la moitié.
+        /// </summary>
+        public const int TierBaseXp = 150, TierStepXp = 45, MissionXp = 20;
+
+        /// <summary>XP que coûte le palier <paramref name="tier"/> (1 = le premier).</summary>
+        public static int XpForTier(int tier) => TierBaseXp + TierStepXp * (Math.Max(1, Math.Min(Tiers, tier)) - 1);
+
+        /// <summary>XP de saison qu'il faut en tout pour avoir atteint le palier <paramref name="tier"/> (0 = départ).</summary>
+        public static int XpToReach(int tier)
+        {
+            tier = Math.Max(0, Math.Min(Tiers, tier));
+            return TierBaseXp * tier + TierStepXp * tier * (tier - 1) / 2;
+        }
+
+        /// <summary>XP de tout le parcours.</summary>
+        public static int TotalXp => XpToReach(Tiers);
+
+        /// <summary>XP de saison d'une partie, selon son score (sans les bonus).</summary>
+        public static int GameXp(int score) => 10 + (int)Math.Sqrt(Math.Max(0, score));
+
+        /// <summary>XP déjà gagnée dans le palier en cours, et XP que ce palier demande.</summary>
+        public static int XpInTier(Profile p) => Math.Max(0, p.seasonXp) - XpToReach(Tier(p));
+        public static int XpNeeded(Profile p) => XpForTier(Tier(p) + 1);
 
         public sealed class Reward
         {
@@ -906,8 +942,14 @@ namespace Bascule.Core
             return true;
         }
 
-        public static int Tier(Profile p) => Math.Min(Tiers, Math.Max(0, p.seasonXp) / XpPerTier);
-        public static float TierFraction(Profile p) => Tier(p) >= Tiers ? 1f : (Math.Max(0, p.seasonXp) % XpPerTier) / (float)XpPerTier;
+        public static int Tier(Profile p)
+        {
+            int xp = Math.Max(0, p.seasonXp), t = 0;
+            while (t < Tiers && xp >= XpToReach(t + 1)) t++;
+            return t;
+        }
+
+        public static float TierFraction(Profile p) => Tier(p) >= Tiers ? 1f : XpInTier(p) / (float)XpNeeded(p);
 
         /// <summary>Prochaine récompense pas encore atteinte (pour la barre de l'accueil), ou null en fin de saison.</summary>
         public static Reward Next(Profile p)
@@ -937,25 +979,44 @@ namespace Bascule.Core
             return true;
         }
 
+        /// <summary>Numéro de la remise à zéro de début de saison (à augmenter pour en refaire une).</summary>
+        public const int ResetVersion = 1;
+
+        /// <summary>Vrai tant que cette sauvegarde n'a pas commencé la saison, ou pas encore été remise à zéro.</summary>
+        public static bool NeedsStart(Profile p) => p.avatarSeason < Current || p.seasonReset < ResetVersion;
+
         /// <summary>
-        /// Début de la saison 1 pour cette sauvegarde (une seule fois). Les têtes ne comptent plus : on part du Basile de
-        /// départ. On garde les achats (sans publicité, Basile doré, Légendes : leurs pièces sont données) et le classement.
-        /// Les anciens joueurs reçoivent des pièces selon les têtes qu'ils avaient (pour ne pas avoir l'impression de tout perdre).
-        /// Renvoie les pièces données (0 pour un nouveau joueur).
+        /// Début de la saison 1 pour cette sauvegarde (une seule fois) : tout le monde repart de zéro. Pièces, niveau,
+        /// objets de Mon Basile, planches achetées, protège-séries, tickets et parcours de saison sont remis à zéro ; les
+        /// têtes ne comptent plus. On garde le record et le classement, les achats (sans publicité, Basile doré,
+        /// Légendes, passe Premium), ce qui se gagne par un exploit (record, duels gagnés) et les deux planches gagnées
+        /// sans pièces (quête du débutant, vidéos). Les pièces achetées avec de l'argent et pas encore dépensées restent.
+        /// Renvoie les pièces gardées (0 presque toujours).
         /// </summary>
         public static int Start(Profile p)
         {
-            if (p.avatarSeason >= Current) return 0;
+            if (!NeedsStart(p)) return 0;
             p.avatarSeason = Current;
+            p.seasonReset = ResetVersion;
             p.seasonXp = 0;
             p.seasonClaimed.Clear();
             p.seasonClaimedPremium.Clear();
-            if (p.avatarItems == null) p.avatarItems = new List<string>();
+            p.avatarItems = new List<string>();
+            if (p.seenItems != null) p.seenItems.Clear();
+            p.shopDay = "";
+            if (p.shopKeys != null) p.shopKeys.Clear();
             p.avatar = AvatarCatalog.Default;
-            int heads = p.unlockedHeads != null ? Math.Max(0, p.unlockedHeads.Count - 1) : 0;
-            int gift = Math.Min(MaxWelcomeCoins, heads * WelcomeCoinsPerHead);
-            if (gift > 0) Wallet.Add(p, gift);
-            p.seasonWelcomeCoins = gift;
+            int kept = Seasons.UnspentBoughtCoins(p);
+            p.coins = kept;
+            p.level = 1;
+            p.xp = 0;
+            p.streakShields = 0;
+            p.surpriseTickets = 0;
+            p.coinBoostGames = 0;
+            if (p.ownedPlanks != null)
+                p.ownedPlanks.RemoveAll(id => id != 0 && id != BeginnerQuest.BambooPlank && id != AdRewards.ExclusivePlank.Id);
+            if (!Cosmetics.OwnsPlank(p, p.selectedPlank)) p.selectedPlank = 0;
+            p.seasonWelcomeCoins = kept;
             AvatarCatalog.CheckEarned(p);
             // Basile doré : il garde son look doré dès le départ.
             if (p.ownedProducts.Contains(Shop.Starter))
@@ -967,12 +1028,10 @@ namespace Bascule.Core
                 AvatarCatalog.Grant(p, "acc.Sunglasses");
             }
             AvatarCatalog.Sanitize(p);
-            return gift;
+            return kept;
         }
 
-        public const int WelcomeCoinsPerHead = 150, MaxWelcomeCoins = 6000;
-
-        /// <summary>XP de partie : elle fait aussi avancer la saison.</summary>
+        /// <summary>Ajoute de l'XP de saison (partie : GameXp ; cadeau du jour : le nombre écrit sur la tuile).</summary>
         public static void AddXp(Profile p, int xp)
         {
             if (p.avatarSeason >= 1) p.seasonXp += Math.Max(0, xp);

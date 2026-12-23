@@ -238,7 +238,6 @@ namespace Bascule.Core
             coins = 0;
             int gained = 0;
             p.xp += Math.Max(0, xp);
-            SeasonPath.AddXp(p, xp);
             while (p.xp >= XpToNext(t, p.level))
             {
                 p.xp -= XpToNext(t, p.level);
@@ -301,7 +300,7 @@ namespace Bascule.Core
         /// <summary>Pièces à la place d'un protège-série quand la réserve est pleine.</summary>
         public const int ShieldFallbackCoins = 150;
         /// <summary>Prix de boutique des objets offerts : « item » jusqu'à 400, « bigitem » de 500 à 900.</summary>
-        public const int ItemMaxPrice = 400, BigItemMinPrice = 500, BigItemMaxPrice = 900;
+        public const int ItemMaxPrice = 400, BigItemMinPrice = 500, BigItemMaxPrice = 1600;
 
         /// <summary>
         /// Un cadeau par jour, et seulement si la date a avancé depuis le dernier : reculer l'horloge du téléphone ne
@@ -697,6 +696,8 @@ namespace Bascule.Core
 
             g.Xp = (Levels.GameXp(t, r.Score) + g.MissionsDone.Count * t.missionXp) * SpecialRun.XpMultiplier(r.Special);
             g.LevelsGained = Levels.AddXp(t, p, g.Xp, out g.LevelCoins);
+            // La saison a son propre dosage (SeasonPath.GameXp) : un gros score ne donne plus dix paliers d'un coup.
+            SeasonPath.AddXp(p, (SeasonPath.GameXp(r.Score) + g.MissionsDone.Count * SeasonPath.MissionXp) * SpecialRun.XpMultiplier(r.Special));
             p.coinsEarned += g.LevelCoins;
             g.LevelAfter = p.level;
             g.XpFractionAfter = Levels.Fraction(t, p);

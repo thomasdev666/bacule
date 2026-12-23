@@ -28,6 +28,8 @@ namespace Bascule.Core
         public string shopDay = "";
         public List<string> shopKeys = new List<string>();
         public int avatarSeason;
+        /// <summary>Remise à zéro de début de saison déjà faite (SeasonPath.ResetVersion).</summary>
+        public int seasonReset;
         public int seasonXp;
         public List<int> seasonClaimed = new List<int>();
         /// <summary>Passe Premium : numéro de la dernière saison dont le joueur a acheté la voie Premium (0 : aucune).</summary>

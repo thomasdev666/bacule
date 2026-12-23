@@ -24,7 +24,29 @@ ROW_H, ROW_CLAIM_H, CARD_W, CARD_H, CARD_X = 286.0, 386.0, 424.0, 250.0, 292.0
 RAIL_DARK, ORB_BLUE, COIN_CARD = "#17134A", "#3B3FC4", "#4F7BFF"
 GOLD, GOLD_DEEP, PREMIUM_CARD, GOLD_INK = "#FFC93C", "#E08A00", "#7A3FE0", "#4A2A00"
 PLAY, ACCENT = "#2DC653", "#FFC93C"
-TIERS, XP_PER_TIER = 30, 120
+TIERS = 30
+# Même dosage que SeasonPath (Core/Avatar.cs) : le palier t coûte 150 + 45 × (t − 1) XP.
+TIER_BASE, TIER_STEP = 150, 45
+
+
+def xp_to_reach(t):
+    t = max(0, min(TIERS, t))
+    return TIER_BASE * t + TIER_STEP * t * (t - 1) // 2
+
+
+def tier_of(xp):
+    t = 0
+    while t < TIERS and xp >= xp_to_reach(t + 1):
+        t += 1
+    return t
+
+
+def xp_in_tier(xp):
+    return xp - xp_to_reach(tier_of(xp))
+
+
+def xp_needed(xp):
+    return TIER_BASE + TIER_STEP * min(TIERS - 1, tier_of(xp))
 BAR_W = 540.0
 RARITY = dict(Common="#8D99AE", Rare="#4A9BFF", Epic="#B16CFF", Legendary="#FFB020")
 
@@ -128,7 +150,7 @@ def reward_card(img, row, r, side, cy, claimed, claim, premium_track, pass_locke
 
 def screen(name, xp, premium, claimed_free, claimed_paid, first_row=None):
     free, paid = rewards("Season"), rewards("Pass")
-    tier = min(TIERS, xp // XP_PER_TIER)
+    tier = tier_of(xp)
     img = Image.new("RGBA", (W, H), rgba("#2A2C9C"))
     bz.IMG[0] = img
     bz.soft_disc(img, at(0.5, 1, 0, -700, 1500, 1300), (128, 143, 255, 128))
@@ -164,7 +186,7 @@ def screen(name, xp, premium, claimed_free, claimed_paid, first_row=None):
             bz.soft_disc(img, (W / 2 - 620, my - (CARD_H + 150) / 2, W / 2 + 620, my + (CARD_H + 150) / 2), (255, 209, 77, 51 if reached else 33))
         ImageDraw.Draw(img).rectangle((W / 2 - 11, y - 1, W / 2 + 11, y + h + 1), fill=rgba(ACCENT if reached else RAIL_DARK))
         if is_next:
-            ln = (h * 0.5 - cy) * ((xp % XP_PER_TIER) / XP_PER_TIER)
+            ln = (h * 0.5 - cy) * (xp_in_tier(xp) / xp_needed(xp))
             ImageDraw.Draw(img).rectangle((W / 2 - 11, y - 1, W / 2 + 11, y + ln), fill=rgba(ACCENT))
             bz.soft_disc(img, (W / 2 - 32, y + ln - 32, W / 2 + 32, y + ln + 32), (255, 242, 153, 242))
         done = f_claimed and (p_claimed or not premium)
@@ -196,11 +218,11 @@ def screen(name, xp, premium, claimed_free, claimed_paid, first_row=None):
     sp.title(img, str(tier), bz.child(o, 0.5, 0.5, 0, -16, 150, 100), 86)
     done_all = tier >= TIERS
     nb = next_big(free, paid, tier)
-    sp.title(img, "Tous les paliers atteints !" if done_all else f"{xp % XP_PER_TIER} / {XP_PER_TIER} XP",
+    sp.title(img, "Tous les paliers atteints !" if done_all else f"{xp_in_tier(xp)} / {xp_needed(xp)} XP",
              bz.child(hero, 0, 1, 226, -22, BAR_W if nb else 740, 72, 0, 1), 58, align="lm")
     bar = bz.child(hero, 0, 0.5, 226, 4, BAR_W, 46, 0, 0.5)
     sp.pill(img, bar, color=(255, 255, 255, 46))
-    k = 1.0 if done_all else (xp % XP_PER_TIER) / XP_PER_TIER
+    k = 1.0 if done_all else xp_in_tier(xp) / xp_needed(xp)
     sp.pill(img, (bar[0], bar[1], bar[0] + max(52, BAR_W * k), bar[3]), color=rgba(ACCENT))
     many = len(waiting_free) + (len(waiting_paid) if premium else 0) >= 2
     if many:
@@ -261,9 +283,9 @@ def screen(name, xp, premium, claimed_free, claimed_paid, first_row=None):
 
 
 if __name__ == "__main__":
-    a = screen("saison_passe", 6 * XP_PER_TIER + 70, False, {1, 2, 3, 4}, set(), first_row=4)
-    b = screen("saison_passe_premium", 9 * XP_PER_TIER + 30, True, {1, 2, 3, 4, 5, 6, 7}, {1, 2, 3, 4, 5, 6, 7, 8}, first_row=7)
-    c = screen("saison_passe_fin", 30 * XP_PER_TIER, True, set(range(1, 28)), set(range(1, 28)), first_row=27)
+    a = screen("saison_passe", xp_to_reach(6) + 70, False, {1, 2, 3, 4}, set(), first_row=4)
+    b = screen("saison_passe_premium", xp_to_reach(9) + 30, True, {1, 2, 3, 4, 5, 6, 7}, {1, 2, 3, 4, 5, 6, 7, 8}, first_row=7)
+    c = screen("saison_passe_fin", xp_to_reach(30), True, set(range(1, 28)), set(range(1, 28)), first_row=27)
     ims = [Image.open(p) for p in (a, b, c)]
     sheet = Image.new("RGB", (W * 3 + 80, H), (20, 18, 50))
     for i, im in enumerate(ims):

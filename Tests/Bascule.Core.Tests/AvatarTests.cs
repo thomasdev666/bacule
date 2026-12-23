@@ -225,29 +225,117 @@ namespace Bascule.Core.Tests
         }
 
         [Test]
-        public void SeasonStartKeepsPurchasesAndThanksOldPlayers()
+        public void SeasonStartResetsEverythingButRecordAndPurchases()
         {
             var p = Fresh();
             p.unlockedHeads.AddRange(new[] { 1, 2, 3, 4, 5 });
             p.ownedProducts.Add(Shop.Starter);
-            int coins = p.coins;
-            int gift = SeasonPath.Start(p);
-            Assert.Greater(gift, 0);
-            Assert.AreEqual(coins + gift, p.coins);
+            p.adsRemoved = true;
+            p.coins = 35000;
+            p.level = 49;
+            p.xp = 1394;
+            p.bestScore = 26939;
+            p.streakShields = 2;
+            p.surpriseTickets = 3;
+            p.ownedPlanks.AddRange(new[] { BeginnerQuest.BambooPlank, 4, 6 });
+            p.selectedPlank = 6;
+            int kept = SeasonPath.Start(p);
+            Assert.AreEqual(0, kept);
+            Assert.AreEqual(0, p.coins, "les pièces repartent de zéro");
+            Assert.AreEqual(1, p.level);
+            Assert.AreEqual(0, p.xp);
+            Assert.AreEqual(0, p.seasonXp);
+            Assert.AreEqual(0, p.streakShields);
+            Assert.AreEqual(0, p.surpriseTickets);
+            Assert.AreEqual(26939, p.bestScore, "le record reste");
+            Assert.IsTrue(p.adsRemoved, "un achat ne se perd jamais");
+            CollectionAssert.AreEquivalent(new[] { 0, BeginnerQuest.BambooPlank }, p.ownedPlanks, "les planches achetées repartent, la planche gagnée reste");
+            Assert.AreEqual(0, p.selectedPlank);
             Assert.AreEqual(AvatarCatalog.GoldenSkin, p.avatar.skin, "Basile doré garde sa peau dorée");
             Assert.AreEqual(61, AvatarCatalog.LegacyHead(p));
+            Assert.AreEqual(0, p.seasonWelcomeCoins, "fenêtre d'accueil à montrer, sans pièces");
+            p.coins = 500;
             Assert.AreEqual(0, SeasonPath.Start(p), "une seule fois");
+            Assert.AreEqual(500, p.coins);
+
+            // Un joueur déjà passé à Mon Basile pendant les essais (avant la remise à zéro) repart de zéro lui aussi.
+            var tester = InSeason();
+            tester.seasonReset = 0;
+            tester.coins = 32023;
+            tester.level = 49;
+            AvatarCatalog.Grant(tester, "acc.Cap");
+            Assert.IsTrue(SeasonPath.NeedsStart(tester));
+            SeasonPath.Start(tester);
+            Assert.AreEqual(0, tester.coins);
+            Assert.AreEqual(1, tester.level);
+            Assert.IsFalse(AvatarCatalog.Owns(tester, "acc.Cap"));
+            Assert.IsFalse(SeasonPath.NeedsStart(tester));
+
+            // Les pièces achetées avec de l'argent et pas encore dépensées ne se perdent pas.
+            var buyer = Fresh();
+            buyer.coins = 9000;
+            buyer.coinsBought = 2200;
+            Assert.AreEqual(2200, SeasonPath.Start(buyer));
+            Assert.AreEqual(2200, buyer.coins);
 
             var n = InSeason();
-            Assert.AreEqual(0, n.seasonWelcomeCoins, "nouveau joueur : pas de cadeau");
+            Assert.AreEqual(0, n.seasonWelcomeCoins);
             Assert.AreEqual(0, AvatarCatalog.LegacyHead(n));
+        }
+
+        [Test]
+        public void SeasonPassIsPacedOverWeeksNotOneGame()
+        {
+            // Une énorme partie (27 000 points, XP doublée) ne donne plus que le début du parcours.
+            var t = new EconomyTuning();
+            var p = InSeason();
+            EconomyRun.Apply(t, p, new RunStats { Score = 27000, Special = SpecialKind.DoubleXp }, "2027-01-01");
+            Assert.That(SeasonPath.Tier(p), Is.InRange(1, 2));
+            // Les paliers coûtent de plus en plus cher, et les totaux tombent juste.
+            Assert.AreEqual(150, SeasonPath.XpForTier(1));
+            Assert.Greater(SeasonPath.XpForTier(30), 8 * SeasonPath.XpForTier(1));
+            int sum = 0;
+            for (int i = 1; i <= SeasonPath.Tiers; i++) { sum += SeasonPath.XpForTier(i); Assert.AreEqual(sum, SeasonPath.XpToReach(i)); }
+            Assert.AreEqual(sum, SeasonPath.TotalXp);
+            // Juste avant et juste après un palier.
+            var q = InSeason();
+            q.seasonXp = SeasonPath.XpToReach(5) - 1;
+            Assert.AreEqual(4, SeasonPath.Tier(q));
+            Assert.AreEqual(SeasonPath.XpForTier(5) - 1, SeasonPath.XpInTier(q));
+            q.seasonXp++;
+            Assert.AreEqual(5, SeasonPath.Tier(q));
+            Assert.AreEqual(0, SeasonPath.XpInTier(q));
+            Assert.AreEqual(SeasonPath.XpForTier(6), SeasonPath.XpNeeded(q));
+            q.seasonXp = SeasonPath.TotalXp + 500;
+            Assert.AreEqual(SeasonPath.Tiers, SeasonPath.Tier(q));
+            Assert.AreEqual(1f, SeasonPath.TierFraction(q));
+            // Un joueur régulier (10 parties de 3 000 points par jour) met entre trois et six semaines.
+            int perDay = 10 * SeasonPath.GameXp(3000);
+            Assert.That(SeasonPath.TotalXp / perDay, Is.InRange(21, 42));
+        }
+
+        [Test]
+        public void ColoursAndBigItemsAreExpensive()
+        {
+            // Les petits objets restent abordables au début ; les couleurs originales et les beaux objets coûtent cher.
+            int cheap = 0;
+            foreach (var it in AvatarCatalog.All)
+            {
+                if (it.Unlock != ItemUnlock.Coins) continue;
+                if (it.IsColor) Assert.GreaterOrEqual(it.UnlockValue, AvatarCatalog.ColorPrice, it.Key);
+                else if (it.UnlockValue <= 500) cheap++;
+                if (it.Rarity == Rarity.Epic) Assert.GreaterOrEqual(it.UnlockValue, AvatarCatalog.EpicPrice, it.Key);
+            }
+            Assert.GreaterOrEqual(cheap, 30, "assez de petits objets pour les premiers jours");
+            Assert.AreEqual(AvatarCatalog.SpecialColorPrice, AvatarCatalog.Get("col.hair.6").UnlockValue);
+            Assert.AreEqual(AvatarCatalog.EyeColorPrice, AvatarCatalog.Get("col.eye.8").UnlockValue);
         }
 
         [Test]
         public void PremiumTrackNeedsThePassAndIsClaimedOncePerTier()
         {
             var p = InSeason();
-            SeasonPath.AddXp(p, SeasonPath.XpPerTier * 3 + 5);
+            SeasonPath.AddXp(p, SeasonPath.XpToReach(3) + 5);
             Assert.AreEqual(3, SeasonPath.Tier(p));
             // Sans le passe : la voie gratuite seule compte, les lots Premium attendent.
             Assert.IsFalse(SeasonPath.HasPremium(p));
@@ -316,7 +404,7 @@ namespace Bascule.Core.Tests
             var p = InSeason();
             Assert.AreEqual(0, SeasonPath.Tier(p));
             Assert.IsFalse(SeasonPath.Claim(p, 1));
-            SeasonPath.AddXp(p, SeasonPath.XpPerTier * 2 + 10);
+            SeasonPath.AddXp(p, SeasonPath.XpToReach(2) + 10);
             Assert.AreEqual(2, SeasonPath.Tier(p));
             Assert.AreEqual(2, SeasonPath.Unclaimed(p));
             Assert.IsTrue(SeasonPath.Claim(p, 1));

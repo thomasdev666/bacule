@@ -171,10 +171,7 @@ namespace Bascule.UI
 
             _coins = MetaUi.CoinPill(Safe, Art, out var coinsRt, 50, () => App.ShowShop("accueil"));
             Ui.Place(coinsRt, 1, 1, -28, -40, 340, 104, 1, 1);
-
-            // Réglages : un engrenage bien visible entre le profil et les pièces (couper le son se trouve en un geste).
-            var gear = Ui.IconButton(Safe, Icon.Gear, Palette.Dark, App.ShowSettings, "Reglages");
-            Ui.Place((RectTransform)gear.transform, 1, 1, -28, -158, 100, 100, 1, 1);
+            // Pas d'engrenage : toucher le profil (portrait, pseudo, niveau) ouvre les réglages.
         }
 
         // ------------------------------------------------------------------ Logo (inchangé : les lettres se balancent)
@@ -196,7 +193,7 @@ namespace Bascule.UI
                 }
             // Record, sous le logo.
             _best = Tag(Safe, Icon.Trophy, "", 520, 74, out var bestRt, 42);
-            Ui.Place(bestRt, 0.5f, 1, 0, -416, 560, 76);
+            Ui.Place(bestRt, 0.5f, 1, 0, -440, 560, 76);
             var fit = bestRt.gameObject.AddComponent<ContentSizeFitter>();
             fit.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
             _bestIcon = bestRt.GetChild(0).gameObject;
@@ -226,9 +223,7 @@ namespace Bascule.UI
             badgeText.text = "!";
             Ui.Stretch(badgeText.rectTransform, -4, -2, -4, 3);
             Ui.Isolate(root.gameObject);
-            // Chaque tuile flotte doucement, à son rythme : le bas de l'accueil n'est jamais figé.
-            var fl = b.gameObject.AddComponent<Rock>();
-            fl.Angle = 1.6f; fl.Bob = 7f; fl.Speed = 1.15f + _tiles.Count * 0.09f; fl.Phase = _tiles.Count * 1.7f;
+            // Le carré ne bouge pas (quatre tuiles qui flottent donnaient le tournis) : seul son dessin s'anime.
             return root;
         }
 
@@ -237,15 +232,16 @@ namespace Bascule.UI
             // Gauche : défi du jour, missions (la quête du débutant passe devant tant qu'elle dure).
             Tile("tile_daily", Art.IconSprite(Icon.Calendar), App.ShowDailyIntro, -1, TileRow1, out _dailyBadge, out _, out var dailyPic);
             Tile("missions", Art.IconSprite(Icon.Target), App.ShowMissions, -1, TileRow2, out _missionBadgeGo, out _missionBadge, out var missionPic);
-            var wd = dailyPic.gameObject.AddComponent<Wiggle>(); wd.Period = 5.5f; wd.Delay = 1.2f;
-            var wm = missionPic.gameObject.AddComponent<Wiggle>(); wm.Period = 5.5f; wm.Delay = 2.3f;
-            _questTile = Tile("tile_quest", Art.QuestBadge, App.ShowQuest, -1, 2f, out _questBadge, out _, out _).gameObject;
+            var wd = dailyPic.gameObject.AddComponent<Wiggle>(); wd.Period = 4.4f; wd.Delay = 1.2f;
+            var wm = missionPic.gameObject.AddComponent<Wiggle>(); wm.Period = 4.4f; wm.Delay = 2.3f;
+            _questTile = Tile("tile_quest", Art.QuestBadge, App.ShowQuest, -1, 2f, out _questBadge, out _, out var questPic).gameObject;
+            var wq = questPic.gameObject.AddComponent<Wiggle>(); wq.Period = 4.4f; wq.Delay = 0.4f;
             // Droite : roue (elle tourne doucement), événement de la semaine.
             Tile("wheel_short", Art.WheelSmall, App.ShowWheel, 1, TileRow1, out _wheelBadge, out _, out var wheelPic);
             wheelPic.gameObject.AddComponent<Spin>().Speed = -18f;
             _eventTile = Tile("event_short", Art.WeekBadge, App.ShowEvent, 1, TileRow2, out _eventBadge, out _, out var eventPic);
-            // Chaque tuile sursaute à son tour : l'accueil n'est jamais figé.
-            var w = eventPic.gameObject.AddComponent<Wiggle>(); w.Period = 5.5f; w.Delay = 3.4f;
+            // Le dessin de chaque tuile sursaute à son tour : l'accueil n'est jamais figé.
+            var w = eventPic.gameObject.AddComponent<Wiggle>(); w.Period = 4.4f; w.Delay = 3.4f;
         }
 
         // ------------------------------------------------------------------ Bas : niveau, JOUER, reprendre
@@ -310,6 +306,20 @@ namespace Bascule.UI
         }
 
         Text _levelBarText;
+        RectTransform _navContent;
+
+        /// <summary>
+        /// Descend le contenu de la barre de navigation de près de la moitié de la marge du bas de l'écran (barre d'accueil
+        /// de l'iPhone), sans jamais aller jusqu'à elle : icônes et légendes sont alors centrées dans la barre visible.
+        /// </summary>
+        void NavShift()
+        {
+            if (_navContent == null) return;
+            float inset = Safe.anchorMin.y * ((RectTransform)Safe.parent).rect.height;
+            float down = Mathf.Min(46f, Mathf.Max(0f, inset) * 0.45f);
+            _navContent.offsetMin = new Vector2(0, -down);
+            _navContent.offsetMax = new Vector2(0, -down);
+        }
 
         // ------------------------------------------------------------------ Barre de navigation
         void BuildNav()
@@ -321,6 +331,9 @@ namespace Bascule.UI
             bgRt.offsetMin = new Vector2(-40, -180); bgRt.offsetMax = new Vector2(40, NavHeight);
             bg.type = Image.Type.Simple;
             bg.raycastTarget = true;
+            // Icônes et légendes dans un conteneur : sur un téléphone à barre d'accueil (iPhone), le fond descend jusqu'au
+            // bas de l'écran ; on descend alors un peu le contenu pour qu'il soit centré dans la barre (NavShift).
+            _navContent = Ui.Stretch(Ui.Rect("NavContenu", Safe));
 
             var items = new List<(string key, Icon icon, Sprite pic, Action action)>
             {
@@ -338,7 +351,7 @@ namespace Bascule.UI
                 float x = (i - (items.Count - 1) * 0.5f) * slot;
                 if (it.key == "home")
                 {
-                    var tab = Ui.Image(Safe, Art.NavTab ?? Art.Pill, Color.white, "OngletAccueil", true);
+                    var tab = Ui.Image(_navContent, Art.NavTab ?? Art.Pill, Color.white, "OngletAccueil", true);
                     Ui.Place(tab.rectTransform, 0.5f, 0, x, -180, slot, NavHeight + 230, 0.5f, 0);
                     var home = Ui.IconButton(tab.transform, Icon.Home, Palette.Play, null, "Accueil");
                     Ui.Place((RectTransform)home.transform, 0.5f, 1, 0, -18, 132, 138, 0.5f, 1);
@@ -347,7 +360,7 @@ namespace Bascule.UI
                     Ui.Place(hl.rectTransform, 0.5f, 0, 0, 180 + 10, slot - 8, 50, 0.5f, 0);
                     continue;
                 }
-                var cell = Ui.Image(Safe, Art.Pixel, new Color(0, 0, 0, 0), "Onglet_" + it.key);
+                var cell = Ui.Image(_navContent, Art.Pixel, new Color(0, 0, 0, 0), "Onglet_" + it.key);
                 Ui.Place(cell.rectTransform, 0.5f, 0, x, 0, slot, NavHeight, 0.5f, 0);
                 cell.raycastTarget = true;
                 var btn = cell.gameObject.AddComponent<Button>();
@@ -394,6 +407,7 @@ namespace Bascule.UI
         public override void Refresh()
         {
             var p = App.Profile;
+            NavShift();
             _best.text = p.bestScore > 0 ? Loc.Format("best", Loc.FormatScore(p.bestScore)) : Loc.Get("hint_short");
             _bestIcon.SetActive(p.bestScore > 0);
             bool resume = App.HasSavedRun;
@@ -462,7 +476,7 @@ namespace Bascule.UI
                 s.HomeLift = Mathf.Clamp(need / Mathf.Max(1f, s.PixelsPerUnit), 0f, 6f);
             }
             _widgetClock += dt;
-            if (_widgetClock >= 5f) { _widgetClock = 0f; _wheelBadge.SetActive(Wheel.FreeReady(App.Profile.wheel, App.Now)); }
+            if (_widgetClock >= 5f) { _widgetClock = 0f; NavShift(); _wheelBadge.SetActive(Wheel.FreeReady(App.Profile.wheel, App.Now)); }
             int c = App.Profile.coins;
             if (c == _shownCoins) return;
             _shownCoins = c;

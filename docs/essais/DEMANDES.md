@@ -155,3 +155,24 @@ Règles : `Core/Economy.cs` (`DailyGift`), réglages `dailyGiftWeeks` / `dailyGi
 4. **Si Thomas le confirme dans la conversation** : recopier vers `Documents\bacule-ios-git` (robocopy habituel),
    commit « Export iOS 2.0 », `git push origin main`. Écrire dans RESULTATS.md le numéro de commit poussé. La session
    cloud lance ensuite `Tools/verif_publication.py` ; Thomas lance Codemagic si tout est OK.
+
+### T16 Retours de Thomas sur iPhone (build 2.0) : remise à zéro, accueil, prix
+Code : `SeasonPath.Start` / `NeedsStart` (Core/Avatar.cs), `HomeScreen` (UI/Screens.cs : `BuildTop`, `BuildLogo`,
+`Tile`, `BuildNav`, `NavShift`), prix dans `Core/Avatar.cs` (docs/ECONOMIE.md, 3 bis-3).
+- **Remise à zéro** : partir d'un profil déjà en saison (`avatarSeason` = 1, `seasonReset` = 0) avec `coins` = 32023,
+  `level` = 49, `xp` = 1394, des objets de Mon Basile et des planches achetées. Au lancement : pièces 0, niveau 1,
+  barre « Niv. 1 0 / … », Basile de départ, planches achetées parties, record inchangé. La fenêtre « Nouvelle saison ! »
+  s'affiche une fois, texte entier lisible sur les 4 formats (« Tout le monde repart de zéro… »). Relancer : rien ne
+  bouge, pas de deuxième fenêtre. Profil neuf : pas de fenêtre. Profil avec « Basile doré » : peau dorée gardée.
+- **Accueil** : plus d'engrenage (toucher le profil ouvre les réglages) ; pastille « Record » un peu plus bas sous le
+  logo, sans toucher les lettres qui se balancent ; les quatre tuiles (Défi, Missions, Roue, Semaine, et Quête) ne
+  bougent plus, seul leur dessin s'anime (la roue tourne, les autres sursautent à leur tour).
+- **Barre du bas** : sur un format à barre d'accueil (iPhone 14 Pro simulé), icônes et légendes sont centrées en
+  hauteur dans la barre visible, légendes au-dessus de la barre d'accueil ; l'onglet Accueil descend d'autant et ne
+  mord plus sur « JOUER ». Sur un format sans marge en bas (16:9), rien ne change. Capturer les 4 formats.
+- **Prix** : Mon Basile, onglets Cheveux, Hauts, Accessoires : prix lisibles jusqu'à « 6 000 » sur les cartes, couleurs
+  à 600 / 1 500 / 2 000, raretés inchangées (un objet épique reste violet). Acheter un objet et une couleur.
+- **Passe de saison** : après la remise à zéro, jouer une partie à gros score (régler le score ou jouer une partie
+  « XP x2 ») : la saison avance d'un ou deux paliers au plus, jamais dix. L'écran Saison affiche « x / 150 XP » au
+  premier palier, « x / 195 XP » au deuxième, et la barre de l'accueil et celle de fin de partie suivent. Avec
+  `seasonXp` = 24075 : « Tous les paliers atteints ».

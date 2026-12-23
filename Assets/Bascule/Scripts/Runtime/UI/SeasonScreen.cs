@@ -192,7 +192,7 @@ namespace Bascule.UI
             _tier.text = tier.ToString();
             MetaUi.FillTo(_fill, SeasonPath.TierFraction(p));
             _xp.text = tier >= SeasonPath.Tiers ? Loc.Get("season_done")
-                : Loc.Format("season_xp_count", Math.Max(0, p.seasonXp) % SeasonPath.XpPerTier, SeasonPath.XpPerTier);
+                : Loc.Format("season_xp_count", SeasonPath.XpInTier(p), SeasonPath.XpNeeded(p));
 
             bool many = SeasonPath.Unclaimed(p) >= 2;
             _claimAll.gameObject.SetActive(many);

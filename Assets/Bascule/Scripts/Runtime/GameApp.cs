@@ -170,8 +170,9 @@ namespace Bascule
 
             _save = new SaveService();
             Profile = _save.LoadProfile();
-            // Saison 1 (une seule fois) : avatar personnalisable au lieu des têtes, pièces d'accueil pour les anciens joueurs.
-            if (Profile.avatarSeason < SeasonPath.Current)
+            // Saison 1 (une seule fois) : avatar personnalisable au lieu des têtes, et tout le monde repart de zéro
+            // (pièces, niveau, objets ; le record et le classement restent).
+            if (SeasonPath.NeedsStart(Profile))
             {
                 // Décidé ici, avant la première partie : un nouveau joueur ne doit jamais voir « Nouvelle saison ! ».
                 // (Sa première partie démarre toute seule : au moment d'afficher l'accueil, il avait déjà « joué ».)
@@ -684,7 +685,7 @@ namespace Bascule
             }
             // Puis pseudo, âge et pubs (seulement ce qui manque ; un joueur déjà installé ne voit que l'âge et les pubs).
             if (NeedsOnboarding) { _onboard.Open(AfterOnboarding, NeedsPseudo, NeedsPrivacyNow); return; }
-            // Nouvelle saison : une fois, pour les joueurs qui avaient déjà joué (pièces d'accueil selon leurs têtes).
+            // Nouvelle saison : une fois, pour les joueurs qui avaient déjà joué (tout repart de zéro, on le leur dit).
             if (Profile.seasonWelcomeCoins >= 0)
             {
                 int gift = Profile.seasonWelcomeCoins;

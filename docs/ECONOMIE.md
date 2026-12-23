@@ -93,6 +93,53 @@ Le modèle `Tools/player_sim.py` (mêmes montants) ne montre pas d'écart de ré
 
 Les pièces n'achètent toujours que du style : gagner moins de pièces ne rend jamais une partie plus difficile.
 
+## 3 bis-3. Version 2.0 : tout le monde repart de zéro, et les beaux objets coûtent cher
+
+Demande de Thomas après l'essai sur iPhone (23 décembre) : avec 32 000 pièces d'avance, plus rien n'avait de valeur.
+
+**Remise à zéro au début de la saison** (`SeasonPath.Start`, une seule fois par sauvegarde, `seasonReset`) :
+pièces, niveau, XP, objets de Mon Basile, planches achetées, protège-séries, tickets et parcours de saison repartent
+de zéro. Il n'y a plus de pièces d'accueil. On garde : le record et le classement, les achats (sans publicité,
+Basile doré, Légendes, passe Premium), ce qui se gagne par un exploit (record, duels gagnés), les deux planches
+gagnées sans pièces (quête du débutant, vidéos), et les pièces achetées avec de l'argent pas encore dépensées.
+
+**Prix des objets** (`Core/Avatar.cs`) : les petits objets (jusqu'à 500) ne bougent pas, pour que les premiers jours
+restent généreux ; au-dessus, les prix montent nettement.
+
+| Ancien prix | 600 | 700 | 800 | 900 | 1 000 | 1 100 | 1 200 | 1 300 | 1 500 | 2 000 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Nouveau prix | 800 | 1 000 | 1 300 | 1 600 | 2 000 | 2 300 | 2 600 | 3 000 | 4 000 | 6 000 |
+
+Rareté : rare à partir de 1 000 (`RarePrice`), épique à partir de 4 000 (`EpicPrice`) ; chaque objet garde sa rareté.
+
+**Couleurs** (elles coûtaient toutes 250) : 600 pour une couleur vive de vêtement ou de lèvres (`ColorPrice`),
+1 500 pour une couleur originale (cheveux et sourcils de couleur vive, quatre dernières teintes de vêtement :
+`SpecialColorPrice`), 2 000 pour des yeux violets ou rouges (`EyeColorPrice`). Les couleurs naturelles restent gratuites.
+
+À environ 400 pièces par jour pour un joueur régulier : un petit objet en un jour, un objet rare en 3 à 6 jours, un
+objet épique en 10 à 15 jours, une couleur originale en 4 jours. Tout le catalogue demande maintenant environ
+150 000 pièces, soit près d'un an de jeu régulier. Les coffres, le cadeau du jour (`BigItemMaxPrice` passe à 1 600
+pour garder les mêmes objets) et la machine à surprises donnent toujours les mêmes objets ; dans la machine, un objet
+cher sort toujours plus rarement (chance en 1/prix). Estimation faite à la main, à vérifier avec les statistiques.
+
+**Dosage du passe de saison** (`SeasonPath`, même retour de Thomas : « en une partie on gagne quasiment tout le
+passe »). Avant : 30 paliers de 120 XP, et l'XP de saison était celle du niveau (10 + score / 10) : une partie à
+27 000 points donnait 22 paliers, 45 pendant un « XP x2 ». Maintenant :
+
+| | Avant | Maintenant |
+|---|---|---|
+| Coût d'un palier | 120 XP, toujours | 150 XP pour le premier, 45 de plus à chaque palier, 1 455 pour le dernier |
+| Tout le parcours | 3 600 XP | 24 075 XP |
+| XP de saison d'une partie | 10 + score / 10 | 10 + racine du score (`SeasonPath.GameXp`) |
+| Partie à 500 / 3 000 / 27 000 points | 60 / 310 / 2 710 | 32 / 64 / 174 |
+| Mission finie | 40 | 20 (`SeasonPath.MissionXp`) |
+
+Un joueur régulier (10 parties par jour à 3 000 points) finit le parcours en un mois environ ; un très bon joueur
+en deux semaines ; un joueur occasionnel arrive vers la moitié. Les premiers paliers restent rapides (deux ou trois
+parties), les derniers demandent un à deux jours chacun. L'XP du **niveau** du joueur ne change pas (elle suit toujours
+le score) : c'est elle qui donne les pièces de passage de niveau. L'XP offerte par le cadeau du jour (40 à 240) compte
+maintenant pour plusieurs parties.
+
 ## 3 ter. Le passe de saison à deux voies
 
 Le parcours de saison (30 paliers, XP des parties) a deux voies, visibles côte à côte (`UI/SeasonScreen.cs`) :
