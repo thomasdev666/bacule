@@ -31,6 +31,7 @@ STAGE_FEET_Y = -818.0
 TABS_Y, TAB_W, TAB_H, TAB_STEP = -866.0, 158.0, 112.0, 170.0
 CHIPS_Y, CHIP_H, CHIPS_WIDTH = -990.0, 68.0, 988.0
 COLORS_Y, COLORS_H, COLORS_WIDTH, COLOR_STEP, COLOR_SIZE, COLOR_EDGE, COLORS_SOFT = -1072.0, 80.0, 1080.0, 86.0, 70.0, 84.0, 44
+SORT_W, SORT_GAP = 216.0, 12.0  # bouton de tri, au bout de la ligne des sous-onglets
 GRID_TOP, GRID_TOP_NO_COLORS, GRID_TOP_ALONE = 1146.0, 1054.0, 974.0
 GRID_PAD, GRID_FOOT, SCROLL_FADE = 32, 90, 30
 COLUMNS, CARD_W, CARD_H, CARD_GAP = 4, 240.0, 284.0, 16.0
@@ -325,16 +326,29 @@ def color_row(img, cols, shown, tab, preview_key):
     masked(img, layer, soft_mask((cl, ct, cr, cb), soft_x=COLORS_SOFT))
 
 
-def chips(img, subs, tab):
+def chips(img, subs, tab, sort_label="Style"):
     """AvatarScreen.BuildChips : largeur de chaque pastille = largeur de son nom + la même marge pour toutes."""
     gap, min_pad, max_pad = 10.0, 17.0, 34.0
     ws = [text_width(TAB_NAMES[s], MIN_FONT) for s in subs]
-    room = CHIPS_WIDTH - gap * (len(subs) - 1)
+    sort = "Skin" not in subs  # AvatarScreen.SortShown
+    width = CHIPS_WIDTH - (SORT_W + SORT_GAP if sort else 0)
+    room = width - gap * (len(subs) - 1)
     pad = max(min_pad, min(max_pad, (room - sum(ws)) / (2 * len(subs))))
     total = sum(ws) + 2 * pad * len(subs) + gap * (len(subs) - 1)
-    kk = min(1.0, CHIPS_WIDTH / total)
+    kk = min(1.0, width / total)
     cl, ct, cr, cb = at(0.5, 1, 0, CHIPS_Y, CHIPS_WIDTH, CHIP_H, 0.5, 1)
-    x = (cl + cr) / 2 - total * kk / 2
+    x = cl if sort else (cl + cr) / 2 - total * kk / 2
+    if sort:
+        # Bouton de tri : pastille discrète, trois barres et le nom du tri. Dessinée à part pour garder la transparence.
+        lay = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        sb = (cr - SORT_W, ct, cr, cb)
+        d = ImageDraw.Draw(lay)
+        d.rounded_rectangle(sb, radius=CHIP_H / 2, fill=(13, 8, 38, 89), outline=(255, 255, 255, 56), width=3)
+        for n in range(3):
+            y = (ct + cb) / 2 - 11 + 11 * n
+            d.rectangle((sb[0] + 24, y - 2.5, sb[0] + 24 + 28 - 9 * n, y + 2.5), fill=rgba(SOFT))
+        img.alpha_composite(lay)
+        label(img, sort_label, (sb[0] + 58, sb[1] + 4, sb[2] - 16, sb[3] - 6), 44, SOFT)
     for s, w in zip(subs, ws):
         cw = (w + 2 * pad) * kk
         box = (x, ct, x + cw, cb)
@@ -352,7 +366,7 @@ def reveal(scroll, row, cell, rows, view):
     return max(min(top + cell + GRID_FOOT - view, most), min(scroll, max(0.0, top - GRID_PAD)))
 
 
-def screen(name, look_name, tab, preview_key=None, coins="2 450", really_worn=None, sort_label="Tri : style"):
+def screen(name, look_name, tab, preview_key=None, coins="2 450", really_worn=None, sort_label="Style"):
     """
     look_name : le Basile montré sur le podium. preview_key : pièce essayée (pas encore au joueur), que ce Basile porte ;
     really_worn : la pièce du même onglet que le joueur porte vraiment pendant cet essai.
@@ -498,16 +512,10 @@ def screen(name, look_name, tab, preview_key=None, coins="2 450", really_worn=No
     img.alpha_composite(veil, (0, H - GRID_FOOT))
 
     if len(subs) > 1:
-        chips(img, subs, tab)
+        chips(img, subs, tab, sort_label)
     if cols:
         color_row(img, cols, shown, tab, preview_key)
     label(img, f"{owned} / {total_n}", at(1, 1, -44, STAGE_FEET_Y + 96, 260, 64, 1, 1), 44, SOFT, align="rm")
-    # Bouton de tri (AvatarScreen : SortDrop 74, SortW 276, SortH 60), caché pour les planches et les petits onglets.
-    if tab != "Plank" and total_n > 4:
-        sb = at(1, 1, -44, STAGE_FEET_Y + 96 - 74, 276, 60, 1, 1)
-        sp.pill(img, sb, color=(13, 8, 38, 153))
-        ring(img, sb, (255, 255, 255, 76), 3)
-        label(img, sort_label, (sb[0] + 20, sb[1], sb[2] - 20, sb[3] - 2), 44, "#FFFFFF")
 
     path = os.path.join(OUT, f"basile_{name}.png")
     img.convert("RGB").save(path)

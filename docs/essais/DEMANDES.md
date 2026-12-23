@@ -271,14 +271,14 @@ chargent plus d'interstitiel (identifiant `null` passé à `LevelPlayAdService` 
 4. Sur iPhone (build) : réglages > diagnostic des pubs, la ligne « Entre parties » doit dire « coupée ».
 
 ### T28 Bouton de tri dans Mon Basile
-`AvatarScreen` : pastille « Tri : … » sous le compte « 8 / 20 », à droite du podium (`AvatarCatalog.Sorted`, choix gardé dans
+`AvatarScreen` : pastille discrète (trois barres + nom du tri) au bout de la ligne des sous-onglets, qui sont calés à gauche (`AvatarCatalog.Sorted`, choix gardé dans
 `Profile.avatarSort`).
-1. Onglets Haut, Bas, Chaussures, Chapeaux, Lunettes, Coiffure : toucher la pastille plusieurs fois. Ordre attendu : **style**
+1. Onglets Haut, Bas, Chaussures, Chapeau, Lunettes, Détails, Coiffure, Barbe : toucher la pastille plusieurs fois. Ordre attendu : **style**
    (ordre habituel) → **acquis** (mes pièces d'abord) → **rareté** (légendaires, épiques, rares, communes) → **prix** (à acheter,
    du moins cher au plus cher, puis ce qui se gagne, puis ce que j'ai déjà) → style. La liste remonte en haut à chaque toucher.
-2. La pastille ne chevauche ni le podium ni Basile (essayer avec un grand chapeau et la pose bras écartés), sur les 4 formats.
-   Le texte tient sans rétrécir (« Tri : acquis » est le plus long).
+2. La pastille ne touche pas les sous-onglets (Accessoires est le plus serré), sur les 4 formats. Les quatre noms
+   (Style, Acquis, Rareté, Prix) tiennent sans rétrécir.
 3. Le tri reste le même en changeant d'onglet, et après avoir fermé puis rouvert le jeu.
-4. Pastille cachée dans l'onglet Planche et dans les onglets de 4 pièces ou moins.
+4. Pastille absente de Visage, Planche et Emotes : les pièces y gardent l'ordre habituel.
 5. Acheter une pièce en tri « prix » ou « acquis » : la liste se range à nouveau sans erreur, la pièce achetée reste portée.
 6. Mesurer le temps de réaction d'un toucher sur l'onglet Haut (71 pièces) : il ne doit pas se voir.

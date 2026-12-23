@@ -198,15 +198,21 @@ namespace Bascule.UI
             _tabTitle.alignment = TextAnchor.MiddleLeft;
             _tabCount = Ui.Label(Safe, "", 44, Palette.Soft, TextAnchor.MiddleRight, "Compte");
             Ui.Place(_tabCount.rectTransform, 1, 1, -44, StageFeetY + 96, 260, 64, 1, 1);
-            // Bouton de tri, sous le compte : chaque toucher passe au tri suivant (style, acquis, rareté, prix).
-            var sort = Ui.Image(Safe, Art.Pill, new Color(0.05f, 0.03f, 0.15f, 0.6f), "Tri", true);
-            Ui.Ring(sort, new Color(1f, 1f, 1f, 0.3f), 3f);
-            Ui.Place(sort.rectTransform, 1, 1, -44, StageFeetY + 96 - SortDrop, SortW, SortH, 1, 1);
+            // Bouton de tri, discret, au bout de la ligne des sous-onglets : chaque toucher passe au tri suivant.
+            var sort = Ui.Image(Safe, Art.Pill, new Color(0.05f, 0.03f, 0.15f, 0.35f), "Tri", true);
+            Ui.Ring(sort, new Color(1f, 1f, 1f, 0.22f), 3f);
+            Ui.Place(sort.rectTransform, 0.5f, 1, ChipsWidth * 0.5f, ChipsY, SortW, ChipH, 1, 1);
             sort.raycastTarget = true;
             sort.gameObject.AddComponent<Button>().onClick.AddListener(NextSort);
             _sortPill = sort.gameObject;
-            _sortText = Ui.Label(sort.transform, Loc.Get("av_sort_style"), 44, Color.white, TextAnchor.MiddleCenter, "Texte");
-            Ui.Stretch(_sortText.rectTransform, 20, 0, 20, 2);
+            // Icône « trier » : trois barres de plus en plus courtes.
+            for (int i = 0; i < 3; i++)
+            {
+                var bar = Ui.Image(sort.transform, null, Palette.Soft, "Barre" + i);
+                Ui.Place(bar.rectTransform, 0, 0.5f, 24, 11 - 11 * i, 28 - 9 * i, 5, 0, 0.5f);
+            }
+            _sortText = Ui.Label(sort.transform, Loc.Get("av_sort_style"), 44, Palette.Soft, TextAnchor.MiddleCenter, "Texte");
+            Ui.Stretch(_sortText.rectTransform, 58, 4, 16, 6);
 
             var area = Ui.Rect("Zone", Safe);
             Ui.Stretch(area, 24, GridTop, 24, 0);
@@ -283,8 +289,10 @@ namespace Bascule.UI
             base.Hide();
         }
 
-        // Bouton de tri : sous le compte « 8 / 20 », à droite du podium.
-        const float SortDrop = 74f, SortW = 276f, SortH = 60f;
+        // Bouton de tri : à droite des sous-onglets, qui se rangent alors à gauche. Absent du groupe Visage (la ligne est
+        // pleine et presque tout y est gratuit) et des groupes sans sous-onglet (planches, emotes).
+        const float SortW = 216f, SortGap = 12f;
+        bool SortShown => GroupOf(_tab) != 0 && Groups[GroupOf(_tab)].Length > 1;
         static readonly string[] SortNames = { "av_sort_style", "av_sort_owned", "av_sort_rarity", "av_sort_price" };
         GameObject _sortPill;
         Text _sortText;
@@ -445,11 +453,11 @@ namespace Bascule.UI
             if (subs.Length <= 1) return;
             var p = App.Profile;
             // Largeur de chaque pastille selon la vraie largeur de son nom, avec la même marge pour toutes (la place se
-            // partage entre les marges) ; l'ensemble est centré.
+            // partage entre les marges) ; l'ensemble est centré, ou calé à gauche quand le bouton de tri prend la droite.
             const float gap = 10f, minPad = 17f, maxPad = 34f;
             var w = new float[subs.Length];
             var labels = new Text[subs.Length];
-            float names = 0f, room = ChipsWidth - gap * (subs.Length - 1);
+            float names = 0f, width = ChipsWidth - (SortShown ? SortW + SortGap : 0f), room = width - gap * (subs.Length - 1);
             for (int i = 0; i < subs.Length; i++)
             {
                 labels[i] = Ui.Label(_chips, Loc.Get(TabKey(subs[i])), 44, subs[i] == _tab ? Color.white : Palette.Soft);
@@ -459,8 +467,8 @@ namespace Bascule.UI
             }
             float pad = Mathf.Clamp((room - names) / (2 * subs.Length), minPad, maxPad);
             float total = names + 2 * pad * subs.Length + gap * (subs.Length - 1);
-            float k = Mathf.Min(1f, ChipsWidth / total);
-            float x = -total * k * 0.5f;
+            float k = Mathf.Min(1f, width / total);
+            float x = SortShown ? -ChipsWidth * 0.5f : -total * k * 0.5f;
             for (int i = 0; i < subs.Length; i++)
             {
                 var sub = subs[i];
@@ -647,15 +655,14 @@ namespace Bascule.UI
             }
             else
             {
-                foreach (var it in AvatarCatalog.Sorted(p, _tab, Sort))
+                foreach (var it in AvatarCatalog.Sorted(p, _tab, SortShown ? Sort : AvatarSort.Style))
                 {
                     total++;
                     if (AvatarCatalog.Owns(p, it)) owned++;
                     Card(it);
                 }
             }
-            // Le tri range les pièces de Basile ; les planches gardent leur ordre.
-            _sortPill.SetActive(_tab != AvatarTab.Plank && total > 4);
+            _sortPill.SetActive(SortShown);
             _sortText.text = Loc.Get(SortNames[(int)Sort]);
             _tabCount.text = Loc.Format("av_owned", owned, total);
             // Changement d'onglet ou ouverture : les cartes arrivent en vague.
