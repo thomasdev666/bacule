@@ -282,6 +282,75 @@ def screen(name, xp, premium, claimed_free, claimed_paid, first_row=None):
     return path
 
 
+# --- SeasonIntroScreen.cs : annonce de la saison (mêmes positions que le code)
+PACK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Assets", "Bascule", "Resources", "ArtPack")
+HERO_X, HERO_Y, HERO_S = (-305, 0, 305), (-755, -720, -755), (470, 580, 470)
+NIGHT = "#241854"
+
+
+def confetti(img, cx, cy, n, spread, seed):
+    """Éclats de confettis (Juice.Burst) : figés à mi-course, pour donner l'idée."""
+    import random
+    rnd = random.Random(seed)
+    d = ImageDraw.Draw(img)
+    for i in range(n):
+        ang, dist = rnd.uniform(0, 6.283), rnd.uniform(1.0, 1.25) * spread
+        import math
+        x, y = cx + math.cos(ang) * dist, cy - math.sin(ang) * dist * 0.9
+        r = rnd.uniform(7, 15)
+        col = sp.rgb(rnd.choice([GOLD, "#FF5D8F", "#3CC9C0", "#8E6BFF", "#FFFFFF"])) + (rnd.randint(170, 255),)
+        d.ellipse((x - r, y - r, x + r, y + r), fill=col)
+
+
+def season_intro(name, pieces, kept=0):
+    img = Image.new("RGBA", (W, H), rgba("#120A2B"))
+    bz.IMG[0] = img
+    l, t, r, b = at(0.5, 1, 0, -700, 2100, 2100)
+    rays_at(img, (l + r) / 2, (t + b) / 2, 2100, (255, 204, 89, 66))
+    bz.soft_disc(img, at(0.5, 1, 0, -700, 980, 980), (255, 209, 102, 107))
+
+    rb = at(0.5, 1, 0, -128, 560, 80)
+    sp.pill(img, rb, color=rgba(GOLD))
+    sp.title(img, "NOUVELLE SAISON", (rb[0] + 20, rb[1], rb[2] - 20, rb[3] - 2), 44, color=sp.rgb(GOLD_INK), outline=False)
+    sp.title(img, "SAISON 1", at(0.5, 1, 0, -262, 1000, 200), 176, color=sp.rgb(GOLD))
+    sp.title(img, "Mon Basile arrive !", at(0.5, 1, 0, -386, 980, 80), 60)
+
+    fl = at(0.5, 1, 0, -1000, 900, 130)
+    ImageDraw.Draw(img).ellipse(fl, fill=(64, 43, 153, 235))
+    layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(layer).ellipse(bz.child(fl, 0.5, 0.5, 0, 8, 700, 82), fill=(255, 217, 115, 56))
+    img.alpha_composite(layer)
+    for i in (0, 2, 1):
+        hero = Image.open(os.path.join(PACK, f"season_hero{i}.png")).convert("RGBA")
+        box = at(0.5, 1, HERO_X[i], HERO_Y[i], HERO_S[i], HERO_S[i])
+        bz.paste_fit(img, hero, box)
+        confetti(img, (box[0] + box[2]) / 2, (box[1] + box[3]) / 2, 9, HERO_S[i] * 0.56, 7 + i)
+    confetti(img, W / 2, at(0.5, 1, 0, -262, 10, 10)[1], 18, 560, 3)
+
+    rows = [("tab_outfit", "Crée ton Basile", f"Plus de {pieces} pièces à combiner"),
+            ("Star", "Passe de saison", f"{TIERS} paliers de cadeaux à gagner"),
+            ("Replay", "Nouveau départ pour tous", f"Tes {kept:,} pièces achetées restent.".replace(",", " ") if kept else "Tout repart de zéro. Ton record reste.")]
+    for k, (ic, ti, li) in enumerate(rows):
+        row = at(0.5, 1, 0, -1146 - k * 138, 960, 124)
+        bz.panel(row, NIGHT)
+        bz.ring(img, row, sp.rgb(GOLD) + (140,), 3)
+        disc = bz.child(row, 0, 0.5, 74, 0, 92, 92)
+        ImageDraw.Draw(img).ellipse(disc, fill=rgba(GOLD))
+        inner = (disc[0] + 14, disc[1] + 14, disc[2] - 14, disc[3] - 14)
+        if ic == "tab_outfit":
+            bz.paste_fit(img, Image.open(os.path.join(PACK, "tab_outfit.png")).convert("RGBA"), inner)
+        else:
+            bz.tinted_icon(img, ic, inner, "#FFFFFF")
+        sp.title(img, ti, bz.child(row, 0, 0.5, 144, 24, 790, 58, 0, 0.5), 46, color=sp.rgb(GOLD), align="lm")
+        bz.label(img, li, bz.child(row, 0, 0.5, 144, -28, 790, 46, 0, 0.5), 34, "#FFFFFF", align="lm")
+
+    sp.button(img, at(0.5, 0, 0, 236, 840, 176), PLAY, "Créer mon Basile", None, 66)
+    sp.button(img, at(0.5, 0, 0, 84, 400, 96), "#8D99AE", "Plus tard", None, 42)
+    path = os.path.join(OUT, name + ".png")
+    img.convert("RGB").save(path)
+    return path
+
+
 if __name__ == "__main__":
     a = screen("saison_passe", xp_to_reach(6) + 70, False, {1, 2, 3, 4}, set(), first_row=4)
     b = screen("saison_passe_premium", xp_to_reach(9) + 30, True, {1, 2, 3, 4, 5, 6, 7}, {1, 2, 3, 4, 5, 6, 7, 8}, first_row=7)
@@ -292,6 +361,9 @@ if __name__ == "__main__":
         sheet.paste(im, (i * (W + 40), 0))
     sheet.thumbnail((2400, 2400))
     sheet.save(os.path.join(OUT, "saison_passe_planche.jpg"), quality=90)
+    n_pieces = sum(1 for it in bz.ITEMS if it.get("color") is None) // 10 * 10
+    season_intro("saison_annonce", n_pieces)
+    season_intro("saison_annonce_pieces_gardees", n_pieces, kept=18000)
     print(f"{len(sp.TIGHT)} élément(s) trop serré(s)")
     for t in sp.TIGHT:
         print("SERRÉ", t)

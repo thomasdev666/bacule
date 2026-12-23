@@ -2534,6 +2534,9 @@ scene_t9ground
 scene_t9near
 scene_t9sky
 scene_t9sun
+season_hero0
+season_hero1
+season_hero2
 softdisc
 spark
 sweat

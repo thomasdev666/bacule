@@ -100,6 +100,7 @@ namespace Bascule
         AvatarScreen _avatar;
         SeasonScreen _season;
         PassOfferScreen _passOffer;
+        SeasonIntroScreen _seasonIntro;
         LootScreen _loot;
         ChestScreen _chest;
         SurpriseScreen _surprise;
@@ -549,6 +550,7 @@ namespace Bascule
             _eventScreen = Make<EventScreen>(t, Palette.Shade);
             _confirm = Make<ConfirmScreen>(t, Palette.Shade);
             _passOffer = Make<PassOfferScreen>(t, Palette.Shade);
+            _seasonIntro = Make<SeasonIntroScreen>(t, new Color(0.07f, 0.04f, 0.17f, 0.985f));
             _loot = Make<LootScreen>(t, Palette.Shade);
             _surprise = Make<SurpriseScreen>(t, new Color(0.08f, 0.05f, 0.18f, 0.985f));
             _chest = Make<ChestScreen>(t, new Color(0.08f, 0.05f, 0.18f, 0.97f)); // presque opaque : le bilan derrière ne brouille pas le coffre
@@ -694,8 +696,7 @@ namespace Bascule
                 if (Profile.gamesPlayed > 0)
                 {
                     Stats.Event("season_welcome", ("coins", gift));
-                    _confirm.Ask(Loc.Get("season_new_title"), gift > 0 ? Loc.Format("season_new_gift", gift) : Loc.Get("season_new_body"),
-                        Art.Portrait(AvatarCatalog.MyHead(Profile)), Loc.Get("season_new_ok"), ShowAvatar, Loc.Get("later"), null);
+                    _seasonIntro.Open(gift, ShowAvatar);
                     return;
                 }
             }
@@ -3376,6 +3377,7 @@ namespace Bascule
             if (_league.Visible) _league.Tick(dt);
             if (_duelResult.Visible) _duelResult.Tick(dt);
             if (_home.Visible) _home.Tick(dt);
+            if (_seasonIntro.Visible) _seasonIntro.Tick(dt);
             // Hors partie : invitations au duel toutes les 4 s, amis réciproques toutes les 30 s.
             if (SocialScreen)
             {

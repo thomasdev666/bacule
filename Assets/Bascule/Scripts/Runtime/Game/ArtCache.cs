@@ -187,6 +187,10 @@ namespace Bascule
         /// <summary>Icône de l'onglet Emotes : un Basile qui lève les poings.</summary>
         public Sprite TabEmote => _tabEmote != null ? _tabEmote : _tabEmote = Cached(ArtCatalog.TabEmoteKey, ArtCatalog.TabEmote, 100f, Vector4.zero);
 
+        readonly Sprite[] _seasonHero = new Sprite[ArtCatalog.SeasonHeroes];
+        /// <summary>Un des trois Basile de l'annonce de saison (image prête dans l'ArtPack).</summary>
+        public Sprite SeasonHero(int i) => _seasonHero[i] != null ? _seasonHero[i] : _seasonHero[i] = Cached(ArtCatalog.SeasonHeroKey(i), () => ArtCatalog.SeasonHero(i), 100f, Vector4.zero);
+
         Sprite _tabOutfit;
         /// <summary>Icône de l'onglet Tenue : un haut, sans la lueur des cartes.</summary>
         public Sprite TabOutfit => _tabOutfit != null ? _tabOutfit : _tabOutfit = Cached(ArtCatalog.TabOutfitKey, ArtCatalog.TabOutfit, 100f, Vector4.zero);
@@ -819,7 +823,7 @@ namespace Bascule
         /// <summary>
         /// À augmenter à chaque modification des dessins (Core/*Art*.cs) : les images en cache sont alors redessinées.
         /// </summary>
-        public const int ArtVersion = 44;
+        public const int ArtVersion = 45;
 
         static string _cacheDir;
 

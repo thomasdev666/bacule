@@ -211,6 +211,25 @@ namespace Bascule.Core
 
         public static HeadDef AvatarStart => AvatarCatalog.ToHead(AvatarCatalog.Default);
 
+        /// <summary>
+        /// Les trois Basile de l'annonce de saison (`SeasonIntroScreen`) : habillés avec des pièces du vestiaire, chacun
+        /// dans sa pose. Dessinés à l'avance : l'écran s'ouvre au lancement, rien ne doit se dessiner à ce moment-là.
+        /// </summary>
+        public const int SeasonHeroes = 3, SeasonHeroSize = 640;
+        public static string SeasonHeroKey(int i) => "season_hero" + i;
+        static readonly AvatarState[] HeroLooks =
+        {
+            new AvatarState { skin = 12, hair = (int)HairStyle.SpaceBuns, hairColor = 6, top = 64, topColor = 8, shoe = (int)Shoe.Bunny, shoeColor = 12,
+                accessory = (int)Accessory.Cherries, mark = (int)Accessory.RosyCheeks },
+            new AvatarState { skin = 1, hair = (int)HairStyle.Quiff, hairColor = 1, top = 62, topColor = 3, bottom = (int)Bottom.FlamePants, bottomColor = 4,
+                shoe = (int)Shoe.Winged, shoeColor = 1, accessory = (int)Accessory.Crown, eyewear = (int)Accessory.Aviators },
+            new AvatarState { skin = 14, hair = (int)HairStyle.Dreads, hairColor = 1, top = 61, topColor = 13, bottom = (int)Bottom.CheckerPants, bottomColor = 7,
+                shoe = (int)Shoe.FlameKicks, shoeColor = 3, accessory = (int)Accessory.Duck, beard = (int)Accessory.Goatee },
+        };
+        static readonly EmotePose[] HeroPoses = { EmotePose.Wave, EmotePose.Victory, EmotePose.Peace };
+        public static Raster SeasonHero(int i) =>
+            MascotArtist.Standing(AvatarCatalog.ToHead(HeroLooks[i]), HeroPoses[i], 120f, MascotArtist.EmoteFace(HeroPoses[i])).FitSquare(SeasonHeroSize, 0.01f);
+
         /// <summary>Icônes des pièces de l'avatar (sauf couleurs, planches et emotes, dessinées autrement) et tête de départ.</summary>
         public static IEnumerable<Job> AvatarItems()
         {
@@ -223,6 +242,7 @@ namespace Bascule.Core
             yield return new Job(TabHairKey, TabHair);
             yield return new Job(TabEmoteKey, TabEmote);
             yield return new Job(TabOutfitKey, TabOutfit);
+            for (int i = 0; i < SeasonHeroes; i++) { int k = i; yield return new Job(SeasonHeroKey(k), () => SeasonHero(k)); }
             var start = AvatarStart;
             yield return new Job(HeadBackKey(start), () => HeadArtist.Back(start, HeadSize));
             yield return new Job(HeadFrontKey(start), () => HeadArtist.Front(start, HeadSize, 1));

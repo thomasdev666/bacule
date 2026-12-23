@@ -186,3 +186,12 @@ Code : `Core/Outfits.cs` (`Bottoms`), `Core/WardrobeArt.cs`, `Core/PassHatArt.cs
 5. Visage > Peau : 21 cartes. Les 7 nouvelles teintes naturelles sont-elles disponibles tout de suite ? Les 5 peaux de fantaisie affichent-elles leur condition (niveau 9, niveau 16, 6 000 points, 8 duels, 12 000 points) et non un prix ?
 6. Les quatre formats : aucune carte dont le nom déborde (noms les plus longs : « Débardeur arc-en-ciel », « Pantalon à carreaux », « Baskets à scratch », « Oreilles de chien »).
 7. Boutique du jour et machine à surprises : ouvrir, vérifier qu'une nouvelle pièce peut y apparaître sans erreur dans la Console.
+
+### T18 Annonce de la saison (SeasonIntroScreen, remplace la petite fenêtre « Nouvelle saison ! »)
+Maquette : `docs/apercu/saison_annonce.png`. ArtVersion 45 (les images se rechargent une fois).
+1. Profil d'un ancien joueur (`avatarSeason` 0, des parties jouées) : au lancement, l'annonce plein écran s'ouvre une seule fois. Filmer les 3 premières secondes : ruban, « SAISON 1 » qui claque, les trois Basile qui arrivent l'un après l'autre (milieu, gauche, droite) avec confettis et sons, puis les trois lignes et le bouton. Captures à 0,3 s, 1 s et 3 s.
+2. Les trois Basile sont nets dès leur apparition (pas de corps blanc ni de rond de chargement) ; ils se balancent ; les rayons tournent ; rien ne saccade. Noter les images par seconde si mesurable.
+3. Les 4 formats (16:9, 20:9, iPhone 6,7 pouces, iPad) : la couronne ne touche pas « Mon Basile arrive ! », les lignes ne passent pas sous le bouton, rien ne sort de l'écran. Sur les formats hauts, dire si le vide entre les lignes et le bouton gêne.
+4. « Créer mon Basile » ouvre Mon Basile ; « Plus tard » ferme. Relance : l'annonce ne revient pas. Profil neuf : pas d'annonce.
+5. Profil avec `coinsBought` > 0 : la troisième ligne dit « Tes … pièces achetées restent. » sans déborder.
+6. « Animations réduites » : pas de confettis, l'écran reste lisible.
