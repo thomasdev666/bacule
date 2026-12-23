@@ -205,6 +205,63 @@ namespace Bascule
             return s;
         }
 
+        readonly HashSet<int> _askedPortraits = new HashSet<int>();
+
+        /// <summary>
+        /// Les portraits des Basile vus dans les classements s'accumulent sur le disque (un par joueur croisé) : au
+        /// lancement, on ne garde que les plus récents. Hors du fil principal ; un portrait effacé est redessiné au besoin.
+        /// </summary>
+        public static void TrimPlayerPortraits(int keep = 150)
+        {
+            string dir = CacheDir;
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                try
+                {
+                    var files = new List<System.IO.FileInfo>();
+                    foreach (var f in new System.IO.DirectoryInfo(dir).GetFiles("portrait*.rgbz"))
+                    {
+                        string id = f.Name.Substring(8, f.Name.Length - 8 - 5);
+                        if (int.TryParse(id, out int n) && n >= AvatarCatalog.AvatarHeadBase) files.Add(f);
+                    }
+                    if (files.Count <= keep) return;
+                    files.Sort((x, y) => y.LastWriteTimeUtc.CompareTo(x.LastWriteTimeUtc));
+                    for (int i = keep; i < files.Count; i++) files[i].Delete();
+                }
+                catch (System.Exception) { /* dossier absent ou fichier pris : rien de grave */ }
+            });
+        }
+
+        /// <summary>
+        /// Portraits des lignes d'un classement, chargés au fur et à mesure (jamais cinquante dessins d'un coup). Le Basile
+        /// d'un joueur n'est pas dans le pack : il est dessiné hors du fil principal, sa ligne garde son rond en attendant.
+        /// </summary>
+        public void LoadPortraits(List<(UnityEngine.UI.Image image, HeadDef head)> pending, int budget = 2)
+        {
+            for (int i = 0; i < pending.Count && budget > 0;)
+            {
+                var (image, head) = pending[i];
+                if (image == null || head == null) { pending.RemoveAt(i); continue; }
+                bool ready = PortraitReady(head, false);
+                if (!ready)
+                {
+                    if (head.AvatarCode != null && _askedPortraits.Add(head.Id))
+                    {
+                        PrepareInBackground(new[] { PortraitJob(head, false) });
+                        i++; continue;
+                    }
+                    if (Preparing) { i++; continue; }
+                }
+                Sprite s;
+                try { s = Portrait(head); }
+                catch (System.Exception) { s = Portrait(HeadCatalog.Get(0)); }
+                image.sprite = s;
+                image.color = Color.white;
+                pending.RemoveAt(i);
+                budget -= ready ? 1 : 2;
+            }
+        }
+
         public Sprite Portrait(HeadDef h) => Get(_portrait, "portrait", h.Id, () => HeadArtist.Portrait(h, PortraitSize), 100 * PortraitSize / 256f);
         public Sprite Locked(HeadDef h) => Get(_locked, "locked", h.Id, () => HeadArtist.Portrait(h, PortraitSize).Silhouette(Rgba.FromHex("#2B2D42", 80)), 100 * PortraitSize / 256f);
 

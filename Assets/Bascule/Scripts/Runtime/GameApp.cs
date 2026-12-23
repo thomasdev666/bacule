@@ -429,7 +429,8 @@ namespace Bascule
             // Le record déjà fait est renvoyé à chaque lancement (le classement mondial garde le meilleur score : sans effet
             // s'il y est déjà). Sinon un joueur qui change d'appareil, réinstalle le jeu ou passe à une nouvelle
             // version reste « Pas encore classé » tant qu'il n'a pas battu son record (retour TestFlight 1.4).
-            if (Profile.bestScore > 0) Leaderboard.Enqueue(Boards.World, Profile.bestScore, AvatarCatalog.LegacyHead(Profile), "");
+            if (Profile.bestScore > 0) Leaderboard.Enqueue(Boards.World, Profile.bestScore, AvatarCatalog.LegacyHead(Profile), "", MyAvatarCode);
+            ArtCache.TrimPlayerPortraits();
             Leaderboard.Flush(TodayKey);
             SendStats();
             CheckLeagueReward();
@@ -1801,7 +1802,7 @@ namespace Bascule
             {
                 string week = League.WeekKey(DateTime.UtcNow);
                 LastLeaguePoints = League.Award(Profile.league, week, o, Duel.VsGhost, Duel.IForfeited, idle || (Duel.ByForfeit && o == DuelOutcome.Win), idle ? 0f : Duel.MySeconds, Tuning.league);
-                if (Profile.league.points > 0) Leaderboard.Enqueue(League.Board, Profile.league.points, AvatarCatalog.LegacyHead(Profile), week);
+                if (Profile.league.points > 0) Leaderboard.Enqueue(League.Board, Profile.league.points, AvatarCatalog.LegacyHead(Profile), week, MyAvatarCode);
                 Leaderboard.Flush(TodayKey);
                 Stats.Event("ranked_end", ("outcome", o.ToString()), ("ghost", Duel.VsGhost ? 1 : 0), ("points", LastLeaguePoints), ("week_points", Profile.league.points));
             }
@@ -1881,9 +1882,9 @@ namespace Bascule
         void EnqueueScores(RunResult result)
         {
             if (result.Mode == GameMode.Duel) return;
-            if (result.Mode == GameMode.Infinite) Leaderboard.Enqueue(Boards.World, result.Score, AvatarCatalog.LegacyHead(Profile), "");
+            if (result.Mode == GameMode.Infinite) Leaderboard.Enqueue(Boards.World, result.Score, AvatarCatalog.LegacyHead(Profile), "", MyAvatarCode);
             string day = result.Mode == GameMode.Daily && !string.IsNullOrEmpty(result.DayKey) ? result.DayKey : TodayKey;
-            Leaderboard.Enqueue(Boards.Daily, result.Score, AvatarCatalog.LegacyHead(Profile), day);
+            Leaderboard.Enqueue(Boards.Daily, result.Score, AvatarCatalog.LegacyHead(Profile), day, MyAvatarCode);
         }
 
         void OnRunEnded(RunResult result)
@@ -3000,11 +3001,26 @@ namespace Bascule
         /// « Bloquer » toujours. <paramref name="head"/> = -1 : inconnue (on prend celle publiée avec son code ami).
         /// </summary>
         /// <param name="daily">Joueur touché dans l'onglet Jour : sa place et son score sont ceux du jour.</param>
-        public void ShowPlayerProfile(string playerId, string name, int head, int rank, int score, bool daily = false)
+        /// <summary>Code de mon Basile, envoyé avec mes scores (null avant la saison).</summary>
+        string MyAvatarCode => Profile.avatarSeason >= 1 && Profile.avatar != null ? Profile.avatar.Code : null;
+
+        /// <summary>
+        /// La tête à montrer pour une ligne de classement : mon Basile d'aujourd'hui pour ma ligne, le Basile envoyé avec
+        /// son score pour un autre joueur, sinon son ancienne tête (versions d'avant la 2.0).
+        /// </summary>
+        public HeadDef HeadOf(LeaderboardEntry e)
+        {
+            if (e == null) return HeadCatalog.Get(0);
+            if (e.IsMe) return AvatarCatalog.MyHead(Profile);
+            try { return AvatarCatalog.HeadOf(e.Head, e.Avatar); }
+            catch (Exception) { return HeadCatalog.Get(e.Head); }
+        }
+
+        public void ShowPlayerProfile(string playerId, string name, int head, int rank, int score, bool daily = false, HeadDef face = null)
         {
             if (string.IsNullOrEmpty(playerId) || playerId == Leaderboard.Service.PlayerId) return;
             if (head < 0) head = FriendHeads.TryGetValue(playerId, out var fh) ? fh : RequestHead(playerId);
-            _playerMenu.Open(playerId, name, head, rank, score, daily);
+            _playerMenu.Open(playerId, name, head, rank, score, daily, face);
         }
 
         /// <summary>J'annule une demande d'ami envoyée (pas encore acceptée).</summary>

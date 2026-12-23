@@ -50,12 +50,15 @@ namespace Bascule.Services
             catch (Exception e) { Debug.LogWarning("[Bascule] Pseudo refusé : " + e.Message); return false; }
         }
 
-        public async Task<int> SubmitAsync(string board, int score, int head)
+        public async Task<int> SubmitAsync(string board, int score, int head, string avatar = null)
         {
             if (!IsOnline) return -1;
             try
             {
-                var options = new AddPlayerScoreOptions { Metadata = new Dictionary<string, string> { { "head", head.ToString() } } };
+                // « head » reste en premier : les versions d'avant la 2.0 ne lisent que lui. Le Basile suit, pour les autres.
+                var meta = new Dictionary<string, string> { { "head", head.ToString() } };
+                if (!string.IsNullOrEmpty(avatar)) meta["avatar"] = avatar;
+                var options = new AddPlayerScoreOptions { Metadata = meta };
                 var entry = await LeaderboardsService.Instance.AddPlayerScoreAsync(board, score, options);
                 return entry.Rank + 1;
             }
@@ -79,6 +82,7 @@ namespace Bascule.Services
                         Name = StripSuffix(r.PlayerName),
                         Score = (int)r.Score,
                         Head = ParseHead(r.Metadata),
+                        Avatar = ParseAvatar(r.Metadata),
                         IsMe = r.PlayerId == me,
                     });
                 }
@@ -110,6 +114,7 @@ namespace Bascule.Services
                         Name = StripSuffix(r.PlayerName),
                         Score = (int)r.Score,
                         Head = ParseHead(r.Metadata),
+                        Avatar = ParseAvatar(r.Metadata),
                         IsMe = r.PlayerId == me,
                     });
             }
@@ -136,6 +141,7 @@ namespace Bascule.Services
                         Name = StripSuffix(r.PlayerName),
                         Score = (int)r.Score,
                         Head = ParseHead(r.Metadata),
+                        Avatar = ParseAvatar(r.Metadata),
                         IsMe = r.PlayerId == me,
                     });
 #if BASCULE_CLOUDSAVE
@@ -675,6 +681,24 @@ namespace Bascule.Services
             if (string.IsNullOrEmpty(name)) return "?";
             int i = name.LastIndexOf('#');
             return i > 0 ? name.Substring(0, i) : name;
+        }
+
+        /// <summary>Code du Basile dans des métadonnées {"head":"0","avatar":"3-12-…"} ; null s'il n'y en a pas.</summary>
+        internal static string ParseAvatar(string metadata)
+        {
+            if (string.IsNullOrEmpty(metadata)) return null;
+            int i = metadata.IndexOf("\"avatar\"", StringComparison.Ordinal);
+            if (i < 0) return null;
+            int colon = metadata.IndexOf(':', i);
+            if (colon < 0) return null;
+            int start = metadata.IndexOf('"', colon);
+            if (start < 0) return null;
+            int end = metadata.IndexOf('"', start + 1);
+            // Un code est court (chiffres et tirets) : tout le reste est ignoré.
+            if (end < 0 || end - start - 1 > 160) return null;
+            string code = metadata.Substring(start + 1, end - start - 1);
+            foreach (char c in code) if (!char.IsDigit(c) && c != '-') return null;
+            return code.Length > 0 ? code : null;
         }
 
         static int ParseHead(string metadata)

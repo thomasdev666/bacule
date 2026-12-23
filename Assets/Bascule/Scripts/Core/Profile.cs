@@ -406,6 +406,8 @@ namespace Bascule.Core
         public int score;
         public int head;
         public string date;
+        /// <summary>Code du Basile du joueur au moment du score (2.0).</summary>
+        public string avatar;
     }
 
     /// <summary>Ce que la partie a rapporté, pour l'écran de fin.</summary>

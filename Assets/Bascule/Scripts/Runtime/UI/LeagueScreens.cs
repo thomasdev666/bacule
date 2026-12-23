@@ -67,7 +67,7 @@ namespace Bascule.UI
         RectTransform _list;
         Text _status, _division, _line, _reset, _rule;
         LeagueUi.Badge _badge;
-        readonly List<(Image image, int head)> _pending = new List<(Image, int)>();
+        readonly List<(Image image, HeadDef head)> _pending = new List<(Image, HeadDef)>();
         int _request;
         float _clock;
 
@@ -141,19 +141,7 @@ namespace Bascule.UI
         {
             _clock -= dt;
             if (_clock <= 0f) { _clock = 1f; UpdateReset(); }
-            int budget = 2;
-            for (int i = 0; i < _pending.Count && budget > 0;)
-            {
-                var (image, headId) = _pending[i];
-                if (image == null) { _pending.RemoveAt(i); continue; }
-                var head = HeadCatalog.Get(headId);
-                bool ready = Art.PortraitReady(head, false);
-                if (!ready && Art.Preparing) { i++; continue; }
-                image.sprite = Art.Portrait(head);
-                image.color = Color.white;
-                _pending.RemoveAt(i);
-                budget -= ready ? 1 : 2;
-            }
+            Art.LoadPortraits(_pending);
         }
 
         void UpdateReset()
@@ -262,8 +250,9 @@ namespace Bascule.UI
                 Ui.Place(r.rectTransform, 0, 0.5f, 34, 0, 112, 100, 0, 0.5f);
             }
             float face = d == Division.Legend ? 128 : 112;
-            var icon = Ui.Icon(row.transform, Art.PortraitIfLoaded(HeadCatalog.Get(e.Head), false));
-            if (icon.sprite == null) { icon.sprite = Art.SoftDisc; icon.color = Palette.Placeholder; _pending.Add((icon, e.Head)); }
+            var rowHead = App.HeadOf(e);
+            var icon = Ui.Icon(row.transform, Art.PortraitIfLoaded(rowHead, false));
+            if (icon.sprite == null) { icon.sprite = Art.SoftDisc; icon.color = Palette.Placeholder; _pending.Add((icon, rowHead)); }
             Ui.Place(icon.rectTransform, 0, 0.5f, 154, 0, face, face, 0, 0.5f);
             if (e.Rank == 1)
             {
@@ -280,11 +269,10 @@ namespace Bascule.UI
             if (!e.IsMe && !string.IsNullOrEmpty(e.PlayerId))
             {
                 string id = e.PlayerId, who = e.Name;
-                int head = e.Head;
                 row.raycastTarget = true;
                 var open = row.gameObject.AddComponent<Button>();
                 open.transition = Selectable.Transition.None;
-                open.onClick.AddListener(() => { Ui.Click?.Invoke(); App.ShowPlayerProfile(id, who, head, 0, 0); });
+                open.onClick.AddListener(() => { Ui.Click?.Invoke(); App.ShowPlayerProfile(id, who, e.Head, 0, 0, false, rowHead); });
             }
         }
 

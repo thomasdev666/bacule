@@ -2135,7 +2135,7 @@ namespace Bascule.UI
         GameObject _friendButtons;
         Button _myCode;
         readonly Dictionary<string, (Image bg, Text label)> _tabs = new Dictionary<string, (Image, Text)>();
-        readonly List<(Image image, int head)> _pending = new List<(Image, int)>();
+        readonly List<(Image image, HeadDef head)> _pending = new List<(Image, HeadDef)>();
         int _request;
 
         const string Friends = "friends", League = "league";
@@ -2219,19 +2219,7 @@ namespace Bascule.UI
         public override void Tick(float dt)
         {
             // Portraits chargés au fur et à mesure (jamais 50 dessins d'un coup à l'ouverture).
-            int budget = 2;
-            for (int i = 0; i < _pending.Count && budget > 0;)
-            {
-                var (image, headId) = _pending[i];
-                if (image == null) { _pending.RemoveAt(i); continue; }
-                var head = HeadCatalog.Get(headId);
-                bool ready = Art.PortraitReady(head, false);
-                if (!ready && Art.Preparing) { i++; continue; }
-                image.sprite = Art.Portrait(head);
-                image.color = Color.white;
-                _pending.RemoveAt(i);
-                budget -= ready ? 1 : 2;
-            }
+            Art.LoadPortraits(_pending);
         }
 
         /// <summary>
@@ -2285,7 +2273,7 @@ namespace Bascule.UI
                 ClearList();
                 _status.text = Loc.Get(friends ? "friend_offline" : "lb_offline");
                 int best = board == Boards.Daily ? (App.Profile.daily.bestDate == App.TodayKey ? App.Profile.daily.bestScoreToday : 0) : App.Profile.bestScore;
-                if (best > 0 && !friends) Row(0, App.Profile.pseudo, best, App.Profile.selectedHead, true);
+                if (best > 0 && !friends) Row(0, App.Profile.pseudo, best, AvatarCatalog.MyHead(App.Profile), true);
                 return;
             }
 
@@ -2397,7 +2385,7 @@ namespace Bascule.UI
             for (int i = podium; i < shown.Count; i++)
             {
                 var e = shown[i];
-                Row(e.Rank, e.Name, e.Score, e.Head, e.IsMe, e.PlayerId, friends);
+                Row(e.Rank, e.Name, e.Score, App.HeadOf(e), e.IsMe, e.PlayerId, friends);
             }
             _loaded = page.Entries.Count;
             _lastRank = page.Entries.Count > 0 ? page.Entries[page.Entries.Count - 1].Rank : 0;
@@ -2440,7 +2428,7 @@ namespace Bascule.UI
                 Ui.Surface(row, ArtCache.Hex("#A8407E"));
                 Ui.Size(row, 150);
                 var icon = Ui.Icon(row.transform, Art.PortraitIfLoaded(HeadCatalog.Get(head), false));
-                if (icon.sprite == null) { icon.sprite = Art.SoftDisc; icon.color = Palette.Placeholder; _pending.Add((icon, head)); }
+                if (icon.sprite == null) { icon.sprite = Art.SoftDisc; icon.color = Palette.Placeholder; _pending.Add((icon, HeadCatalog.Get(head))); }
                 Ui.Place(icon.rectTransform, 0, 0.5f, 26, 0, 124, 124, 0, 0.5f);
                 var n = Ui.Plain(Ui.Label(row.transform, who, 46, Palette.Ink, TextAnchor.MiddleLeft));
                 Ui.Place(n.rectTransform, 0, 0.5f, 170, 20, 480, 64, 0, 0.5f);
@@ -2469,7 +2457,7 @@ namespace Bascule.UI
                 var row = Ui.Card(_list, "DemandeEnvoyee");
                 Ui.Size(row, 130);
                 var icon = Ui.Icon(row.transform, Art.PortraitIfLoaded(HeadCatalog.Get(head), false));
-                if (icon.sprite == null) { icon.sprite = Art.SoftDisc; icon.color = Palette.Placeholder; _pending.Add((icon, head)); }
+                if (icon.sprite == null) { icon.sprite = Art.SoftDisc; icon.color = Palette.Placeholder; _pending.Add((icon, HeadCatalog.Get(head))); }
                 Ui.Place(icon.rectTransform, 0, 0.5f, 26, 0, 104, 104, 0, 0.5f);
                 var n = Ui.Plain(Ui.Label(row.transform, who, 42, Palette.Ink, TextAnchor.MiddleLeft));
                 Ui.Place(n.rectTransform, 0, 0.5f, 150, 18, 480, 56, 0, 0.5f);
@@ -2508,7 +2496,7 @@ namespace Bascule.UI
             {
                 if (!e.IsMe && Moderation.IsBlocked(App.Profile, e.PlayerId)) continue;
                 string name = e.IsMe ? e.Name : PseudoFilter.Display(e.Name, Loc.Get("lb_player"));
-                var row = Row(e.Rank, name, e.Score, e.Head, e.IsMe, e.PlayerId);
+                var row = Row(e.Rank, name, e.Score, App.HeadOf(e), e.IsMe, e.PlayerId);
                 row.SetSiblingIndex(index++);
             }
             _loaded += page.Entries.Count;
@@ -2538,7 +2526,7 @@ namespace Bascule.UI
             {
                 if (e.Rank <= _lastRank || (!e.IsMe && Moderation.IsBlocked(App.Profile, e.PlayerId))) continue;
                 string name = e.IsMe ? e.Name : PseudoFilter.Display(e.Name, Loc.Get("lb_player"));
-                var row = Row(e.Rank, name, e.Score, e.Head, e.IsMe, e.PlayerId);
+                var row = Row(e.Rank, name, e.Score, App.HeadOf(e), e.IsMe, e.PlayerId);
                 row.SetParent(_around, false);
             }
         }
@@ -2573,9 +2561,10 @@ namespace Bascule.UI
                 Ui.Place(ring.rectTransform, 0.5f, 0, x, h + size * 0.5f - 14, size, size);
                 var inner = Ui.Image(ring.transform, Art.Circle, NightSoft, "Fond");
                 Ui.Place(inner.rectTransform, 0.5f, 0.5f, 0, 0, size - 18, size - 18);
-                var face = Ui.Icon(ring.transform, Art.PortraitIfLoaded(HeadCatalog.Get(e.Head), false), "Tete");
+                var podiumHead = App.HeadOf(e);
+                var face = Ui.Icon(ring.transform, Art.PortraitIfLoaded(podiumHead, false), "Tete");
                 Ui.Place(face.rectTransform, 0.5f, 0.5f, 0, 2, size - 24, size - 24);
-                if (face.sprite == null) { face.sprite = Art.SoftDisc; face.color = Palette.Placeholder; _pending.Add((face, e.Head)); }
+                if (face.sprite == null) { face.sprite = Art.SoftDisc; face.color = Palette.Placeholder; _pending.Add((face, podiumHead)); }
                 var badge = Ui.Image(ring.transform, Art.Circle, medals[i], "Place");
                 Ui.Place(badge.rectTransform, 1, 0, -18, 18, 76, 76);
                 var badgeRim = Ui.Image(badge.transform, Art.Ring, Color.white, "Bord");
@@ -2596,13 +2585,13 @@ namespace Bascule.UI
                     ring.raycastTarget = true;
                     var b = ring.gameObject.AddComponent<Button>();
                     int pHead = e.Head, pRank = friends ? 0 : e.Rank, pScore = e.Score;
-                    b.onClick.AddListener(() => { Ui.Click?.Invoke(); App.ShowPlayerProfile(id, who, pHead, pRank, pScore, _board == Boards.Daily); });
+                    b.onClick.AddListener(() => { Ui.Click?.Invoke(); App.ShowPlayerProfile(id, who, pHead, pRank, pScore, _board == Boards.Daily, podiumHead); });
                     ring.gameObject.AddComponent<PressScale>();
                 }
             }
         }
 
-        RectTransform Row(int rank, string name, int score, int head, bool me, string playerId = null, bool friend = false)
+        RectTransform Row(int rank, string name, int score, HeadDef head, bool me, string playerId = null, bool friend = false)
         {
             bool report = !me && !string.IsNullOrEmpty(playerId);
             bool challenge = friend && report && App.DuelAvailable;
@@ -2628,7 +2617,7 @@ namespace Bascule.UI
             Ui.Place(frame.rectTransform, 0, 0.5f, 146, 0, 120, 120, 0, 0.5f);
             var frameIn = Ui.Image(frame.transform, Art.Circle, NightSoft, "Fond");
             Ui.Place(frameIn.rectTransform, 0.5f, 0.5f, 0, 0, 108, 108);
-            var icon = Ui.Icon(row.transform, Art.PortraitIfLoaded(HeadCatalog.Get(head), false));
+            var icon = Ui.Icon(row.transform, Art.PortraitIfLoaded(head, false));
             if (icon.sprite == null) { icon.sprite = Art.SoftDisc; icon.color = Palette.Placeholder; _pending.Add((icon, head)); }
             Ui.Place(icon.rectTransform, 0, 0.5f, 152, 1, 108, 108, 0, 0.5f);
             float nameW = challenge ? 300 : report ? 330 : 400;
@@ -2644,7 +2633,7 @@ namespace Bascule.UI
                 row.raycastTarget = true;
                 var open = row.gameObject.AddComponent<Button>();
                 open.transition = Selectable.Transition.None;
-                open.onClick.AddListener(() => { Ui.Click?.Invoke(); App.ShowPlayerProfile(id, who, head, pRank, score, _board == Boards.Daily); });
+                open.onClick.AddListener(() => { Ui.Click?.Invoke(); App.ShowPlayerProfile(id, who, 0, pRank, score, _board == Boards.Daily, head); });
             }
             if (challenge)
             {
@@ -2660,7 +2649,7 @@ namespace Bascule.UI
                 Ui.Place(hit, 1, 0.5f, -264, 0, 88, 100, 1, 0.5f);
                 var hitImg = hit.gameObject.AddComponent<Image>();
                 hitImg.color = new Color(0, 0, 0, 0);
-                hit.gameObject.AddComponent<Button>().onClick.AddListener(() => App.ShowPlayerProfile(id, who, head, friend ? 0 : rank, score, _board == Boards.Daily));
+                hit.gameObject.AddComponent<Button>().onClick.AddListener(() => App.ShowPlayerProfile(id, who, 0, friend ? 0 : rank, score, _board == Boards.Daily, head));
                 var flag = Ui.Icon(hit, Art.IconSprite(Icon.Flag), "Drapeau");
                 Ui.Place(flag.rectTransform, 0.5f, 0.5f, 0, 0, 54, 54);
                 flag.color = new Color(1f, 1f, 1f, 0.55f);
@@ -3017,7 +3006,7 @@ namespace Bascule.UI
         }
 
         /// <param name="daily">Ouvert depuis l'onglet Jour : sa place et son meilleur score du jour.</param>
-        public void Open(string playerId, string name, int head = 0, int rank = 0, int score = 0, bool daily = false)
+        public void Open(string playerId, string name, int head = 0, int rank = 0, int score = 0, bool daily = false, HeadDef face = null)
         {
             Show();
             bool known = rank > 0 && score > 0;
@@ -3026,7 +3015,7 @@ namespace Bascule.UI
             _id = playerId;
             _name = string.IsNullOrEmpty(name) ? Loc.Get("lb_player") : name;
             _title.text = _name;
-            _face.sprite = Art.Portrait(HeadCatalog.Get(head));
+            _face.sprite = Art.Portrait(face ?? HeadCatalog.Get(head));
             _rank.text = known ? Loc.Rank(rank) : "–";
             _best.text = score > 0 ? Loc.FormatScore(score) : "–";
             bool friend = Friendship.IsConfirmed(App.Profile, playerId);

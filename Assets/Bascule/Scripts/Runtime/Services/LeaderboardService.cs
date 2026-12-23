@@ -14,6 +14,8 @@ namespace Bascule.Services
         public string Name;
         public int Score;
         public int Head;
+        /// <summary>Code de son Basile (AvatarState.Code), envoyé avec le score depuis la 2.0 ; vide pour une version d'avant.</summary>
+        public string Avatar;
         public bool IsMe;
     }
 
@@ -54,7 +56,7 @@ namespace Bascule.Services
         Task<bool> InitializeAsync();
         Task<bool> SetPseudoAsync(string pseudo);
         /// <summary>Envoie un score. Renvoie le rang obtenu (1 = premier), 0 si inconnu, -1 en cas d'échec.</summary>
-        Task<int> SubmitAsync(string board, int score, int head);
+        Task<int> SubmitAsync(string board, int score, int head, string avatar = null);
         /// <summary>Scores à partir de la place <paramref name="offset"/> + 1 (0 = les premiers), au plus <paramref name="limit"/>.</summary>
         Task<LeaderboardPage> GetTopAsync(string board, int limit, int offset = 0);
         /// <summary>Les joueurs juste devant et juste derrière soi (<paramref name="range"/> de chaque côté), soi compris.</summary>
@@ -134,7 +136,7 @@ namespace Bascule.Services
         public bool IsOnline => false;
         public Task<bool> InitializeAsync() => Task.FromResult(false);
         public Task<bool> SetPseudoAsync(string pseudo) => Task.FromResult(false);
-        public Task<int> SubmitAsync(string board, int score, int head) => Task.FromResult(-1);
+        public Task<int> SubmitAsync(string board, int score, int head, string avatar = null) => Task.FromResult(-1);
         public Task<LeaderboardPage> GetTopAsync(string board, int limit, int offset = 0) => Task.FromResult(new LeaderboardPage { Online = false });
         public Task<List<LeaderboardEntry>> GetAroundMeAsync(string board, int range) => Task.FromResult(new List<LeaderboardEntry>());
         public string PlayerId => "";
@@ -183,7 +185,7 @@ namespace Bascule.Services
 
         public ILeaderboardService Service => _service;
 
-        public void Enqueue(string board, int score, int head, string dayKey)
+        public void Enqueue(string board, int score, int head, string dayKey, string avatar = null)
         {
             if (score <= 0) return;
             // On ne garde que le meilleur score en attente par classement (et par jour pour le défi).
@@ -191,9 +193,9 @@ namespace Bascule.Services
             if (existing != null)
             {
                 if (score <= existing.score) return;
-                existing.score = score; existing.head = head;
+                existing.score = score; existing.head = head; existing.avatar = avatar;
             }
-            else _profile.pendingScores.Add(new PendingScore { board = board, score = score, head = head, date = dayKey });
+            else _profile.pendingScores.Add(new PendingScore { board = board, score = score, head = head, date = dayKey, avatar = avatar });
             _save();
         }
 
@@ -224,7 +226,7 @@ namespace Bascule.Services
                     // Un classement qui refuse (pas encore créé, panne) ne retient pas les scores des autres.
                     if (failed.Contains(p.board)) continue;
                     int sent = p.score;
-                    int rank = await _service.SubmitAsync(p.board, sent, p.head);
+                    int rank = await _service.SubmitAsync(p.board, sent, p.head, p.avatar);
                     if (rank < 0) { failed.Add(p.board); continue; }
                     // Un meilleur score est arrivé pendant l'envoi : il reste en attente et partira au prochain passage.
                     if (p.score == sent) _profile.pendingScores.Remove(p);
