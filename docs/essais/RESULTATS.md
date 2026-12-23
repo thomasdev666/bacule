@@ -531,5 +531,5 @@ Captures : `t20_arrivee.jpg`, `t21_gestes.jpg`, `t22_classement.jpg`, `t23_remis
 ## Builds 2.0 du 23 décembre 2026 (soir)
 
 - **iOS** : export `8113109` de bacule-ios, Codemagic réussi, build 125 envoyé à App Store Connect (0 erreur, 1 avertissement : Xcode 27 exigé en avril 2027).
-- **Android** : `Builds/fr.orpheex.bascule_52.aab` (2.0, versionCode 52, API 36, arm64), signé avec la même clé que le 51. Pas encore importé dans la Play Console, pas essayé sur un téléphone Android.
+- **Android** : `Builds/fr.orpheex.bascule_52.aab` (2.0, versionCode 52, API 36, arm64), signé avec la même clé que le 51. Publié en test interne le 24/12/2026 à 0 h 13 (liste « Bascule Tester »), pas encore essayé sur un téléphone Android. Le test fermé (1.5, refusé le 18/11) et 15 modifications en attente d'examen restent à traiter.
 - Unity est resté sur la plateforme Android : commande « ios » du pilote avant le prochain export iOS.
