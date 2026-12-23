@@ -2016,7 +2016,9 @@ namespace Bascule
             Leaderboard.Flush(TodayKey);
             SendStats();
             if (rewards.NewHeads.Count > 0 || gain.LevelHeads.Count > 0) Session.SetHead(AvatarCatalog.MyHead(Profile));
-            AnnounceAvatarNews(rewards.NewItems, SeasonPath.Unclaimed(Profile) > unclaimedBefore);
+            // Palier de saison atteint : l'écran de fin le dit déjà sur sa ligne dorée « Récompense de saison à récupérer ».
+            // La notification en plus ne sert qu'en duel, où cet écran n'apparaît pas.
+            AnnounceAvatarNews(rewards.NewItems, Duel.InDuel && SeasonPath.Unclaimed(Profile) > unclaimedBefore);
 
             Stats.Event("run_end", ("mode", r.Mode.ToString()), ("n", Profile.gamesPlayed), ("score", r.Score), ("seconds", r.Seconds), ("drops", r.Drops), ("banner", _bannerRun ? 1 : 0),
 ("lost", r.LostWeights), ("revived", r.Revived), ("best", rewards.NewBest),

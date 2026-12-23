@@ -3365,10 +3365,10 @@ namespace Bascule.UI
             _pill.gameObject.SetActive(!it.Reward);
             _card.gameObject.SetActive(it.Reward);
             var rt = it.Reward ? _card : _pill;
-            // En haut, comme une notification : ne cache ni les boutons ni la zone de jeu.
-            // Pendant la partie, juste sous le score et le niveau à bulle.
-            // Sur l'accueil, sous la barre du haut (profil, réglages, pièces) : dessus, le message passait derrière elle.
-            float y = it.Y ?? (App.HudVisible ? -540f : App.HomeVisible ? -176f : -36f);
+            float y = it.Y ?? AutoY();
+            _shown = rt;
+            _autoY = !it.Y.HasValue;
+            _y = y;
             if (it.Reward)
             {
                 _disc.color = it.Color;
@@ -3418,8 +3418,33 @@ namespace Bascule.UI
             _swipe.ResetPose();
         }
 
+        // La notification affichée, sa hauteur, et si elle suit l'écran en cours (pas de hauteur imposée).
+        RectTransform _shown;
+        bool _autoY;
+        float _y;
+
+        /// <summary>
+        /// En haut, comme une notification : ne cache ni les boutons ni la zone de jeu. Pendant la partie, juste sous le
+        /// score et le niveau à bulle. Sur l'accueil, sous la barre du haut (profil, niveau, pièces).
+        /// </summary>
+        float AutoY() => App.HudVisible ? -540f : App.HomeVisible ? -176f : -36f;
+
         public override void Tick(float dt)
         {
+            // Un écran ouvert après elle (retour à l'accueil pendant qu'elle est affichée) passait devant : la
+            // notification se retrouvait derrière le niveau et les pièces. Elle reste devant tout, à la hauteur de
+            // l'écran du moment.
+            if (Root.GetSiblingIndex() != Root.parent.childCount - 1) Root.SetAsLastSibling();
+            if (_autoY && _shown != null && (_swipe == null || !_swipe.Busy))
+            {
+                float y = AutoY();
+                if (!Mathf.Approximately(y, _y))
+                {
+                    _y = y;
+                    _shown.anchoredPosition = new Vector2(_shown.anchoredPosition.x, y);
+                    if (_swipe != null) _swipe.ResetPose();
+                }
+            }
             // Tenue sous le doigt (ou en train de partir) : elle ne disparaît pas toute seule.
             if (_swipe != null && _swipe.Busy) { _timer = Mathf.Max(_timer, 0.8f); return; }
             _timer -= dt;

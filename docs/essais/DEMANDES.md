@@ -253,3 +253,9 @@ Chaque joueur publie sa fiche (Basile, emote, niveau) avec son code ami (`Publis
 3. Avec deux comptes (éditeur + un téléphone, ou deux profils) : changer de tenue et d'emote sur le compte A, revenir à l'accueil, ouvrir le profil de A depuis B : nouvelle tenue, pose de l'emote choisie, bon niveau.
 4. Ouvrir dix profils à la suite, fermer pendant le chargement, rouvrir un autre : jamais le Basile d'un autre joueur, 0 erreur dans la Console, mémoire stable.
 5. Hors ligne : le profil s'ouvre avec ce que montre le classement, sans erreur.
+
+### T26 Notifications jamais derrière la barre du haut (Toast)
+Retour de Thomas (iPhone, 2.0) : « Récompense de saison à récupérer ! » apparaissait derrière le niveau et les pièces. Cause : affichée sur l'écran de fin (tout en haut), puis l'accueil s'ouvrait par-dessus. Maintenant la notification reste devant tout et suit l'écran (sous la barre du haut sur l'accueil), et celle du palier de saison n'est plus envoyée après une partie solo (l'écran de fin a sa ligne dorée).
+1. `set Profile.seasonXp` juste sous un palier, jouer une partie qui le passe : pas de notification sur l'écran de fin, la ligne de saison est dorée « Récompense de saison à récupérer ! ».
+2. Gagner un objet par un exploit (bannière « Nouvel objet ») et toucher « Accueil » aussitôt : la bannière passe sous la barre du haut (niveau, pièces), devant l'accueil, jamais derrière. `film` du passage. Même essai en ouvrant le classement puis en revenant.
+3. La chasser du doigt marche toujours après le déplacement ; pendant une partie elle reste sous le score.
