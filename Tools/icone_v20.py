@@ -216,6 +216,10 @@ if __name__ == "__main__":
     save(im, "logo_chemise")
     # Version retenue par Thomas : sa tenue (couronne, lunettes 3D, moustache, robe étoilée), mains levées de 0,42 unité, tête baissée de 0,08.
     im = icon(load("basile/icone_roi.png"), spec=[(-0.5, (8, 178), (2, 132)), (0.52, (32, 220))], lift=84, by=856)
+    save(im, "logo_couronne")
+    roi = im
+    # Le Basile de départ, en t-shirt rouge : celui que tout joueur voit en ouvrant le jeu.
+    im = icon(load("basile/icone_normal.png"), spec=[(-0.5, (8, 178), (2, 132)), (0.52, (32, 220))], lift=0, by=800)
     save(im, "logo_officiel")
     def rounded(img, s):
         img = img.convert("RGB").resize((s, s), Image.LANCZOS); mm = Image.new("L", (s, s), 0)
@@ -225,3 +229,9 @@ if __name__ == "__main__":
     for i, s in enumerate((180, 120, 60)):
         r = rounded(im, s); sheet.paste(r, (860, 60 + i * 230), r)
     sheet.save(f"{OUT}/logo_officiel_apercu.png")
+    duo = Image.new("RGB", (1720, 1000), (24, 26, 38))
+    for i, v in enumerate((im, roi)):
+        b = rounded(v, 640); duo.paste(b, (40 + i * 860, 40), b)
+        for j, sz in enumerate((180, 120, 60)):
+            r = rounded(v, sz); duo.paste(r, (40 + i * 860 + j * 220, 730), r)
+    duo.save(f"{OUT}/logo_normal_ou_couronne.png")

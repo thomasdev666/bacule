@@ -287,6 +287,8 @@ static class BasileExport
         foreach (var col in new[] { 5, 1 })
             Png.Save(MascotArtist.Standing(AvatarCatalog.ToHead(new AvatarState { top = 5, topColor = col }), EmotePose.Victory, 200f, Expression.Happy, 0f, -0.08f, 0.14f),
                 Path.Combine(dir, "icone_chemise_" + col + ".png"));
+        // Icône : le Basile de départ (t-shirt rouge), la main gauche un peu plus haute.
+        Png.Save(MascotArtist.Standing(AvatarCatalog.ToHead(new AvatarState()), EmotePose.Victory, 200f, Expression.Happy, 0f, -0.08f), Path.Combine(dir, "icone_normal.png"));
         // Icône avec la tenue de Thomas : couronne, lunettes 3D, moustache, cheveux verts, robe étoilée jaune.
         // Tête un peu baissée et mains bien levées : la planche repose sur les pointes de la couronne.
         foreach (var hl in new[] { 0.42f })
