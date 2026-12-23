@@ -549,7 +549,6 @@ namespace Bascule.Core
             ["gift_day"] = new[] { "Jour {0}", "Day {0}" },
             ["gift_claim"] = new[] { "Récupérer {0}", "Collect {0}" },
             ["ok"] = new[] { "OK", "OK" },
-            ["live_tag"] = new[] { "Direct", "Live" },
             ["new_head_tag"] = new[] { "NOUVEAU !", "NEW!" },
             ["duel_title"] = new[] { "Duel en direct", "Live duel" },
             ["duel_lobby_body"] = new[] { "Même partie, mêmes poids, en direct.\nLe premier qui lâche a perdu !", "Same run, same weights, live.\nFirst to drop loses!" },

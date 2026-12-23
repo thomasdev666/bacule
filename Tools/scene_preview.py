@@ -495,12 +495,6 @@ def home_screen(head=0, body="mascot", expression="Calm"):
         while ImageDraw.Draw(img).textlength(lab, font=font(f)) > 196 and f > 26:
             f -= 1
         title(img, lab, lb, f)
-        if i == 4:
-            tg = (W / 2 + x - 75, bb[1] - 42, W / 2 + x + 75, bb[1] + 8)
-            pill(img, tg, color=(255, 255, 255, 255))
-            tin = (tg[0] + 4, tg[1] + 4, tg[2] - 4, tg[3] - 4)
-            pill(img, tin, color=rgb(COL["Primary"]) + (255,))
-            title(img, "Direct", (tin[0] + 8, tin[1], tin[2] - 8, tin[3] - 3), 28)
         if i == 1:
             badge(img, bb, "2")
         if i == 2:

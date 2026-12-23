@@ -270,7 +270,7 @@ namespace Bascule.UI
             Ui.Place(crest.rectTransform, 0, 0.5f, 0, 2, 132, 132, 0, 0.5f);
             crest.preserveAspect = true;
             // L'écusson se balance et un reflet court sur la barre dorée.
-            var cr = crest.gameObject.AddComponent<Rock>(); cr.Angle = 7f; cr.Speed = 1.9f; cr.Bob = 3f;
+            var cr = crest.gameObject.AddComponent<Rock>(); cr.Angle = 2.5f; cr.Speed = 1.2f; cr.Bob = 1.5f; // discret : à 7 degrés il attirait trop le regard
             var xpImg = _xpFill.GetComponent<Image>();
             if (xpImg != null) MetaUi.Shine(xpImg);
             // Saison : la barre ouvre le parcours ; pastille quand un palier attend d'être récupéré.
@@ -389,17 +389,6 @@ namespace Bascule.UI
                     t.fontSize = Mathf.RoundToInt(32 * Ui.TextScale);
                     Ui.Stretch(t.rectTransform, -4, -2, -4, 3);
                     if (it.key == "shop") { _shopBadge = t; _shopBadgeGo = go; } else { _headBadge = t; _headBadgeGo = go; }
-                }
-                if (it.key == "duel")
-                {
-                    // Duel : petite pastille « EN DIRECT ».
-                    var live = Ui.Image(cell.transform, Art.Pill, Palette.Primary, "Direct", true);
-                    // Dans le coin de la case, comme les pastilles de la boutique : posée au-dessus, elle était coupée.
-                    Ui.Place(live.rectTransform, 1, 1, 2, -2, 118, 40, 1, 1);
-                    Ui.Ring(live, Color.white, 3f);
-                    live.gameObject.AddComponent<Pulse>().Amount = 0.07f;
-                    var lt = Ui.Title(live.transform, Loc.Get("live_tag"), 26, Color.white);
-                    Ui.Stretch(lt.rectTransform, 6, 0, 6, 2);
                 }
             }
         }
