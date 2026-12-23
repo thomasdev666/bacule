@@ -150,6 +150,9 @@ namespace Bascule.Core
         public string updateAskVersion = "";
         public int updateAsks;
         public string updateAskDay = "";
+        /// <summary>Dernière version vue sur l'App Store et système qu'elle demande : l'écran de mise à jour s'affiche dès l'ouverture, sans attendre le réseau.</summary>
+        public string updateKnownVersion = "";
+        public string updateKnownMinOs = "";
         /// <summary>Statistiques anonymes (1.6, Core/PlayStats.cs).</summary>
         public StatsState stats = new StatsState();
 
@@ -157,6 +160,8 @@ namespace Bascule.Core
         {
             if (updateAskVersion == null) updateAskVersion = "";
             if (updateAskDay == null) updateAskDay = "";
+            if (updateKnownVersion == null) updateKnownVersion = "";
+            if (updateKnownMinOs == null) updateKnownMinOs = "";
             if (stats == null) stats = new StatsState();
             if (stats.steps == null) stats.steps = new List<string>();
             if (stats.cohort == null) stats.cohort = "";

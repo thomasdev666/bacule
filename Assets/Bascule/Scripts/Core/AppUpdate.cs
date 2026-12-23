@@ -3,9 +3,13 @@ using System;
 namespace Bascule.Core
 {
     /// <summary>
-    /// Mise à jour conseillée (1.4.1) : quand l'App Store propose une version plus récente que celle du joueur, l'accueil
-    /// montre « Nouvelle version » avec « Mettre à jour » et « Plus tard ». Jamais obligatoire, jamais pendant une partie,
-    /// jamais au tout premier lancement ; au plus une fois par jour et <see cref="MaxAsksPerVersion"/> fois par version.
+    /// Mise à jour du jeu.
+    /// Jusqu'à la 1.6, elle était seulement conseillée (<see cref="ShouldSuggest"/> : une fenêtre « Plus tard » possible,
+    /// une fois par jour, trois fois par version). Depuis la 2.0 elle est obligatoire (<see cref="MustUpdate"/>) : dès
+    /// qu'une version plus récente est sur l'App Store, un écran « Mettre à jour » ferme l'entrée du jeu, à l'ouverture
+    /// et à chaque retour dans l'appli. Jamais au milieu d'une partie ou d'un duel, jamais hors ligne, jamais si le
+    /// téléphone est trop ancien pour la nouvelle version. Soupape : si le joueur est allé
+    /// <see cref="StoreVisitsBeforeSkip"/> fois sur l'App Store sans pouvoir mettre à jour, il peut continuer à jouer.
     /// </summary>
     public static class AppUpdate
     {
@@ -34,7 +38,62 @@ namespace Bascule.Core
             return int.TryParse(s, out int v) && v >= 0 ? v : -1;
         }
 
-        /// <summary>Vrai s'il faut proposer la mise à jour vers <paramref name="storeVersion"/> aujourd'hui.</summary>
+        /// <summary>Visites de l'App Store sans mise à jour après lesquelles « Continuer sans mettre à jour » apparaît.</summary>
+        public const int StoreVisitsBeforeSkip = 2;
+
+        /// <summary>La plus récente de deux versions (une version vide ou illisible ne compte pas).</summary>
+        public static string Newest(string a, string b)
+        {
+            if (!Readable(a)) return Readable(b) ? b.Trim() : "";
+            if (!Readable(b)) return a.Trim();
+            return Compare(a, b) >= 0 ? a.Trim() : b.Trim();
+        }
+
+        static bool Readable(string v)
+        {
+            if (string.IsNullOrWhiteSpace(v)) return false;
+            foreach (var part in v.Trim().Split('.')) if (Num(part) < 0) return false;
+            return true;
+        }
+
+        /// <summary>Numéro de version du système dans le texte donné par le téléphone (« iOS 17.4.1 », « iPhone OS 16.2 ») ; vide si absent.</summary>
+        public static string OsVersion(string operatingSystem)
+        {
+            if (string.IsNullOrEmpty(operatingSystem)) return "";
+            int start = -1;
+            for (int i = 0; i < operatingSystem.Length; i++)
+                if (char.IsDigit(operatingSystem[i])) { start = i; break; }
+            if (start < 0) return "";
+            int end = start;
+            while (end < operatingSystem.Length && (char.IsDigit(operatingSystem[end]) || operatingSystem[end] == '.')) end++;
+            return operatingSystem.Substring(start, end - start).TrimEnd('.');
+        }
+
+        /// <summary>
+        /// Vrai si la version <paramref name="storeVersion"/> de l'App Store doit être installée avant de jouer : elle est
+        /// plus récente que celle du joueur, et son téléphone peut l'installer (système au moins <paramref name="minOs"/> ;
+        /// inconnu = on suppose que oui). Un téléphone trop ancien n'est jamais bloqué : il ne pourrait plus jouer du tout.
+        /// </summary>
+        public static bool MustUpdate(string currentVersion, string storeVersion, string deviceOs, string minOs)
+        {
+            if (!Readable(storeVersion) || !Readable(currentVersion)) return false;
+            if (Compare(storeVersion, currentVersion) <= 0) return false;
+            if (Readable(minOs) && Readable(deviceOs) && Compare(deviceOs, minOs) < 0) return false;
+            return true;
+        }
+
+        /// <summary>Le joueur est allé sur l'App Store pour cette version (bouton « Mettre à jour »).</summary>
+        public static void MarkStoreVisit(Profile p, string storeVersion)
+        {
+            if (p.updateAskVersion != storeVersion) { p.updateAskVersion = storeVersion; p.updateAsks = 0; }
+            p.updateAsks++;
+        }
+
+        /// <summary>Vrai quand « Continuer sans mettre à jour » peut apparaître : il a essayé, ça n'a pas marché.</summary>
+        public static bool CanSkip(Profile p, string storeVersion) =>
+            p != null && p.updateAskVersion == storeVersion && p.updateAsks >= StoreVisitsBeforeSkip;
+
+        /// <summary>Vrai s'il faut proposer la mise à jour vers <paramref name="storeVersion"/> aujourd'hui (versions jusqu'à la 1.6).</summary>
         public static bool ShouldSuggest(Profile p, string currentVersion, string storeVersion, string today)
         {
             if (p == null || string.IsNullOrEmpty(storeVersion) || string.IsNullOrEmpty(currentVersion)) return false;

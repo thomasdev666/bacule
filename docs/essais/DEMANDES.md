@@ -235,3 +235,13 @@ Le pilote sait simuler un doigt (PointerInput.Fake*) : ajouter une action « gli
 2. Jouer une partie : étape 1 de la quête (300 pièces), puis étape 2 tout de suite si le record dépasse 500 (coffre) ; la planche bambou ne revient qu'après 5 parties jouées DEPUIS la remise à zéro.
 3. Relancer : rien n'est remis à zéro une deuxième fois.
 4. **Ligue** : ouvrir le classement (la ligue se charge en avance), toucher « Ligue » : la liste est là tout de suite, sans « Chargement… ». Fermer, rouvrir : immédiat, sans cascade rejouée ; si les points ont changé, la liste se met à jour sans écran vide. Première ouverture sans préchargement (depuis l'écran Duel) : noter le temps.
+
+### T24 Mise à jour obligatoire (UpdateGateScreen, AppUpdate)
+Pilote : `call DebugStoreVersion 9.9` fait comme si l'App Store proposait la 9.9 ; `call DebugStoreVersion` (sans argument) ou la version du jeu enlève l'écran. Remettre le profil sauvegardé à la fin (le profil retient `updateKnownVersion`).
+1. Sur l'accueil, `call DebugStoreVersion 9.9` : l'écran « Mise à jour disponible » couvre tout (Basile, « Bascule 9.9 est sorti ! », bouton vert). Aucun bouton de l'accueil ne répond dessous ; retour Android (Échap) et glisser depuis le bord gauche ne le ferment pas. Captures sur les 4 formats, aucun texte coupé.
+2. « Mettre à jour » : ouvre la page du store (dans l'éditeur : le navigateur), l'écran reste. Après le 2e appui, « Continuer sans mettre à jour » apparaît (dans les 2 s) ; il ferme l'écran, l'accueil reprend ses fenêtres (cadeau, etc.), et l'écran ne revient pas dans la session.
+3. Quitter le mode Play et relancer SANS rappeler DebugStoreVersion : l'écran revient tout seul dès l'accueil (version retenue dans le profil), avec « Continuer » déjà proposé.
+4. En pleine partie, `call DebugStoreVersion 9.9` : rien pendant la partie ; l'écran arrive dans les 2 s après la fin de partie. Même essai pendant un duel contre un fantôme.
+5. Par-dessus une fenêtre ouverte (coffre, boutique, Mon Basile) : l'écran passe devant et le reste.
+6. Réglages : 5 touches sur « Version » ouvrent l'aperçu (éditeur), « Continuer » le ferme ; la ligne « Sur l'App Store : … » s'affiche quand une version est connue.
+7. Console : 0 erreur. Vérifier que `Profile.updateAsks` n'augmente que sur « Mettre à jour ».

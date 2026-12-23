@@ -101,6 +101,7 @@ namespace Bascule
         SeasonScreen _season;
         PassOfferScreen _passOffer;
         SeasonIntroScreen _seasonIntro;
+        UpdateGateScreen _updateGate;
         LootScreen _loot;
         ChestScreen _chest;
         SurpriseScreen _surprise;
@@ -287,6 +288,9 @@ namespace Bascule
             NewDayCheck();
             PlayStats.OnSession(Profile, DateTime.Now, _save.FreshInstall);
             StartCoroutine(WarmUp());
+            // Version déjà vue sur l'App Store au lancement précédent : l'écran de mise à jour n'attend pas le réseau.
+            _storeVersion = Profile.updateKnownVersion ?? "";
+            _storeMinOs = Profile.updateKnownMinOs ?? "";
             StartCoroutine(CheckStoreVersion());
             Stats.Event("app_open", ("day", Profile.daysPlayed), ("games", Profile.gamesPlayed), ("level", Profile.level), ("coins", Profile.coins));
             // Pas d'écran d'explication au lancement : on arrive directement sur le jeu.
@@ -552,6 +556,7 @@ namespace Bascule
             _confirm = Make<ConfirmScreen>(t, Palette.Shade);
             _passOffer = Make<PassOfferScreen>(t, Palette.Shade);
             _seasonIntro = Make<SeasonIntroScreen>(t, new Color(0.07f, 0.04f, 0.17f, 0.985f));
+            _updateGate = Make<UpdateGateScreen>(t, new Color(0.07f, 0.04f, 0.17f, 0.985f));
             _loot = Make<LootScreen>(t, Palette.Shade);
             _surprise = Make<SurpriseScreen>(t, new Color(0.08f, 0.05f, 0.18f, 0.985f));
             _chest = Make<ChestScreen>(t, new Color(0.08f, 0.05f, 0.18f, 0.97f)); // presque opaque : le bilan derrière ne brouille pas le coffre
@@ -723,6 +728,8 @@ namespace Bascule
             // Une fenêtre est déjà ouverte par-dessus l'accueil (coffre, cadeau, tête gagnée, machine, pub…) : on attend
             // qu'elle se ferme. Sinon, au retour dans l'appli, la récompense de ligue s'ouvrait en plein coffre.
             if (OverlayOpen) return;
+            // Une version plus récente est sur l'App Store : l'écran de mise à jour passe avant tout le reste.
+            if (ShowUpdateGate()) return;
             // Tout premier lancement (1.6) : plus d'écran de bienvenue ni de pseudo avant de jouer, la première partie
             // démarre tout de suite (le tutoriel s'affiche pendant la partie). Le pseudo viendra après quelques parties,
             // l'âge et les pubs après la première.
@@ -772,8 +779,6 @@ namespace Bascule
             }
             // Ligue : la semaine finie, ma division et mes pièces.
             if (_leagueRewardPending != null) { ShowLeagueReward(); return; }
-            // Mise à jour conseillée : une version plus récente est sur l'App Store (jamais obligatoire).
-            if (SuggestUpdate()) return;
             if (AdPolicy.ShouldHintRemoveAds(Tuning.ads, Profile.ads, Profile))
             {
                 Profile.ads.removeAdsHintShown = true;
@@ -1706,7 +1711,7 @@ namespace Bascule
             || _gift.Visible || _leagueReward.Visible || _welcome.Visible || _onboard.Visible || _duelInvite.Visible || _friendRequest.Visible;
 
         /// <summary>Une invitation peut s'afficher : pas de partie, de pub, de coffre ni d'autre fenêtre en cours.</summary>
-        bool CanShowInvite => !Duel.InDuel && !AdBusy && !Session.IsRunning && !_confirm.Visible && !_prompt.Visible
+        bool CanShowInvite => !_updateGate.Visible && !Duel.InDuel && !AdBusy && !Session.IsRunning && !_confirm.Visible && !_prompt.Visible
             && !_friendRequest.Visible && !_playerMenu.Visible && !_league.Visible && !_leagueReward.Visible
             && !_chest.Visible && !_headReveal.Visible && !_surprise.Visible && !_welcome.Visible && !_onboard.Visible && !_duelInvite.Visible && !_gameOver.Visible
             && !_gift.Visible;
@@ -2990,6 +2995,9 @@ namespace Bascule
             if (Time.unscaledTime - _versionTapTime > 1.5f) _versionTaps = 0;
             _versionTapTime = Time.unscaledTime;
             _versionTaps++;
+            // Version TestFlight (ou éditeur) : 5 touches montrent l'écran de mise à jour obligatoire, pour le voir sur
+            // un vrai téléphone avant la sortie. Jamais dans la version de l'App Store.
+            if (_versionTaps == 5 && (StoreEnvironment.IsTest || Application.isEditor)) { PreviewUpdateGate(); return; }
             // Dans une fenêtre (une ligne par type de pub) : dans une notification, le texte débordait.
             // Version TestFlight : second bouton « Achats de test » (jamais dans la version de l'App Store).
             if (_versionTaps == 7)
@@ -3333,54 +3341,160 @@ namespace Bascule
         /// <summary>Identifiant numérique du jeu sur l'App Store (App Store Connect → Informations sur l'app → Apple ID).</summary>
         const string AppStoreId = "6831568074";
 
-        /// <summary>Version du jeu en ligne sur l'App Store (vide tant qu'elle n'est pas connue, ou hors iPhone).</summary>
-        string _storeVersion = "";
+        /// <summary>
+        /// Dernière version vue sur l'App Store et système qu'elle demande. Gardées dans la sauvegarde : au lancement
+        /// suivant, l'écran de mise à jour s'affiche tout de suite, sans attendre la réponse du réseau.
+        /// </summary>
+        string _storeVersion = "", _storeMinOs = "";
+        bool _storeChecking, _updateSkipped;
+        DateTime _storeCheckedAt = DateTime.MinValue;
+        float _updatePoll;
 
         [System.Serializable] class StoreLookup { public StoreResult[] results; }
-        [System.Serializable] class StoreResult { public string version; }
+        [System.Serializable] class StoreResult { public string version; public string minimumOsVersion; }
 
         /// <summary>
-        /// Lit la version publiée sur l'App Store (recherche publique d'Apple, sans compte) quelques secondes après le
-        /// lancement. Hors ligne ou en cas d'erreur : rien, le jeu continue normalement.
+        /// Lit la version publiée sur l'App Store (recherche publique d'Apple, sans compte), dès le lancement puis à chaque
+        /// retour dans l'appli. Deux adresses sont interrogées et la plus récente des deux réponses compte : juste après
+        /// une sortie, les serveurs d'Apple ne répondent pas tous la même chose. Hors ligne ou en cas d'erreur : rien, le
+        /// jeu continue normalement.
         /// </summary>
         System.Collections.IEnumerator CheckStoreVersion()
         {
 #if UNITY_IOS && !UNITY_EDITOR
-            yield return new WaitForSecondsRealtime(4f);
-            if (Application.internetReachability == NetworkReachability.NotReachable) yield break;
-            string url = "https://itunes.apple.com/lookup?bundleId=" + Application.identifier + "&country=fr&t=" + DateTime.UtcNow.Ticks;
-            using (var req = UnityEngine.Networking.UnityWebRequest.Get(url))
+            if (_storeChecking) yield break;
+            _storeChecking = true;
+            yield return new WaitForSecondsRealtime(0.4f);
+            if (Application.internetReachability != NetworkReachability.NotReachable)
             {
-                req.timeout = 10;
-                yield return req.SendWebRequest();
-                if (req.result != UnityEngine.Networking.UnityWebRequest.Result.Success) yield break;
-                try
+                string stamp = DateTime.UtcNow.Ticks.ToString();
+                string found = "", minOs = "";
+                var urls = new[]
                 {
-                    var r = JsonUtility.FromJson<StoreLookup>(req.downloadHandler.text);
-                    if (r?.results != null && r.results.Length > 0) _storeVersion = r.results[0].version ?? "";
+                    "https://itunes.apple.com/lookup?bundleId=" + Application.identifier + "&country=fr&t=" + stamp,
+                    "https://itunes.apple.com/fr/lookup?id=" + AppStoreId + "&t=" + stamp,
+                };
+                foreach (var url in urls)
+                {
+                    using (var req = UnityEngine.Networking.UnityWebRequest.Get(url))
+                    {
+                        req.timeout = 10;
+                        yield return req.SendWebRequest();
+                        if (req.result != UnityEngine.Networking.UnityWebRequest.Result.Success) continue;
+                        try
+                        {
+                            var r = JsonUtility.FromJson<StoreLookup>(req.downloadHandler.text);
+                            if (r?.results == null || r.results.Length == 0) continue;
+                            string v = r.results[0].version ?? "";
+                            if (AppUpdate.Newest(found, v) != found) { found = AppUpdate.Newest(found, v); minOs = r.results[0].minimumOsVersion ?? ""; }
+                        }
+                        catch (Exception) { /* réponse illisible : on garde l'autre */ }
+                    }
                 }
-                catch (Exception) { _storeVersion = ""; }
+                if (found.Length > 0) { _storeCheckedAt = DateTime.UtcNow; LearnStoreVersion(found, minOs); }
             }
-            // Le joueur est déjà sur l'accueil et rien n'est ouvert : on propose tout de suite (sinon au prochain passage
-            // par l'accueil). Seulement cette fenêtre : relancer toute la file de l'accueil rouvrait l'accueil du premier
-            // lancement ou un second coffre par-dessus celui en cours.
-            if (_current == _home && CanShowInvite) SuggestUpdate();
+            _storeChecking = false;
+            ShowUpdateGate();
 #else
             yield break;
 #endif
         }
 
-        /// <summary>Propose la mise à jour si une version plus récente est sur l'App Store (jamais obligatoire).</summary>
-        bool SuggestUpdate()
+        /// <summary>Retient la version de l'App Store (la plus récente connue) et l'enregistre si elle a changé.</summary>
+        void LearnStoreVersion(string version, string minOs)
         {
-            if (!AppUpdate.ShouldSuggest(Profile, Application.version, _storeVersion, LocalDay)) return false;
-            AppUpdate.MarkSuggested(Profile, _storeVersion, LocalDay);
-            SaveProfile();
-            Stats.Event("update_prompt", ("from", Application.version), ("to", _storeVersion));
-            _confirm.Ask(Loc.Get("update_title"), Loc.Format("update_body", _storeVersion), Art.IconSprite(Icon.Gift),
-                Loc.Get("update_yes"), OpenStorePage, Loc.Get("later"), null);
+            string newest = AppUpdate.Newest(_storeVersion, version);
+            if (newest == _storeVersion) return;
+            _storeVersion = newest;
+            _storeMinOs = minOs ?? "";
+            _updateSkipped = false; // une version encore plus récente : l'écran revient
+            if (Profile.updateKnownVersion != _storeVersion || Profile.updateKnownMinOs != _storeMinOs)
+            {
+                Profile.updateKnownVersion = _storeVersion;
+                Profile.updateKnownMinOs = _storeMinOs;
+                SaveProfile();
+            }
+        }
+
+        /// <summary>Vrai si une version plus récente doit être installée (et que le joueur n'a pas été autorisé à continuer).</summary>
+        bool UpdateRequired => !_updateSkipped
+            && AppUpdate.MustUpdate(Application.version, _storeVersion, AppUpdate.OsVersion(SystemInfo.operatingSystem), _storeMinOs);
+
+        /// <summary>
+        /// Affiche l'écran de mise à jour s'il le faut. Jamais au milieu d'une partie, d'un duel ou d'une pub (il arrive
+        /// juste après), ni hors ligne (le joueur ne pourrait pas mettre à jour). Vrai si l'écran est affiché.
+        /// </summary>
+        bool ShowUpdateGate()
+        {
+            if (_updateGate == null || !UpdateRequired) return false;
+            if (_updateGate.Visible) return true;
+            if (Session.IsRunning || Duel.InDuel || AdBusy) return false;
+            if (Application.internetReachability == NetworkReachability.NotReachable) return false;
+            Stats.Event("update_gate", ("from", Application.version), ("to", _storeVersion));
+            _updateGate.Open(_storeVersion, AppUpdate.CanSkip(Profile, _storeVersion), UpdateNow, UpdateSkip);
             return true;
         }
+
+        void UpdateNow()
+        {
+            AppUpdate.MarkStoreVisit(Profile, _storeVersion);
+            SaveProfile();
+            Stats.Event("update_go", ("to", _storeVersion), ("try", Profile.updateAsks));
+            OpenStorePage();
+        }
+
+        /// <summary>« Continuer sans mettre à jour » (après deux essais ratés) : plus d'écran jusqu'au prochain lancement.</summary>
+        void UpdateSkip()
+        {
+            _updateSkipped = true;
+            Stats.Event("update_skip", ("to", _storeVersion));
+            _updateGate.Hide();
+            if (_current == _home) HomePopups();
+        }
+
+        /// <summary>
+        /// Toutes les deux secondes : l'écran arrive dès que la partie, le duel ou la pub en cours est fini, reste devant
+        /// toute fenêtre ouverte après lui, et montre « Continuer » quand le joueur revient de l'App Store sans mise à jour.
+        /// </summary>
+        void TickUpdateGate(float dt)
+        {
+            _updatePoll -= dt;
+            if (_updatePoll > 0f) return;
+            _updatePoll = 2f;
+            if (_updateGate == null || !UpdateRequired) return;
+            if (!_updateGate.Visible) { ShowUpdateGate(); return; }
+            if (TopModal() != _updateGate) _updateGate.Root.SetAsLastSibling();
+            _updateGate.SetSkip(AppUpdate.CanSkip(Profile, _storeVersion));
+        }
+
+        /// <summary>Version lue sur l'App Store (vide tant qu'elle n'est pas connue) : affichée dans les réglages.</summary>
+        public string StoreVersion => _storeVersion;
+
+        /// <summary>
+        /// Aperçu de l'écran de mise à jour (essais TestFlight) : rien n'est enregistré, « Continuer » est proposé tout de
+        /// suite, et le bouton ouvre la vraie page de l'App Store.
+        /// </summary>
+        void PreviewUpdateGate()
+        {
+            if (UpdateRequired) return; // le vrai écran est déjà là, ou va arriver
+            string shown = _storeVersion.Length > 0 ? _storeVersion : Application.version;
+            _updateGate.Open(shown, true, OpenStorePage, _updateGate.Hide);
+        }
+
+#if UNITY_EDITOR
+        /// <summary>
+        /// Pilote d'essais (« call DebugStoreVersion 2.1 ») : fait comme si l'App Store proposait cette version. Une version
+        /// vide ou égale à celle du jeu enlève l'écran.
+        /// </summary>
+        public void DebugStoreVersion(string version)
+        {
+            _storeVersion = "";
+            _updateSkipped = false;
+            Profile.updateKnownVersion = "";
+            if (!string.IsNullOrEmpty(version)) LearnStoreVersion(version, "");
+            if (!ShowUpdateGate() && _updateGate.Visible) _updateGate.Hide();
+        }
+#endif
 
         /// <summary>Page du jeu sur l'App Store (bouton « Mettre à jour »).</summary>
         void OpenStorePage()
@@ -3481,6 +3595,7 @@ namespace Bascule
 
             // Gestes : glisser depuis le bord gauche pour revenir, balayer pour changer d'onglet.
             _swipe.Tick(this, Time.unscaledDeltaTime);
+            TickUpdateGate(Time.unscaledDeltaTime);
             // Bouton « retour » Android.
             if (BackPressed()) BackOne();
         }
@@ -3488,6 +3603,7 @@ namespace Bascule
         /// <summary>Un pas en arrière : ferme la fenêtre du dessus, sinon quitte la page (bouton retour d'Android, geste de retour).</summary>
         internal void BackOne()
         {
+            if (_updateGate.Visible) return; // mise à jour obligatoire : « retour » ne la ferme pas
             {
                 if (_chest.Visible) _chest.Back();
                 else if (_headReveal.Visible) _headReveal.Back();
@@ -3576,6 +3692,9 @@ namespace Bascule
             AudioListener.volume = 1f; // le son revient d'abord : rien de ce qui suit ne peut le laisser coupé
             // Réseau revenu, ou lundi passé pendant que l'appli dormait : connexion et récompense de la ligue.
             if (!Leaderboard.Service.IsOnline) InitLeaderboard(); else CheckLeagueReward();
+            // Une mise à jour est peut-être sortie pendant que l'appli dormait (ou le joueur revient de l'App Store).
+            if ((DateTime.UtcNow - _storeCheckedAt).TotalMinutes > 10) StartCoroutine(CheckStoreVersion());
+            _updatePoll = 0f;
             // Duel : seul le temps où le jeu était vraiment figé compte (iOS endort l'appli en arrière-plan, Snap,
             // Messages) ; Centre de contrôle ou notification : le jeu a continué, 0 s, rien à refaire.
             double sinceFrame = _lastFrameUtc == default ? 0 : (DateTime.UtcNow - _lastFrameUtc).TotalSeconds;

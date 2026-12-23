@@ -123,6 +123,18 @@ Toujours sur le build qui sera soumis (même numéro), pas sur un autre.
 
 Si une case ne passe pas : on ne soumet pas, on envoie une capture à Claude.
 
+### Mise à jour obligatoire (2.0)
+- Réglages, tout en bas : sous « Version 2.0 » la ligne « Sur l'App Store : 1.5 » (ou la version en ligne) doit
+  apparaître quelques secondes après le lancement. C'est la preuve que le téléphone lit bien la version de l'App Store.
+  Si elle n'apparaît pas avec du réseau, ne pas envoyer : la mise à jour obligatoire ne marcherait pas.
+- Toucher 5 fois « Version 2.0 » (TestFlight seulement) : l'écran « Mise à jour disponible » s'ouvre. « Mettre à jour »
+  ouvre la page de Bascule dans l'App Store ; revenir dans le jeu : l'écran est toujours là ; « Continuer sans mettre à
+  jour » le ferme.
+- Ce que ça donne chez les joueurs : ceux qui ont la 1.5 voient seulement la fenêtre « Nouvelle version » avec « Plus
+  tard » (leur version ne sait pas faire plus). À partir de la 2.0, toute version suivante est obligatoire : l'écran
+  arrive à l'ouverture ou au retour dans l'appli, quelques heures au plus après la mise en ligne (le temps que les
+  serveurs d'Apple annoncent la nouvelle version).
+
 ## 3. Après l'envoi
 
 - [ ] Version publiée **manuellement** (pas automatiquement), le soir de la vidéo.

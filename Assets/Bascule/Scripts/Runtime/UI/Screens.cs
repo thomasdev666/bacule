@@ -2786,6 +2786,12 @@ namespace Bascule.UI
             foot.raycastTarget = true;
             foot.gameObject.AddComponent<Button>().onClick.AddListener(App.OnVersionTapped);
             Ui.Size(foot, 90);
+            // Version lue sur l'App Store : la preuve, sur le téléphone, que la vérification de mise à jour fonctionne.
+            if (App.StoreVersion.Length > 0)
+            {
+                var store = Ui.Label(_col, Loc.Format("version_store", App.StoreVersion), 34, new Color(0.75f, 0.88f, 1f, 0.75f));
+                Ui.Size(store, 56);
+            }
         }
 
         /// <summary>Titre de section puis carte crème de <paramref name="rows"/> lignes.</summary>

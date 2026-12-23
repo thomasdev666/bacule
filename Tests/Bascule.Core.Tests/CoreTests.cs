@@ -1256,6 +1256,47 @@ namespace Bascule.Core.Tests
     public class AppUpdateTests
     {
         [Test]
+        public void ANewerStoreVersionIsMandatory()
+        {
+            Assert.IsTrue(AppUpdate.MustUpdate("2.0", "2.1", "17.4.1", "15.0"));
+            Assert.IsTrue(AppUpdate.MustUpdate("2.0", "2.0.1", "", ""), "système inconnu : on suppose qu'il peut installer");
+            Assert.IsFalse(AppUpdate.MustUpdate("2.0", "2.0", "17.0", "15.0"), "même version");
+            Assert.IsFalse(AppUpdate.MustUpdate("2.1", "2.0", "17.0", "15.0"), "essai TestFlight ou vérification d'Apple : en avance sur le store");
+            Assert.IsFalse(AppUpdate.MustUpdate("2.0", "", "17.0", "15.0"), "hors ligne : version du store inconnue");
+            Assert.IsFalse(AppUpdate.MustUpdate("2.0", "abc", "17.0", "15.0"));
+            Assert.IsFalse(AppUpdate.MustUpdate("2.0", "2.1", "14.8", "15.0"), "téléphone trop ancien pour la nouvelle version : jamais bloqué");
+            Assert.IsTrue(AppUpdate.MustUpdate("2.0", "2.1", "15.0", "15.0"));
+        }
+
+        [Test]
+        public void SkipAppearsOnlyAfterTwoFailedStoreVisits()
+        {
+            var p = new Profile();
+            Assert.IsFalse(AppUpdate.CanSkip(p, "2.1"));
+            AppUpdate.MarkStoreVisit(p, "2.1");
+            Assert.IsFalse(AppUpdate.CanSkip(p, "2.1"));
+            AppUpdate.MarkStoreVisit(p, "2.1");
+            Assert.IsTrue(AppUpdate.CanSkip(p, "2.1"), "il a essayé deux fois : on ne l'enferme pas dehors");
+            Assert.IsFalse(AppUpdate.CanSkip(p, "2.2"), "une nouvelle version repart de zéro");
+            AppUpdate.MarkStoreVisit(p, "2.2");
+            Assert.IsFalse(AppUpdate.CanSkip(p, "2.2"));
+        }
+
+        [Test]
+        public void StoreAnswersAreMergedAndOsIsRead()
+        {
+            Assert.AreEqual("2.1", AppUpdate.Newest("2.0", "2.1"));
+            Assert.AreEqual("2.1", AppUpdate.Newest("2.1", ""));
+            Assert.AreEqual("2.0", AppUpdate.Newest(null, "2.0"));
+            Assert.AreEqual("2.0", AppUpdate.Newest("erreur", "2.0"));
+            Assert.AreEqual("", AppUpdate.Newest("", null));
+            Assert.AreEqual("17.4.1", AppUpdate.OsVersion("iOS 17.4.1"));
+            Assert.AreEqual("16.2", AppUpdate.OsVersion("iPhone OS 16.2"));
+            Assert.AreEqual("14", AppUpdate.OsVersion("Android OS 14 / API-34 (UP1A.231005.007)"));
+            Assert.AreEqual("", AppUpdate.OsVersion("Linux"));
+        }
+
+        [Test]
         public void VersionsAreComparedNumberByNumber()
         {
             Assert.AreEqual(1, AppUpdate.Compare("1.4.1", "1.4"));

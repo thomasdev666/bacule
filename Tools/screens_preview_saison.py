@@ -351,6 +351,33 @@ def season_intro(name, pieces, kept=0):
     return path
 
 
+def update_gate(name, version, skip=False):
+    """Mise à jour obligatoire (UI/UpdateGateScreen.cs) : mêmes positions que le code."""
+    img = Image.new("RGBA", (W, H), rgba("#120A2B"))
+    bz.IMG[0] = img
+    l, t, r, b = at(0.5, 0.5, 0, 300, 1900, 1900)
+    rays_at(img, (l + r) / 2, (t + b) / 2, 1900, (255, 204, 89, 61))
+    bz.soft_disc(img, at(0.5, 0.5, 0, 300, 900, 900), (255, 209, 102, 102))
+    hero = Image.open(os.path.join(PACK, "season_hero1.png")).convert("RGBA")
+    bz.paste_fit(img, hero, at(0.5, 0.5, 0, 300, 640, 640))
+    rb = at(0.5, 0.5, 0, -90, 560, 80)
+    sp.pill(img, rb, color=rgba(GOLD))
+    sp.title(img, "NOUVELLE VERSION", (rb[0] + 20, rb[1], rb[2] - 20, rb[3] - 2), 44, color=sp.rgb(GOLD_INK), outline=False)
+    sp.title(img, "Mise à jour disponible", at(0.5, 0.5, 0, -210, 980, 120), 84)
+    # Texte sur deux lignes (Ui.Label revient à la ligne dans sa zone de 900 × 170).
+    body = at(0.5, 0.5, 0, -370, 900, 170)
+    mid = (body[1] + body[3]) / 2
+    for k, line in enumerate((f"Bascule {version} est sorti ! Mets le jeu", "à jour pour continuer à jouer.")):
+        bz.label(img, line, (body[0], mid - 58 + k * 58, body[2], mid + k * 58), 46, "#FFFFFF", align="mm")
+    bz.label(img, "Ta progression est gardée.", at(0.5, 0.5, 0, -490, 900, 60), 36, "#C8CCE0", align="mm")
+    sp.button(img, at(0.5, 0, 0, 268, 840, 176), PLAY, "Mettre à jour", None, 66)
+    if skip:
+        sp.button(img, at(0.5, 0, 0, 116, 700, 92), "#8D99AE", "Continuer sans mettre à jour", None, 36)
+    path = os.path.join(OUT, name + ".png")
+    img.convert("RGB").save(path)
+    return path
+
+
 if __name__ == "__main__":
     a = screen("saison_passe", xp_to_reach(6) + 70, False, {1, 2, 3, 4}, set(), first_row=4)
     b = screen("saison_passe_premium", xp_to_reach(9) + 30, True, {1, 2, 3, 4, 5, 6, 7}, {1, 2, 3, 4, 5, 6, 7, 8}, first_row=7)
@@ -364,6 +391,8 @@ if __name__ == "__main__":
     n_pieces = sum(1 for it in bz.ITEMS if it.get("color") is None) // 10 * 10
     season_intro("saison_annonce", n_pieces)
     season_intro("saison_annonce_pieces_gardees", n_pieces, kept=18000)
+    update_gate("maj_obligatoire", "2.1")
+    update_gate("maj_obligatoire_continuer", "2.1", skip=True)
     print(f"{len(sp.TIGHT)} élément(s) trop serré(s)")
     for t in sp.TIGHT:
         print("SERRÉ", t)
