@@ -391,3 +391,41 @@ Captures : `captures/T13_poids_iphone_se.png`, `T13_plus_haut.png`, `T14_semaine
 - Visuels de la fiche : propositions de logo et nouveaux visuels des achats dans `docs/store/propositions` (rien n'est
   encore choisi ni envoyé sur App Store Connect). Pour le logo, `MascotArtist.Standing` a reçu un paramètre facultatif
   `armTilt` (0 dans le jeu : aucun dessin du jeu ne change) et `Tools/ArtPreview` exporte les Basile d'essai.
+
+## T16 — retours iPhone sur la 2.0 : remise à zéro, accueil, prix (23 décembre 2026)
+
+Unity 6000.0.85f2, pilote d'essais, formats iPhone SE (16:9), Android 20:9, iPhone 6,7 pouces et iPad 12,9 pouces.
+Captures : `captures/t16_se_android.jpg`, `captures/t16_max_ipad.jpg`, `captures/t16_saison_fin.jpg`.
+
+- **Remise à zéro : OK.** Profil en saison (`avatarSeason` 1, `seasonReset` 0, 32 023 pièces, niveau 49, 1 394 XP,
+  53 objets, 8 planches, `coinsBought` 0) : au lancement pièces 0, niveau 1, « Niv. 1 0 / 125 », Basile de départ,
+  planches 8 → 3, planche choisie remise à 0, record 9 205 gardé. Fenêtre « Nouvelle saison ! » une fois, texte entier
+  lisible sur les 4 formats. Relance : pas de deuxième fenêtre, rien ne bouge. Profil neuf : pas de fenêtre
+  (`seasonReset` 1, `seasonWelcomeCoins` -1). Profil avec « Basile doré » : peau dorée (7) et maillot doré gardés.
+  À savoir : la sauvegarde de l'éditeur de Thomas a `coinsBought` = 18 000 (achats d'essai) ; avec elle, la remise à
+  zéro garde jusqu'à 18 000 pièces et affiche le texte « Tes … pièces achetées sont gardées » (non capturé ici).
+- **Accueil : OK.** Plus d'engrenage, toucher le profil ouvre les réglages. Pastille « Record » sous le logo, sans
+  toucher les lettres. Les tuiles ne bougent pas sur 6 captures à 0,5 s d'écart (animation du dessin non mesurée).
+- **Barre du bas : OK** sur les 4 formats : légendes au-dessus de la barre d'accueil sur les formats hauts, l'onglet
+  Accueil ne mord pas sur « JOUER » ; 16:9 inchangé.
+- **Prix : OK, une correction.** Cartes lisibles jusqu'à « 4 000 » (Pirate) ; « 6 000 » non vu à l'écran (pas fait
+  défiler). Objet épique violet, légendaire doré. Achat d'une coiffure (800) puis d'une couleur de cheveux (1 500) :
+  20 000 → 19 200 → 17 700 sur les 4 formats.
+  **Corrigé** : dans Mon Basile, le compteur de pièces débordait de sa pastille à partir de 10 000 (« 20 000 » mordait
+  sur la pièce et sur le « + »). Pastille 250 → 300, texte 46 → 42 (`AvatarScreen.cs` et `screens_preview_basile.py`).
+- **Passe de saison : OK.** Écran Saison « 0 / 150 XP » au premier palier ; après une partie à 9 000 points en
+  « XP x2 » : palier 1, « 98 / 195 XP » (un seul palier gagné). `seasonXp` = 24 075 : « Tous les paliers atteints ! ».
+- Remarques non corrigées : (1) la même partie à 9 000 points fait passer le **niveau du joueur** de 1 à 7
+  (« +1900 XP ») ; (2) la fenêtre d'achat d'une couleur de cheveux s'intitule « Acheter Coiffure ? » ; (3) le message
+  « … : à toi ! » recouvre le compteur de pièces de Mon Basile sur iPad pendant quelques secondes.
+- Tests : Core 291/291, Duel 281/281, BasculePush 74/74, `Tools/CompileCheck` 0 erreur. Aperçu Mon Basile : mêmes
+  « SERRÉ » de police que sur ce PC en T15 (« Basile doré », « Rousseur étoiles »), textes non touchés.
+
+## Nouvelle icône et build iOS 2.0 refait (23 décembre 2026)
+
+- Icône : `Assets/Bascule/Icone/icone_1024.png` = `docs/store/propositions/logo_officiel.png` (Basile de départ,
+  t-shirt rouge, planche tenue à deux mains, fond turquoise), composée par `Tools/icone_v20.py`. Vérifiée dans
+  l'export (`Icon-Store-1024.png`).
+- Build iOS : version 2.0, build 10 (Codemagic numérote lui-même), **réussi, 0 erreur**, 99 s, 1 198 Mo.
+- Export recopié dans `Documents\bacule-ios-git` et enregistré dans un commit **local, pas poussé**.
+  `verif_publication.py --rapide` : 34/34.

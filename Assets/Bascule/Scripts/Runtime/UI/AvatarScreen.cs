@@ -106,8 +106,9 @@ namespace Bascule.UI
             BackButton(App.GoHome);
             var title = Ui.Title(Safe, Loc.Get("av_title"), 76);
             Ui.Place(title.rectTransform, 0.5f, 1, 0, -112, 560, 120);
-            _coins = MetaUi.CoinPill(Safe, Art, out var coinRt, 46, () => App.ShowShop("mon_basile"));
-            Ui.Place(coinRt, 1, 1, -36, -60, 250, 96, 1, 1);
+            // Assez large pour « 20 000 » (un paquet de pièces en donne 6 000) sans mordre sur la pièce ni sur le « + ».
+            _coins = MetaUi.CoinPill(Safe, Art, out var coinRt, 42, () => App.ShowShop("mon_basile"));
+            Ui.Place(coinRt, 1, 1, -36, -60, 300, 96, 1, 1);
 
             // Podium : ombre ovale, disque lumineux et anneau doré.
             _stage = Ui.Rect("Podium", Safe);

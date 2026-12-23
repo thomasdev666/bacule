@@ -374,10 +374,10 @@ def screen(name, look_name, tab, preview_key=None, coins="2 450", really_worn=No
 
     sp.button(img, at(0, 1, 36, -36, 150, 156, 0, 1), "Dark", None, "Back", 60)
     sp.title(img, "Mon Basile", at(0.5, 1, 0, -112, 560, 120), 76)
-    coin = at(1, 1, -36, -60, 250, 96, 1, 1)
+    coin = at(1, 1, -36, -60, 300, 96, 1, 1)
     sprite("chip", coin, (46, 46, 46, 46))
     tinted_icon(img, "Coin", (coin[0] + 18, coin[1] + 19, coin[0] + 18 + 58, coin[3] - 19), ACCENT)
-    sp.title(img, coins, (coin[0] + 86, coin[1], coin[2] - 26, coin[3]), 46, align="lm")
+    sp.title(img, coins, (coin[0] + 82, coin[1], coin[2] - 26, coin[3]), 42, align="lm")
 
     # Podium et Basile.
     sx, sy = W / 2, -STAGE_FEET_Y
