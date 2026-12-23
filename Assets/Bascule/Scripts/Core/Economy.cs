@@ -13,15 +13,21 @@ namespace Bascule.Core
     {
         /// <summary>Pièces gagnées par partie = score / scorePerCoin.</summary>
         public int scorePerCoin = 90;
-        /// <summary>XP par partie = xpPerGame + score / scorePerXp.</summary>
+        /// <summary>
+        /// XP par partie = xpPerGame + xpRootScore × racine du score. La racine évite qu'un très gros score fasse sauter
+        /// six niveaux d'un coup : 1 350 points donnent 120 XP, 9 000 points 294, 27 000 points 502.
+        /// </summary>
         public int xpPerGame = 10;
-        public int scorePerXp = 10;
+        public float xpRootScore = 3f;
         /// <summary>XP pour passer du niveau n au suivant = levelXpBase + levelXpStep × n.</summary>
-        public int levelXpBase = 75;
-        public int levelXpStep = 50;
-        /// <summary>Pièces offertes au passage du niveau n = levelCoinsBase + levelCoinsStep × n.</summary>
-        public int levelCoinsBase = 40;
-        public int levelCoinsStep = 4;
+        public int levelXpBase = 150;
+        public int levelXpStep = 100;
+        /// <summary>
+        /// Pièces offertes au passage du niveau n = levelCoinsBase + levelCoinsStep × n. Doublées avec la longueur des
+        /// niveaux : un joueur moyen gagne autant de pièces qu'avant par partie, en moins de niveaux.
+        /// </summary>
+        public int levelCoinsBase = 80;
+        public int levelCoinsStep = 8;
         /// <summary>Cadeau du jour, jour 1 à 7 de suite (un jour manqué : on repart au jour 1) : pièces de chaque jour.</summary>
         public int[] dailyGift = { 40, 0, 80, 0, 120, 0, 200 };
         /// <summary>
@@ -228,7 +234,7 @@ namespace Bascule.Core
     public static class Levels
     {
         public static int XpToNext(EconomyTuning t, int level) => Math.Max(1, t.levelXpBase + t.levelXpStep * Math.Max(1, level));
-        public static int GameXp(EconomyTuning t, int score) => t.xpPerGame + Math.Max(0, score) / Math.Max(1, t.scorePerXp);
+        public static int GameXp(EconomyTuning t, int score) => t.xpPerGame + (int)(Math.Max(0f, t.xpRootScore) * Math.Sqrt(Math.Max(0, score)));
         public static int LevelCoins(EconomyTuning t, int level) => t.levelCoinsBase + t.levelCoinsStep * level;
         public static float Fraction(EconomyTuning t, Profile p) => Math.Min(1f, p.xp / (float)XpToNext(t, p.level));
 

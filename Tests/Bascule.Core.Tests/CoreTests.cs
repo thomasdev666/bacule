@@ -2441,7 +2441,28 @@ namespace Bascule.Core.Tests
             var p = NewProfile();
             int games = 0;
             while (p.level < 10 && games < 1000) { Levels.AddXp(t, p, Levels.GameXp(t, 1350), out _); games++; }
-            Assert.That(games, Is.InRange(12, 30), "niveau 10 en une à deux semaines de jeu régulier");
+            Assert.That(games, Is.InRange(35, 70), "niveau 10 en une à deux semaines de jeu régulier");
+        }
+
+        [Test]
+        public void ABigScoreDoesNotSkipManyLevels()
+        {
+            // Retour de test (2.0) : 9 000 points en « XP x2 » faisaient passer du niveau 1 au niveau 7.
+            var t = new EconomyTuning();
+            var p = NewProfile();
+            Assert.AreEqual(1, Levels.AddXp(t, p, Levels.GameXp(t, 9000), out _), "9 000 points : un niveau");
+            p = NewProfile();
+            Assert.LessOrEqual(Levels.AddXp(t, p, Levels.GameXp(t, 9000) * 2, out _), 2, "9 000 points en XP x2 : deux niveaux au plus");
+            p = NewProfile();
+            Assert.LessOrEqual(Levels.AddXp(t, p, Levels.GameXp(t, 27000) * 2, out _), 2, "27 000 points en XP x2 : deux niveaux au plus");
+            // Un meilleur score donne toujours plus d'XP, et une petite partie en donne déjà.
+            Assert.That(Levels.GameXp(t, 27000), Is.GreaterThan(Levels.GameXp(t, 9000)));
+            Assert.That(Levels.GameXp(t, 300), Is.GreaterThan(50));
+            // Trois petites parties suffisent pour le niveau 2 : le début reste gratifiant.
+            p = NewProfile();
+            int games = 0;
+            while (p.level < 2 && games < 50) { Levels.AddXp(t, p, Levels.GameXp(t, 1350), out _); games++; }
+            Assert.LessOrEqual(games, 3);
         }
 
         [Test]
@@ -2452,7 +2473,8 @@ namespace Bascule.Core.Tests
             p.xp = 0;
             var g = EconomyRun.Apply(t, p, new RunStats { Score = 50000, Merges = 200, MaxValue = 64, BestChain = 3 }, "2026-11-03");
             Assert.AreEqual(50000 / t.scorePerCoin, g.Coins);
-            Assert.That(g.LevelsGained, Is.GreaterThan(2));
+            // Même un score énorme ne fait gagner que deux ou trois niveaux (XP en racine du score).
+            Assert.That(g.LevelsGained, Is.InRange(2, 3));
             Assert.That(g.LevelHeads.Count, Is.GreaterThan(0));
             Assert.True(g.LevelHeads.All(h => p.unlockedHeads.Contains(h.Id)));
             Assert.AreEqual(p.coins, g.Total);

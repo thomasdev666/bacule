@@ -117,11 +117,12 @@ DESIGNS["v13"]["chest_tiers"] = True
 
 def xp_for_level(n):
     """XP pour passer du niveau n au niveau n+1 (Core/Economy.cs : Levels.XpToNext)."""
-    return 75 + 50 * n
+    return 150 + 100 * n
 
 
 def game_xp(score):
-    return 10 + score // 10
+    """Core/Economy.cs : Levels.GameXp (xpPerGame + xpRootScore × racine du score)."""
+    return 10 + int(3 * math.sqrt(max(0, score)))
 
 
 def game_coins(score):
@@ -296,7 +297,7 @@ class Player:
                 self.level += 1
                 ev["level"] += 1
                 if self.d["coins"]:
-                    self.coins += 50 + 10 * self.level
+                    self.coins += 80 + 8 * self.level  # Levels.LevelCoins
                 if self.level in self.d["level_heads"]:
                     self.unlocked_level.add(self.level)
                     ev["head"] += 1

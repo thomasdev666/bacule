@@ -70,7 +70,7 @@ namespace Bascule.Core
             if (economy.dailyGiftItems == null || economy.dailyGiftItems.Length == 0) economy.dailyGiftItems = new EconomyTuning().dailyGiftItems;
             if (economy.dailyGiftWeeks == null) economy.dailyGiftWeeks = new EconomyTuning().dailyGiftWeeks;
             economy.scorePerCoin = Math.Max(1, economy.scorePerCoin);
-            economy.scorePerXp = Math.Max(1, economy.scorePerXp);
+            economy.xpRootScore = Math.Max(0f, economy.xpRootScore);
             ads.interstitialEveryGames = Math.Max(1, ads.interstitialEveryGames);
             ads.bannerFromSessionGame = Math.Max(1, ads.bannerFromSessionGame);
             ads.bannerEveryGames = Math.Max(1, ads.bannerEveryGames);

@@ -136,9 +136,25 @@ passe »). Avant : 30 paliers de 120 XP, et l'XP de saison était celle du nivea
 
 Un joueur régulier (10 parties par jour à 3 000 points) finit le parcours en un mois environ ; un très bon joueur
 en deux semaines ; un joueur occasionnel arrive vers la moitié. Les premiers paliers restent rapides (deux ou trois
-parties), les derniers demandent un à deux jours chacun. L'XP du **niveau** du joueur ne change pas (elle suit toujours
-le score) : c'est elle qui donne les pièces de passage de niveau. L'XP offerte par le cadeau du jour (40 à 240) compte
+parties), les derniers demandent un à deux jours chacun. L'XP offerte par le cadeau du jour (40 à 240) compte
 maintenant pour plusieurs parties.
+
+**Dosage du niveau du joueur** (`Levels`, retour de Thomas et essai T16 : une partie à 9 000 points en « XP x2 »
+faisait passer du niveau 1 au niveau 7, alors que 9 000 n'est pas un gros score).
+
+| | Avant | Maintenant |
+|---|---|---|
+| XP d'une partie | 10 + score / 10 | 10 + 3 × racine du score (`economy.xpRootScore`) |
+| Partie à 1 350 / 9 000 / 27 000 points | 145 / 910 / 2 710 | 120 / 294 / 502 |
+| XP du niveau n au suivant | 75 + 50 × n | 150 + 100 × n |
+| Pièces au passage du niveau n | 40 + 4 × n | 80 + 8 × n |
+| 9 000 points au niveau 1 (en « XP x2 ») | 4 niveaux (6) | 1 niveau (2 au plus) |
+| Niveau 10 | environ 20 parties moyennes | environ 50 parties moyennes (une semaine), 20 bonnes parties |
+
+Les niveaux sont deux fois plus longs et donnent deux fois plus de pièces : un joueur moyen (1 350 points) gagne à
+peu près autant de pièces de niveau qu'avant par partie. Un très bon joueur en gagne moins qu'avant (son XP ne
+s'envole plus avec le score) ; ses pièces de partie (1 pour 90 points) ne changent pas. Les trois premières parties
+donnent toujours le niveau 2. Estimation faite à la main, à vérifier avec les statistiques.
 
 ## 3 ter. Le passe de saison à deux voies
 

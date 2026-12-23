@@ -195,3 +195,11 @@ Maquette : `docs/apercu/saison_annonce.png`. ArtVersion 45 (les images se rechar
 4. « Créer mon Basile » ouvre Mon Basile ; « Plus tard » ferme. Relance : l'annonce ne revient pas. Profil neuf : pas d'annonce.
 5. Profil avec `coinsBought` > 0 : la troisième ligne dit « Tes … pièces achetées restent. » sans déborder.
 6. « Animations réduites » : pas de confettis, l'écran reste lisible.
+
+### T19 Niveaux du joueur ralentis (Levels, réglages `economy` du tuning)
+XP d'une partie = 10 + 3 × racine du score ; niveau n au suivant = 150 + 100 × n ; pièces au niveau n = 80 + 8 × n.
+1. Profil neuf (niveau 1, 0 XP). Une partie à environ 9 000 points : la fin de partie annonce environ « +294 XP », le joueur passe au niveau 2 seulement, barre « 44 / 350 ». Capture.
+2. Même partie pendant un « XP x2 » : deux niveaux au plus (niveau 3, « 13 / 450 » environ). Capture.
+3. Trois petites parties (1 000 à 1 500 points) depuis un profil neuf : le niveau 2 arrive à la troisième au plus tard.
+4. Le passage de niveau crédite bien 96 pièces au niveau 2 (80 + 8 × 2) et l'animation de niveau ne joue qu'une fois par niveau gagné.
+5. La barre de niveau de l'accueil et celle de la fin de partie affichent le même « x / y ».
