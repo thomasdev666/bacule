@@ -45,7 +45,8 @@ def plank(img, cx, cy, half, th, tilt, fill=(196, 131, 79), edge=(62, 40, 40)):
     o = th * 0.42 * S
     d.rounded_rectangle((th * S - o, H / 2 - th * S / 2 - o, W - th * S + o, H / 2 + th * S / 2 + o), radius=(th * S / 2 + o), fill=edge + (255,))
     d.rounded_rectangle((th * S, H / 2 - th * S / 2, W - th * S, H / 2 + th * S / 2), radius=th * S / 2, fill=fill + (255,))
-    d.rounded_rectangle((th * S * 1.6, H / 2 - th * S * 0.36, W - th * S * 1.6, H / 2 - th * S * 0.12), radius=th * S * 0.12, fill=(255, 255, 255, 70))
+    d.rounded_rectangle((th * S * 1.6, H / 2 - th * S * 0.36, W - th * S * 1.6, H / 2 - th * S * 0.12), radius=th * S * 0.12,
+                        fill=tuple(int(c + (255 - c) * 0.28) for c in fill) + (255,))   # reflet opaque (un blanc transparent trouait la planche)
     lay = lay.resize((W // S, H // S), Image.LANCZOS)
     put(img, lay, cx, cy, lay.width, rot=tilt, shadow=14)
 
