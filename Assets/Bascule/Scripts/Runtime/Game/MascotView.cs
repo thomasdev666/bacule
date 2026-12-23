@@ -28,19 +28,19 @@ namespace Bascule
         Mood _mood = Mood.Relaxed;
         Expression _shownExpression = (Expression)(-1);
         bool _defeated;
-        float _sprawl;
         public bool ReducedMotion;
 
         /// <summary>Effort de la partie (0..1) : la tête rougit doucement à mesure que le score et la charge montent.</summary>
         public float Effort;
 
-        // Chute à la défaite.
-        float _fallAngle, _fallVel;
+        // Chute à la défaite : il titube, tombe assis (les jambes partent de chaque côté), puis reste sonné, les mains au sol.
+        const float TeeterTime = 0.42f, DropTime = 0.34f, SitDepth = 1.12f, SitBounce = 0.28f;
         int _fallDir = 1;
         float _fallStartX;
         bool _fallen;
-        // Chute « dessin animé » : nombre de rebonds, écrasement à l'impact, étoiles qui tournent au-dessus de la tête.
-        int _bounces;
+        /// <summary>Temps depuis le lâcher, avancée de la descente (0..1), temps depuis l'atterrissage, bras qui retombent.</summary>
+        float _fallT, _sitK, _sitAfter, _armDown;
+        // Écrasement à l'impact, étoiles qui tournent au-dessus de la tête.
         float _impact;
         readonly System.Collections.Generic.List<SpriteRenderer> _dizzy = new System.Collections.Generic.List<SpriteRenderer>();
         /// <summary>La mascotte vient de toucher le sol (poussière, secousse).</summary>
@@ -48,6 +48,16 @@ namespace Bascule
 
         // Arrivée au lancement : marche, mains posées où on veut (sur la planche au sol), accroupissement supplémentaire.
         public bool Walking;
+        /// <summary>Avancée de la marche (radians), pilotée par la distance parcourue : les pieds ne glissent pas. Négatif : horloge.</summary>
+        public float WalkCycle = -1f;
+        /// <summary>Sens de la marche (+1 vers la droite).</summary>
+        public int WalkDir = 1;
+        /// <summary>Inclinaison de tout le corps, en degrés (il se penche en marchant, se redresse en freinant).</summary>
+        public float Lean;
+        /// <summary>Tête baissée (unités) : il regarde la planche à ses pieds.</summary>
+        public float HeadNod;
+        /// <summary>Visage imposé par une mise en scène (l'effort quand il soulève la planche) ; ignoré s'il n'est pas déjà dessiné.</summary>
+        public Expression? FaceOverride;
         public float ExtraSquash;
         public bool HandsOverride;
         public Vector2 HandLeftWorld, HandRightWorld;
@@ -170,11 +180,13 @@ namespace Bascule
         public void ResetPose()
         {
             _defeated = false;
-            _sprawl = 0f;
             _fallen = false;
-            _fallAngle = _fallVel = 0;
-            _bounces = 0;
+            _fallT = _sitK = _sitAfter = _armDown = 0f;
             _impact = 0;
+            WalkCycle = -1f;
+            WalkDir = 1;
+            Lean = HeadNod = 0f;
+            FaceOverride = null;
             foreach (var d in _dizzy) if (d != null) d.enabled = false;
             transform.localScale = Vector3.one;
             transform.localRotation = Quaternion.identity;
@@ -204,9 +216,10 @@ namespace Bascule
             _defeated = true;
             _fallDir = direction >= 0 ? 1 : -1;
             _fallStartX = transform.position.x;
-            // Un temps d'élan vers l'arrière (« ho ho hooo… ») avant de basculer pour de bon.
-            _fallVel = -150f;
-            _bounces = 0;
+            _fallen = false;
+            _fallT = _sitK = _sitAfter = _armDown = 0f;
+            Lean = HeadNod = 0f;
+            FaceOverride = null;
         }
 
         /// <summary>Points d'émission de sueur (tempes), en monde.</summary>
@@ -233,6 +246,29 @@ namespace Bascule
 
             float motion = ReducedMotion ? 0.3f : 1f;
 
+            // Chute : il titube (TeeterTime), tombe assis de plus en plus vite (DropTime), rebondit une fois sur les fesses.
+            float sit = 0f, legsOut = 0f, teeter = 0f;
+            if (_defeated && !ReducedMotion)
+            {
+                _fallT += dt;
+                teeter = Mathf.Clamp01(_fallT / TeeterTime);
+                _sitK = Mathf.Clamp01((_fallT - TeeterTime) / DropTime);
+                sit = _sitK * _sitK;
+                float lo = Mathf.Clamp01((_fallT - TeeterTime) / (DropTime * 0.9f));
+                legsOut = lo * lo * (3f - 2f * lo);
+                if (_sitK >= 1f)
+                {
+                    _sitAfter = _fallT - TeeterTime - DropTime;
+                    if (_sitAfter < SitBounce) sit = 1f - 0.13f * Mathf.Sin(_sitAfter / SitBounce * Mathf.PI);
+                    if (!_fallen)
+                    {
+                        _fallen = true;
+                        _impact = 1f;
+                        HitGround?.Invoke(transform.TransformPoint(new Vector3(0, 0.25f, 0)));
+                    }
+                }
+            }
+
             // Accroupissement : charge + respiration + ressort des impacts. Plus c'est lourd, plus c'est lent.
             // Au repos (accueil), il respire plus fort et fait un petit rebond de temps en temps.
             float breathe = Mathf.Sin(_time * Mathf.Lerp(2.2f, 1.2f, loadRatio)) * (Idle ? 0.055f : 0.03f) * motion;
@@ -254,10 +290,13 @@ namespace Bascule
             float shakeX = tremble * 0.05f * (Mathf.PerlinNoise(_time * 18f, 0.3f) - 0.5f) * 2f;
             float shakeY = tremble * 0.03f * (Mathf.PerlinNoise(0.7f, _time * 21f) - 0.5f) * 2f;
             float lift = -_squash + _jump;
+            // Assis : les hanches sont au sol, quelle que soit la charge qu'il portait.
+            if (sit > 0f) lift = Mathf.Lerp(lift, -SitDepth, sit);
 
             // Jambes : hanches → genoux (vers l'extérieur) → chevilles. Les pieds glissent quand ça force.
             float slip = (_mood == Mood.Strained || _mood == Mood.LastEffort ? 1f : 0f) * Mathf.Sign(plankAngle) * motion;
-            float walkBob = Walking ? Mathf.Abs(Mathf.Sin(_time * 9f)) * 0.08f : 0f;
+            float walk = WalkCycle >= 0f ? WalkCycle : _time * 9f;
+            float walkBob = Walking ? Mathf.Abs(Mathf.Sin(walk)) * 0.07f : 0f;
             lift += walkBob;
             for (int side = -1; side <= 1; side += 2)
             {
@@ -265,9 +304,15 @@ namespace Bascule
                 var ankle = new Vector2(side * MascotRig.AnkleX + slide, MascotRig.AnkleY + _jump);
                 if (Walking)
                 {
-                    // Marche : chaque pied avance puis se lève à tour de rôle.
-                    float ph = _time * 9f + (side > 0 ? Mathf.PI : 0f);
-                    ankle += new Vector2(Mathf.Cos(ph) * 0.22f, Mathf.Max(0f, Mathf.Sin(ph)) * 0.28f);
+                    // Marche : chaque pied se lève et avance à tour de rôle ; posé, il recule sous le corps (il ne glisse pas).
+                    float ph = walk + (side > 0 ? Mathf.PI : 0f);
+                    ankle += new Vector2(-WalkDir * Mathf.Cos(ph) * 0.3f, Mathf.Max(0f, Mathf.Sin(ph)) * 0.3f);
+                }
+                if (_defeated && !ReducedMotion)
+                {
+                    // Il perd l'équilibre : le pied opposé décolle. Puis les jambes partent de chaque côté, il est assis.
+                    if (side == -_fallDir) ankle.y += 0.34f * Mathf.Sin(teeter * Mathf.PI) * (1f - legsOut);
+                    ankle = Vector2.Lerp(ankle, new Vector2(side * 1.5f, 0.4f), legsOut);
                 }
                 var hip = new Vector2(side * MascotRig.HipX + shakeX, MascotRig.HipY + lift);
                 MascotRig.TwoBone(hip.x, hip.y, ankle.x, ankle.y, MascotRig.Thigh * LegScale, MascotRig.Shin * LegScale, side, out float kx, out float ky);
@@ -277,16 +322,24 @@ namespace Bascule
                 (side < 0 ? _thighL : _thighR).transform.localScale = (side < 0 ? _shinL : _shinR).transform.localScale = new Vector3(LegScale, 1f, 1f);
                 var shoe = side < 0 ? _shoeL : _shoeR;
                 shoe.transform.localPosition = ankle;
+                // Assis, les semelles regardent vers l'extérieur.
+                shoe.transform.localRotation = Quaternion.Euler(0, 0, side * 58f * legsOut);
             }
 
             var bodyOffset = new Vector2(shakeX, lift + shakeY);
-            _shorts.transform.localPosition = new Vector2(0, MascotRig.ShortsY) + bodyOffset * 0.8f;
+            _shorts.transform.localPosition = new Vector2(0, MascotRig.ShortsY) + bodyOffset * Mathf.Lerp(0.8f, 1f, sit);
             _torso.transform.localPosition = new Vector2(0, MascotRig.TorsoY) + bodyOffset;
 
             // Tête : s'incline un peu à l'opposé de la planche (elle résiste).
             float headTilt = Mathf.Clamp(plankAngle * 0.15f, -6f, 6f) * motion;
-            if (_mood == Mood.Defeated) headTilt = Mathf.Sin(_time * 2f) * 4f;
-            var headPos = new Vector2(0, MascotRig.HeadY) + bodyOffset;
+            if (_mood == Mood.Defeated)
+            {
+                // Sonné : la tête dodeline ; juste après l'atterrissage, elle ballotte franchement.
+                headTilt = Mathf.Sin(_time * 2f) * 4f;
+                if (!ReducedMotion)
+                    headTilt += _fallen ? 12f * Mathf.Exp(-3.2f * _sitAfter) * Mathf.Sin(_sitAfter * 13f) : -_fallDir * 7f * teeter;
+            }
+            var headPos = new Vector2(0, MascotRig.HeadY - HeadNod) + bodyOffset;
             var rot = Quaternion.Euler(0, 0, headTilt);
             // Pas de tableau créé à chaque image.
             _headBack.transform.localPosition = headPos; _headBack.transform.localRotation = rot;
@@ -313,13 +366,14 @@ namespace Bascule
                 if (Walking) rest += new Vector2(0, Mathf.Sin(_time * 9f + (side > 0 ? 0f : Mathf.PI)) * 0.25f);
                 if (_defeated && !ReducedMotion)
                 {
-                    // Chute : il mouline des bras pour se rattraper, puis reste étalé, les bras en croix au-dessus de la tête.
-                    float reach = (MascotRig.UpperArm + MascotRig.Forearm) * 0.86f;
-                    float spin = _time * 15f * side + (side > 0 ? 0f : 1.3f);
-                    var flail = shoulder + new Vector2(side * 0.35f + Mathf.Cos(spin) * reach * 0.8f, 0.35f + Mathf.Sin(spin) * reach * 0.8f);
-                    var sprawl = shoulder + new Vector2(side * reach * 0.72f, reach * 0.62f);
-                    _sprawl = Mathf.MoveTowards(_sprawl, _fallen ? 1f : 0f, dt * 4f);
-                    rest = Vector2.Lerp(flail, sprawl, _sprawl);
+                    // Il cherche son équilibre, les bras en l'air ; ils restent en l'air pendant qu'il tombe (l'élan), puis
+                    // retombent : il se retrouve assis, les mains posées au sol de chaque côté.
+                    var flail = shoulder + new Vector2(side * (1.05f + 0.16f * Mathf.Sin(_fallT * 19f + side)), 1.45f + 0.22f * Mathf.Cos(_fallT * 19f + side * 1.3f));
+                    var lag = shoulder + new Vector2(side * 1.4f, 1.15f);
+                    var ground = new Vector2(side * 1.32f, 0.2f);
+                    if (side < 0) _armDown = Mathf.MoveTowards(_armDown, _fallen ? 1f : 0f, dt * 4.5f);
+                    float ad = _armDown * _armDown * (3f - 2f * _armDown);
+                    rest = Vector2.Lerp(Vector2.Lerp(flail, lag, _sitK), ground, ad);
                 }
                 var handTarget = HandsOverride ? (Vector2)transform.InverseTransformPoint(side < 0 ? HandLeftWorld : HandRightWorld) : onPlank;
                 var hand = Vector2.Lerp(handTarget, rest, _defeatBlend);
@@ -327,7 +381,7 @@ namespace Bascule
                 // Le sens du coude est prévu pour des mains au-dessus des épaules (planche portée). Mains plus bas (il se
                 // penche pour ramasser la planche, il marche) : le même sens rentrait les coudes et les bras se croisaient
                 // en X. Le coude reste toujours du côté extérieur.
-                if (!_defeated && (ex - shoulder.x) * side < 0f)
+                if ((ex - shoulder.x) * side < 0f)
                     MascotRig.TwoBone(shoulder.x, shoulder.y, hand.x, hand.y, MascotRig.UpperArm, MascotRig.Forearm, side, out ex, out ey);
                 var elbow = new Vector2(ex, ey);
                 Bone(side < 0 ? _upperL : _upperR, shoulder, elbow);
@@ -343,8 +397,8 @@ namespace Bascule
 
             // Ombre au sol, plus large quand elle s'accroupit.
             _shadow.transform.localPosition = new Vector3(0, 0.05f, 0);
-            _shadow.transform.localScale = new Vector3(2.5f + _squash * 0.8f, 0.45f, 1);
-            _shadow.enabled = !_fallen;
+            _shadow.transform.localScale = new Vector3(2.5f + _squash * 0.8f + sit * 1.1f, 0.45f, 1);
+            _shadow.enabled = true;
 
             // Rougeur d'effort (douce : la courbe est fixée par GameSession).
             float flush = Mathf.Clamp01(Effort) * 0.6f + (_mood == Mood.LastEffort ? 0.12f : 0f);
@@ -352,37 +406,25 @@ namespace Bascule
             _flush.transform.localPosition = headPos;
             _flush.transform.localRotation = rot;
 
-            // Chute : elle bascule autour de ses pieds, rebondit un peu et reste au sol.
+            // Tout le corps : il penche du côté qui a cédé en titubant, part en arrière en tombant, se redresse en oscillant.
             if (_defeated && !ReducedMotion)
             {
-                const float ground = 84f;
-                if (!_fallen)
-                {
-                    _fallVel += dt * 520f;
-                    _fallAngle += _fallVel * dt;
-                    if (_fallAngle >= ground)
-                    {
-                        _fallAngle = ground;
-                        // Il rebondit comme un ballon : deux ou trois rebonds de plus en plus petits.
-                        _fallVel = -_fallVel * 0.42f;
-                        _bounces++;
-                        _impact = 1f;
-                        if (Mathf.Abs(_fallVel) < 45f || _bounces >= 3) _fallen = true;
-                        HitGround?.Invoke(transform.TransformPoint(new Vector3(_fallDir * 3.2f, 0.3f, 0)));
-                    }
-                }
-                transform.localRotation = Quaternion.Euler(0, 0, -_fallDir * _fallAngle);
-                // Il glisse vers le milieu en basculant : allongé de tout son long depuis ses pieds, il dépassait du bord de
-                // l'écran (tête coupée). Sa place est remise au centre à la partie suivante (GameSession.ClearWorld).
+                float a;
+                if (_fallT < TeeterTime) a = 9f * Mathf.Sin(teeter * Mathf.PI * 0.5f) + 3.5f * Mathf.Sin(_fallT * 24f) * (1f - teeter);
+                else if (!_fallen) a = Mathf.Lerp(9f, -6f, _sitK);
+                else a = -6f * Mathf.Exp(-5f * _sitAfter) * Mathf.Cos(_sitAfter * 9f);
+                transform.localRotation = Quaternion.Euler(0, 0, -_fallDir * a);
+                // Un petit pas de côté en perdant l'équilibre (il reste à l'écran : il tombe assis sur place).
                 var fp = transform.position;
-                fp.x = _fallStartX - _fallDir * 1.6f * Mathf.Clamp01(_fallAngle / ground);
+                fp.x = _fallStartX + _fallDir * 0.35f * (teeter * teeter * (3f - 2f * teeter));
                 transform.position = fp;
-                // Écrasement élastique à chaque impact (il s'aplatit puis reprend sa forme).
+                // Écrasement élastique à l'atterrissage (il s'aplatit puis reprend sa forme).
                 _impact = Mathf.MoveTowards(_impact, 0f, dt * 3.2f);
-                float sq = Mathf.Sin(_impact * Mathf.PI) * 0.16f;
-                transform.localScale = new Vector3(1f - sq, 1f + sq, 1f);
-                if (_bounces > 0) Dizzy();
+                float sq = Mathf.Sin(_impact * Mathf.PI) * 0.14f;
+                transform.localScale = new Vector3(1f + sq, 1f - sq, 1f);
+                if (_fallen) Dizzy();
             }
+            else if (!_defeated) transform.localRotation = Quaternion.Euler(0, 0, Lean);
         }
 
         /// <summary>Trois étoiles tournent au-dessus de la tête de Basile, sonné par sa chute (toujours droites, face à l'écran).</summary>
@@ -427,6 +469,8 @@ namespace Bascule
         {
             if (_head == null) return;
             var e = MascotRules.ExpressionFor(_mood, _head.Expression);
+            // Visage de mise en scène : seulement s'il est déjà dessiné (jamais de dessin sur place au lancement).
+            if (FaceOverride.HasValue && !_defeated && _art.LookReady(_head, FaceOverride.Value, false)) e = FaceOverride.Value;
             if (e == _shownExpression) return;
             _shownExpression = e;
             _face.sprite = _art.Face(e, _head);

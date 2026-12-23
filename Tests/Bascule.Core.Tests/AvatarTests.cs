@@ -276,6 +276,10 @@ namespace Bascule.Core.Tests
             p.surpriseTickets = 3;
             p.ownedPlanks.AddRange(new[] { BeginnerQuest.BambooPlank, 4, 6 });
             p.selectedPlank = 6;
+            p.gamesPlayed = 240;
+            p.quest.done = BeginnerQuest.Steps.Length;
+            p.adRewards.plankViews = 7;
+            p.chestsOpened = 31;
             int kept = SeasonPath.Start(p);
             Assert.AreEqual(0, kept);
             Assert.AreEqual(0, p.coins, "les pièces repartent de zéro");
@@ -286,8 +290,13 @@ namespace Bascule.Core.Tests
             Assert.AreEqual(0, p.surpriseTickets);
             Assert.AreEqual(26939, p.bestScore, "le record reste");
             Assert.IsTrue(p.adsRemoved, "un achat ne se perd jamais");
-            CollectionAssert.AreEquivalent(new[] { 0, BeginnerQuest.BambooPlank }, p.ownedPlanks, "les planches achetées repartent, la planche gagnée reste");
+            CollectionAssert.AreEquivalent(new[] { 0 }, p.ownedPlanks, "toutes les planches repartent, même celles gagnées sans pièces");
             Assert.AreEqual(0, p.selectedPlank);
+            // La quête du débutant et les vidéos repartent : leurs planches se regagnent comme pour un nouveau joueur.
+            Assert.IsTrue(BeginnerQuest.Active(p));
+            Assert.AreEqual(0, BeginnerQuest.Value(p, BeginnerQuest.Steps[0]), "les parties d'avant ne comptent plus pour la quête");
+            Assert.AreEqual(0, p.adRewards.plankViews);
+            Assert.AreEqual(0, p.chestsOpened);
             Assert.AreEqual(AvatarCatalog.GoldenSkin, p.avatar.skin, "Basile doré garde sa peau dorée");
             Assert.AreEqual(61, AvatarCatalog.LegacyHead(p));
             Assert.AreEqual(0, p.seasonWelcomeCoins, "fenêtre d'accueil à montrer, sans pièces");

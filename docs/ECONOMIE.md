@@ -98,10 +98,13 @@ Les pièces n'achètent toujours que du style : gagner moins de pièces ne rend 
 Demande de Thomas après l'essai sur iPhone (23 décembre) : avec 32 000 pièces d'avance, plus rien n'avait de valeur.
 
 **Remise à zéro au début de la saison** (`SeasonPath.Start`, une seule fois par sauvegarde, `seasonReset`) :
-pièces, niveau, XP, objets de Mon Basile, planches achetées, protège-séries, tickets et parcours de saison repartent
-de zéro. Il n'y a plus de pièces d'accueil. On garde : le record et le classement, les achats (sans publicité,
-Basile doré, Légendes, passe Premium), ce qui se gagne par un exploit (record, duels gagnés), les deux planches
-gagnées sans pièces (quête du débutant, vidéos), et les pièces achetées avec de l'argent pas encore dépensées.
+pièces, niveau, XP, objets de Mon Basile, **toutes** les planches (achetées ou gagnées), protège-séries, tickets,
+parcours de saison, quête du débutant, vidéos comptées pour la planche offerte, compteurs de coffres et cadeau du jour
+repartent de zéro (`ResetVersion` 2 : les testeurs déjà remis à zéro le sont une seconde fois). Il n'y a plus de pièces
+d'accueil. On garde : le record et le classement, la ligue, les amis, la série de jours, les achats (sans publicité,
+Basile doré, Légendes, passe Premium), ce qui se gagne par un exploit (record, duels gagnés), et les pièces achetées
+avec de l'argent pas encore dépensées. La quête du débutant et les vidéos repartent : leurs planches se regagnent
+comme pour un nouveau joueur (la quête ne compte que les parties jouées depuis la remise à zéro).
 
 **Prix des objets** (`Core/Avatar.cs`) : les petits objets (jusqu'à 500) ne bougent pas, pour que les premiers jours
 restent généreux ; au-dessus, les prix montent nettement.

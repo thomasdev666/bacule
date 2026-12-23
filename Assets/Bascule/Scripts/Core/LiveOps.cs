@@ -14,6 +14,8 @@ namespace Bascule.Core
     {
         /// <summary>Étapes de la quête du débutant réussies (0 à 3).</summary>
         public int done;
+        /// <summary>Parties déjà jouées quand la quête a (re)commencé : la remise à zéro de saison la fait repartir de là.</summary>
+        public int baseGames;
     }
 
     /// <summary>
@@ -46,7 +48,7 @@ namespace Bascule.Core
         public static bool Active(Profile p) => p.quest.done < Steps.Length;
 
         /// <summary>Avancement de l'étape (valeur, cible) : parties jouées, ou meilleur score.</summary>
-        public static int Value(Profile p, Step s) => s.Index == 1 ? p.bestScore : p.gamesPlayed;
+        public static int Value(Profile p, Step s) => s.Index == 1 ? p.bestScore : Math.Max(0, p.gamesPlayed - p.quest.baseGames);
 
         public static bool Met(Profile p, Step s) => Value(p, s) >= s.Target;
 

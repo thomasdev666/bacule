@@ -203,3 +203,35 @@ XP d'une partie = 10 + 3 × racine du score ; niveau n au suivant = 150 + 100 ×
 3. Trois petites parties (1 000 à 1 500 points) depuis un profil neuf : le niveau 2 arrive à la troisième au plus tard.
 4. Le passage de niveau crédite bien 96 pièces au niveau 2 (80 + 8 × 2) et l'animation de niveau ne joue qu'une fois par niveau gagné.
 5. La barre de niveau de l'accueil et celle de la fin de partie affichent le même « x / y ».
+
+### T20 Arrivée de Basile et chute refaites (GameSession.UpdateIntro, MascotView.Tick)
+Filmer chacune (pilote : `filmer`), au ralenti si possible, sur iPhone 6,7" et iPhone SE.
+1. **Arrivée au lancement** (profil sans partie en cours) : il entre de la gauche d'un bon pas, penché vers l'avant, bras balancés ; les pieds ne patinent pas (un pied posé recule sous le corps) ; un peu de poussière à chaque pas. Il freine (le corps repart en arrière), baisse la tête, s'accroupit, les mains descendent en s'écartant jusqu'aux deux bouts de la planche (aucun bras croisé), la planche tressaute, puis il la soulève : lente au départ, d'un coup ensuite, elle dépasse un peu et tangue, se pose sur le coussin ; poussière, étincelles dorées, visage content. Durée totale environ 3,9 s. Vérifier : chaussures jamais détachées des jambes pendant la marche, mains toujours sur la planche pendant la montée, pas de saut à la fin quand les mains reprennent leur place normale, aucun dessin sur place (le visage d'effort n'est montré que s'il est déjà prêt).
+2. **Début de partie** (JOUER) : même marche, planche sur les épaules ; les pieds suivent la distance.
+3. **Chute** (laisser tomber la planche à gauche, puis à droite) : il penche du côté qui cède en agitant les bras en l'air (0,4 s), un pied décolle, puis il tombe ASSIS sur place (jambes de chaque côté, semelles vers l'extérieur), rebondit une fois, les mains retombent au sol, la tête ballotte, étoiles au-dessus de la tête. Un seul choc (poussière des deux côtés, une secousse, un son). Vérifier surtout : short et haut des jambes sans trou quand il est assis (pantalon long, short, jupe, robe) ; coudes vers l'extérieur ; chaussures tournées sans se détacher ; il reste entier à l'écran ; la planche vrille moins qu'avant.
+4. **Écran de fin de partie** : Basile est maintenant assis (plus haut qu'allongé). Vérifier sur les 4 formats qu'il ne gêne ni la carte ni les boutons ; sinon ajuster le dégradé du bas ou la hauteur du décor et le noter.
+5. « Revivre » puis « Rejouer » : il se relève d'un coup, pose normale (pieds droits, jambes sous lui, rotation nulle).
+6. « Animations réduites » : arrivée sans poussière ni tangage, pas de chute (il reste debout, bras baissés), comme avant.
+Si un mouvement paraît faux, corriger sur place (les durées sont les constantes en tête de chaque bloc) et noter les valeurs retenues.
+
+### T21 Gestes de navigation (UI/SwipeNav.cs, GameApp.SwipeBackTarget / BackOne)
+Le pilote sait simuler un doigt (PointerInput.Fake*) : ajouter une action « glisser x1 y1 x2 y2 durée » si elle manque.
+1. **Retour par le bord gauche** : sur Mon Basile, Boutique, Classement, Réglages, Missions, Saison : poser le doigt dans les 11 % de gauche, glisser vers la droite. Le contenu suit le doigt, une pastille « retour » sort du bord et devient bleue passé 24 % de la largeur ; lâcher après : retour à l'accueil. Lâcher avant : tout revient en place, rien ne se ferme. Un glissé rapide et court (plus de 13 % en moins de 0,28 s) suffit aussi.
+2. **Fenêtres** : même geste sur une fenêtre de question (ConfirmScreen), le cadeau du jour, la fenêtre d'un joueur, la ligue : elle se ferme, la page dessous reste. Roue : ferme si elle ne tourne pas, revient en place si elle tourne.
+3. **Jamais** : en partie (le doigt déplace le poids, même depuis le bord gauche), en duel, pendant un coffre, une récompense, la machine à surprises, les questions du premier lancement, l'annonce de saison, la fenêtre du passe Premium. Vérifier qu'aucun geste n'y ferme quoi que ce soit.
+4. **Pas de clic fantôme** : commencer le glissé sur un bouton large (une ligne du classement, une carte de la boutique) : au lâcher, le bouton n'est PAS déclenché. Un toucher normal sur la flèche « retour » (en haut à gauche, dans la zone du bord) marche toujours, même si le doigt bouge un peu.
+5. **Onglets en balayant** : Mon Basile : balayer vers la gauche passe au sous-onglet suivant (Peau, Visage, Yeux… puis Coiffure, Barbe… jusqu'à Emotes), vers la droite revient. Classement : Monde, Jour, Amis. La liste défile toujours verticalement ; une liste horizontale ou une réglette garde son geste.
+6. Après un retour par geste, rouvrir la même page : le contenu est bien à sa place (pas décalé à droite).
+7. Android : le geste système de retour (bord) et le nôtre ne ferment pas deux écrans d'un coup.
+
+### T22 Classement : le vrai Basile de chaque joueur
+1. Classement Monde, Jour, Amis, Ligue et podium : MA ligne (et la barre « Ta place ») montre mon Basile actuel ; changer de coiffure ou de chapeau puis rouvrir : la ligne a changé.
+2. Hors ligne (pilote) : la ligne « meilleur score » montre aussi mon Basile.
+3. Un autre joueur en 2.0 (deuxième compte ou données simulées avec un code d'avatar) : sa ligne montre son Basile ; un joueur d'une ancienne version garde sa tête d'avant. Pendant le dessin, la ligne garde son rond d'attente ; aucun blocage (noter `DrawnOnTheSpot`).
+4. Toucher la ligne : la fenêtre du joueur montre le même portrait.
+
+### T23 Remise à zéro complète (ResetVersion 2) et ligue sans attente
+1. Profil déjà en saison (`seasonReset` 1) avec planches (bambou de la quête, planche des vidéos, planches achetées), quête finie, 240 parties : au lancement, tout repart : une seule planche (celle de départ), quête du débutant de nouveau affichée à « 0 / 1 partie », compteur de la planche des vidéos à zéro, coffre de la première partie de nouveau offert, cadeau du jour au jour 1. Record, classement, ligue, amis, série de jours, achats : inchangés. L'annonce de saison se rejoue une fois.
+2. Jouer une partie : étape 1 de la quête (300 pièces), puis étape 2 tout de suite si le record dépasse 500 (coffre) ; la planche bambou ne revient qu'après 5 parties jouées DEPUIS la remise à zéro.
+3. Relancer : rien n'est remis à zéro une deuxième fois.
+4. **Ligue** : ouvrir le classement (la ligue se charge en avance), toucher « Ligue » : la liste est là tout de suite, sans « Chargement… ». Fermer, rouvrir : immédiat, sans cascade rejouée ; si les points ont changé, la liste se met à jour sans écran vide. Première ouverture sans préchargement (depuis l'écran Duel) : noter le temps.

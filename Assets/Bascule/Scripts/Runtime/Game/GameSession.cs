@@ -273,8 +273,9 @@ namespace Bascule
             _mascot = MascotView.Create(transform, _art);
             _mascot.HitGround += p =>
             {
-                _fx.Dust(p, 1f);
-                _fx.Dust(p + new Vector2(-1.5f, 0), 0.8f);
+                // Il tombe assis : la poussière part des deux côtés.
+                _fx.Dust(p + new Vector2(-1.1f, 0), 0.9f);
+                _fx.Dust(p + new Vector2(1.1f, 0), 0.9f);
                 _fx.Shake(0.7f);
                 _fx.Burst(p + new Vector2(0, 0.4f), new Color(1f, 0.86f, 0.3f, 1f), 6, 1.2f);
                 _audio.Play(Sfx.Thud, 64, 1f);
@@ -421,9 +422,10 @@ namespace Bascule
             _tension.Clear(); _sliceTime = 0; _slicePeak = 0; HasPhoto = false;
             SetPlankLength(Difficulty.PlankLength(0, _t.plank));
             // Basile arrive en marchant, la planche sur les épaules, puis la partie commence.
-            _arriveT = 0f;
+            _arriveT = _arrivePhase = 0f;
             _mascot.transform.position = new Vector3(-WorldLayout.HalfWidth(_cam) - 1.8f, WorldLayout.GroundY(_cam), 0);
             _mascot.Walking = true;
+            _mascot.WalkDir = 1;
             _mascot.HandsOverride = true;
             _mascot.CushionVisible = true;
             Current = State.Arrival;
@@ -431,7 +433,7 @@ namespace Bascule
         }
 
         const float ArriveSeconds = 1.6f;
-        float _arriveT;
+        float _arriveT, _arrivePhase;
 
         /// <summary>Arrivée en début de partie : la mascotte et la planche entrent ensemble depuis la gauche.</summary>
         void UpdateArrival(float dt)
@@ -441,6 +443,9 @@ namespace Bascule
             float e = 1f - (1f - k) * (1f - k);
             float startX = -WorldLayout.HalfWidth(_cam) - 1.8f;
             float x = Mathf.Lerp(startX, 0f, e);
+            // Les pieds suivent la distance parcourue (cadence plafonnée) : ils ne patinent plus.
+            _arrivePhase += Mathf.Min(Mathf.Abs(x - _mascot.transform.position.x) / Stride, 13f * dt);
+            _mascot.WalkCycle = _arrivePhase;
             _mascot.transform.position = new Vector3(x, WorldLayout.GroundY(_cam), 0);
             PlacePlank(true);
             // Les mains tiennent la planche par-dessous pendant la marche.
@@ -451,6 +456,7 @@ namespace Bascule
             if (k >= 1f)
             {
                 _mascot.Walking = false;
+                _mascot.WalkCycle = -1f;
                 _mascot.HandsOverride = false;
                 _mascot.Happy();
                 Current = State.Cooldown;
@@ -596,9 +602,12 @@ namespace Bascule
         /// <summary>Retour à l'accueil : planche vide, mascotte détendue.</summary>
         // ------------------------------------------------------------------ Arrivée au lancement
 
-        float _introT, _introStartX;
-        int _introSmoothFrames;
-        const float WalkTime = 2.4f, CrouchTime = 0.6f, LiftTime = 0.9f;
+        float _introT, _introStartX, _introPhase, _introLean;
+        int _introSmoothFrames, _introSteps, _introStage;
+        // Il arrive d'un bon pas, freine, regarde la planche, s'accroupit, la saisit, la soulève (lourde au départ) et se cale.
+        const float WalkTime = 1.9f, NoticeTime = 0.3f, CrouchTime = 0.42f, GripTime = 0.14f, LiftTime = 0.8f, SettleTime = 0.3f;
+        /// <summary>Demi-pas de la marche (unités) : MascotView déplace les pieds de cette distance de part et d'autre.</summary>
+        const float Stride = 0.3f;
 
         public bool InIntro => Current == State.Intro;
 
@@ -610,12 +619,14 @@ namespace Bascule
         {
             GoIdle();
             Current = State.Intro;
-            _introT = 0f;
-            _introSmoothFrames = 0;
+            _introT = _introPhase = _introLean = 0f;
+            _introSmoothFrames = _introSteps = _introStage = 0;
             _introStartX = -WorldLayout.HalfWidth(_cam) - 1.8f;
             var ground = WorldLayout.GroundY(_cam);
             _mascot.transform.position = new Vector3(_introStartX, ground, 0);
             _mascot.Walking = true;
+            _mascot.WalkCycle = 0f;
+            _mascot.WalkDir = 1;
             _mascot.HandsOverride = true;
             _mascot.CushionVisible = false;
             PlaceIntroPlank(0f);
@@ -633,14 +644,29 @@ namespace Bascule
 
         Vector2 GroundPlankCenter() => new Vector2(0, WorldLayout.GroundY(_cam) + _t.plank.thickness * 0.5f + 0.05f);
 
-        void PlaceIntroPlank(float lift)
+        /// <param name="lift">0 : au sol ; 1 : à sa place sur le coussin (un peu plus de 1 : elle dépasse avant de se poser).</param>
+        /// <param name="roll">Roulis de la planche, en degrés.</param>
+        void PlaceIntroPlank(float lift, float roll = 0f)
         {
             var normal = PlankCenter(out _);
-            var c = Vector2.Lerp(GroundPlankCenter(), normal, lift);
+            var c = Vector2.LerpUnclamped(GroundPlankCenter(), normal, lift);
             _plankBody.position = c;
-            _plankBody.rotation = 0;
-            _plankBody.transform.SetPositionAndRotation(c, Quaternion.identity);
+            _plankBody.rotation = roll;
+            _plankBody.transform.SetPositionAndRotation(c, Quaternion.Euler(0, 0, roll));
         }
+
+        /// <summary>Les mains tiennent les deux bouts de la planche, là où elle est et comme elle penche.</summary>
+        void IntroHandsOnPlank(float roll)
+        {
+            float rad = roll * Mathf.Deg2Rad;
+            var along = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));
+            var down = new Vector2(along.y, -along.x) * (_t.plank.thickness * 0.5f + 0.04f);
+            Vector2 c = _plankBody.position;
+            _mascot.HandLeftWorld = c - along * MascotRig.HandReach + down;
+            _mascot.HandRightWorld = c + along * MascotRig.HandReach + down;
+        }
+
+        static float Smooth(float k) { k = Mathf.Clamp01(k); return k * k * (3f - 2f * k); }
 
         void UpdateIntro(float dt)
         {
@@ -653,50 +679,136 @@ namespace Bascule
                 PlaceIntroPlank(0f);
                 return;
             }
-            _introT += Mathf.Min(dt, 1f / 30f);
+            dt = Mathf.Min(dt, 1f / 30f);
+            _introT += dt;
             float ground = WorldLayout.GroundY(_cam);
             var m = _mascot.transform;
+            bool calm = _fx.ReducedMotion;
+            var gc = GroundPlankCenter();
             float reach = MascotRig.HandReach, below = _t.plank.thickness * 0.5f + 0.04f;
-            if (_introT < WalkTime)
+            // Bras le long du corps (et balancés en marchant : le bras d'un côté avance quand la jambe de l'autre avance).
+            Vector2 Rest(int side, float swing) => m.TransformPoint(new Vector3(side * (1.08f + 0.05f * swing), 1.5f + 0.2f * swing, 0));
+
+            float t = _introT;
+            if (t < WalkTime)
             {
-                float k = _introT / WalkTime;
-                k = 1f - (1f - k) * (1f - k);
-                m.position = new Vector3(Mathf.Lerp(_introStartX, 0f, k), ground, 0);
-                _mascot.HandLeftWorld = m.TransformPoint(new Vector3(-1.25f, 1.35f, 0));
-                _mascot.HandRightWorld = m.TransformPoint(new Vector3(1.25f, 1.35f, 0));
+                // Un bon pas, qui ralentit à l'approche de la planche. Les pieds suivent la distance parcourue.
+                float k = t / WalkTime, e = 1f - Mathf.Pow(1f - k, 1.35f);
+                float x = Mathf.Lerp(_introStartX, 0f, e), dx = x - m.position.x;
+                m.position = new Vector3(x, ground, 0);
+                // (Cadence plafonnée : au plus quatre pas et demi par seconde, même lancé.)
+                _introPhase += Mathf.Min(Mathf.Abs(dx) / Stride, 14f * dt);
+                _mascot.WalkCycle = _introPhase;
+                // Il se penche dans le sens de la marche, d'autant plus qu'il va vite.
+                float speed = dt > 0f ? Mathf.Abs(dx) / dt : 0f;
+                _introLean = Mathf.Lerp(_introLean, calm ? 0f : -Mathf.Clamp(speed, 0f, 5f) * 1.3f, 1f - Mathf.Exp(-10f * dt));
+                _mascot.Lean = _introLean;
+                float swing = Mathf.Sin(_introPhase);
+                _mascot.HandLeftWorld = Rest(-1, swing);
+                _mascot.HandRightWorld = Rest(1, -swing);
+                // Chaque pied qui se pose soulève un peu de poussière.
+                int steps = Mathf.FloorToInt(_introPhase / Mathf.PI);
+                if (steps != _introSteps)
+                {
+                    _introSteps = steps;
+                    if (!calm && x > -WorldLayout.HalfWidth(_cam)) _fx.Dust(new Vector2(x - 0.35f, ground + 0.05f), 0.28f);
+                    _audio.Play(Sfx.Thud, 2, 0.07f);
+                }
                 PlaceIntroPlank(0f);
                 return;
             }
             m.position = new Vector3(0, ground, 0);
             _mascot.Walking = false;
-            var gc = GroundPlankCenter();
-            if (_introT < WalkTime + CrouchTime)
+            t -= WalkTime;
+            if (t < NoticeTime)
             {
-                // Elle s'accroupit et pose les mains sur la planche.
-                float k = (_introT - WalkTime) / CrouchTime;
-                _mascot.ExtraSquash = Mathf.Lerp(0f, 0.38f, k);
-                var restL = m.TransformPoint(new Vector3(-1.25f, 1.35f, 0));
-                var restR = m.TransformPoint(new Vector3(1.25f, 1.35f, 0));
-                _mascot.HandLeftWorld = Vector2.Lerp(restL, gc + new Vector2(-reach, below), k);
-                _mascot.HandRightWorld = Vector2.Lerp(restR, gc + new Vector2(reach, below), k);
+                // Il freine : le corps part en arrière puis revient, il baisse la tête vers la planche.
+                if (_introStage < 1) { _introStage = 1; if (!calm) _fx.Dust(new Vector2(0.5f, ground + 0.05f), 0.55f); }
+                float k = t / NoticeTime;
+                _mascot.Lean = calm ? 0f : Mathf.Lerp(_introLean, 0f, Smooth(k * 2f)) + 4f * Mathf.Sin(k * Mathf.PI) * (1f - k);
+                _mascot.HeadNod = 0.1f * Smooth(k);
+                _mascot.HandLeftWorld = Rest(-1, 0f);
+                _mascot.HandRightWorld = Rest(1, 0f);
                 PlaceIntroPlank(0f);
                 return;
             }
-            float t = Mathf.Clamp01((_introT - WalkTime - CrouchTime) / LiftTime);
-            float e = t * t * (3f - 2f * t);
-            _mascot.ExtraSquash = Mathf.Lerp(0.38f, 0f, e);
-            PlaceIntroPlank(e);
-            var c = _plankBody.position;
-            _mascot.HandLeftWorld = c + new Vector2(-reach, -below);
-            _mascot.HandRightWorld = c + new Vector2(reach, -below);
-            _mascot.CushionVisible = e > 0.9f;
-            if (t >= 1f)
+            _mascot.Lean = 0f;
+            t -= NoticeTime;
+            if (t < CrouchTime)
             {
-                _mascot.HandsOverride = false;
-                _mascot.ExtraSquash = 0f;
+                // Il s'accroupit ; les mains descendent en s'écartant, jusqu'aux deux bouts de la planche.
+                float k = Smooth(t / CrouchTime), arc = Mathf.Sin(k * Mathf.PI) * 0.3f;
+                _mascot.ExtraSquash = 0.36f * k;
+                _mascot.HeadNod = Mathf.Lerp(0.1f, 0.16f, k);
+                _mascot.HandLeftWorld = Vector2.Lerp(Rest(-1, 0f), gc + new Vector2(-reach, -below), k) + new Vector2(-arc, 0f);
+                _mascot.HandRightWorld = Vector2.Lerp(Rest(1, 0f), gc + new Vector2(reach, -below), k) + new Vector2(arc, 0f);
+                PlaceIntroPlank(0f);
+                return;
+            }
+            t -= CrouchTime;
+            if (t < GripTime)
+            {
+                // Il l'empoigne : il s'enfonce d'un cran, la planche tressaute.
+                if (_introStage < 2)
+                {
+                    _introStage = 2;
+                    _audio.Play(Sfx.Thud, 4, 0.3f);
+                    if (!calm) { _fx.Dust(gc + new Vector2(-reach, -0.1f), 0.35f); _fx.Dust(gc + new Vector2(reach, -0.1f), 0.35f); }
+                }
+                float k = t / GripTime;
+                _mascot.ExtraSquash = 0.36f + 0.04f * Mathf.Sin(k * Mathf.PI);
+                PlaceIntroPlank(0f, calm ? 0f : 2.5f * Mathf.Sin(k * Mathf.PI * 2f));
+                IntroHandsOnPlank(0f);
+                return;
+            }
+            t -= GripTime;
+            if (t < LiftTime)
+            {
+                // Il la soulève : lourde au départ, puis d'un coup, un peu trop haut ; elle tangue le temps qu'il la tienne droite.
+                if (_introStage < 3) { _introStage = 3; _mascot.FaceOverride = Expression.Effort; _audio.Play(Sfx.Lift, 1, 0.5f); }
+                float k = t / LiftTime, e;
+                if (k < 0.35f) { float h = k / 0.35f; e = 0.16f * h * h; }
+                else
+                {
+                    // Sortie avec dépassement (« ease out back »), de 0,16 à 1.
+                    float h = (k - 0.35f) / 0.65f - 1f;
+                    e = 0.16f + 0.84f * (1f + 2.2f * h * h * h + 1.2f * h * h);
+                }
+                if (calm) e = Smooth(k);
+                if (k > 0.6f) _mascot.FaceOverride = null;
+                _mascot.ExtraSquash = 0.36f * (1f - e);
+                _mascot.HeadNod = 0.16f * (1f - Mathf.Clamp01(e * 1.5f));
+                float roll = calm ? 0f : 5f * Mathf.Sin(k * Mathf.PI * 3f) * (1f - k);
+                PlaceIntroPlank(e, roll);
+                IntroHandsOnPlank(roll);
+                _mascot.CushionVisible = e > 0.9f;
+                return;
+            }
+            t -= LiftTime;
+            if (_introStage < 4)
+            {
+                // Calée sur le coussin : le petit bruit, la poussière sous les pieds, et il est content.
+                _introStage = 4;
+                _mascot.FaceOverride = null;
+                _mascot.HeadNod = 0f;
                 _mascot.CushionVisible = true;
                 _mascot.Happy();
                 _audio.Play(Sfx.Thud, 8, 0.6f);
+                if (!calm)
+                {
+                    _fx.Dust(new Vector2(-0.6f, ground + 0.05f), 0.4f);
+                    _fx.Dust(new Vector2(0.6f, ground + 0.05f), 0.4f);
+                    _fx.Burst(_plankBody.position + new Vector2(0, 0.3f), new Color(1f, 0.86f, 0.3f, 1f), 6, 1.4f);
+                    _mascot.Absorb(4); // les genoux encaissent le poids de la planche
+                }
+            }
+            _mascot.ExtraSquash = 0f;
+            PlaceIntroPlank(1f);
+            IntroHandsOnPlank(0f);
+            if (t >= SettleTime)
+            {
+                _mascot.HandsOverride = false;
+                _mascot.WalkCycle = -1f;
                 Current = State.Idle;
             }
         }
@@ -1302,7 +1414,7 @@ namespace Bascule
             _lossSnapshot = Capture();
             Current = State.Losing;
             _loseReal = 0f;
-            _loseTimer = 2.6f; // le temps de voir la mascotte tomber, rebondir et voir trente-six chandelles
+            _loseTimer = 2.6f; // le temps de voir la mascotte tituber, tomber assise et voir trente-six chandelles
             if (_held != null) { Destroy(_held.gameObject); _held = null; }
             _dragging = false;
             _mascot.LetGo(Mathf.Abs(_plank.Angle) > 1f ? Mathf.Sign(_plank.Angle) : 1f);
@@ -1311,12 +1423,12 @@ namespace Bascule
             _plankBody.bodyType = RigidbodyType2D.Dynamic;
             _plankBody.gravityScale = 1.2f;
             _plankBody.mass = 4f;
-            _plankBody.angularVelocity = -Mathf.Sign(_plank.Angle) * 300f;
+            _plankBody.angularVelocity = -Mathf.Sign(_plank.Angle) * 170f; // elle vrille, sans partir dans tous les sens
             if (!_fx.ReducedMotion)
             {
                 // La planche saute en vrillant et les poids giclent comme du pop-corn : la défaite fait rire.
                 // (La partie est déjà finie : plus aucun poids ne compte.)
-                _plankBody.SetVelocity(new Vector2(Mathf.Sign(_plank.Angle) * 3f, 7f)); // elle glisse du côté qui a cédé, en vrillant
+                _plankBody.SetVelocity(new Vector2(Mathf.Sign(_plank.Angle) * 2.4f, 6.2f)); // elle glisse du côté qui a cédé, en vrillant
                 foreach (var w in _weights)
                 {
                     if (w == null || w.Merging) continue;
@@ -1370,7 +1482,7 @@ namespace Bascule
         public bool FinishDuelRun()
         {
             if (!IsRunning && Current != State.Arrival) return false;
-            if (Current == State.Arrival) { _mascot.Walking = false; _mascot.HandsOverride = false; }
+            if (Current == State.Arrival) { _mascot.Walking = false; _mascot.WalkCycle = -1f; _mascot.HandsOverride = false; }
             if (_held != null) { Destroy(_held.gameObject); _held = null; }
             _dragging = false;
             _guide.enabled = false;

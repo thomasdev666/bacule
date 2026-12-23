@@ -2268,7 +2268,7 @@ namespace Bascule.UI
         static string Signature(LeaderboardPage page)
         {
             var sb = new System.Text.StringBuilder();
-            foreach (var e in page.Entries) sb.Append(e.PlayerId).Append(':').Append(e.Rank).Append(':').Append(e.Score).Append(':').Append(e.Head).Append(':').Append(e.Name).Append('|');
+            foreach (var e in page.Entries) sb.Append(e.PlayerId).Append(':').Append(e.Rank).Append(':').Append(e.Score).Append(':').Append(e.Head).Append(':').Append(e.Avatar).Append(':').Append(e.Name).Append('|');
             if (page.Me != null) sb.Append("me:").Append(page.Me.Rank).Append(':').Append(page.Me.Score);
             return sb.ToString();
         }
@@ -2366,6 +2366,7 @@ namespace Bascule.UI
         /// </summary>
         async void Prefetch()
         {
+            App.PrefetchLeague(); // l'onglet Ligue s'ouvrira sans attente
             if (_prefetching) return;
             _prefetching = true;
             try

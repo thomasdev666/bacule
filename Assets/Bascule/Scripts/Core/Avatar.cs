@@ -1078,17 +1078,19 @@ namespace Bascule.Core
         }
 
         /// <summary>Numéro de la remise à zéro de début de saison (à augmenter pour en refaire une).</summary>
-        public const int ResetVersion = 1;
+        public const int ResetVersion = 2;
 
         /// <summary>Vrai tant que cette sauvegarde n'a pas commencé la saison, ou pas encore été remise à zéro.</summary>
         public static bool NeedsStart(Profile p) => p.avatarSeason < Current || p.seasonReset < ResetVersion;
 
         /// <summary>
         /// Début de la saison 1 pour cette sauvegarde (une seule fois) : tout le monde repart de zéro. Pièces, niveau,
-        /// objets de Mon Basile, planches achetées, protège-séries, tickets et parcours de saison sont remis à zéro ; les
+        /// objets de Mon Basile, TOUTES les planches (achetées ou gagnées), protège-séries, tickets, parcours de saison,
+        /// quête du débutant, vidéos comptées pour la planche offerte, coffres et cadeau du jour sont remis à zéro ; les
         /// têtes ne comptent plus. On garde le record et le classement, les achats (sans publicité, Basile doré,
-        /// Légendes, passe Premium), ce qui se gagne par un exploit (record, duels gagnés) et les deux planches gagnées
-        /// sans pièces (quête du débutant, vidéos). Les pièces achetées avec de l'argent et pas encore dépensées restent.
+        /// Légendes, passe Premium) et ce qui se gagne par un exploit (record, duels gagnés). La quête du débutant et les
+        /// vidéos repartent : leurs planches se regagnent comme pour un nouveau joueur. Les pièces achetées avec de
+        /// l'argent et pas encore dépensées restent.
         /// Renvoie les pièces gardées (0 presque toujours).
         /// </summary>
         public static int Start(Profile p)
@@ -1111,9 +1113,15 @@ namespace Bascule.Core
             p.streakShields = 0;
             p.surpriseTickets = 0;
             p.coinBoostGames = 0;
-            if (p.ownedPlanks != null)
-                p.ownedPlanks.RemoveAll(id => id != 0 && id != BeginnerQuest.BambooPlank && id != AdRewards.ExclusivePlank.Id);
-            if (!Cosmetics.OwnsPlank(p, p.selectedPlank)) p.selectedPlank = 0;
+            // Toutes les planches repartent, même celles gagnées sans pièces : leur parcours recommence avec elles.
+            p.ownedPlanks = new List<int> { 0 };
+            p.selectedPlank = 0;
+            p.quest = new QuestState { baseGames = p.gamesPlayed };
+            if (p.adRewards != null) { p.adRewards.headViews = 0; p.adRewards.plankViews = 0; }
+            p.chestGames = 0;
+            p.chestsOpened = 0;
+            p.surprisesOpened = 0;
+            p.gift = new GiftState();
             p.seasonWelcomeCoins = kept;
             AvatarCatalog.CheckEarned(p);
             // Basile doré : il garde son look doré dès le départ.

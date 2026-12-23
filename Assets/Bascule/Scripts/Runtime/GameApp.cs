@@ -1363,6 +1363,8 @@ namespace Bascule
         }
 
         public void CloseLeague() => _league.Hide();
+        /// <summary>Charge la ligue à l'avance (voir <see cref="LeagueScreen.Prefetch"/>).</summary>
+        public void PrefetchLeague() => _league.Prefetch();
 
         /// <summary>Ma place dans la ligue de la semaine vient d'être lue (envoi des points, ou classement ouvert).</summary>
         public void SetLeagueRank(int rank)

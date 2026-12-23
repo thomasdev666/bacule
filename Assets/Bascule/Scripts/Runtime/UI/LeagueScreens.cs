@@ -173,14 +173,70 @@ namespace Bascule.UI
             _pending.Clear();
             int request = ++_request;
             var service = App.Leaderboard.Service;
-            if (!service.IsOnline) { _status.text = Loc.Get("lb_offline"); return; }
-            _status.text = Loc.Get("lb_loading");
+            string week = League.WeekKey(DateTime.UtcNow);
+            // Déjà chargé cette semaine : on le montre tout de suite, et on le met à jour derrière (plus d'écran vide
+            // « Chargement… » à chaque ouverture).
+            bool shown = _lastPage != null && _lastWeek == week;
+            if (shown) Render(_lastPage, Opening);
+            if (!service.IsOnline) { if (!shown) _status.text = Loc.Get("lb_offline"); return; }
+            if (!shown) _status.text = Loc.Get("lb_loading");
             await App.Leaderboard.FlushAsync(App.TodayKey);
             if (request != _request || !Visible) return;
             var page = await service.GetTopAsync(League.Board, 100);
             if (request != _request || !Visible) return;
-            if (!page.Online) { _status.text = Loc.Get("league_soon"); return; }
+            if (page == null || !page.Online) { if (!shown) _status.text = Loc.Get("league_soon"); return; }
+            string sig = Signature(page);
+            bool same = shown && sig == _lastSig;
+            Store(page, week, sig);
+            if (same) return;
+            Ui.Clear(_list);
+            _pending.Clear();
+            Render(page, !shown);
+        }
 
+        // Dernier classement de la ligue reçu (gardé en mémoire pour la semaine en cours).
+        LeaderboardPage _lastPage;
+        string _lastWeek, _lastSig;
+        float _fetchedAt = -999f;
+        bool _fetching;
+
+        void Store(LeaderboardPage page, string week, string sig)
+        {
+            _lastPage = page; _lastWeek = week; _lastSig = sig;
+            _fetchedAt = Time.unscaledTime;
+        }
+
+        string Signature(LeaderboardPage page)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (var e in page.Entries) sb.Append(e.PlayerId).Append(':').Append(e.Rank).Append(':').Append(e.Score).Append(':').Append(e.Avatar).Append(';');
+            if (page.Me != null) sb.Append("me:").Append(page.Me.Rank).Append(':').Append(page.Me.Score);
+            // Mon Basile a changé : ma ligne est à refaire.
+            return sb.Append('|').Append(AvatarCatalog.MyHead(App.Profile).Id).ToString();
+        }
+
+        /// <summary>
+        /// Charge le classement de la ligue à l'avance (ouverture du classement ou de l'écran Duel) : quand le joueur
+        /// touche « Ligue », la liste est déjà là. Au plus une fois par minute.
+        /// </summary>
+        public async void Prefetch()
+        {
+            var service = App.Leaderboard.Service;
+            if (_fetching || Visible || !service.IsOnline || Time.unscaledTime - _fetchedAt < 60f) return;
+            _fetching = true;
+            try
+            {
+                var page = await service.GetTopAsync(League.Board, 100);
+                if (page != null && page.Online) Store(page, League.WeekKey(DateTime.UtcNow), Signature(page));
+            }
+            catch (Exception) { /* pas de réseau : l'écran chargera à l'ouverture */ }
+            finally { _fetching = false; }
+        }
+
+        void Render(LeaderboardPage page, bool cascade)
+        {
+            var t = App.Tuning.league;
+            var s = App.Profile.league;
             var shown = new List<LeaderboardEntry>();
             foreach (var e in page.Entries)
             {
@@ -210,8 +266,8 @@ namespace Bascule.UI
                 foreach (var e in rows) Row(d, e);
                 if (last > 0 && rows.Count < last - first + 1 && shown.Count > 0) FreePlace(d, first + rows.Count);
             }
-            // Le classement de la semaine arrive ligne après ligne.
-            Juice.Cascade(_list, 0, 0.035f, 12);
+            // Le classement de la semaine arrive ligne après ligne (à la première vue seulement).
+            if (cascade) Juice.Cascade(_list, 0, 0.035f, 12);
         }
 
         void Section(Division d, int first, int last)
