@@ -20,6 +20,7 @@ namespace Bascule
     /// Actions : <c>wait s</c>, <c>shot nom</c>, <c>burst nom n intervalle</c>, <c>call Méthode [argument]</c> (méthode
     /// publique de GameApp), <c>tap NomOuTexte [n°]</c> (bouton visible), <c>tapat x y</c> (fractions de l'écran, vrai toucher
     /// de l'interface), <c>drop x</c> (lâche un poids à cette fraction de largeur), <c>drops n</c>, <c>mark titre</c>,
+    /// <c>doigt pose x y</c> / <c>doigt va x y durée</c> / <c>doigt leve</c> (un doigt simulé, pour les gestes),
     /// <c>scroll Chemin v</c> (place une liste : 1 = haut, 0 = bas), <c>tree</c> (liste des boutons visibles), <c>clip Chemin</c> (dessins qui échappent au masque d'une liste), <c>fps s</c>, <c>bot s</c> (joue une partie en équilibrant), <c>fpsscroll Chemin s</c> (fait défiler une liste en mesurant), <c>mem</c> (mémoire), <c>tapall ouverture</c> (touche chaque bouton de l'écran, un par un), <c>back</c> (touche retour), <c>texts</c> (textes qui dépassent, clés brutes), <c>chests n</c> / <c>surprises n</c> (tirages), <c>timescale v</c>, <c>eval Chemin</c> (lit une valeur depuis
     /// GameApp, ex. « Profile.coins »), <c>set Chemin valeur</c> (la change), <c>invoke Chemin.Méthode</c> (méthode sans
     /// argument, même privée, ex. « Session.BeginLose »), <c>film nom intervalle</c> / <c>film stop</c> (captures en continu).
@@ -163,6 +164,7 @@ namespace Bascule
                 case "eval": Note(arg + " = " + Eval(arg)); return null;
                 case "set": Note("réglé " + a[0] + " = " + Set(a[0], a[1])); return null;
                 case "tap": return Tap(arg);
+                case "doigt": return Finger(a[0], a.Length > 2 ? float.Parse(a[1], inv) : 0f, a.Length > 2 ? float.Parse(a[2], inv) : 0f, a.Length > 3 ? float.Parse(a[3], inv) : 0.2f);
                 case "tapat": return TapAt(float.Parse(a[0], inv), float.Parse(a[1], inv));
                 case "drop": return Drop(float.Parse(a[0], inv));
                 case "drops": return Drops(int.Parse(a[0]));
@@ -234,6 +236,8 @@ namespace Bascule
                 var ps = m.GetParameters();
                 int needed = 0;
                 foreach (var p in ps) if (!p.IsOptional) needed++;
+                // « call Méthode » sans argument sur une méthode qui attend un texte : texte vide (ex. DebugStoreVersion).
+                if (argText == null && needed == 1 && ps[0].ParameterType == typeof(string)) argText = "";
                 int given = argText == null ? 0 : 1;
                 if (given < needed || given > ps.Length) continue;
                 var args = new object[ps.Length];
@@ -387,6 +391,72 @@ namespace Bascule
             ExecuteEvents.ExecuteHierarchy(down ?? go, data, ExecuteEvents.pointerUpHandler);
             if (target != null) ExecuteEvents.Execute(target, data, ExecuteEvents.pointerClickHandler);
             Note("toucher à " + fx + "," + fy + " → " + PathOf(go.transform) + (target != null ? " (clic : " + target.name + ")" : " (rien de cliquable)"));
+        }
+
+        // Un doigt simulé, en trois temps, pour les gestes (retour par le bord, onglets balayés) : il nourrit PointerInput
+        // (jeu et SwipeNav) et envoie aussi les événements de l'interface, clic compris si le doigt est relevé sur le
+        // bouton où il s'est posé (c'est ce que ferait Unity : on voit ainsi un « clic fantôme »).
+        GameObject _fingerDown; GameObject _fingerClick; PointerEventData _fingerData;
+
+        static GameObject TopHit(Vector2 pos, PointerEventData data)
+        {
+            var hits = new List<RaycastResult>();
+            EventSystem.current.RaycastAll(data, hits);
+            if (hits.Count == 0) return null;
+            data.pointerCurrentRaycast = hits[0];
+            return hits[0].gameObject;
+        }
+
+        IEnumerator Finger(string what, float fx, float fy, float seconds)
+        {
+            var pos = new Vector2(fx * Screen.width, fy * Screen.height);
+            if (what == "pose")
+            {
+                _fingerData = new PointerEventData(EventSystem.current) { position = pos, pressPosition = pos };
+                var go = TopHit(pos, _fingerData);
+                _fingerDown = go != null ? ExecuteEvents.ExecuteHierarchy(go, _fingerData, ExecuteEvents.pointerDownHandler) : null;
+                _fingerClick = go != null ? ExecuteEvents.GetEventHandler<IPointerClickHandler>(go) : null;
+                PointerInput.FakeActive = true; PointerInput.FakePos = pos;
+                PointerInput.FakePressed = true; PointerInput.FakeHeld = true; PointerInput.FakeReleased = false;
+                yield return null;
+                PointerInput.FakePressed = false;
+                Note("doigt posé à " + fx + "," + fy + " sur " + (go != null ? PathOf(go.transform) : "rien"));
+            }
+            else if (what == "va")
+            {
+                var from = PointerInput.FakePos;
+                for (float t = 0; t < seconds; t += Time.unscaledDeltaTime)
+                {
+                    PointerInput.FakePos = Vector2.Lerp(from, pos, t / seconds);
+                    yield return null;
+                }
+                PointerInput.FakePos = pos;
+                yield return null;
+            }
+            else
+            {
+                PointerInput.FakeHeld = false; PointerInput.FakeReleased = true;
+                var end = PointerInput.FakePos;
+                string clicked = "aucun clic";
+                if (_fingerData != null)
+                {
+                    _fingerData.position = end;
+                    var go = TopHit(end, _fingerData);
+                    if (_fingerDown != null) ExecuteEvents.Execute(_fingerDown, _fingerData, ExecuteEvents.pointerUpHandler);
+                    var click = go != null ? ExecuteEvents.GetEventHandler<IPointerClickHandler>(go) : null;
+                    if (click != null && click == _fingerClick)
+                    {
+                        ExecuteEvents.Execute(click, _fingerData, ExecuteEvents.pointerClickHandler);
+                        clicked = "CLIC sur " + click.name;
+                    }
+                }
+                yield return null;
+                PointerInput.FakeReleased = false;
+                yield return null;
+                PointerInput.FakeActive = false;
+                _fingerDown = _fingerClick = null; _fingerData = null;
+                Note("doigt levé : " + clicked);
+            }
         }
 
         IEnumerator Drop(float fx)

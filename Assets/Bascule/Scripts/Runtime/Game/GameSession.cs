@@ -672,7 +672,9 @@ namespace Bascule
         {
             // Les premières images après le lancement sont lentes (dessins, chargement) : la mascotte attend hors de
             // l'écran que le jeu tourne de façon fluide, sinon toute sa marche passerait en quelques images saccadées.
-            if (_introSmoothFrames < 12)
+            // Elle attend aussi que l'écran de chargement commence à s'effacer : sinon la moitié de la marche se
+            // jouait derrière lui et Basile apparaissait déjà au milieu de l'écran.
+            if (_introSmoothFrames < 12 || Bascule.UI.BootCurtain.Hiding)
             {
                 _introSmoothFrames = dt < 0.05f ? _introSmoothFrames + 1 : 0;
                 _mascot.transform.position = new Vector3(_introStartX, WorldLayout.GroundY(_cam), 0);
