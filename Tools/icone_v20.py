@@ -131,15 +131,26 @@ def sweater(body, pull=False):
 
     if pull: lay.alpha_composite(extra)
     d = ImageDraw.Draw(lay)
-    # Le col de chemise : ouverture en V sur le cou, deux pointes nettes, ombre portée, rabat et surpiqûre.
-    d.polygon(P([(cx - 40, 682), (cx + 40, 682), (cx + 30, 730), (cx, 770), (cx - 30, 730)]), fill=skin + (255,))             # le cou dans le V
-    d.polygon(P([(cx - 40, 682), (cx + 40, 682), (cx + 30, 712), (cx - 30, 712)]), fill=skin_lo + (255,))                     # ombre du menton
+    # Le col de chemise, rabattu comme un vrai col porté ouvert : le cou dans le V, l'intérieur du col autour du cou,
+    # puis de chaque côté un pan plié qui part de derrière le cou et dont la pointe retombe sur la poitrine.
+    d.polygon(P([(cx - 46, 680), (cx + 46, 680), (cx + 26, 748), (cx + 5, 806), (cx - 5, 806), (cx - 26, 748)]), fill=skin + (255,))   # le cou
+    d.polygon(P([(cx - 46, 680), (cx + 46, 680), (cx + 36, 716), (cx - 36, 716)]), fill=skin_lo + (255,))                             # ombre du menton
     for s in (-1, 1):
-        wing = [(cx + s * 26, 688), (cx + s * 92, 676), (cx + s * 110, 722), (cx + s * 50, 784), (cx + s * 3, 752)]
-        d.polygon(P([(x + s * 3, y + 12) for x, y in wing]), fill=(120, 140, 150, 110))                                        # ombre du col sur la chemise
-        poly(wing, WHITE, o=6)
-        d.polygon(P([(cx + s * 92, 676), (cx + s * 110, 722), (cx + s * 50, 784), (cx + s * 70, 730)]), fill=W_LO + (255,))   # rabat dans l'ombre
-        stroke([(cx + s * 34, 700), (cx + s * 86, 690), (cx + s * 98, 720), (cx + s * 50, 768), (cx + s * 14, 746)], W_LINE, 2.2)   # surpiqûre
+        # Bord de la chemise le long de l'ouverture (la patte de boutonnage qui s'écarte).
+        poly([(cx + s * 24, 744), (cx + s * 44, 742), (cx + s * 12, 812), (cx + s * 3, 808)], WHITE, o=4)
+        # Intérieur du col, dans l'ombre, contre le cou.
+        poly([(cx + s * 36, 682), (cx + s * 68, 674), (cx + s * 50, 742), (cx + s * 24, 748)], W_LO, o=4)
+    for s in (-1, 1):
+        leaf = [(cx + s * 58, 668), (cx + s * 106, 692), (cx + s * 96, 806), (cx + s * 22, 752)]
+        d.polygon(P([(x + s * 2, y + 13) for x, y in leaf]), fill=(110, 132, 146, 120))                                                 # ombre portée sur la chemise
+        poly(leaf, WHITE, o=6)
+        d.polygon(P([(cx + s * 106, 692), (cx + s * 96, 806), (cx + s * 80, 776), (cx + s * 90, 700)]), fill=W_LO + (255,))           # bord extérieur dans l'ombre
+        stroke([(cx + s * 62, 682), (cx + s * 94, 700), (cx + s * 86, 786), (cx + s * 34, 750)], W_LINE, 2.2)                           # surpiqûre
+        stroke([(cx + s * 58, 668), (cx + s * 22, 752)], (255, 255, 255), 5)                                                             # arête du pli, éclairée
+        stroke([(cx + s * 58, 668), (cx + s * 22, 752)], OUTL, 2.5)
+        bx_, by_ = cx + s * 84, 782                                                                                                      # petit bouton de la pointe
+        d.ellipse(((bx_ - 6) * K, (by_ - 6) * K, (bx_ + 6) * K, (by_ + 6) * K), fill=W_LINE + (255,))
+        d.ellipse(((bx_ - 4) * K, (by_ - 4) * K, (bx_ + 4) * K, (by_ + 4) * K), fill=(244, 246, 248, 255))
     lay = lay.resize((W, H), Image.LANCZOS)
     # Rien ne dépasse du corps : on coupe à la silhouette, puis la tête repasse devant.
     lay.putalpha(Image.composite(lay.getchannel("A"), Image.new("L", (W, H), 0), body.getchannel("A").point(lambda v: 255 if v > 200 else 0)))
