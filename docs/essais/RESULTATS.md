@@ -537,7 +537,7 @@ Captures : `t20_arrivee.jpg`, `t21_gestes.jpg`, `t22_classement.jpg`, `t23_remis
 ## Fiches 2.0 des magasins (24 décembre 2026) : brouillons, rien envoyé en examen
 
 - **Apple** : version 2.0 créée et remplie (textes, notes d'examen, en-tête, 7 captures, build 125). L'image « Résultats de recherche » est encore l'ancienne. Publication automatique après approbation.
-- **Achats Apple** : six approuvés ; `bascule.pass.s1` n'existe pas, à créer (2,99 €) et à envoyer avec la 2.0.
+- **Achats Apple** : six approuvés ; `bascule.pass.s1` créé le 24/12 (non consommable, 2,99 €, 175 pays, identifiant Apple 6851410573), pas encore envoyé : l'ajouter à la version 2.0 au moment de l'envoi. Capture pour la vérification : `docs/store/achats/verification`.
 - **Google** : fiches française et anglaise remplies (description, icône, image de présentation, 7 captures).
 - **Achats Google** : aucun produit créé dans la Play Console, donc aucun achat possible sur Android.
 - **Refus Google du 18/11** : « Utilisation abusive de l'appareil et du réseau », vulnérabilité de sécurité de l'ancienne version de Unity. Google demande de remplacer la version sur toutes les pistes : le test fermé contient encore la 1.5.
