@@ -166,5 +166,7 @@ Conseil : 5 captures, avec la plus spectaculaire en premier (une planche bien ch
 
 1. Unity : **Bascule → Android : construire le fichier Google Play (.aab)**.
 2. La première fois, il demande une **clé d'envoi** (keystore) : Edit → Project Settings → Player → Android → Publishing Settings → Keystore Manager → Create New. Enregistrer le fichier `.keystore` **hors du projet** (et en sauvegarde : clé USB, Drive privé), noter le mot de passe. Sans cette clé, plus aucune mise à jour possible. Unity oublie les mots de passe à chaque redémarrage : les retaper avant chaque construction.
+   La clé utilisée depuis le versionCode 51 est `bascule_upload.keystore` (alias `bascule`, créée le 16/11/2026, sur le Bureau de Thomas) ; `user.keystore`, à côté, n'est pas la bonne.
+   Passer d'abord Unity sur Android (File → Build Profiles) et laisser recompiler : sinon l'identifiant AdMob n'est pas ajouté et l'app se ferme au lancement.
 3. Le fichier sort dans `Builds/fr.orpheex.bascule_<versionCode>.aab` (le nom doit reprendre le nom du paquet) (IL2CPP + ARM64, API Android la plus récente installée ; versionCode augmenté tout seul).
 4. Play Console → l'app → Tests → Test interne (ou Production) → Créer une release → importer le `.aab`. Accepter la **signature d'application par Google Play** (Google garde la clé finale, la tienne sert à envoyer).

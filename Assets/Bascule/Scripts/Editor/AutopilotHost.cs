@@ -24,7 +24,7 @@ namespace Bascule.EditorTools
         static string EditorFile => Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Temp", "Autopilot", "editor.txt");
 
         /// <summary>
-        /// Commande d'éditeur déposée dans <c>Temp/Autopilot/editor.txt</c> (ligne 1 : « configure », ou « buildios » suivi
+        /// Commande d'éditeur déposée dans <c>Temp/Autopilot/editor.txt</c> (ligne 1 : « configure », « android », « ios », « cle », « essaiaab », ou « buildios » suivi
         /// du dossier de sortie sur la ligne 2). La réponse est écrite dans <c>editor_done.txt</c> : version, numéro de
         /// build, plateforme active, et pour un build son résultat avec les messages « [Bascule] » de la Console.
         /// </summary>
@@ -51,6 +51,23 @@ namespace Bascule.EditorTools
                     sb.AppendLine("build iOS : " + report.summary.result + ", " + report.summary.totalErrors + " erreur(s), " + report.summary.totalWarnings + " avertissement(s), "
                         + Mathf.RoundToInt((float)report.summary.totalTime.TotalSeconds) + " s, " + (report.summary.totalSize >> 20) + " Mo");
                 }
+                else if (cmd == "android")
+                    // À part du build : le code d'éditeur propre à Android (AndroidAdsPost, identifiant AdMob) n'existe
+                    // qu'une fois les scripts recompilés pour cette plateforme.
+                    sb.AppendLine("passage sur Android : " + EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android));
+                else if (cmd == "ios")
+                    sb.AppendLine("passage sur iOS : " + EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.iOS, BuildTarget.iOS));
+                else if (cmd == "essaiaab" && lines.Length > 1) TrialBundle(lines[1].Trim(), sb);
+                else if (cmd == "cle" && lines.Length > 2)
+                {
+                    // Choisit la clé d'envoi Google Play ; les mots de passe se tapent à la main dans Unity.
+                    PlayerSettings.Android.useCustomKeystore = true;
+                    PlayerSettings.Android.keystoreName = lines[1].Trim();
+                    PlayerSettings.Android.keyaliasName = lines[2].Trim();
+                    AssetDatabase.SaveAssets();
+                    SettingsService.OpenProjectSettings("Project/Player");
+                    sb.AppendLine("clé choisie : " + PlayerSettings.Android.keystoreName + " / " + PlayerSettings.Android.keyaliasName);
+                }
                 else sb.AppendLine("commande inconnue : " + cmd);
             }
             catch (System.Exception e) { sb.AppendLine("EXCEPTION " + e.GetType().Name + " : " + e.Message); }
@@ -58,6 +75,30 @@ namespace Bascule.EditorTools
             sb.AppendLine("version " + PlayerSettings.bundleVersion + ", build iOS " + PlayerSettings.iOS.buildNumber + ", code Android " + PlayerSettings.Android.bundleVersionCode
                 + ", plateforme active " + EditorUserBuildSettings.activeBuildTarget + ", scènes " + EditorBuildSettings.scenes.Length);
             File.WriteAllText(Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Temp", "Autopilot", "editor_done.txt"), sb.ToString());
+        }
+
+        /// <summary>
+        /// Fichier .aab d'essai, signé avec la clé de débogage : dit si le build Android passe, sans la clé d'envoi ni
+        /// changer le numéro de version. Google Play le refuse : le vrai se fait par le menu Bascule.
+        /// </summary>
+        static void TrialBundle(string path, System.Text.StringBuilder sb)
+        {
+            if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android) { sb.AppendLine("Unity n'est pas sur Android : commande « android » d'abord"); return; }
+            bool custom = PlayerSettings.Android.useCustomKeystore, bundle = EditorUserBuildSettings.buildAppBundle;
+            BasculeSetup.ConfigureMenuSilent();
+            try
+            {
+                PlayerSettings.Android.useCustomKeystore = false;
+                EditorUserBuildSettings.buildAppBundle = true;
+                EditorUserBuildSettings.development = false;
+                var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    scenes = System.Array.ConvertAll(EditorBuildSettings.scenes, x => x.path), locationPathName = path, target = BuildTarget.Android,
+                });
+                sb.AppendLine("essai aab : " + report.summary.result + ", " + report.summary.totalErrors + " erreur(s), "
+                    + Mathf.RoundToInt((float)report.summary.totalTime.TotalSeconds) + " s, " + (report.summary.totalSize >> 20) + " Mo");
+            }
+            finally { PlayerSettings.Android.useCustomKeystore = custom; EditorUserBuildSettings.buildAppBundle = bundle; }
         }
 
         static void Poll()
