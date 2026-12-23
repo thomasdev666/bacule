@@ -147,7 +147,7 @@ namespace Bascule.Core
 
         /// <param name="unit">Pixels par unité du squelette.</param>
         /// <param name="time">Instant de l'animation (secondes) : seules les emotes du passe de saison bougent dans cette image.</param>
-        public static Raster Standing(HeadDef head, EmotePose e, float unit, Expression expression, float time = 0f, float armTilt = 0f)
+        public static Raster Standing(HeadDef head, EmotePose e, float unit, Expression expression, float time = 0f, float armTilt = 0f, float headLift = 0f)
         {
             const float RestArm = 0.69f, RestLeg = 0.905f, RestAnkleX = 0.36f;
             var parts = BuildGame(head.BodyKey);
@@ -213,8 +213,9 @@ namespace Bascule.Core
                 }
                 switch (e)
                 {
-                    // armTilt (icône de l'appli seulement, 0 dans le jeu) : une main plus haute que l'autre, pour tenir une planche qui penche.
-                    case EmotePose.Victory: x = sX[i] + side * 0.62f; y = sY[i] + 1.36f + side * armTilt - Math.Abs(armTilt) * 0.3f; break;
+                    // armTilt et headLift (icône de l'appli seulement, 0 dans le jeu) : une main plus haute que l'autre, pour tenir une
+                    // planche qui penche ; la tête remontée, pour dégager le cou.
+                    case EmotePose.Victory: x = sX[i] + side * 0.62f; y = sY[i] + 1.36f + side * armTilt - Math.Abs(armTilt) * 0.3f + headLift; break;
                     case EmotePose.Relaxed: if (side < 0) { x = -0.6f; y = 1.98f + lift; } else { x = sX[i] + 0.3f; y = sY[i] - 1.44f; } break;
                     case EmotePose.Wave: if (side > 0) { x = sX[i] + 0.98f; y = sY[i] + 0.98f; } else { x = sX[i] - 0.2f; y = sY[i] - 1.5f; } break;
                     case EmotePose.Strong: x = sX[i] + side * 0.74f; y = sY[i] + 0.74f; break;
@@ -253,7 +254,7 @@ namespace Bascule.Core
             const int headPx = 384;
             var headImg = HeadArtist.Portrait(head, headPx, expression);
             float tilt = e == EmotePose.Relaxed ? -4f : body.Tilt;
-            img.CompositeTransformed(headImg, headPx * 0.5f, headPx * 0.5f, (StandingWidth * 0.5f + body.HeadX) * unit, (MascotRig.HeadY + body.HeadY + lift + shrug * 0.5f + StandingGround) * unit, tilt,
+            img.CompositeTransformed(headImg, headPx * 0.5f, headPx * 0.5f, (StandingWidth * 0.5f + body.HeadX) * unit, (MascotRig.HeadY + body.HeadY + headLift + lift + shrug * 0.5f + StandingGround) * unit, tilt,
                 unit * MascotRig.HeadSize / headPx);
             Arms("forearm", LineSuffix);
             Arms("upperArm", ""); Arms("forearm", "");

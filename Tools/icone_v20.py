@@ -74,6 +74,8 @@ def save(img, name):
 
 
 OUTL = (58, 40, 52)
+LIFT = 28                 # la tête et les mains sont exportées 0,14 unité plus haut (headLift), soit 28 pixels
+PLANK_Y = 385 - LIFT      # hauteur de la planche dans l'export
 NAVY, NAVY_HI, NAVY_LO = (36, 58, 104), (64, 92, 150), (24, 40, 78)
 
 def sweater(body, pull=False):
@@ -131,43 +133,68 @@ def sweater(body, pull=False):
 
     if pull: lay.alpha_composite(extra)
     d = ImageDraw.Draw(lay)
-    # Le col de chemise, rabattu comme un vrai col porté ouvert : le cou dans le V, l'intérieur du col autour du cou,
-    # puis de chaque côté un pan plié qui part de derrière le cou et dont la pointe retombe sur la poitrine.
-    d.polygon(P([(cx - 46, 680), (cx + 46, 680), (cx + 26, 748), (cx + 5, 806), (cx - 5, 806), (cx - 26, 748)]), fill=skin + (255,))   # le cou
-    d.polygon(P([(cx - 46, 680), (cx + 46, 680), (cx + 36, 716), (cx - 36, 716)]), fill=skin_lo + (255,))                             # ombre du menton
+    # Une vraie chemise, col ouvert. La tête est exportée remontée (headLift) : le bas du menton est vers y = 660.
+    # Du fond vers l'avant : le cou, l'intérieur du col derrière le cou, la patte qui s'écarte, puis les deux pans
+    # rabattus, fins, dont la pointe retombe sur la poitrine. Traits fins : c'est petit sur une icône.
+    FINE = (86, 70, 84)
+    def thin(pts, fill, o=3.2):
+        d.line(P(pts + [pts[0]]), fill=FINE + (255,), width=int(o * 2 * K), joint="curve")
+        for x, y in pts: d.ellipse(((x - o) * K, (y - o) * K, (x + o) * K, (y + o) * K), fill=FINE + (255,))
+        d.polygon(P(pts), fill=fill + (255,))
+    shirt = body.getpixel((500, 880))[:3]
+    # Le haut de la chemise sous le menton (cache le petit col du dessin de base).
+    from PIL import ImageFilter
+    pm = Image.new("L", lay.size, 0)
+    ImageDraw.Draw(pm).polygon(P([(cx - 86, 660), (cx + 86, 660), (cx + 80, 750), (cx - 80, 750)]), fill=255)
+    lay.paste(shirt + (255,), (0, 0), pm.filter(ImageFilter.GaussianBlur(5 * K)))     # bords fondus : pas de rectangle visible
+    d = ImageDraw.Draw(lay)
+    # Le cou : colonne de peau, ombre du menton en dégradé, creux entre les clavicules.
+    d.polygon(P([(cx - 40, 640), (cx + 40, 640), (cx + 36, 716), (cx + 22, 742), (cx, 772), (cx - 22, 742), (cx - 36, 716)]), fill=skin + (255,))
+    for i in range(10):
+        t = i / 9.0; c = tuple(int(skin_lo[j] + (skin[j] - skin_lo[j]) * t) for j in range(3))
+        d.polygon(P([(cx - 40, 650 + i * 5), (cx + 40, 650 + i * 5), (cx + 39, 656 + i * 5), (cx - 39, 656 + i * 5)]), fill=c + (255,))
     for s in (-1, 1):
-        # Bord de la chemise le long de l'ouverture (la patte de boutonnage qui s'écarte).
-        poly([(cx + s * 24, 744), (cx + s * 44, 742), (cx + s * 12, 812), (cx + s * 3, 808)], WHITE, o=4)
-        # Intérieur du col, dans l'ombre, contre le cou.
-        poly([(cx + s * 36, 682), (cx + s * 68, 674), (cx + s * 50, 742), (cx + s * 24, 748)], W_LO, o=4)
+        # Intérieur du col, dans l'ombre, qui monte derrière le cou.
+        thin([(cx + s * 34, 674), (cx + s * 52, 668), (cx + s * 44, 722), (cx + s * 24, 736)], W_LO)
+        # La patte de boutonnage qui s'ouvre, avec sa surpiqûre.
+        thin([(cx + s * 22, 738), (cx + s * 36, 734), (cx + s * 12, 778), (cx + s * 2, 774)], WHITE)
+        stroke([(cx + s * 29, 742), (cx + s * 10, 772)], W_LINE, 1.4)
     for s in (-1, 1):
-        leaf = [(cx + s * 58, 668), (cx + s * 106, 692), (cx + s * 96, 806), (cx + s * 22, 752)]
-        d.polygon(P([(x + s * 2, y + 13) for x, y in leaf]), fill=(110, 132, 146, 120))                                                 # ombre portée sur la chemise
-        poly(leaf, WHITE, o=6)
-        d.polygon(P([(cx + s * 106, 692), (cx + s * 96, 806), (cx + s * 80, 776), (cx + s * 90, 700)]), fill=W_LO + (255,))           # bord extérieur dans l'ombre
-        stroke([(cx + s * 62, 682), (cx + s * 94, 700), (cx + s * 86, 786), (cx + s * 34, 750)], W_LINE, 2.2)                           # surpiqûre
-        stroke([(cx + s * 58, 668), (cx + s * 22, 752)], (255, 255, 255), 5)                                                             # arête du pli, éclairée
-        stroke([(cx + s * 58, 668), (cx + s * 22, 752)], OUTL, 2.5)
-        bx_, by_ = cx + s * 84, 782                                                                                                      # petit bouton de la pointe
-        d.ellipse(((bx_ - 6) * K, (by_ - 6) * K, (bx_ + 6) * K, (by_ + 6) * K), fill=W_LINE + (255,))
-        d.ellipse(((bx_ - 4) * K, (by_ - 4) * K, (bx_ + 4) * K, (by_ + 4) * K), fill=(244, 246, 248, 255))
+        leaf = [(cx + s * 50, 664), (cx + s * 82, 684), (cx + s * 70, 764), (cx + s * 20, 736)]
+        d.polygon(P([(x + s * 1.5, y + 9) for x, y in leaf]), fill=(104, 128, 142, 105))                       # ombre portée
+        thin(leaf, WHITE, o=3.6)
+        d.polygon(P([(cx + s * 82, 684), (cx + s * 70, 764), (cx + s * 62, 744), (cx + s * 72, 690)]), fill=W_LO + (255,))   # revers dans l'ombre
+        stroke([(cx + s * 53, 675), (cx + s * 74, 690), (cx + s * 66, 752), (cx + s * 29, 733)], W_LINE, 1.5)  # surpiqûre
+        stroke([(cx + s * 49, 667), (cx + s * 21, 734)], (255, 255, 255), 3.2)                                 # roulé du pli, éclairé
+        stroke([(cx + s * 46, 668), (cx + s * 19, 733)], W_LINE, 1.2)
+        bx_, by_ = cx + s * 66, 750                                                                            # bouton de pointe, cousu
+        d.ellipse(((bx_ - 4.4) * K, (by_ - 4.4) * K, (bx_ + 4.4) * K, (by_ + 4.4) * K), fill=W_LINE + (255,))
+        d.ellipse(((bx_ - 3) * K, (by_ - 3) * K, (bx_ + 3) * K, (by_ + 3) * K), fill=(246, 248, 250, 255))
+        for dx in (-1, 1): d.ellipse(((bx_ + dx - 0.6) * K, (by_ - 0.6) * K, (bx_ + dx + 0.6) * K, (by_ + 0.6) * K), fill=W_LINE + (255,))
+        # Couture d'épaule, du col vers la manche.
+        stroke([(cx + s * 86, 700), (cx + s * 150, 716)], W_LINE, 1.5)
+    # Poignets : un revers boutonné au bout de chaque manche (la main gauche est la plus haute).
+    for sx, sy, s in ((328, 474, -1), (792, 506, 1)):
+        stroke([(sx - 50, sy), (sx + 50, sy)], W_LINE, 2.4)
+        d.ellipse(((sx - s * 30 - 4) * K, (sy - 16 - 4) * K, (sx - s * 30 + 4) * K, (sy - 16 + 4) * K), fill=W_LINE + (255,))
+        d.ellipse(((sx - s * 30 - 2.6) * K, (sy - 16 - 2.6) * K, (sx - s * 30 + 2.6) * K, (sy - 16 + 2.6) * K), fill=(246, 248, 250, 255))
     lay = lay.resize((W, H), Image.LANCZOS)
     # Rien ne dépasse du corps : on coupe à la silhouette, puis la tête repasse devant.
     lay.putalpha(Image.composite(lay.getchannel("A"), Image.new("L", (W, H), 0), body.getchannel("A").point(lambda v: 255 if v > 200 else 0)))
     out = body.copy(); out.alpha_composite(lay)
-    m = Image.new("L", (W, H), 0); ImageDraw.Draw(m).ellipse((560 - 176, 515 - 178, 560 + 176, 515 + 178), fill=255)
+    m = Image.new("L", (W, H), 0); ImageDraw.Draw(m).ellipse((560 - 178, 487 - 174, 560 + 178, 487 + 174), fill=255)
     out.paste(body, (0, 0), Image.composite(body.getchannel("A"), Image.new("L", (W, H), 0), m))
     return out
 
 def icon(body, tilt=-3.8, spec=None):
     im = radial((158, 244, 236), (18, 124, 186), cy=0.6); rays(im, (255, 255, 255), 0.30, cy=0.6)
     bx, by, bw = 512, 800, 1390
-    py = by + (385 - 690) * bw / body.width
+    py = by + (PLANK_Y - 690) * bw / body.width
     hw, th = 405 * bw / 1500, 40 * bw / 1500
     # La planche est posée sur la tête : les cheveux ne dépassent pas au-dessus d'elle.
     body = body.copy(); k0 = bw / body.width; sl = -math.tan(math.radians(tilt))
     cut = Image.new("L", body.size, 255)
-    ImageDraw.Draw(cut).polygon([(380, 0), (740, 0), (740, 385 - 16 + 180 * sl), (380, 385 - 16 - 180 * sl)], fill=0)
+    ImageDraw.Draw(cut).polygon([(380, 0), (740, 0), (740, PLANK_Y - 16 + 180 * sl), (380, PLANK_Y - 16 - 180 * sl)], fill=0)
     body.putalpha(Image.composite(body.getchannel("A"), Image.new("L", body.size, 0), cut))
     put(im, body, bx, by, bw)
     plank(im, 512, py, hw, th, tilt)
@@ -175,7 +202,7 @@ def icon(body, tilt=-3.8, spec=None):
     k = bw / body.width; lay = Image.new("RGBA", (N, N))
     bb = body.resize((int(body.width * k), int(body.height * k)), Image.LANCZOS); lay.alpha_composite(bb, (int(bx - bb.width / 2), int(by - bb.height / 2)))
     m = Image.new("L", (N, N), 0); d = ImageDraw.Draw(m)
-    for sx, sy in ((320, 427), (800, 459)):
+    for sx, sy in ((320, 427 - LIFT), (800, 459 - LIFT)):
         cx, cy = bx + (sx - 560) * k, by + (sy - 690) * k
         d.ellipse((cx - 105 * k, cy - 78 * k, cx + 105 * k, cy + 70 * k), fill=255)
     lay.putalpha(Image.composite(lay.getchannel("A"), Image.new("L", (N, N), 0), m)); im.alpha_composite(lay)

@@ -285,7 +285,7 @@ static class BasileExport
         // Icône officielle 2.0 : Basile de départ en chemise blanche, souriant, la main gauche un peu plus haute
         // (la planche penche de 3,8° vers la droite). Le pull noué sur les épaules est ajouté par Tools/icone_v20.py.
         foreach (var col in new[] { 5, 1 })
-            Png.Save(MascotArtist.Standing(AvatarCatalog.ToHead(new AvatarState { top = 5, topColor = col }), EmotePose.Victory, 200f, Expression.Happy, 0f, -0.08f),
+            Png.Save(MascotArtist.Standing(AvatarCatalog.ToHead(new AvatarState { top = 5, topColor = col }), EmotePose.Victory, 200f, Expression.Happy, 0f, -0.08f, 0.14f),
                 Path.Combine(dir, "icone_chemise_" + col + ".png"));
         // Les mêmes, un bras plus tendu que l'autre (planche qui penche vers la gauche de l'image).
         foreach (var e in new[] { Expression.Grimace, Expression.Effort, Expression.Tense })
