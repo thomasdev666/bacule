@@ -52,7 +52,7 @@ namespace Bascule.EditorTools
         {
             if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Android, BuildTarget.Android))
             {
-                EditorUtility.DisplayDialog("Bascule", "Le module « Android Build Support » n'est pas installé.\n\nUnity Hub → Installs → ta version de Unity → roue dentée → Add modules → Android Build Support (avec OpenJDK et Android SDK & NDK). Puis relance Unity.", "OK");
+                Tell("Bascule", "Le module « Android Build Support » n'est pas installé.\n\nUnity Hub → Installs → ta version de Unity → roue dentée → Add modules → Android Build Support (avec OpenJDK et Android SDK & NDK). Puis relance Unity.");
                 return;
             }
             // Signature : Google Play refuse un fichier signé avec la clé de débogage de Unity.
@@ -60,14 +60,14 @@ namespace Bascule.EditorTools
                 || string.IsNullOrEmpty(PlayerSettings.Android.keyaliasName)
                 || string.IsNullOrEmpty(PlayerSettings.Android.keystorePass) || string.IsNullOrEmpty(PlayerSettings.Android.keyaliasPass))
             {
-                EditorUtility.DisplayDialog("Bascule : clé de signature",
+                Tell("Bascule : clé de signature",
                     "Il faut signer le fichier avec ta clé d'envoi (keystore).\n\n" +
                     "Edit → Project Settings → Player → onglet Android → Publishing Settings :\n" +
                     "• la première fois : Keystore Manager → Create New → enregistre le fichier .keystore HORS du projet, " +
                     "garde le mot de passe précieusement (sans lui, plus de mise à jour possible) ;\n" +
                     "• ensuite : coche Custom Keystore, choisis ce fichier, tape le mot de passe, choisis l'alias et son mot de passe.\n\n" +
-                    "Unity oublie les mots de passe à chaque redémarrage : retape-les avant chaque construction.", "OK");
-                SettingsService.OpenProjectSettings("Project/Player");
+                    "Unity oublie les mots de passe à chaque redémarrage : retape-les avant chaque construction.");
+                if (!Quiet) SettingsService.OpenProjectSettings("Project/Player");
                 return;
             }
             // Adaptateur AdMob installé (Network Manager) sans identifiant d'app Android : le SDK de Google fermerait
@@ -75,10 +75,10 @@ namespace Bascule.EditorTools
             if (string.IsNullOrEmpty(AdNetworkSettings.AdMobAndroidAppId)
                 && Directory.GetFiles("Assets", "*AdMob*Dependencies.xml", SearchOption.AllDirectories).Length > 0)
             {
-                EditorUtility.DisplayDialog("Bascule : identifiant AdMob Android",
+                Tell("Bascule : identifiant AdMob Android",
                     "L'adaptateur AdMob est installé, mais l'identifiant de l'app Android AdMob (ca-app-pub-…~…) n'est pas rempli " +
                     "(Editor/AdNetworkSettings.cs, AdMobAndroidAppId). Sans lui, l'app se ferme au lancement sur Android.\n\n" +
-                    "Crée l'app Android dans AdMob et envoie l'identifiant pour qu'il soit ajouté.", "OK");
+                    "Crée l'app Android dans AdMob et envoie l'identifiant pour qu'il soit ajouté.");
                 return;
             }
             BasculeSetup.ConfigureMenuSilent();
@@ -108,14 +108,23 @@ namespace Bascule.EditorTools
             if (report.summary.result != BuildResult.Succeeded)
             {
                 PlayerSettings.Android.bundleVersionCode -= 1; // rien n'a été produit : on garde le numéro pour le prochain essai
-                EditorUtility.DisplayDialog("Bascule", "Le fichier Google Play n'a pas pu être construit (voir la console).", "OK");
+                Tell("Bascule", "Le fichier Google Play n'a pas pu être construit (voir la console).");
                 return;
             }
             AssetDatabase.SaveAssets();
-            EditorUtility.RevealInFinder(Path.GetFullPath(path));
-            EditorUtility.DisplayDialog("Bascule",
+            if (!Quiet) EditorUtility.RevealInFinder(Path.GetFullPath(path));
+            Tell("Bascule",
                 "Fichier Google Play prêt : " + path + "\n(version " + BasculeSetup.Version + ", versionCode " + code + ")\n\n" +
-                "Play Console → Bascule → Tests (interne) ou Production → Créer une release → importe ce fichier .aab.", "OK");
+                "Play Console → Bascule → Tests (interne) ou Production → Créer une release → importe ce fichier .aab.");
+        }
+
+        /// <summary>Vrai quand le pilote construit : les messages vont dans la Console au lieu d'une fenêtre qui bloque Unity.</summary>
+        internal static bool Quiet;
+
+        static void Tell(string title, string message)
+        {
+            if (Quiet) Debug.Log("[Bascule] " + message.Replace("\n", " "));
+            else EditorUtility.DisplayDialog(title, message, "OK");
         }
 
         /// <summary>

@@ -527,3 +527,9 @@ iOS 2.0 build 10 : Succeeded, 0 erreur ; `verif_publication.py --rapide` 34/34. 
 
 Captures : `t20_arrivee.jpg`, `t21_gestes.jpg`, `t22_classement.jpg`, `t23_remise_a_zero.jpg`,
 `t24_mise_a_jour_formats.jpg`, `t25_profils_formats.jpg`, `t25_niveau_ami_duel.jpg`.
+
+## Builds 2.0 du 23 décembre 2026 (soir)
+
+- **iOS** : export `8113109` de bacule-ios, Codemagic réussi, build 125 envoyé à App Store Connect (0 erreur, 1 avertissement : Xcode 27 exigé en avril 2027).
+- **Android** : `Builds/fr.orpheex.bascule_52.aab` (2.0, versionCode 52, API 36, arm64), signé avec la même clé que le 51. Pas encore importé dans la Play Console, pas essayé sur un téléphone Android.
+- Unity est resté sur la plateforme Android : commande « ios » du pilote avant le prochain export iOS.

@@ -23,7 +23,7 @@ namespace Bascule.EditorTools
         public const string Version = "2.0";
         /// <summary>Numéro de build iOS : à augmenter à chaque envoi à Apple (deux envois ne peuvent pas avoir le même).</summary>
         const string BuildNumber = "10";
-        const int VersionCode = 51;
+        const int VersionCode = 52;
 
         static BasculeSetup()
         {

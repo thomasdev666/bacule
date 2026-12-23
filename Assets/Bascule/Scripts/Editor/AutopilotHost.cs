@@ -24,7 +24,7 @@ namespace Bascule.EditorTools
         static string EditorFile => Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Temp", "Autopilot", "editor.txt");
 
         /// <summary>
-        /// Commande d'éditeur déposée dans <c>Temp/Autopilot/editor.txt</c> (ligne 1 : « configure », « android », « ios », « cle », « essaiaab », ou « buildios » suivi
+        /// Commande d'éditeur déposée dans <c>Temp/Autopilot/editor.txt</c> (ligne 1 : « configure », « android », « ios », « cle », « essaiaab », « playaab », ou « buildios » suivi
         /// du dossier de sortie sur la ligne 2). La réponse est écrite dans <c>editor_done.txt</c> : version, numéro de
         /// build, plateforme active, et pour un build son résultat avec les messages « [Bascule] » de la Console.
         /// </summary>
@@ -58,6 +58,16 @@ namespace Bascule.EditorTools
                 else if (cmd == "ios")
                     sb.AppendLine("passage sur iOS : " + EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.iOS, BuildTarget.iOS));
                 else if (cmd == "essaiaab" && lines.Length > 1) TrialBundle(lines[1].Trim(), sb);
+                else if (cmd == "playaab")
+                {
+                    // Le vrai fichier Google Play, signé avec la clé dont Thomas a tapé les mots de passe (jamais écrits ici).
+                    if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android) sb.AppendLine("Unity n'est pas sur Android : commande « android » d'abord");
+                    else
+                    {
+                        DeviceBuilds.Quiet = true;
+                        try { DeviceBuilds.BuildPlayBundle(); } finally { DeviceBuilds.Quiet = false; }
+                    }
+                }
                 else if (cmd == "cle" && lines.Length > 2)
                 {
                     // Choisit la clé d'envoi Google Play ; les mots de passe se tapent à la main dans Unity.
