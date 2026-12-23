@@ -50,6 +50,18 @@ namespace Bascule.UI
         };
         static readonly string[] GroupNames = { "av_group_face", "av_group_hair", "av_group_outfit", "av_group_extras", "av_tab_plank", "av_tab_emote" };
 
+        // Balayer de côté : sous-onglet suivant, puis grand onglet suivant (Peau, Visage… Coiffure, Barbe… Emotes).
+        public override bool SwipeTabs => true;
+        public override bool Swipe(int dir)
+        {
+            var all = new List<AvatarTab>();
+            foreach (var g in Groups) all.AddRange(g);
+            int i = all.IndexOf(_tab), to = Mathf.Clamp(i + dir, 0, all.Count - 1);
+            if (i < 0 || to == i) return false;
+            SelectTab(all[to]);
+            return true;
+        }
+
         static int GroupOf(AvatarTab tab)
         {
             for (int g = 0; g < Groups.Length; g++) if (Array.IndexOf(Groups[g], tab) >= 0) return g;

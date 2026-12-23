@@ -35,9 +35,23 @@ namespace Bascule.UI
             Root.gameObject.SetActive(false);
         }
 
+        /// <summary>Menu ou fenêtre (avec un fond) : il prend les touchers, on le ferme avec « retour ».</summary>
+        public bool Modal => _intro != null;
+
+        /// <summary>Vrai pour un écran à onglets qu'on change en balayant de côté.</summary>
+        public virtual bool SwipeTabs => false;
+
+        /// <summary>Balayage de côté (+1 : onglet suivant, -1 : précédent). Vrai si l'onglet a changé.</summary>
+        public virtual bool Swipe(int dir) => false;
+
+        /// <summary>Le contenu suit le doigt pendant le geste de retour (<see cref="SwipeNav"/>) ; 0 le remet en place.</summary>
+        public void SlideContent(float x) { if (Safe != null) Safe.anchoredPosition = new Vector2(x, 0f); }
+        public float ContentSlide => Safe != null ? Safe.anchoredPosition.x : 0f;
+
         protected abstract void Build();
         public virtual void Show()
         {
+            SlideContent(0f);
             // Un menu qui s'ouvre s'entend (pas un simple rafraîchissement d'un écran déjà ouvert).
             if (_intro != null && !Visible) Ui.Sound?.Invoke(Sfx.Open);
             if (_intro != null && _intro.Leaving) _intro.Enter(); // rouvert pendant son fondu de sortie
@@ -2139,6 +2153,19 @@ namespace Bascule.UI
         int _request;
 
         const string Friends = "friends", League = "league";
+
+        // Balayer de côté : Monde, Jour, Amis (la Ligue a son propre écran, elle s'ouvre par son onglet).
+        static readonly string[] SwipeBoards = { Boards.World, Boards.Daily, Friends };
+        public override bool SwipeTabs => true;
+        public override bool Swipe(int dir)
+        {
+            int i = Array.IndexOf(SwipeBoards, _board), to = Mathf.Clamp(i + dir, 0, SwipeBoards.Length - 1);
+            if (i < 0 || to == i) return false;
+            _board = SwipeBoards[to];
+            _cascade = true;
+            Refresh();
+            return true;
+        }
         static readonly Color Night = ArtCache.Hex("#17124F"), NightSoft = ArtCache.Hex("#241B6B");
         static readonly Color Gold = ArtCache.Hex("#FFC93C"), Silver = ArtCache.Hex("#C9D3E3"), Bronze = ArtCache.Hex("#E08A4F");
 

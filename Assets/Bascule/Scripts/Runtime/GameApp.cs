@@ -559,13 +559,64 @@ namespace Bascule
             _adOverlay = Make<AdOverlay>(t, new Color(0, 0, 0, 0.92f));
             _bannerFrame = Make<BannerPlaceholder>(t, null);
             _toast = Make<Toast>(t, null);
+            _swipe.Build(_canvas, Art);
         }
 
         T Make<T>(Transform canvas, Color? bg) where T : UiScreen, new()
         {
             var s = new T();
             s.Create(this, canvas, bg);
+            _screens.Add(s);
             return s;
+        }
+
+        readonly List<UiScreen> _screens = new List<UiScreen>();
+        readonly SwipeNav _swipe = new SwipeNav();
+
+        /// <summary>Le menu ou la fenêtre affiché par-dessus tous les autres ; null s'il n'y en a pas.</summary>
+        UiScreen TopModal()
+        {
+            UiScreen top = null;
+            int best = -1;
+            foreach (var s in _screens)
+            {
+                if (!s.Modal || !s.Visible) continue;
+                int i = s.Root.GetSiblingIndex();
+                if (i > best) { best = i; top = s; }
+            }
+            return top;
+        }
+
+        /// <summary>
+        /// L'écran que le geste de retour fermerait, dans le même ordre que <see cref="BackOne"/> ; null quand le geste ne
+        /// doit rien faire : en partie (le doigt déplace le poids), sur une récompense qui s'ouvre, pendant les questions
+        /// du premier lancement, ou si une fenêtre que « retour » ne ferme pas est affichée par-dessus.
+        /// </summary>
+        internal UiScreen SwipeBackTarget()
+        {
+            if (_chest.Visible || _headReveal.Visible || _surprise.Visible || _onboard.Visible) return null;
+            UiScreen t =
+                _prompt.Visible ? _prompt : _playerMenu.Visible ? _playerMenu : _friendRequest.Visible ? _friendRequest
+                : _duelQuit.Visible ? _duelQuit : _leagueReward.Visible ? _leagueReward : _league.Visible ? _league
+                : _confirm.Visible ? _confirm : _gift.Visible ? _gift : _welcome.Visible ? _welcome
+                : _duelInvite.Visible ? _duelInvite : _friendPicker.Visible ? _friendPicker : _wheelScreen.Visible ? _wheelScreen
+                : _questScreen.Visible ? _questScreen : _eventScreen.Visible ? _eventScreen : _daily.Visible ? (UiScreen)_daily : null;
+            if (t == null)
+            {
+                if (_current == _hud) return null;
+                if (_current == _duelLobby || _current == _duelResult || _current == _season || _current == _avatar || _current == _collection
+                    || _current == _leaderboard || _current == _settings || _current == _missions || _current == _shop) t = _current;
+            }
+            if (t == null) return null;
+            var top = TopModal();
+            return t.Modal ? (top == t ? t : null) : (top == null ? t : null);
+        }
+
+        /// <summary>L'écran à onglets affiché au premier plan (balayage de côté) ; null sinon, et toujours en partie.</summary>
+        internal UiScreen SwipeTabTarget()
+        {
+            var s = TopModal() ?? (_current == _hud ? null : _current);
+            return s != null && s.SwipeTabs ? s : null;
         }
 
         /// <summary>
@@ -3426,8 +3477,15 @@ namespace Bascule
                 if (_autosave <= 0) { _autosave = AutosaveSeconds; SaveRunSnapshot(); }
             }
 
+            // Gestes : glisser depuis le bord gauche pour revenir, balayer pour changer d'onglet.
+            _swipe.Tick(this, Time.unscaledDeltaTime);
             // Bouton « retour » Android.
-            if (BackPressed())
+            if (BackPressed()) BackOne();
+        }
+
+        /// <summary>Un pas en arrière : ferme la fenêtre du dessus, sinon quitte la page (bouton retour d'Android, geste de retour).</summary>
+        internal void BackOne()
+        {
             {
                 if (_chest.Visible) _chest.Back();
                 else if (_headReveal.Visible) _headReveal.Back();

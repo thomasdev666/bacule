@@ -55,6 +55,25 @@ namespace Bascule
 
         static readonly System.Collections.Generic.List<RaycastResult> Hits = new System.Collections.Generic.List<RaycastResult>();
 
+        /// <summary>
+        /// Vrai si le doigt est sur une réglette (ou, avec <paramref name="scrolls"/>, sur une liste qui défile de côté) :
+        /// le geste de côté est pour elle, pas pour la navigation.
+        /// </summary>
+        public static bool OverHorizontalControl(Vector2 screenPos, bool scrolls)
+        {
+            var es = EventSystem.current;
+            if (es == null) return false;
+            var data = new PointerEventData(es) { position = screenPos };
+            Hits.Clear();
+            es.RaycastAll(data, Hits);
+            if (Hits.Count == 0 || Hits[0].gameObject == null) return false;
+            var go = Hits[0].gameObject;
+            if (go.GetComponentInParent<UnityEngine.UI.Slider>() != null) return true;
+            if (!scrolls) return false;
+            var list = go.GetComponentInParent<UnityEngine.UI.ScrollRect>();
+            return list != null && list.horizontal;
+        }
+
         /// <summary>Vrai si le doigt est sur un bouton de l'interface (pour ne pas lâcher un poids en appuyant sur Pause).</summary>
         public static bool OverUi(Vector2 screenPos)
         {
