@@ -147,7 +147,7 @@ namespace Bascule.Core
 
         /// <param name="unit">Pixels par unité du squelette.</param>
         /// <param name="time">Instant de l'animation (secondes) : seules les emotes du passe de saison bougent dans cette image.</param>
-        public static Raster Standing(HeadDef head, EmotePose e, float unit, Expression expression, float time = 0f, float armTilt = 0f, float headLift = 0f)
+        public static Raster Standing(HeadDef head, EmotePose e, float unit, Expression expression, float time = 0f, float armTilt = 0f, float headLift = 0f, float handLift = 0f)
         {
             const float RestArm = 0.69f, RestLeg = 0.905f, RestAnkleX = 0.36f;
             var parts = BuildGame(head.BodyKey);
@@ -214,8 +214,8 @@ namespace Bascule.Core
                 switch (e)
                 {
                     // armTilt et headLift (icône de l'appli seulement, 0 dans le jeu) : une main plus haute que l'autre, pour tenir une
-                    // planche qui penche ; la tête remontée, pour dégager le cou.
-                    case EmotePose.Victory: x = sX[i] + side * 0.62f; y = sY[i] + 1.36f + side * armTilt - Math.Abs(armTilt) * 0.3f + headLift; break;
+                    // planche qui penche ; la tête remontée, pour dégager le cou ; handLift : les mains plus haut encore (planche posée sur un chapeau).
+                    case EmotePose.Victory: x = sX[i] + side * 0.62f; y = sY[i] + 1.36f + side * armTilt - Math.Abs(armTilt) * 0.3f + headLift + handLift; break;
                     case EmotePose.Relaxed: if (side < 0) { x = -0.6f; y = 1.98f + lift; } else { x = sX[i] + 0.3f; y = sY[i] - 1.44f; } break;
                     case EmotePose.Wave: if (side > 0) { x = sX[i] + 0.98f; y = sY[i] + 0.98f; } else { x = sX[i] - 0.2f; y = sY[i] - 1.5f; } break;
                     case EmotePose.Strong: x = sX[i] + side * 0.74f; y = sY[i] + 0.74f; break;

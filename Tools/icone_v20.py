@@ -186,9 +186,10 @@ def sweater(body, pull=False):
     out.paste(body, (0, 0), Image.composite(body.getchannel("A"), Image.new("L", (W, H), 0), m))
     return out
 
-def icon(body, tilt=-3.8, spec=None):
+def icon(body, tilt=-3.8, spec=None, lift=LIFT, by=800):
+    PLANK_Y = 385 - lift
     im = radial((158, 244, 236), (18, 124, 186), cy=0.6); rays(im, (255, 255, 255), 0.30, cy=0.6)
-    bx, by, bw = 512, 800, 1390
+    bx, bw = 512, 1390
     py = by + (PLANK_Y - 690) * bw / body.width
     hw, th = 405 * bw / 1500, 40 * bw / 1500
     # La planche est posée sur la tête : les cheveux ne dépassent pas au-dessus d'elle.
@@ -202,7 +203,7 @@ def icon(body, tilt=-3.8, spec=None):
     k = bw / body.width; lay = Image.new("RGBA", (N, N))
     bb = body.resize((int(body.width * k), int(body.height * k)), Image.LANCZOS); lay.alpha_composite(bb, (int(bx - bb.width / 2), int(by - bb.height / 2)))
     m = Image.new("L", (N, N), 0); d = ImageDraw.Draw(m)
-    for sx, sy in ((320, 427 - LIFT), (800, 459 - LIFT)):
+    for sx, sy in ((320, 427 - lift), (800, 459 - lift)):
         cx, cy = bx + (sx - 560) * k, by + (sy - 690) * k
         d.ellipse((cx - 105 * k, cy - 78 * k, cx + 105 * k, cy + 70 * k), fill=255)
     lay.putalpha(Image.composite(lay.getchannel("A"), Image.new("L", (N, N), 0), m)); im.alpha_composite(lay)
@@ -212,6 +213,9 @@ def icon(body, tilt=-3.8, spec=None):
 if __name__ == "__main__":
     body = sweater(load("basile/icone_chemise_5.png"))
     im = icon(body, spec=[(-0.5, (8, 178), (2, 132)), (0.52, (32, 220))])
+    save(im, "logo_chemise")
+    # Version retenue par Thomas : sa tenue (couronne, lunettes 3D, moustache, robe étoilée), mains levées de 0,42 unité, tête baissée de 0,08.
+    im = icon(load("basile/icone_roi.png"), spec=[(-0.5, (8, 178), (2, 132)), (0.52, (32, 220))], lift=84, by=856)
     save(im, "logo_officiel")
     def rounded(img, s):
         img = img.convert("RGB").resize((s, s), Image.LANCZOS); mm = Image.new("L", (s, s), 0)

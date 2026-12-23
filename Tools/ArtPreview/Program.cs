@@ -287,6 +287,12 @@ static class BasileExport
         foreach (var col in new[] { 5, 1 })
             Png.Save(MascotArtist.Standing(AvatarCatalog.ToHead(new AvatarState { top = 5, topColor = col }), EmotePose.Victory, 200f, Expression.Happy, 0f, -0.08f, 0.14f),
                 Path.Combine(dir, "icone_chemise_" + col + ".png"));
+        // Icône avec la tenue de Thomas : couronne, lunettes 3D, moustache, cheveux verts, robe étoilée jaune.
+        // Tête un peu baissée et mains bien levées : la planche repose sur les pointes de la couronne.
+        foreach (var hl in new[] { 0.42f })
+            Png.Save(MascotArtist.Standing(AvatarCatalog.ToHead(new AvatarState { skin = 3, hair = (int)HairStyle.Swoosh, hairColor = 13, top = 12, topColor = 3,
+                accessory = (int)Accessory.Crown, eyewear = (int)Accessory.Glasses3D, beard = (int)Accessory.Mustache }), EmotePose.Victory, 200f, Expression.Happy, 0f, -0.08f, -0.08f, hl + 0.08f),
+                Path.Combine(dir, "icone_roi.png"));
         // Les mêmes, un bras plus tendu que l'autre (planche qui penche vers la gauche de l'image).
         foreach (var e in new[] { Expression.Grimace, Expression.Effort, Expression.Tense })
             Png.Save(MascotArtist.Standing(AvatarCatalog.ToHead(start), EmotePose.Victory, 200f, e, 0f, 0.13f), Path.Combine(dir, "penche_" + e + ".png"));
