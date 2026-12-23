@@ -602,7 +602,7 @@ namespace Bascule
         /// <summary>Retour à l'accueil : planche vide, mascotte détendue.</summary>
         // ------------------------------------------------------------------ Arrivée au lancement
 
-        float _introT, _introStartX, _introPhase, _introLean;
+        float _introT, _introStartX, _introPhase, _introLean, _introWait;
         int _introSmoothFrames, _introSteps, _introStage;
         // Il arrive d'un bon pas, freine, regarde la planche, s'accroupit, la saisit, la soulève (lourde au départ) et se cale.
         const float WalkTime = 1.9f, NoticeTime = 0.3f, CrouchTime = 0.42f, GripTime = 0.14f, LiftTime = 0.8f, SettleTime = 0.3f;
@@ -619,7 +619,7 @@ namespace Bascule
         {
             GoIdle();
             Current = State.Intro;
-            _introT = _introPhase = _introLean = 0f;
+            _introT = _introPhase = _introLean = _introWait = 0f;
             _introSmoothFrames = _introSteps = _introStage = 0;
             _introStartX = -WorldLayout.HalfWidth(_cam) - 1.8f;
             var ground = WorldLayout.GroundY(_cam);
@@ -674,10 +674,17 @@ namespace Bascule
             // l'écran que le jeu tourne de façon fluide, sinon toute sa marche passerait en quelques images saccadées.
             // Elle attend aussi que l'écran de chargement commence à s'effacer : sinon la moitié de la marche se
             // jouait derrière lui et Basile apparaissait déjà au milieu de l'écran.
-            if (_introSmoothFrames < 12 || Bascule.UI.BootCurtain.Hiding)
+            // Attente limitée : sur un téléphone lent, douze images fluides d'affilée peuvent ne jamais venir.
+            bool hidden = Bascule.UI.BootCurtain.Hiding;
+            if (!hidden) _introWait += dt;
+            if (hidden || (_introSmoothFrames < 12 && _introWait < 1.5f))
             {
                 _introSmoothFrames = dt < 0.05f ? _introSmoothFrames + 1 : 0;
-                _mascot.transform.position = new Vector3(_introStartX, WorldLayout.GroundY(_cam), 0);
+                var wait = _mascot.transform;
+                wait.position = new Vector3(_introStartX, WorldLayout.GroundY(_cam), 0);
+                // Les mains attendent avec lui (sinon elles flottaient au milieu de l'écran).
+                _mascot.HandLeftWorld = wait.TransformPoint(new Vector3(-1.08f, 1.5f, 0));
+                _mascot.HandRightWorld = wait.TransformPoint(new Vector3(1.08f, 1.5f, 0));
                 PlaceIntroPlank(0f);
                 return;
             }

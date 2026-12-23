@@ -175,6 +175,7 @@ namespace Bascule
                 case "fpsscroll": return FpsScroll(a[0], float.Parse(a[1], inv));
                 case "mem": Mem(); return null;
                 case "ghostduel": GhostDuel(float.Parse(a[0], inv)); return null;
+                case "fiche": PlayerCardShown(int.Parse(a[0], inv), int.Parse(a[1], inv)); return null;
                 case "texts": ScanTexts(arg.Length > 0 ? arg : _mark); return null;
                 case "tapall": return TapAll(arg);
                 case "back": BackRequested = true; Note("touche retour"); return null;
@@ -227,6 +228,17 @@ namespace Bascule
             }
         }
 
+        /// <summary>« fiche niveau emote » : donne au profil ouvert la fiche publique d'un joueur (mon Basile), comme en ligne.</summary>
+        void PlayerCardShown(int level, int emote)
+        {
+            var app = GameApp.Instance;
+            const BindingFlags any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+            var menu = (Bascule.UI.PlayerMenuScreen)typeof(GameApp).GetField("_playerMenu", any).GetValue(app);
+            var code = (string)typeof(GameApp).GetProperty("MyAvatarCode", any).GetValue(app);
+            menu.SetCard(string.IsNullOrEmpty(code) ? null : Bascule.Core.AvatarCatalog.HeadOf(0, code), level, emote);
+            Note("fiche montrée : niveau " + level + ", emote " + emote);
+        }
+
         void Call(string method, string argText)
         {
             var app = GameApp.Instance;
@@ -238,6 +250,18 @@ namespace Bascule
                 foreach (var p in ps) if (!p.IsOptional) needed++;
                 // « call Méthode » sans argument sur une méthode qui attend un texte : texte vide (ex. DebugStoreVersion).
                 if (argText == null && needed == 1 && ps[0].ParameterType == typeof(string)) argText = "";
+                // Plusieurs arguments séparés par « ; » (ex. « call ShowPlayerProfile abc;Zoé;12;3;4200 »).
+                if (argText != null && argText.Contains(";") && ps.Length > 1)
+                {
+                    var parts = argText.Split(';');
+                    if (parts.Length < needed || parts.Length > ps.Length) continue;
+                    var many = new object[ps.Length];
+                    for (int i = 0; i < ps.Length; i++)
+                        many[i] = i < parts.Length ? Convert(parts[i].Trim(), ps[i].ParameterType) : ps[i].DefaultValue;
+                    m.Invoke(app, many);
+                    Note("appel " + method + "(" + argText + ")");
+                    return;
+                }
                 int given = argText == null ? 0 : 1;
                 if (given < needed || given > ps.Length) continue;
                 var args = new object[ps.Length];

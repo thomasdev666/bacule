@@ -478,3 +478,52 @@ iOS 2.0, build 10 : Succeeded, 0 erreur, 99 s, 1 202 Mo. `verif_publication.py -
 
 Captures : `captures/t17_accessoires.jpg`, `t17_bas_chaussures.jpg`, `t17_listes_se.jpg`, `t18_annonce_film.jpg`,
 `t18_formats.jpg`, `t19_niveau.jpg`, `t19_fin_accueil.jpg`.
+
+## T20 à T25 : arrivée et chute, gestes, classement, remise à zéro, mise à jour, profils (23 décembre 2026)
+
+Joués dans l'éditeur, hors ligne (classements coupés pour ne rien envoyer). 0 erreur dans la Console.
+
+### T20 — arrivée et chute de Basile : OK, deux corrections
+- **Corrigé** : la moitié de la marche d'arrivée se jouait derrière l'écran de chargement ; elle l'attend maintenant.
+- **Corrigé** : l'arrivée attendait 12 images fluides d'affilée, sans limite. Quand le jeu saccade (vu avec le film du
+  pilote, possible sur un téléphone lent), Basile n'arrivait jamais et ses mains flottaient sur l'accueil. Attente limitée à
+  1,5 s, mains rangées hors de l'écran (`GameSession.UpdateIntro`). Revérifié avec saccades et sans.
+- Chute : assis, planche sur les genoux, tout reste à l'écran ; jupe et robe sans trou. « Revivre » le remet debout.
+- « Animations réduites » : il reste debout, triste, la planche tombe à côté.
+- À noter : iPhone SE sans « Revivre », sa tête dépasse entre la carte et « Rejouer » (assombrie). Au premier lancement
+  du jour, le cadeau s'ouvre par-dessus l'arrivée.
+- Non vérifié : une chute clairement à droite, un jean en position assise.
+- **À surveiller** : un gel de 18 s vu une fois au lancement d'une partie juste après l'achat d'une robe, cause inconnue.
+  Un gel semblable avait eu lieu en T17. Non reproduit en deux nouvelles parties. À observer sur téléphone.
+
+### T21 — gestes : OK
+- Glisser depuis le bord gauche : court = reste, long ou rapide = retour, sur Mon Basile, Boutique, Classement, Réglages,
+  Missions, Saison ; ferme aussi roue, ligue, question d'achat. Contenu bien en place à la réouverture, aucun clic fantôme.
+- Balayage de côté : onglets de Mon Basile et du Classement. Sans effet en partie et sur le coffre.
+- Non essayé : fenêtre du cadeau, duel, machine à surprises, premier lancement, annonce de saison.
+
+### T22 — vrai Basile au classement : OK pour ma ligne
+- Ma ligne montre mon Basile et change avec lui. Non vérifié hors ligne : les autres joueurs et le podium.
+
+### T23 — remise à zéro : OK
+- Profil de `seasonReset` 1 (8 planches, quête finie, 240 parties) : 1 planche, quête à 0, cadeau au jour 1, niveau 1 ;
+  record, victoires, amis, achats et pièces achetées gardés. Annonce rejouée une fois ; rien de refait à la relance.
+- Non vérifié : « ligue sans attente », qui demande Internet.
+
+### T24 — mise à jour obligatoire : OK
+- 4 formats, retour et gestes sans effet dessus, « Continuer » après le deuxième essai, revient à la relance.
+- En partie : rien, puis l'écran à la fin. En duel : rien, et il arrive en quittant le résultat (pas sur le résultat).
+- Aperçu par 5 touches sur « Version » : OK.
+
+### T25 — profil d'un joueur : OK hors ligne
+- 4 formats : rien ne dépasse, 60 images/s, 5 profils à la suite sans mélange, mémoire stable (415 Mo).
+- Ancien joueur : personnage en entier, pas de niveau. Niveau seul et « Niveau » + « Ton ami » : bien placés, avec une fiche
+  simulée (action `fiche` du pilote), sur iPhone SE et Android.
+- Non vérifié : la vraie fiche en ligne et l'essai à deux comptes (point 3).
+
+### Tests et build
+Core 297, Duel 281, BasculePush 74, tous réussis, avant la dernière correction de l'arrivée ; compilation iOS revérifiée après.
+iOS 2.0 build 10 : Succeeded, 0 erreur ; `verif_publication.py --rapide` 34/34. Export en local (`3aa27e2`), non poussé.
+
+Captures : `t20_arrivee.jpg`, `t21_gestes.jpg`, `t22_classement.jpg`, `t23_remise_a_zero.jpg`,
+`t24_mise_a_jour_formats.jpg`, `t25_profils_formats.jpg`, `t25_niveau_ami_duel.jpg`.
