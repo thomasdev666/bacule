@@ -245,3 +245,11 @@ Pilote : `call DebugStoreVersion 9.9` fait comme si l'App Store proposait la 9.9
 5. Par-dessus une fenêtre ouverte (coffre, boutique, Mon Basile) : l'écran passe devant et le reste.
 6. Réglages : 5 touches sur « Version » ouvrent l'aperçu (éditeur), « Continuer » le ferme ; la ligne « Sur l'App Store : … » s'affiche quand une version est connue.
 7. Console : 0 erreur. Vérifier que `Profile.updateAsks` n'augmente que sur « Mettre à jour ».
+
+### T25 Profil d'un joueur : Basile en entier et niveau (PlayerMenuScreen, fiche publique)
+Chaque joueur publie sa fiche (Basile, emote, niveau) avec son code ami (`PublishCard`, Cloud Save public : clés `avatar`, `emote`, `level`), au lancement puis à chaque retour à l'accueil si quelque chose a changé. À l'ouverture d'un profil, le jeu lit la fiche du joueur (`GetPlayerCardAsync`).
+1. Classement Monde, toucher un joueur : le portrait rond d'abord, puis son Basile en entier (debout, sur son socle, rayons derrière) dès que ses images sont prêtes ; noter le délai. Aucun à-coup à l'apparition (`fps`). Captures sur les 4 formats : rien ne dépasse de la carte (grand chapeau), pseudo, pastilles, tuiles et boutons bien espacés.
+2. Joueur d'une ancienne version (ancienne tête, pas de fiche) : son ancien personnage en entier, pas de pastille « Niveau ». Joueur 2.0 : « Niveau N » doré ; avec « Ton ami » les deux pastilles sont côte à côte sans se toucher.
+3. Avec deux comptes (éditeur + un téléphone, ou deux profils) : changer de tenue et d'emote sur le compte A, revenir à l'accueil, ouvrir le profil de A depuis B : nouvelle tenue, pose de l'emote choisie, bon niveau.
+4. Ouvrir dix profils à la suite, fermer pendant le chargement, rouvrir un autre : jamais le Basile d'un autre joueur, 0 erreur dans la Console, mémoire stable.
+5. Hors ligne : le profil s'ouvre avec ce que montre le classement, sans erreur.

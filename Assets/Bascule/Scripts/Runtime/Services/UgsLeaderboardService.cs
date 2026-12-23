@@ -190,16 +190,24 @@ namespace Bascule.Services
 
         /// <summary>Pseudo et tête publiés avec le code ami : un ami sans score apparaît quand même dans « Amis » (1.4.1).</summary>
         public const string PseudoKey = "pseudo", HeadKey = "head";
+        /// <summary>Fiche publique (2.0) : code du Basile, emote choisie et niveau.</summary>
+        public const string AvatarKey = "avatar", EmoteKey = "emote", LevelKey = "level";
 
-        public async Task<string> PublishFriendCodeAsync(string pseudo = "", int head = 0)
+        public async Task<string> PublishFriendCodeAsync(string pseudo = "", int head = 0, string avatar = null, int level = 0, int emote = 0)
         {
 #if BASCULE_CLOUDSAVE
             if (!IsOnline) return null;
             try
             {
                 string code = FriendCode.Short(AuthenticationService.Instance.PlayerId);
-                await Unity.Services.CloudSave.CloudSaveService.Instance.Data.Player.SaveAsync(
-                    new Dictionary<string, object> { { FriendCodeKey, code }, { PseudoKey, Sanitize(pseudo ?? "") }, { HeadKey, head.ToString() } },
+                var data = new Dictionary<string, object> { { FriendCodeKey, code }, { PseudoKey, Sanitize(pseudo ?? "") }, { HeadKey, head.ToString() } };
+                if (!string.IsNullOrEmpty(avatar))
+                {
+                    data[AvatarKey] = avatar;
+                    data[EmoteKey] = emote.ToString();
+                    data[LevelKey] = level.ToString();
+                }
+                await Unity.Services.CloudSave.CloudSaveService.Instance.Data.Player.SaveAsync(data,
                     new Unity.Services.CloudSave.Models.Data.Player.SaveOptions(new Unity.Services.CloudSave.Models.Data.Player.PublicWriteAccessClassOptions()));
                 return code;
             }
@@ -617,6 +625,38 @@ namespace Bascule.Services
             await Task.CompletedTask;
             return null;
 #endif
+        }
+
+        public async Task<PlayerCard> GetPlayerCardAsync(string playerId)
+        {
+#if BASCULE_CLOUDSAVE
+            if (!IsOnline || string.IsNullOrEmpty(playerId)) return null;
+            try
+            {
+                var loaded = await Unity.Services.CloudSave.CloudSaveService.Instance.Data.Player.LoadAsync(new HashSet<string> { AvatarKey, EmoteKey, LevelKey },
+                    new Unity.Services.CloudSave.Models.Data.Player.LoadOptions(new Unity.Services.CloudSave.Models.Data.Player.PublicReadAccessClassOptions(playerId)));
+                var card = new PlayerCard();
+                if (loaded == null) return card;
+                // Données écrites par un autre joueur : on ne garde que des chiffres et des tirets, de longueur raisonnable.
+                if (loaded.TryGetValue(AvatarKey, out var a) && a != null) card.Avatar = CleanCode(a.Value?.GetAs<string>());
+                if (loaded.TryGetValue(EmoteKey, out var em) && em != null) int.TryParse(em.Value?.GetAs<string>() ?? "", out card.Emote);
+                if (loaded.TryGetValue(LevelKey, out var lv) && lv != null) int.TryParse(lv.Value?.GetAs<string>() ?? "", out card.Level);
+                card.Level = Math.Max(0, Math.Min(card.Level, 9999));
+                return card;
+            }
+            catch (Exception e) { Debug.LogWarning("[Bascule] Fiche du joueur : " + e.Message); return null; }
+#else
+            await Task.CompletedTask;
+            return null;
+#endif
+        }
+
+        /// <summary>Code de Basile reçu d'un autre joueur : chiffres et tirets seulement, 160 caractères au plus (sinon vide).</summary>
+        static string CleanCode(string code)
+        {
+            if (string.IsNullOrEmpty(code) || code.Length > 160) return "";
+            foreach (char c in code) if (!(c >= '0' && c <= '9') && c != '-') return "";
+            return code;
         }
 
         public async Task<(string name, int head)> GetPublicProfileAsync(string playerId)

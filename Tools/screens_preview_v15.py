@@ -298,8 +298,8 @@ def night_card(img, cb, ray_center, ray_size, ray_color):
     masked(img, cb, lambda layer: rays(layer, child(cb, 0.5, 1, 0, ray_center, ray_size, ray_size), ray_color))
 
 
-def tile(img, cb, x, label, value, icon, color):
-    tb = child(cb, 0.5, 1, x, -640, 420, 150)
+def tile(img, cb, x, label, value, icon, color, y=-640):
+    tb = child(cb, 0.5, 1, x, y, 420, 150)
     sp.card(img, tb)
     db = child(tb, 0, 0.5, 70, 0, 92, 92)
     disc(img, db, c(color))
@@ -308,22 +308,36 @@ def tile(img, cb, x, label, value, icon, color):
     sp.title(img, value, child(tb, 0, 0.5, 136, -20, 270, 70, 0, 0.5), 54, color=INK, align="lm", outline=False)
 
 
-def player_profile(friend=False):
+def player_profile(friend=False, level=12):
+    """Profil d'un joueur (PlayerMenuScreen, 2.0) : son Basile en entier dans sa pose, son niveau, sa place et son record."""
     s = v14.leaderboard()
     img = s.img
     img.alpha_composite(Image.new("RGBA", (W, H), (26, 20, 51, 170)))
     rows = 2 if friend else 1
-    cb = at(0.5, 0.52, 0, 0, 940, 760 + 190 + rows * 160)
-    night_card(img, cb, -220, 1100, (255, 217, 102, 66))
-    glow(img, child(cb, 0.5, 1, 0, -220, 420, 420), (255, 204, 77, 128))
-    portrait(img, child(cb, 0.5, 1, 0, -220, 280, 280), c("Secondary" if friend else "Primary"), 14 if friend else 40)
-    sp.title(img, "Léa" if friend else "Pingouin", child(cb, 0.5, 1, 0, -420, 860, 96), 70)
+    cb = at(0.5, 0.52, 0, 0, 940, 852 + 190 + rows * 160)
+    night_card(img, cb, -250, 1100, (255, 217, 102, 66))
+    glow(img, child(cb, 0.5, 1, 0, -250, 480, 480), (255, 204, 77, 128))
+    fl = child(cb, 0.5, 1, 0, -432, 330, 50)
+    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    ImageDraw.Draw(layer).ellipse(fl, fill=(15, 13, 51, 102))
+    img.alpha_composite(layer)
+    # Son Basile : FigureUnit 58 (environ 336 px de haut sans chapeau), les pieds posés à -430.
+    fig = Image.open(os.path.join(ART, "basile", "emote_Peace.png" if friend else "debout_passe1.png")).convert("RGBA")
+    fig = fig.crop(fig.getbbox())
+    k = (336 * (1.08 if not friend else 1.0)) / fig.height
+    fig = fig.resize((max(1, int(fig.width * k)), max(1, int(fig.height * k))), Image.LANCZOS)
+    feet = child(cb, 0.5, 1, 0, -430, 10, 10)
+    img.alpha_composite(fig, (int((feet[0] + feet[2]) / 2 - fig.width / 2), int((feet[1] + feet[3]) / 2 - fig.height + 8)))
+    sp.title(img, "Léa" if friend else "Pingouin", child(cb, 0.5, 1, 0, -508, 860, 96), 70)
+    lb = child(cb, 0.5, 1, -228 if friend else 0, -592, 300, 62)
+    sp.pill(img, lb, color=(255, 201, 60, 255))
+    sp.title(img, f"Niveau {level}", (lb[0] + 20, lb[1], lb[2] - 20, lb[3] - 2), 36, color=(58, 36, 64), outline=False)
     if friend:
-        pb = child(cb, 0.5, 1, 0, -502, 440, 62)
+        pb = child(cb, 0.5, 1, 158, -592, 440, 62)
         sp.pill(img, pb, color=c("Secondary") + (255,))
         sp.title(img, "Ton ami", pb, 34)
-    tile(img, cb, -222, "Place", "2e" if friend else "4e", "Trophy", "Accent")
-    tile(img, cb, 222, "Record", "15 200" if friend else "11 420", "Star", "Secondary")
+    tile(img, cb, -222, "Place mondiale", "2e" if friend else "4e", "Trophy", "Accent", -732)
+    tile(img, cb, 222, "Record", "15 200" if friend else "11 420", "Star", "Secondary", -732)
     sp.button(img, child(cb, 1, 1, -22, -22, 104, 104, 1, 1), "Dark", None, "Close", 40)
     if friend:
         sp.button(img, child(cb, 0.5, 0, 0, 190 + 74, 800, 146), "Muted", "Retirer des amis", None, 46)

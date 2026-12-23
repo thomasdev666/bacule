@@ -2967,11 +2967,22 @@ namespace Bascule.UI
     /// </summary>
     public sealed class PlayerMenuScreen : UiScreen
     {
-        Text _title, _status, _rank, _best, _rankLabel, _bestLabel;
+        Text _title, _status, _rank, _best, _rankLabel, _bestLabel, _level;
         string _id, _name;
-        GameObject _unfriend, _duel, _add, _accept, _decline, _cancel, _statusPill;
+        GameObject _unfriend, _duel, _add, _accept, _decline, _cancel, _statusPill, _levelPill, _portrait;
         Image _card, _face, _ring, _statusBack;
-        const float Top = 760f, Bottom = 190f, RowStep = 160f;
+        // Son Basile en entier (2.0), dans sa pose : dessiné en arrière-plan, le portrait rond tient la place en attendant.
+        RectTransform _holder;
+        MascotFigure _figure;
+        HeadDef _look;
+        EmotePose _pose = EmotePose.Standing;
+        bool _figureWanted;
+        float _clock;
+        const float Top = 852f, Bottom = 190f, RowStep = 160f;
+        const float FigureUnit = 58f, FeetY = -430f, PillY = -592f, TileY = -732f;
+
+        /// <summary>Le joueur affiché (pour ranger sa fiche quand elle arrive du réseau).</summary>
+        public string PlayerId => _id;
 
         protected override void Build()
         {
@@ -2984,21 +2995,34 @@ namespace Bascule.UI
             Ui.Stretch(clip.rectTransform, 10, 10, 10, 10);
             clip.gameObject.AddComponent<Mask>().showMaskGraphic = false;
             var rays = Ui.Image(clip.transform, Art.Rays, new Color(1f, 0.85f, 0.4f, 0.26f), "Rayons");
-            Ui.Place(rays.rectTransform, 0.5f, 1, 0, -220, 1100, 1100);
+            Ui.Place(rays.rectTransform, 0.5f, 1, 0, -250, 1100, 1100);
             rays.gameObject.AddComponent<Spin>().Speed = 10f;
             Ui.Isolate(rays.gameObject);
             var halo = Ui.Image(card.transform, Art.SoftDisc, new Color(1f, 0.8f, 0.3f, 0.5f), "Halo");
-            Ui.Place(halo.rectTransform, 0.5f, 1, 0, -220, 420, 420);
-            _face = DuelUi.Portrait(card.transform, Palette.Primary, 280, "Portrait");
+            Ui.Place(halo.rectTransform, 0.5f, 1, 0, -250, 480, 480);
+            halo.raycastTarget = false;
+            // Petit socle sous ses pieds.
+            var floor = Ui.Image(card.transform, Art.Circle, new Color(0.06f, 0.05f, 0.2f, 0.4f), "Socle");
+            Ui.Place(floor.rectTransform, 0.5f, 1, 0, FeetY - 2, 330, 50);
+            floor.raycastTarget = false;
+            _face = DuelUi.Portrait(card.transform, Palette.Primary, 250, "Portrait");
             _ring = _face.transform.parent.GetComponent<Image>();
-            Ui.Place((RectTransform)_face.transform.parent, 0.5f, 1, 0, -220, 280, 280);
+            _portrait = _ring.gameObject;
+            Ui.Place((RectTransform)_face.transform.parent, 0.5f, 1, 0, -262, 250, 250);
+            _holder = Ui.Rect("Basile", card.transform);
+            Ui.Place(_holder, 0.5f, 1, 0, FeetY, 10, 10);
             _title = Ui.Title(card.transform, "", 70, Color.white);
-            Ui.Place(_title.rectTransform, 0.5f, 1, 0, -420, 860, 96);
-            // « Ton ami » / « Veut être ton ami », en pastille sous le pseudo.
+            Ui.Place(_title.rectTransform, 0.5f, 1, 0, -508, 860, 96);
+            // Sous le pseudo : son niveau (pastille dorée) et « Ton ami » / « Veut être ton ami ».
+            var lvl = Ui.Image(card.transform, Art.Pill, ArtCache.Hex("#FFC93C"), "Niveau", true);
+            _levelPill = lvl.gameObject;
+            Ui.Place(lvl.rectTransform, 0.5f, 1, 0, PillY, 300, 62);
+            _level = Ui.Plain(Ui.Title(lvl.transform, "", 36, ArtCache.Hex("#3A2440")));
+            Ui.Stretch(_level.rectTransform, 20, 2, 20, 0);
             var pill = Ui.Image(card.transform, Art.Pill, Palette.Secondary, "Statut", true);
             _statusBack = pill;
             _statusPill = pill.gameObject;
-            Ui.Place(pill.rectTransform, 0.5f, 1, 0, -502, 440, 62);
+            Ui.Place(pill.rectTransform, 0.5f, 1, 0, PillY, 440, 62);
             _status = Ui.Title(pill.transform, "", 34, Color.white);
             Ui.Stretch(_status.rectTransform, 20, 2, 20, 0);
 
@@ -3026,7 +3050,7 @@ namespace Bascule.UI
         Text Tile(Transform card, float x, string label, Icon icon, Color tint, out Text labelText)
         {
             var tile = Ui.Card(card, "Tuile");
-            Ui.Place(tile.rectTransform, 0.5f, 1, x, -640, 420, 150);
+            Ui.Place(tile.rectTransform, 0.5f, 1, x, TileY, 420, 150);
             var dot = Ui.Image(tile.transform, Art.Circle, tint, "Pastille");
             Ui.Place(dot.rectTransform, 0, 0.5f, 70, 0, 92, 92);
             var ic = Ui.Icon(dot.transform, Art.IconSprite(icon), "Icone");
@@ -3049,13 +3073,22 @@ namespace Bascule.UI
             _id = playerId;
             _name = string.IsNullOrEmpty(name) ? Loc.Get("lb_player") : name;
             _title.text = _name;
-            _face.sprite = Art.Portrait(face ?? HeadCatalog.Get(head));
+            _look = face ?? HeadCatalog.Get(head);
+            _pose = EmotePose.Standing;
+            _face.sprite = Art.Portrait(_look);
+            // Le portrait d'abord (déjà prêt), puis son Basile en entier dès que ses images sont dessinées.
+            DropFigure();
+            _portrait.SetActive(true);
+            _figureWanted = true;
+            _levelPill.SetActive(false);
+            TryFigure();
             _rank.text = known ? Loc.Rank(rank) : "–";
             _best.text = score > 0 ? Loc.FormatScore(score) : "–";
             bool friend = Friendship.IsConfirmed(App.Profile, playerId);
             bool sent = Friendship.IsSent(App.Profile, playerId);
             bool asked = !friend && !sent && App.PendingFriends.Contains(playerId);
             _statusPill.SetActive(friend || asked || sent);
+            LayoutPills();
             _status.text = friend ? Loc.Get("profile_friend") : asked ? Loc.Get("profile_wants") : sent ? Loc.Get("profile_sent") : "";
             _statusBack.color = friend ? Palette.Secondary : sent ? Palette.Muted : Palette.Primary;
             _ring.color = friend ? Palette.Secondary : sent ? Palette.Muted : Palette.Primary;
@@ -3069,6 +3102,59 @@ namespace Bascule.UI
             for (int i = 0; i < rows.Count; i++)
                 Ui.Place((RectTransform)rows[i].transform, 0.5f, 0, 0, Bottom + 74 + i * RowStep, 800, 146);
             _card.rectTransform.sizeDelta = new Vector2(940, Top + Bottom + rows.Count * RowStep);
+        }
+
+        /// <summary>
+        /// Sa fiche publique est arrivée : son Basile du moment (null = inconnu, on garde celui du classement), son niveau
+        /// (0 = inconnu, pastille cachée) et son emote.
+        /// </summary>
+        public void SetCard(HeadDef look, int level, int emote)
+        {
+            var pose = Enum.IsDefined(typeof(EmotePose), emote) ? (EmotePose)emote : EmotePose.Standing;
+            if ((look != null && look.Id != _look.Id) || pose != _pose)
+            {
+                if (look != null) { _look = look; _face.sprite = Art.Portrait(look); }
+                _pose = pose;
+                _figureWanted = true;
+            }
+            _levelPill.SetActive(level > 0);
+            if (level > 0) _level.text = Loc.Format("unlock_level", level);
+            LayoutPills();
+        }
+
+        /// <summary>Niveau et statut côte à côte quand les deux sont là, sinon la pastille présente est centrée.</summary>
+        void LayoutPills()
+        {
+            bool level = _levelPill.activeSelf, status = _statusPill.activeSelf;
+            Ui.Place((RectTransform)_levelPill.transform, 0.5f, 1, status ? -228 : 0, PillY, 300, 62);
+            Ui.Place((RectTransform)_statusPill.transform, 0.5f, 1, level ? 158 : 0, PillY, 440, 62);
+        }
+
+        void DropFigure()
+        {
+            if (_figure != null) UnityEngine.Object.Destroy(_figure.Root.gameObject);
+            _figure = null;
+        }
+
+        /// <summary>Montre son Basile si ses images sont prêtes ; sinon les fait dessiner en arrière-plan (jamais sur place).</summary>
+        void TryFigure()
+        {
+            if (!_figureWanted || _look == null) return;
+            var expression = MascotFigure.ExpressionOf(_pose);
+            if (!Art.LookReady(_look, expression, false)) { Art.PrepareLook(_look, true, expression, false); return; }
+            _figureWanted = false;
+            DropFigure();
+            _figure = new MascotFigure(_holder, Art, _look, expression, FigureUnit, 0.3f);
+            _figure.Emote(_pose, _clock);
+            if (!Juice.Calm) _figure.Root.gameObject.AddComponent<PopIn>();
+            _portrait.SetActive(false);
+        }
+
+        public override void Tick(float dt)
+        {
+            _clock += dt;
+            if (_figureWanted) TryFigure();
+            if (_figure != null) _figure.Emote(_pose, _clock);
         }
     }
 

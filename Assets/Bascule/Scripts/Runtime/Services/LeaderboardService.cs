@@ -19,6 +19,16 @@ namespace Bascule.Services
         public bool IsMe;
     }
 
+    /// <summary>
+    /// Fiche publique d'un joueur (2.0) : son Basile, son emote et son niveau, publiés avec son code ami. Toujours à jour,
+    /// contrairement à ce qui voyage avec un score (figé au jour du record). Vide pour un joueur d'une version d'avant.
+    /// </summary>
+    public sealed class PlayerCard
+    {
+        public string Avatar = "";
+        public int Level, Emote;
+    }
+
     /// <summary>Invitation à un duel reçue d'un ami (Cloud Save, données publiques de l'ami).</summary>
     public sealed class DuelInvite
     {
@@ -71,7 +81,9 @@ namespace Bascule.Services
         /// Publie le code ami court du joueur (Cloud Save, donnée publique indexée) pour qu'on puisse le retrouver.
         /// Renvoie le code, ou null si les codes courts ne sont pas disponibles (paquet Cloud Save absent, hors ligne).
         /// </summary>
-        Task<string> PublishFriendCodeAsync(string pseudo = "", int head = 0);
+        Task<string> PublishFriendCodeAsync(string pseudo = "", int head = 0, string avatar = null, int level = 0, int emote = 0);
+        /// <summary>Fiche publique d'un joueur (Basile, emote, niveau) ; null hors ligne ou en cas d'erreur.</summary>
+        Task<PlayerCard> GetPlayerCardAsync(string playerId);
         /// <summary>Pseudo public d'un joueur (publié avec son code ami) ; vide s'il est inconnu.</summary>
         Task<string> GetPlayerNameAsync(string playerId);
         /// <summary>Pseudo et tête publics d'un joueur (publiés avec son code ami) ; ("", 0) s'ils sont inconnus.</summary>
@@ -142,7 +154,8 @@ namespace Bascule.Services
         public string PlayerId => "";
         public Task<LeaderboardPage> GetFriendsAsync(string board, IList<string> playerIds) => Task.FromResult(new LeaderboardPage { Online = false });
         public Task<bool> DeleteAccountAsync() => Task.FromResult(false);
-        public Task<string> PublishFriendCodeAsync(string pseudo = "", int head = 0) => Task.FromResult<string>(null);
+        public Task<string> PublishFriendCodeAsync(string pseudo = "", int head = 0, string avatar = null, int level = 0, int emote = 0) => Task.FromResult<string>(null);
+        public Task<PlayerCard> GetPlayerCardAsync(string playerId) => Task.FromResult<PlayerCard>(null);
         public Task<string> GetPlayerNameAsync(string playerId) => Task.FromResult("");
         public Task<(string name, int head)> GetPublicProfileAsync(string playerId) => Task.FromResult(("", 0));
         public Task<int> GetArchivedRankAsync(string board, DateTime weekStartUtc) => Task.FromResult(-1);

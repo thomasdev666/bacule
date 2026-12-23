@@ -446,7 +446,7 @@ namespace Bascule
             _socialTimer = 2f;
             _inviteTimer = 1f;
             // Code ami court (Cloud Save) : publié une fois, puis gardé dans le profil.
-            string code = await Leaderboard.Service.PublishFriendCodeAsync(Profile.pseudo, AvatarCatalog.LegacyHead(Profile));
+            string code = await PublishCard();
             if (!string.IsNullOrEmpty(code) && code != Profile.friendCode)
             {
                 Profile.friendCode = code;
@@ -713,6 +713,8 @@ namespace Bascule
         void ShowHome()
         {
             Show(_home);
+            // Retour à l'accueil (fin de partie, Mon Basile fermé) : ma fiche publique suit si quelque chose a changé.
+            if (_publishedCard != null && _publishedCard != CardSignature && Leaderboard.Service.IsOnline) _ = PublishCard();
             _socialTimer = Mathf.Min(_socialTimer, 1.5f); // amis et invitations vérifiés peu après le retour à l'accueil
             _inviteTimer = Mathf.Min(_inviteTimer, 0.5f);
             if (!string.IsNullOrEmpty(_pendingDuelCode)) { ConsumePendingDuelLink(); return; }
@@ -3082,6 +3084,43 @@ namespace Bascule
             if (string.IsNullOrEmpty(playerId) || playerId == Leaderboard.Service.PlayerId) return;
             if (head < 0) head = FriendHeads.TryGetValue(playerId, out var fh) ? fh : RequestHead(playerId);
             _playerMenu.Open(playerId, name, head, rank, score, daily, face);
+            LoadPlayerCard(playerId, head);
+        }
+
+        /// <summary>Fiches publiques déjà lues (Basile, emote, niveau), gardées deux minutes.</summary>
+        readonly Dictionary<string, (PlayerCard card, float at)> _cards = new Dictionary<string, (PlayerCard, float)>();
+
+        /// <summary>Va chercher la fiche publique du joueur affiché : son Basile du moment en entier et son niveau.</summary>
+        async void LoadPlayerCard(string playerId, int legacyHead)
+        {
+            PlayerCard card;
+            if (_cards.TryGetValue(playerId, out var known) && Time.unscaledTime - known.at < 120f) card = known.card;
+            else
+            {
+                try { card = await Leaderboard.Service.GetPlayerCardAsync(playerId); }
+                catch (Exception) { card = null; }
+                if (card == null) return;
+                _cards[playerId] = (card, Time.unscaledTime);
+            }
+            if (!_playerMenu.Visible || _playerMenu.PlayerId != playerId) return;
+            HeadDef look = null;
+            if (!string.IsNullOrEmpty(card.Avatar))
+            {
+                try { look = AvatarCatalog.HeadOf(legacyHead, card.Avatar); }
+                catch (Exception) { look = null; } // code d'une version plus récente : on garde ce que montre le classement
+            }
+            _playerMenu.SetCard(look, card.Level, card.Emote);
+        }
+
+        // Ma fiche publique : republiée quand mon Basile, mon emote, mon niveau ou mon pseudo a changé.
+        string _publishedCard;
+        string CardSignature => (MyAvatarCode ?? "") + "|" + MyEmote + "|" + Profile.level + "|" + Profile.pseudo;
+        int MyEmote => Profile.avatar != null ? Profile.avatar.emote : 0;
+
+        System.Threading.Tasks.Task<string> PublishCard()
+        {
+            _publishedCard = CardSignature;
+            return Leaderboard.Service.PublishFriendCodeAsync(Profile.pseudo, AvatarCatalog.LegacyHead(Profile), MyAvatarCode, Profile.level, MyEmote);
         }
 
         /// <summary>J'annule une demande d'ami envoyée (pas encore acceptée).</summary>
@@ -3580,6 +3619,7 @@ namespace Bascule
             if (_season.Visible) _season.Tick(dt);
             if (_loot.Visible) _loot.Tick(dt);
             if (_leaderboard.Visible) _leaderboard.Tick(dt);
+            if (_playerMenu.Visible) _playerMenu.Tick(dt);
             if (_gameOver.Visible) _gameOver.Tick(dt);
             if (_chest.Visible) _chest.Tick(dt);
             if (_headReveal.Visible) _headReveal.Tick(dt);
