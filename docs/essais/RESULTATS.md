@@ -533,3 +533,12 @@ Captures : `t20_arrivee.jpg`, `t21_gestes.jpg`, `t22_classement.jpg`, `t23_remis
 - **iOS** : export `8113109` de bacule-ios, Codemagic réussi, build 125 envoyé à App Store Connect (0 erreur, 1 avertissement : Xcode 27 exigé en avril 2027).
 - **Android** : `Builds/fr.orpheex.bascule_52.aab` (2.0, versionCode 52, API 36, arm64), signé avec la même clé que le 51. Publié en test interne le 24/12/2026 à 0 h 13 (liste « Bascule Tester »), pas encore essayé sur un téléphone Android. Le test fermé (1.5, refusé le 18/11) et 15 modifications en attente d'examen restent à traiter.
 - Unity est resté sur la plateforme Android : commande « ios » du pilote avant le prochain export iOS.
+
+## Fiches 2.0 des magasins (24 décembre 2026) : brouillons, rien envoyé en examen
+
+- **Apple** : version 2.0 créée et remplie (textes, notes d'examen, en-tête, 7 captures, build 125). L'image « Résultats de recherche » est encore l'ancienne. Publication automatique après approbation.
+- **Achats Apple** : six approuvés ; `bascule.pass.s1` n'existe pas, à créer (2,99 €) et à envoyer avec la 2.0.
+- **Google** : fiches française et anglaise remplies (description, icône, image de présentation, 7 captures).
+- **Achats Google** : aucun produit créé dans la Play Console, donc aucun achat possible sur Android.
+- **Refus Google du 18/11** : « Utilisation abusive de l'appareil et du réseau », vulnérabilité de sécurité de l'ancienne version de Unity. Google demande de remplacer la version sur toutes les pistes : le test fermé contient encore la 1.5.
+- **15 modifications en attente** : test fermé 1.5 et ses réglages, fiches française et anglaise, déclarations (contenu, 13 ans et plus, confidentialité, pubs, sécurité des données, santé), jeu sur PC, catégorie Arcade.
