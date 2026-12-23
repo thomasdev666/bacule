@@ -3377,7 +3377,7 @@ namespace Bascule
             if (_league.Visible) _league.Tick(dt);
             if (_duelResult.Visible) _duelResult.Tick(dt);
             if (_home.Visible) _home.Tick(dt);
-            if (_seasonIntro.Visible) _seasonIntro.Tick(dt);
+            if (_seasonIntro.Visible || _seasonIntro.Held) _seasonIntro.Tick(dt);
             // Hors partie : invitations au duel toutes les 4 s, amis réciproques toutes les 30 s.
             if (SocialScreen)
             {

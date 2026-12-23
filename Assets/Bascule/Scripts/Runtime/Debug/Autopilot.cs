@@ -20,7 +20,7 @@ namespace Bascule
     /// Actions : <c>wait s</c>, <c>shot nom</c>, <c>burst nom n intervalle</c>, <c>call Méthode [argument]</c> (méthode
     /// publique de GameApp), <c>tap NomOuTexte [n°]</c> (bouton visible), <c>tapat x y</c> (fractions de l'écran, vrai toucher
     /// de l'interface), <c>drop x</c> (lâche un poids à cette fraction de largeur), <c>drops n</c>, <c>mark titre</c>,
-    /// <c>tree</c> (liste des boutons visibles), <c>clip Chemin</c> (dessins qui échappent au masque d'une liste), <c>fps s</c>, <c>bot s</c> (joue une partie en équilibrant), <c>fpsscroll Chemin s</c> (fait défiler une liste en mesurant), <c>mem</c> (mémoire), <c>tapall ouverture</c> (touche chaque bouton de l'écran, un par un), <c>back</c> (touche retour), <c>texts</c> (textes qui dépassent, clés brutes), <c>chests n</c> / <c>surprises n</c> (tirages), <c>timescale v</c>, <c>eval Chemin</c> (lit une valeur depuis
+    /// <c>scroll Chemin v</c> (place une liste : 1 = haut, 0 = bas), <c>tree</c> (liste des boutons visibles), <c>clip Chemin</c> (dessins qui échappent au masque d'une liste), <c>fps s</c>, <c>bot s</c> (joue une partie en équilibrant), <c>fpsscroll Chemin s</c> (fait défiler une liste en mesurant), <c>mem</c> (mémoire), <c>tapall ouverture</c> (touche chaque bouton de l'écran, un par un), <c>back</c> (touche retour), <c>texts</c> (textes qui dépassent, clés brutes), <c>chests n</c> / <c>surprises n</c> (tirages), <c>timescale v</c>, <c>eval Chemin</c> (lit une valeur depuis
     /// GameApp, ex. « Profile.coins »), <c>set Chemin valeur</c> (la change), <c>invoke Chemin.Méthode</c> (méthode sans
     /// argument, même privée, ex. « Session.BeginLose »), <c>film nom intervalle</c> / <c>film stop</c> (captures en continu).
     /// </summary>
@@ -166,6 +166,7 @@ namespace Bascule
                 case "tapat": return TapAt(float.Parse(a[0], inv), float.Parse(a[1], inv));
                 case "drop": return Drop(float.Parse(a[0], inv));
                 case "drops": return Drops(int.Parse(a[0]));
+                case "scroll": ScrollTo(a[0], float.Parse(a[1], inv)); return null;
                 case "tree": Tree(); return null;
                 case "clip": Clip(arg); return null;
                 case "bot": return Bot(float.Parse(a[0], inv));
@@ -515,6 +516,24 @@ namespace Bascule
         }
 
         /// <summary>Fait défiler une liste (ScrollRect, chemin depuis GameApp) du haut en bas en s secondes et mesure les images.</summary>
+        /// <summary>« scroll Chemin v » : place la liste qui contient cet objet à la hauteur v (1 = haut, 0 = bas).</summary>
+        void ScrollTo(string path, float v)
+        {
+            object cur = GameApp.Instance;
+            const BindingFlags f = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+            foreach (var part in path.Split('.'))
+            {
+                var t = cur.GetType();
+                var p = t.GetProperty(part, f);
+                cur = p != null ? p.GetValue(cur) : t.GetField(part, f)?.GetValue(cur);
+                if (cur == null) { Note("scroll : introuvable " + part); return; }
+            }
+            var scroll = cur as ScrollRect ?? ((Component)cur).GetComponentInParent<ScrollRect>();
+            if (scroll == null) { Note("scroll : pas de liste à " + path); return; }
+            scroll.verticalNormalizedPosition = v;
+            Note("liste " + path + " placée à " + v);
+        }
+
         IEnumerator FpsScroll(string path, float s)
         {
             object cur = GameApp.Instance;

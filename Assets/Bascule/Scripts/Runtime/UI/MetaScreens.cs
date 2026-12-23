@@ -1094,9 +1094,12 @@ namespace Bascule.UI
                 }
                 var shine = Ui.Image(card.transform, Art.SoftDisc, new Color(1, 1, 1, 0.14f), "Reflet");
                 Ui.Place(shine.rectTransform, 0.5f, 1, 0, -50, 420, 160);
-                var ic = Ui.Icon(card.transform, Art.ItemIcon(it), "Objet");
+                // Une emote n'a pas d'image d'objet : une étoile, comme sur le parcours de saison (sinon un carré blanc).
+                var pic = Art.ItemIcon(it);
+                var ic = Ui.Icon(card.transform, pic ?? Art.IconSprite(Icon.Star), "Objet");
                 ic.preserveAspect = true;
-                Ui.Place(ic.rectTransform, 0, 0.5f, 20, 20, 200, 200, 0, 0.5f);
+                if (pic != null) Ui.Place(ic.rectTransform, 0, 0.5f, 20, 20, 200, 200, 0, 0.5f);
+                else Ui.Place(ic.rectTransform, 0, 0.5f, 50, 20, 140, 140, 0, 0.5f);
                 var name = Ui.Label(card.transform, it.Name(Loc.Language), 42, Palette.Ink, TextAnchor.MiddleLeft, "Nom");
                 name.fontStyle = FontStyle.Bold;
                 Ui.Place(name.rectTransform, 0, 1, 230, -40, 240, 110, 0, 1);

@@ -429,3 +429,52 @@ Captures : `captures/t16_se_android.jpg`, `captures/t16_max_ipad.jpg`, `captures
 - Build iOS : version 2.0, build 10 (Codemagic numérote lui-même), **réussi, 0 erreur**, 99 s, 1 198 Mo.
 - Export recopié dans `Documents\bacule-ios-git` et enregistré dans un commit **local, pas poussé**.
   `verif_publication.py --rapide` : 34/34.
+
+## T17, T18, T19 — vestiaire 2.0, annonce de saison, niveaux ralentis (23 décembre 2026)
+
+Unity 6000.0.85f2, code jusqu'à `6550626`, formats iPhone SE, Android 20:9, iPhone 6,7" et iPad. 0 erreur dans la Console sur
+tous les scénarios. Tests : Core 294, Duel 281, BasculePush 74, CompileCheck 0 erreur.
+
+### T17 — vestiaire 2.0 : OK, une correction
+- Hauts : compteur « x / 71 », liste parcourue jusqu'en bas. Chemise à fleurs, Sweat léopard, Tee arc-en-ciel, Pull losanges
+  achetés et portés, dessin net. Délai d'apparition : un haut jamais dessiné dans une couleur met environ 2 s à s'afficher la
+  première fois (Sweat léopard en bleu : 2 s) ; ensuite c'est immédiat (moins de 0,25 s). Le « Sweat camo » est une pièce
+  Premium (palier 9), non essayée ; la « Veste camo » (1 000) a été achetée et portée.
+- Bas : Jean troué, Survêtement, Flammes (carte « Flammes », se gagne à 20 000 points), Short hawaïen, Kilt, Pantalon damier
+  portés ; en partie les jambes plient correctement avec chacun (5 parties jouées).
+- Chaussures : Chaussons lapin, Baskets ailées, Bottes fourrées, Santiags, sur le podium et en partie.
+- Accessoires : Canard, Bois de renne, Oreilles de chien, Cerises, Pompons sur cheveux courts, longs et crâne rasé : bien
+  posés partout ; les pompons changent de couleur.
+- Détails : Arc-en-ciel, Bisou, Rayures de tigre, Supporter portés.
+- Peau : 21 cartes, les teintes naturelles sont toutes « Porter » (gratuites), les 5 fantaisie affichent leur condition
+  (Palier 30, Niv. 9, Niv. 16…).
+- Noms : aucun nom ne déborde de sa carte sur les 4 formats.
+- Machine à surprises : 136 lots, somme des chances 1,000, 40 tirages, 0 doublon. Boutique du jour : 0 erreur.
+- **Corrigé** : dans la boutique du jour, une emote en vente s'affichait avec un carré blanc à la place de l'image
+  (`ShopScreen.DailyShopSection`) ; c'est maintenant une étoile, comme sur le parcours de saison.
+- Non corrigé : le compteur de pièces de Mon Basile déborde à 6 chiffres (« 200 000 »), cas hors jeu normal.
+
+### T18 — annonce de saison : OK, une correction
+- Ancien joueur (`avatarSeason` 0) : annonce en plein écran, une seule fois ; rien à la relance, rien pour un nouveau profil.
+- Les trois Basile sont nets, 60 images/s, pire image 21 ms, aucun à-coup.
+- 4 formats : titre, podium, trois lignes et deux boutons tiennent sans chevauchement.
+- « Créer mon Basile » ouvre Mon Basile, « Plus tard » ferme et laisse l'accueil (cadeau du jour ensuite).
+- `coinsBought` > 0 : troisième ligne « Tes 12 345 pièces achetées restent. »
+- « Animations réduites » : tout est en place d'un coup, sans confettis.
+- **Corrigé** : au lancement, l'entrée animée (titre, Basile un par un, confettis, lignes) se jouait derrière l'écran de
+  chargement, donc l'annonce arrivait déjà installée. Elle attend maintenant que l'écran de chargement s'efface
+  (`BootCurtain.Hiding`, `SeasonIntroScreen.Held`). Vérifié au film : le Basile du milieu, puis gauche, droite, puis les lignes.
+
+### T19 — niveaux ralentis : OK
+- Nouveau profil, partie à 9 000 points : « +294 XP », niveau 2 seulement, barre à peine entamée.
+- Même partie en « XP x2 » : « +588 XP », niveau 2, 338 / 350 dans le profil (pas de niveau 3).
+- Trois petites parties (1 200, 1 000, 1 500) : 113, puis 217, puis niveau 2 à la troisième (93 / 350).
+- Passage au niveau 2 : +96 pièces, pastille « Niv. 2 +96 » jouée une seule fois.
+- Non vu : le texte « x / y » de la barre de l'accueil (le cadeau du jour la recouvrait) ; les valeurs viennent du profil.
+
+### Build
+iOS 2.0, build 10 : Succeeded, 0 erreur, 99 s, 1 202 Mo. `verif_publication.py --rapide` : 34/34. Export enregistré dans
+`bacule-ios-git` (commit local `8603b7a`), non poussé.
+
+Captures : `captures/t17_accessoires.jpg`, `t17_bas_chaussures.jpg`, `t17_listes_se.jpg`, `t18_annonce_film.jpg`,
+`t18_formats.jpg`, `t19_niveau.jpg`, `t19_fin_accueil.jpg`.

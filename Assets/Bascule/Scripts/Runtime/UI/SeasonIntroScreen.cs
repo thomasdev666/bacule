@@ -122,12 +122,24 @@ namespace Bascule.UI
             for (int i = 0; i < _hero.Length; i++) _hero[i].sprite = Art.SeasonHero(i);
             _reset.text = keptCoins > 0 ? Loc.Format("season_intro_f3c", Loc.FormatScore(keptCoins)) : Loc.Get("season_intro_f3b");
             _t = 0f; _beat = 0;
+            // Au lancement, l'accueil est prêt avant la fin de l'écran de chargement : on attend qu'il s'efface, sinon
+            // l'entrée (titre, Basile un par un, confettis) se jouait derrière lui et l'annonce arrivait déjà installée.
+            if (BootCurtain.Hiding) { Held = true; return; }
             Show();
         }
+
+        /// <summary>L'annonce attend la fin de l'écran de chargement pour s'ouvrir.</summary>
+        public bool Held { get; private set; }
 
         /// <summary>Les temps forts : le titre claque, chaque Basile arrive avec son éclat de confettis, puis les lignes.</summary>
         public override void Tick(float dt)
         {
+            if (Held)
+            {
+                if (BootCurtain.Hiding) return;
+                Held = false;
+                Show();
+            }
             _t += Time.unscaledDeltaTime;
             if (_beat == 0 && _t >= 0.12f) { _beat = 1; App.PlaySfx(Sfx.Chime, 4, 0.8f); App.HapticMedium(); Burst(_title, 26, 900f); }
             for (int k = 0; k < 3; k++)

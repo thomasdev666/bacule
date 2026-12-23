@@ -55,6 +55,13 @@ namespace Bascule.UI
         int _started, _landed, _frames;
         bool _quick, _still;
 
+        static BootCurtain _live;
+        /// <summary>
+        /// Vrai tant que le rideau cache tout l'écran (il n'a pas commencé à s'effacer). Un écran qui se met en scène
+        /// à son ouverture attend que ce soit faux, sinon son entrée se joue derrière le rideau et personne ne la voit.
+        /// </summary>
+        public static bool Hiding => _live != null && (_live._fadeAt < 0 || _live._t < _live._fadeAt);
+
         public static void Create(Font font)
         {
             var go = new GameObject("RideauDemarrage", typeof(RectTransform));
@@ -68,6 +75,7 @@ namespace Bascule.UI
             scaler.matchWidthOrHeight = 0.5f;
             go.AddComponent<GraphicRaycaster>();
             var c = go.AddComponent<BootCurtain>();
+            _live = c;
             c._group = go.AddComponent<CanvasGroup>();
             c._group.blocksRaycasts = true;
 #if UNITY_WEBGL && !UNITY_EDITOR
