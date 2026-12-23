@@ -99,7 +99,12 @@ namespace Bascule.Core
     public static class AvatarCatalog
     {
         // ------------------------------------------------------------------ Palettes (toujours ajouter à la fin)
-        public static readonly string[] Skins = { "#FFD9B3", "#F1C27D", "#E0AC69", "#C68642", "#8D5524", "#FFE7D1", "#5C3A21", "#FFD45A", "#A8E6CF" };
+        public static readonly string[] Skins = { "#FFD9B3", "#F1C27D", "#E0AC69", "#C68642", "#8D5524", "#FFE7D1", "#5C3A21", "#FFD45A", "#A8E6CF",
+            // Vestiaire 2.0 : sept teintes naturelles de plus, puis cinq peaux de fantaisie. Toujours ajouter à la fin.
+            "#F6DFC8", "#F8C9A4", "#D8A878", "#B47848", "#9B5E38", "#734A2E", "#3F281B",
+            "#9CCBFF", "#CDB7FF", "#FFB5D4", "#C9D3E0", "#F2836B" };
+        /// <summary>Premières peaux de fantaisie (bleu, lilas, rose, robot, diablotin) : elles se gagnent en jouant, jamais avec des pièces.</summary>
+        public const int FirstFancySkin = 16;
         /// <summary>Peaux réservées (doré, extraterrestre) : toutes les autres sont gratuites, jamais vendues.</summary>
         public const int GoldenSkin = 7, AlienSkin = 8;
         public static readonly string[] HairColors = { "#6B3E26", "#1B1B24", "#F4C430", "#C8551E", "#D9D9D9", "#12B5A6", "#F25CA2", "#9B5DE5", "#3A86FF", "#E9B824",
@@ -168,6 +173,31 @@ namespace Bascule.Core
             new TopDef { Top = Top.Shirt, Motif = Motif.Zigzag },                    // 44 Chemise zigzag
             new TopDef { Top = Top.Robe, Motif = Motif.Flames },                     // 45 Robe de feu
             new TopDef { Top = Top.Tank, Motif = Motif.Zigzag },                     // 46 Débardeur zigzag
+            // Vestiaire 2.0 : damier, cœurs, vagues, losanges, léopard, fleurs, arc-en-ciel et huit nouveaux écussons.
+            new TopDef { Top = Top.TShirt, Emblem = Emblem.Smiley },                 // 47 T-shirt smiley
+            new TopDef { Top = Top.TShirt, Motif = Motif.Checker },                  // 48 T-shirt damier
+            new TopDef { Top = Top.Shirt, Motif = Motif.Flowers },                   // 49 Chemise à fleurs
+            new TopDef { Top = Top.Sweater, Motif = Motif.Argyle },                  // 50 Pull losanges
+            new TopDef { Top = Top.Hoodie, Motif = Motif.Leopard },                  // 51 Sweat léopard
+            new TopDef { Top = Top.TShirt, Motif = Motif.Waves },                    // 52 T-shirt vagues
+            new TopDef { Top = Top.Sweater, Motif = Motif.Hearts },                  // 53 Pull à cœurs
+            new TopDef { Top = Top.Jersey, Emblem = Emblem.Ball },                   // 54 Maillot ballon
+            new TopDef { Top = Top.Hoodie, Emblem = Emblem.Paw },                    // 55 Sweat patte
+            new TopDef { Top = Top.TShirt, Emblem = Emblem.Note },                   // 56 T-shirt musique
+            new TopDef { Top = Top.Tank, Emblem = Emblem.Sun },                      // 57 Débardeur soleil
+            new TopDef { Top = Top.Sweater, Emblem = Emblem.Anchor },                // 58 Pull marin
+            new TopDef { Top = Top.Hoodie, Emblem = Emblem.Rocket },                 // 59 Sweat fusée
+            new TopDef { Top = Top.TShirt, Emblem = Emblem.Clover },                 // 60 T-shirt trèfle
+            new TopDef { Top = Top.TShirt, Motif = Motif.Rainbow },                  // 61 T-shirt arc-en-ciel
+            new TopDef { Top = Top.Jacket, Motif = Motif.Leopard },                  // 62 Blouson léopard
+            new TopDef { Top = Top.Dress, Motif = Motif.Hearts },                    // 63 Robe à cœurs
+            new TopDef { Top = Top.Dress, Motif = Motif.Flowers },                   // 64 Robe à fleurs
+            new TopDef { Top = Top.Jacket, Motif = Motif.Checker },                  // 65 Veste damier
+            new TopDef { Top = Top.Tank, Motif = Motif.Rainbow },                    // 66 Débardeur arc-en-ciel
+            new TopDef { Top = Top.Shirt, Motif = Motif.Hearts },                    // 67 Chemise à cœurs
+            new TopDef { Top = Top.Jersey, Motif = Motif.Checker },                  // 68 Maillot damier
+            new TopDef { Top = Top.Hoodie, Motif = Motif.Waves },                    // 69 Sweat vagues
+            new TopDef { Top = Top.Sweater, Emblem = Emblem.Smiley },                // 70 Pull smiley
         };
 
         // ------------------------------------------------------------------ Pièces
@@ -195,11 +225,18 @@ namespace Bascule.Core
         {
             var l = new List<AvatarItem>();
             // Peaux : toutes gratuites (jamais vendues), sauf le doré (offre de départ) et l'extraterrestre (saison).
-            string[] skinFr = { "Claire", "Dorée", "Miel", "Caramel", "Brune", "Rosée", "Ébène", "Or", "Extraterrestre" };
-            string[] skinEn = { "Light", "Golden", "Honey", "Caramel", "Brown", "Rosy", "Ebony", "Gold", "Alien" };
+            string[] skinFr = { "Claire", "Dorée", "Miel", "Caramel", "Brune", "Rosée", "Ébène", "Or", "Extraterrestre",
+                "Ivoire", "Pêche", "Sable", "Noisette", "Châtaigne", "Cacao", "Nuit", "Bleu ciel", "Lilas", "Rose bonbon", "Robot", "Diablotin" };
+            string[] skinEn = { "Light", "Golden", "Honey", "Caramel", "Brown", "Rosy", "Ebony", "Gold", "Alien",
+                "Ivory", "Peach", "Sand", "Hazelnut", "Chestnut", "Cocoa", "Night", "Sky blue", "Lilac", "Candy pink", "Robot", "Imp" };
+            // Peaux de fantaisie : un niveau, un score ou des duels gagnés (dans l'ordre des teintes).
+            var fancy = new[] { (ItemUnlock.Level, 9), (ItemUnlock.Level, 16), (ItemUnlock.Score, 6000), (ItemUnlock.DuelWins, 8), (ItemUnlock.Score, 12000) };
             for (int i = 0; i < Skins.Length; i++)
+            {
+                if (i >= FirstFancySkin) { l.Add(I("skin." + i, AvatarTab.Skin, i, skinFr[i], skinEn[i], fancy[i - FirstFancySkin].Item1, fancy[i - FirstFancySkin].Item2)); continue; }
                 l.Add(I("skin." + i, AvatarTab.Skin, i, skinFr[i], skinEn[i],
                     i == GoldenSkin ? ItemUnlock.Golden : i == AlienSkin ? ItemUnlock.Season : ItemUnlock.Free, i == AlienSkin ? 30 : 0));
+            }
 
             // Coiffures (valeur = HairStyle).
             l.Add(I("hair.Short", AvatarTab.Hair, (int)HairStyle.Short, "Court", "Short"));
@@ -275,6 +312,31 @@ namespace Bascule.Core
             l.Add(I("top.44", AvatarTab.Top, 44, "Chemise zigzag", "Zigzag shirt", ItemUnlock.Coins, 500));
             l.Add(I("top.45", AvatarTab.Top, 45, "Robe de feu", "Fire robe", ItemUnlock.Pass, 24));
             l.Add(I("top.46", AvatarTab.Top, 46, "Débardeur zig", "Zigzag tank", ItemUnlock.Coins, 300));
+            // Vestiaire 2.0 (hauts).
+            l.Add(I("top.47", AvatarTab.Top, 47, "T-shirt smiley", "Smiley tee", ItemUnlock.Coins, 400));
+            l.Add(I("top.48", AvatarTab.Top, 48, "T-shirt damier", "Checker tee", ItemUnlock.Coins, 500));
+            l.Add(I("top.49", AvatarTab.Top, 49, "Chemise à fleurs", "Flower shirt", ItemUnlock.Coins, 1000));
+            l.Add(I("top.50", AvatarTab.Top, 50, "Pull losanges", "Argyle sweater", ItemUnlock.Coins, 800));
+            l.Add(I("top.51", AvatarTab.Top, 51, "Sweat léopard", "Leopard hoodie", ItemUnlock.Coins, 1300));
+            l.Add(I("top.52", AvatarTab.Top, 52, "T-shirt vagues", "Wave tee", ItemUnlock.Coins, 400));
+            l.Add(I("top.53", AvatarTab.Top, 53, "Pull à cœurs", "Hearts sweater", ItemUnlock.Coins, 800));
+            l.Add(I("top.54", AvatarTab.Top, 54, "Maillot ballon", "Ball jersey", ItemUnlock.DuelWins, 15));
+            l.Add(I("top.55", AvatarTab.Top, 55, "Sweat patte", "Paw hoodie", ItemUnlock.Coins, 500));
+            l.Add(I("top.56", AvatarTab.Top, 56, "T-shirt musique", "Music tee", ItemUnlock.Coins, 300));
+            l.Add(I("top.57", AvatarTab.Top, 57, "Débardeur soleil", "Sun tank", ItemUnlock.Coins, 300));
+            l.Add(I("top.58", AvatarTab.Top, 58, "Pull marin", "Sailor sweater", ItemUnlock.Coins, 500));
+            l.Add(I("top.59", AvatarTab.Top, 59, "Sweat fusée", "Rocket hoodie", ItemUnlock.Level, 18));
+            l.Add(I("top.60", AvatarTab.Top, 60, "T-shirt trèfle", "Clover tee", ItemUnlock.Coins, 400));
+            l.Add(I("top.61", AvatarTab.Top, 61, "T-shirt arc-en-ciel", "Rainbow tee", ItemUnlock.Coins, 1000));
+            l.Add(I("top.62", AvatarTab.Top, 62, "Blouson léopard", "Leopard jacket", ItemUnlock.Coins, 2600));
+            l.Add(I("top.63", AvatarTab.Top, 63, "Robe à cœurs", "Hearts dress", ItemUnlock.Coins, 2000));
+            l.Add(I("top.64", AvatarTab.Top, 64, "Robe à fleurs", "Flower dress", ItemUnlock.Coins, 2300));
+            l.Add(I("top.65", AvatarTab.Top, 65, "Veste damier", "Checker jacket", ItemUnlock.Coins, 1600));
+            l.Add(I("top.66", AvatarTab.Top, 66, "Débardeur arc-en-ciel", "Rainbow tank", ItemUnlock.Coins, 800));
+            l.Add(I("top.67", AvatarTab.Top, 67, "Chemise à cœurs", "Hearts shirt", ItemUnlock.Coins, 800));
+            l.Add(I("top.68", AvatarTab.Top, 68, "Maillot damier", "Checker jersey", ItemUnlock.Score, 15000));
+            l.Add(I("top.69", AvatarTab.Top, 69, "Sweat vagues", "Wave hoodie", ItemUnlock.Coins, 800));
+            l.Add(I("top.70", AvatarTab.Top, 70, "Pull smiley", "Smiley sweater", ItemUnlock.Level, 22));
 
             // Bas (valeur = Bottom).
             l.Add(I("bottom.Shorts", AvatarTab.Bottom, (int)Bottom.Shorts, "Short", "Shorts"));
@@ -284,6 +346,20 @@ namespace Bascule.Core
             l.Add(I("bottom.Skirt", AvatarTab.Bottom, (int)Bottom.Skirt, "Jupe plissée", "Pleated skirt", ItemUnlock.Coins, 800));
             l.Add(I("bottom.Cargo", AvatarTab.Bottom, (int)Bottom.Cargo, "Bermuda cargo", "Cargo shorts", ItemUnlock.Season, 14));
             l.Add(I("bottom.Baggy", AvatarTab.Bottom, (int)Bottom.Baggy, "Pantalon large", "Baggy pants", ItemUnlock.Pass, 12));
+            // Vestiaire 2.0 (bas).
+            l.Add(I("bottom.RippedJeans", AvatarTab.Bottom, (int)Bottom.RippedJeans, "Jean troué", "Ripped jeans", ItemUnlock.Coins, 800));
+            l.Add(I("bottom.TrackPants", AvatarTab.Bottom, (int)Bottom.TrackPants, "Survêtement", "Track pants", ItemUnlock.Coins, 500));
+            l.Add(I("bottom.CamoPants", AvatarTab.Bottom, (int)Bottom.CamoPants, "Treillis", "Camo pants", ItemUnlock.Coins, 1000));
+            l.Add(I("bottom.PlaidPants", AvatarTab.Bottom, (int)Bottom.PlaidPants, "Pantalon à carreaux", "Plaid pants", ItemUnlock.Coins, 800));
+            l.Add(I("bottom.Pyjama", AvatarTab.Bottom, (int)Bottom.Pyjama, "Pyjama étoilé", "Star pyjamas", ItemUnlock.Coins, 500));
+            l.Add(I("bottom.FlamePants", AvatarTab.Bottom, (int)Bottom.FlamePants, "Pantalon flammes", "Flame pants", ItemUnlock.Score, 20000));
+            l.Add(I("bottom.LeopardPants", AvatarTab.Bottom, (int)Bottom.LeopardPants, "Pantalon léopard", "Leopard pants", ItemUnlock.Coins, 1600));
+            l.Add(I("bottom.CheckerPants", AvatarTab.Bottom, (int)Bottom.CheckerPants, "Pantalon damier", "Checker pants", ItemUnlock.Coins, 1300));
+            l.Add(I("bottom.DenimShorts", AvatarTab.Bottom, (int)Bottom.DenimShorts, "Short en jean", "Denim shorts", ItemUnlock.Coins, 400));
+            l.Add(I("bottom.SwimShorts", AvatarTab.Bottom, (int)Bottom.SwimShorts, "Short hawaïen", "Hawaiian shorts", ItemUnlock.Coins, 500));
+            l.Add(I("bottom.StarShorts", AvatarTab.Bottom, (int)Bottom.StarShorts, "Short étoilé", "Star shorts", ItemUnlock.Level, 7));
+            l.Add(I("bottom.Kilt", AvatarTab.Bottom, (int)Bottom.Kilt, "Kilt", "Kilt", ItemUnlock.Coins, 1000));
+            l.Add(I("bottom.DotSkirt", AvatarTab.Bottom, (int)Bottom.DotSkirt, "Jupe à pois", "Polka-dot skirt", ItemUnlock.Coins, 1000));
 
             // Chaussures (valeur = Shoe).
             l.Add(I("shoe.Sneakers", AvatarTab.Shoes, (int)Shoe.Sneakers, "Baskets", "Sneakers"));
@@ -294,6 +370,15 @@ namespace Bascule.Core
             l.Add(I("shoe.Slides", AvatarTab.Shoes, (int)Shoe.Slides, "Claquettes", "Slides", ItemUnlock.Season, 9));
             l.Add(I("shoe.RainBoots", AvatarTab.Shoes, (int)Shoe.RainBoots, "Bottes de pluie", "Rain boots", ItemUnlock.Pass, 18));
             l.Add(I("shoe.Runners", AvatarTab.Shoes, (int)Shoe.Runners, "Running", "Running shoes", ItemUnlock.Pass, 7));
+            // Vestiaire 2.0 (chaussures).
+            l.Add(I("shoe.Skate", AvatarTab.Shoes, (int)Shoe.Skate, "Baskets de skate", "Skate shoes", ItemUnlock.Coins, 500));
+            l.Add(I("shoe.Velcro", AvatarTab.Shoes, (int)Shoe.Velcro, "Baskets à scratch", "Velcro sneakers", ItemUnlock.Coins, 300));
+            l.Add(I("shoe.FlameKicks", AvatarTab.Shoes, (int)Shoe.FlameKicks, "Baskets flammes", "Flame kicks", ItemUnlock.Coins, 2000));
+            l.Add(I("shoe.Loafers", AvatarTab.Shoes, (int)Shoe.Loafers, "Mocassins", "Loafers", ItemUnlock.Coins, 800));
+            l.Add(I("shoe.Cowboy", AvatarTab.Shoes, (int)Shoe.Cowboy, "Santiags", "Cowboy boots", ItemUnlock.Coins, 1300));
+            l.Add(I("shoe.FurBoots", AvatarTab.Shoes, (int)Shoe.FurBoots, "Bottes fourrées", "Fur boots", ItemUnlock.Coins, 1000));
+            l.Add(I("shoe.Bunny", AvatarTab.Shoes, (int)Shoe.Bunny, "Chaussons lapin", "Bunny slippers", ItemUnlock.Coins, 1600));
+            l.Add(I("shoe.Winged", AvatarTab.Shoes, (int)Shoe.Winged, "Baskets ailées", "Winged sneakers", ItemUnlock.DuelWins, 40));
 
             // Chapeaux et coiffes (valeur = Accessory). Les clés gardent « acc. » : elles sont sauvegardées.
             l.Add(I("acc.None", AvatarTab.Accessory, (int)Accessory.None, "Aucun", "None"));
@@ -337,6 +422,13 @@ namespace Bascule.Core
             l.Add(I("acc.IceCrown", AvatarTab.Accessory, (int)Accessory.IceCrown, "Couronne gelée", "Ice crown", ItemUnlock.Pass, 20, Rarity.Legendary));
             l.Add(I("acc.Ninja", AvatarTab.Accessory, (int)Accessory.Ninja, "Bandeau ninja", "Ninja headband", ItemUnlock.Pass, 1));
             l.Add(I("acc.Jester", AvatarTab.Accessory, (int)Accessory.Jester, "Bouffon", "Jester hat", ItemUnlock.Pass, 25));
+            // Vestiaire 2.0 (sur la tête).
+            l.Add(I("acc.Antlers", AvatarTab.Accessory, (int)Accessory.Antlers, "Bois de renne", "Antlers", ItemUnlock.Coins, 1300));
+            l.Add(I("acc.DogEars", AvatarTab.Accessory, (int)Accessory.DogEars, "Oreilles de chien", "Dog ears", ItemUnlock.Coins, 1000));
+            l.Add(I("acc.Sprout", AvatarTab.Accessory, (int)Accessory.Sprout, "Petite pousse", "Little sprout", ItemUnlock.Coins, 800));
+            l.Add(I("acc.Duck", AvatarTab.Accessory, (int)Accessory.Duck, "Canard", "Rubber duck", ItemUnlock.Coins, 3000));
+            l.Add(I("acc.Cherries", AvatarTab.Accessory, (int)Accessory.Cherries, "Cerises", "Cherries", ItemUnlock.Coins, 1000));
+            l.Add(I("acc.Pompoms", AvatarTab.Accessory, (int)Accessory.Pompoms, "Pompons", "Pompoms", ItemUnlock.Coins, 800));
 
             // Lunettes.
             l.Add(I("eyewear.None", AvatarTab.Eyewear, (int)Accessory.None, "Aucune", "None"));
@@ -387,6 +479,12 @@ namespace Bascule.Core
             // Passe de saison (déblocages provisoires).
             l.Add(I("acc.Lightning", AvatarTab.Mark, (int)Accessory.Lightning, "Éclair peint", "Painted bolt", ItemUnlock.Pass, 4));
             l.Add(I("acc.StarFreckles", AvatarTab.Mark, (int)Accessory.StarFreckles, "Rousseur étoiles", "Star freckles", ItemUnlock.Pass, 23));
+            // Vestiaire 2.0 (maquillages).
+            l.Add(I("acc.RainbowPaint", AvatarTab.Mark, (int)Accessory.RainbowPaint, "Arc-en-ciel", "Rainbow", ItemUnlock.Coins, 500));
+            l.Add(I("acc.FlowerPaint", AvatarTab.Mark, (int)Accessory.FlowerPaint, "Fleur peinte", "Painted flower", ItemUnlock.Coins, 400));
+            l.Add(I("acc.Kiss", AvatarTab.Mark, (int)Accessory.Kiss, "Bisou", "Kiss mark", ItemUnlock.Coins, 400));
+            l.Add(I("acc.TigerStripes", AvatarTab.Mark, (int)Accessory.TigerStripes, "Rayures de tigre", "Tiger stripes", ItemUnlock.Coins, 800));
+            l.Add(I("acc.FlagPaint", AvatarTab.Mark, (int)Accessory.FlagPaint, "Supporter", "Fan paint", ItemUnlock.Coins, 500));
 
             // Visage. Formes du visage et nez : tous offerts, comme les couleurs de peau (jamais vendus).
             string[] faceFr = { "Rond", "Ovale", "Carré", "Cœur", "Joufflu" }, faceEn = { "Round", "Oval", "Square", "Heart", "Chubby" };

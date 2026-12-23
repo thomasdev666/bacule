@@ -268,6 +268,7 @@ namespace Bascule.Core
         static bool DrawHat(Raster img, HeadDef h, Accessory which, float cx, float cy, float r, Rgba hair, Rgba? tint, Toon.Style acc)
         {
             if (DrawPassHat(img, h, which, cx, cy, r, tint, acc)) return true;
+            if (DrawWardrobeHat(img, h, which, cx, cy, r, tint, acc)) return true;
             float sz = r * 2f;
             float X(float a) => cx + a * r;
             float R(float a) => a * r;

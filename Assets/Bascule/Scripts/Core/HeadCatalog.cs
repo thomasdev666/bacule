@@ -77,6 +77,9 @@ namespace Bascule.Core
         Laurel, Knight, DragonHood, IceCrown, Ninja, Jester,
         NeonShades, HeroMask, Pixel,
         Lightning, StarFreckles,
+        // Vestiaire 2.0 : serre-têtes et objets posés sur la tête, puis maquillages (WardrobeHats dans PassHatArt.cs).
+        Antlers, DogEars, Sprout, Duck, Cherries, Pompoms,
+        RainbowPaint, FlowerPaint, Kiss, TigerStripes, FlagPaint,
     }
 
     public static class Accessories
@@ -99,6 +102,7 @@ namespace Bascule.Core
                 case Accessory.StarPaint: case Accessory.HeartPaint: case Accessory.WarPaint: case Accessory.Scar:
                 case Accessory.RedNose: case Accessory.Glitter: case Accessory.Whiskers:
                 case Accessory.Lightning: case Accessory.StarFreckles:
+                case Accessory.RainbowPaint: case Accessory.FlowerPaint: case Accessory.Kiss: case Accessory.TigerStripes: case Accessory.FlagPaint:
                     return AccessorySlot.Mark;
                 default: return AccessorySlot.Hat;
             }
@@ -113,7 +117,7 @@ namespace Bascule.Core
                 case Accessory.Pirate: case Accessory.Wizard: case Accessory.Headphones: case Accessory.TopHat:
                 case Accessory.Beret: case Accessory.Cowboy: case Accessory.BucketHat: case Accessory.Bandana:
                 case Accessory.BackCap: case Accessory.StrawHat: case Accessory.Tiara:
-                case Accessory.DragonHood: case Accessory.Ninja: case Accessory.Jester:
+                case Accessory.DragonHood: case Accessory.Ninja: case Accessory.Jester: case Accessory.Pompoms:
                     return true;
                 default: return false;
             }

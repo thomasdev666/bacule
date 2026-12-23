@@ -33,6 +33,183 @@ namespace Bascule.Core
             return false;
         }
 
+        // ================================================================== Vestiaire 2.0 : objets posés sur la tête
+
+        /// <summary>Dessine un serre-tête ou un objet du vestiaire 2.0. Renvoie faux si ce n'en est pas un.</summary>
+        static bool DrawWardrobeHat(Raster img, HeadDef h, Accessory which, float cx, float cy, float r, Rgba? tint, Toon.Style acc)
+        {
+            float X(float a) => cx + a * r;
+            float Y(float b) => cy + b * r;
+            float R(float a) => a * r;
+            float sz = 2f * r;
+            switch (which)
+            {
+                case Accessory.Antlers:
+                {
+                    // Bois de renne : une branche maîtresse et deux andouillers de chaque côté.
+                    var wood = Rgba.FromHex("#B98A5A");
+                    Hoop(img, h, cx, cy, r, wood.Shade(0.7f));
+                    for (int sd = -1; sd <= 1; sd += 2)
+                    {
+                        var beam = Shape.Smooth(Shape.Tapered(X(sd * 0.42f), Y(0.98f), R(0.085f), X(sd * 0.6f), Y(1.34f), R(0.065f)),
+                            Shape.Tapered(X(sd * 0.6f), Y(1.34f), R(0.065f), X(sd * 0.72f), Y(1.72f), R(0.035f)), R(0.04f));
+                        var tines = Shape.Union(Shape.Tapered(X(sd * 0.5f), Y(1.18f), R(0.055f), X(sd * 0.24f), Y(1.48f), R(0.03f)),
+                            Shape.Tapered(X(sd * 0.62f), Y(1.42f), R(0.05f), X(sd * 0.96f), Y(1.6f), R(0.028f)));
+                        Piece(img, Shape.Smooth(beam, tines, R(0.04f)), wood, r, 0.5f, 0.05f, false);
+                    }
+                    return true;
+                }
+                case Accessory.DogEars:
+                {
+                    // Oreilles tombantes, de chaque côté de la tête.
+                    var fur = Rgba.FromHex("#A0673A");
+                    Hoop(img, h, cx, cy, r, fur.Shade(0.75f));
+                    for (int sd = -1; sd <= 1; sd += 2)
+                    {
+                        var ear = Shape.Smooth(Shape.Circle(X(sd * 0.86f), Y(0.84f), R(0.2f)), Shape.Oval(X(sd * 1.04f), Y(0.34f), R(0.2f), R(0.44f), sd * 9f), R(0.12f));
+                        HeadShadow(img, h, cx, cy, r, ear.Move(-sd * R(0.04f), -R(0.05f)), 0.25f);
+                        Piece(img, ear, fur, r, 0.6f, 0.05f, false);
+                        Detail(img, ear, Shape.Oval(X(sd * 1.05f), Y(0.26f), R(0.1f), R(0.3f), sd * 9f), fur.Light(1.28f), R(0.04f), 0.8f);
+                    }
+                    return true;
+                }
+                case Accessory.Sprout:
+                {
+                    // Petite pousse : une tige et deux feuilles, plantées au sommet du crâne.
+                    var green = Rgba.FromHex("#4CB944");
+                    var stem = Shape.Tapered(X(0f), Y(0.96f), R(0.045f), X(0.04f), Y(1.34f), R(0.03f));
+                    HeadShadow(img, h, cx, cy, r, Shape.Circle(X(0.02f), Y(0.95f), R(0.1f)), 0.25f);
+                    Piece(img, stem, green.Shade(0.8f), r, 0.3f, 0.045f, false);
+                    foreach (var (deg, len, wid) in new[] { (28f, 0.52f, 0.26f), (152f, 0.44f, 0.22f) })
+                    {
+                        var leaf = Leaf(X(0.04f), Y(1.32f), deg, R(len), R(wid));
+                        Piece(img, leaf, green, r, 0.4f, 0.045f);
+                        double a = deg * Math.PI / 180;
+                        Detail(img, leaf, Shape.Capsule(X(0.04f), Y(1.32f), X(0.04f) + (float)Math.Cos(a) * R(len * 0.8f), Y(1.32f) + (float)Math.Sin(a) * R(len * 0.8f), R(0.012f)), green.Shade(0.65f));
+                    }
+                    return true;
+                }
+                case Accessory.Duck:
+                {
+                    // Canard de bain posé sur la tête.
+                    var yellow = Rgba.FromHex("#FFD23F");
+                    var body = Shape.Smooth(Shape.Oval(X(-0.02f), Y(1.2f), R(0.4f), R(0.25f)), Shape.Poly(X(-0.3f), Y(1.26f), X(-0.52f), Y(1.5f), X(-0.2f), Y(1.38f)), R(0.08f));
+                    HeadShadow(img, h, cx, cy, r, Shape.Oval(X(0f), Y(1.0f), R(0.42f), R(0.14f)), 0.28f);
+                    Piece(img, body, yellow, r, 0.7f, 0.045f);
+                    var head = Shape.Circle(X(0.22f), Y(1.52f), R(0.21f));
+                    Piece(img, Shape.Oval(X(0.47f), Y(1.47f), R(0.14f), R(0.065f), -6f), Rgba.FromHex("#F77F00"), r, 0.3f, 0.045f, false);
+                    Piece(img, head, yellow, r, 0.5f, 0.045f);
+                    Detail(img, body, Shape.Oval(X(-0.08f), Y(1.2f), R(0.19f), R(0.11f), 14f), yellow.Shade(0.82f), R(0.02f));
+                    img.Fill(Shape.Circle(X(0.29f), Y(1.57f), R(0.04f)), Ink);
+                    img.Fill(Shape.Circle(X(0.303f), Y(1.584f), R(0.014f)), Rgba.White);
+                    return true;
+                }
+                case Accessory.Cherries:
+                {
+                    // Deux cerises sur le côté de la tête, leurs queues réunies sous une feuille.
+                    var red = Rgba.FromHex("#E5383B");
+                    float jx = X(0.46f), jy = Y(1.56f);
+                    var stems = Shape.Union(Shape.Tapered(X(0.34f), Y(1.16f), R(0.02f), jx, jy, R(0.026f)), Shape.Tapered(X(0.68f), Y(1.08f), R(0.02f), jx, jy, R(0.026f)));
+                    HeadShadow(img, h, cx, cy, r, Shape.Union(Shape.Circle(X(0.34f), Y(0.98f), R(0.18f)), Shape.Circle(X(0.68f), Y(0.9f), R(0.17f))), 0.26f);
+                    Piece(img, stems, Rgba.FromHex("#6A994E"), r, 0.2f, 0.04f, false);
+                    Piece(img, Leaf(jx, jy, 195f, R(0.36f), R(0.18f)), Rgba.FromHex("#4CB944"), r, 0.35f, 0.045f);
+                    Piece(img, Shape.Circle(X(0.68f), Y(0.98f), R(0.17f)), red, r, 0.34f, 0.045f);
+                    Piece(img, Shape.Circle(X(0.34f), Y(1.06f), R(0.19f)), red, r, 0.38f, 0.045f);
+                    return true;
+                }
+                case Accessory.Pompoms:
+                {
+                    // Deux gros pompons sur un serre-tête.
+                    var c = tint ?? Pink;
+                    Hoop(img, h, cx, cy, r, c.Shade(0.7f));
+                    for (int sd = -1; sd <= 1; sd += 2)
+                    {
+                        HeadShadow(img, h, cx, cy, r, Shape.Circle(X(sd * 0.6f), Y(1.02f), R(0.28f)), 0.24f);
+                        Fluff(img, X(sd * 0.62f), Y(1.14f), R(0.3f), c, sz * 0.3f, acc, (uint)(sd + 7));
+                    }
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // ================================================================== Vestiaire 2.0 : maquillages
+
+        /// <summary>Maquillage ou dessin sur les joues (même calque que les autres détails du visage).</summary>
+        static void DrawWardrobeMark(Raster img, Shape face, float cx, float cy, float r, Accessory mark)
+        {
+            switch (mark)
+            {
+                case Accessory.RainbowPaint:
+                {
+                    // Petit arc-en-ciel sur la joue, posé sur deux nuages.
+                    float x = cx - 0.66f * r, y = cy - 0.4f * r;
+                    string[] cols = { "#E63946", "#F77F00", "#FFD45A", "#06D6A0", "#3A86FF" };
+                    img.FillClipped(face, Shape.Arc(x, y, 0.135f * r, 0f, 180f, 0.082f * r), Ink.WithAlpha(0.85f), 1f);
+                    for (int i = 0; i < cols.Length; i++)
+                        img.FillClipped(face, Shape.Arc(x, y, (0.195f - i * 0.03f) * r, 0f, 180f, 0.016f * r), Rgba.FromHex(cols[i]), 1f);
+                    for (int s = -1; s <= 1; s += 2)
+                    {
+                        var cloud = Shape.Union(Shape.Circle(x + s * 0.135f * r, y, 0.055f * r), Shape.Circle(x + s * 0.19f * r, y - 0.012f * r, 0.042f * r), Shape.Circle(x + s * 0.085f * r, y - 0.012f * r, 0.042f * r));
+                        img.FillClipped(face, cloud.Grow(0.016f * r), Ink.WithAlpha(0.85f), 1f);
+                        img.FillClipped(face, cloud, Rgba.White, 1f);
+                    }
+                    break;
+                }
+                case Accessory.FlowerPaint:
+                {
+                    float x = cx + 0.68f * r, y = cy - 0.29f * r;
+                    var petals = new Shape[5];
+                    for (int i = 0; i < 5; i++)
+                    {
+                        double a = Math.PI / 2 + i * 2 * Math.PI / 5;
+                        petals[i] = Shape.Circle(x + (float)Math.Cos(a) * 0.085f * r, y + (float)Math.Sin(a) * 0.085f * r, 0.07f * r);
+                    }
+                    var all = Shape.Union(petals);
+                    img.FillClipped(face, all.Grow(0.02f * r), Ink.WithAlpha(0.85f), 1f);
+                    img.FillClipped(face, all, Rgba.FromHex("#FF8FC7"), 1f);
+                    img.FillClipped(face, Shape.Circle(x, y, 0.062f * r), Pink.Shade(0.7f), 1f);
+                    img.FillClipped(face, Shape.Circle(x, y, 0.05f * r), Gold, 1f);
+                    break;
+                }
+                case Accessory.Kiss:
+                {
+                    // Trace de rouge à lèvres : deux lèvres entrouvertes, un peu de travers.
+                    float x = cx - 0.67f * r, y = cy - 0.3f * r, k = 1.55f;
+                    var lips = Shape.Union(
+                        Shape.Ellipse(x - 0.048f * k * r, y + 0.03f * k * r, 0.07f * k * r, 0.04f * k * r, 14f),
+                        Shape.Ellipse(x + 0.052f * k * r, y + 0.05f * k * r, 0.07f * k * r, 0.04f * k * r, 34f),
+                        Shape.Ellipse(x + 0.012f * k * r, y - 0.028f * k * r, 0.1f * k * r, 0.05f * k * r, 22f));
+                    lips = Shape.Subtract(lips, Shape.Capsule(x - 0.1f * k * r, y - 0.028f * k * r, x + 0.11f * k * r, y + 0.058f * k * r, 0.009f * k * r));
+                    img.FillClipped(face, lips, Rgba.FromHex("#E0245E").WithAlpha(0.92f), 1.2f);
+                    img.FillClipped(face, Shape.Intersect(lips, Shape.Ellipse(x + 0.015f * k * r, y - 0.04f * k * r, 0.05f * k * r, 0.016f * k * r, 22f)), Rgba.White.WithAlpha(0.35f), 1.2f);
+                    break;
+                }
+                case Accessory.TigerStripes:
+                    for (int s = -1; s <= 1; s += 2)
+                        for (int i = 0; i < 3; i++)
+                        {
+                            float y = cy + (-0.1f - i * 0.16f) * r, len = (0.4f - i * 0.05f) * r;
+                            img.FillClipped(face, Shape.Tapered(cx + s * 0.98f * r, y, 0.055f * r, cx + s * 0.98f * r - s * len, y - 0.04f * r, 0.006f * r), Rgba.FromHex("#3A2418"), 1.2f);
+                        }
+                    break;
+                case Accessory.FlagPaint:
+                {
+                    // Maquillage de supporter : trois traits de couleur sur chaque joue.
+                    string[] cols = { "#2F6FED", "#FFFFFF", "#E63946" };
+                    for (int s = -1; s <= 1; s += 2)
+                    {
+                        var bars = new Shape[3];
+                        for (int i = 0; i < 3; i++)
+                            bars[i] = Shape.Box(cx + s * (0.53f + i * 0.105f) * r, cy + (-0.27f + i * 0.012f) * r, 0.04f * r, 0.095f * r, 0.03f * r, -s * 10f);
+                        img.FillClipped(face, Shape.Union(bars).Grow(0.018f * r), Ink.WithAlpha(0.85f), 1f);
+                        for (int i = 0; i < 3; i++) img.FillClipped(face, bars[i], Rgba.FromHex(cols[s < 0 ? i : 2 - i]), 1f);
+                    }
+                    break;
+                }
+            }
+        }
+
         /// <summary>Pièce de la taille d'un chapeau : même épaisseur de trait que les autres, ombre et liseré réglables.</summary>
         static Toon.Style HatStyle(float shade = 0.13f, float rim = 0.045f, float rimOpacity = 0.6f) =>
             new Toon.Style { Outline = 0.03f, Shade = shade, Soft = 0.1f, Rim = rim, RimOpacity = rimOpacity, Specular = false };

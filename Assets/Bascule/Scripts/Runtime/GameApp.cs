@@ -883,7 +883,7 @@ namespace Bascule
             if (it.Unlock == ItemUnlock.Coins)
             {
                 if (Profile.coins < it.UnlockValue) { MissingCoins(it.UnlockValue, pic); return; }
-                _confirm.Ask(Loc.Format("av_buy_title", name), Loc.Format("price_coins", Loc.FormatScore(it.UnlockValue)) + "\n\n" + Loc.Get("cosmetic_note"), pic,
+                _confirm.Ask(it.IsColor ? Loc.Get("av_buy_color") : Loc.Format("av_buy_title", name), Loc.Format("price_coins", Loc.FormatScore(it.UnlockValue)) + "\n\n" + Loc.Get("cosmetic_note"), pic,
                     Loc.Get("buy"), () =>
                     {
                         if (!AvatarCatalog.Buy(Profile, it)) return;

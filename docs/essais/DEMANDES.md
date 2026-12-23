@@ -176,3 +176,13 @@ Code : `SeasonPath.Start` / `NeedsStart` (Core/Avatar.cs), `HomeScreen` (UI/Scre
   « XP x2 ») : la saison avance d'un ou deux paliers au plus, jamais dix. L'écran Saison affiche « x / 150 XP » au
   premier palier, « x / 195 XP » au deuxième, et la barre de l'accueil et celle de fin de partie suivent. Avec
   `seasonXp` = 24075 : « Tous les paliers atteints ».
+
+### T17 Vestiaire 2.0 (Mon Basile : beaucoup plus de pièces)
+Code : `Core/Outfits.cs` (`Bottoms`), `Core/WardrobeArt.cs`, `Core/PassHatArt.cs` (`DrawWardrobeHat`, `DrawWardrobeMark`), `Core/Avatar.cs`. ArtVersion 44 : au premier lancement le jeu recharge les images une fois.
+1. Mon Basile, onglet Tenue > Haut : faire défiler jusqu'en bas (71 hauts). Capture du bas de la liste. Porter « Chemise à fleurs », « Sweat léopard », « T-shirt arc-en-ciel », « Pull losanges » : capture de chacun sur le podium. Mesurer le délai d'apparition (le léopard et le camouflage sont les plus lourds à dessiner).
+2. Bas : porter « Jean troué », « Survêtement », « Pantalon flammes », « Short hawaïen », « Kilt », « Pantalon damier ». Capture de chacun, puis lancer une partie avec le jean troué et le pantalon flammes : la jambe plie-t-elle proprement (motif, trou, flammes au tibia) ? Capture en partie.
+3. Chaussures : « Chaussons lapin », « Baskets ailées », « Bottes fourrées », « Santiags » : capture sur le podium et en partie (rien ne doit traverser la planche ni cacher le bas du pantalon de façon bizarre).
+4. Accessoires : « Canard », « Bois de renne », « Oreilles de chien », « Cerises », « Pompons » (changer leur couleur) sur trois coiffures (courte, longue, sans cheveux). Détails : « Arc-en-ciel », « Bisou », « Rayures de tigre », « Supporter ».
+5. Visage > Peau : 21 cartes. Les 7 nouvelles teintes naturelles sont-elles disponibles tout de suite ? Les 5 peaux de fantaisie affichent-elles leur condition (niveau 9, niveau 16, 6 000 points, 8 duels, 12 000 points) et non un prix ?
+6. Les quatre formats : aucune carte dont le nom déborde (noms les plus longs : « Débardeur arc-en-ciel », « Pantalon à carreaux », « Baskets à scratch », « Oreilles de chien »).
+7. Boutique du jour et machine à surprises : ouvrir, vérifier qu'une nouvelle pièce peut y apparaître sans erreur dans la Console.

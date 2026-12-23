@@ -30,9 +30,46 @@ namespace Bascule.Core.Tests
             var freeEmotes = AvatarCatalog.All.Where(i => i.Tab == AvatarTab.Emote && i.Unlock == ItemUnlock.Free).ToList();
             Assert.AreEqual(1, freeEmotes.Count, "une seule emote gratuite");
             Assert.AreEqual((int)EmotePose.Victory, freeEmotes[0].Value);
-            // Toutes les couleurs de peau sont gratuites (jamais vendues), sauf la peau dorée (offre de départ).
-            foreach (var it in AvatarCatalog.All.Where(i => i.Tab == AvatarTab.Skin && i.IsColor && i.Value != AvatarCatalog.GoldenSkin))
-                Assert.AreEqual(ItemUnlock.Free, it.Unlock, it.Key);
+        }
+
+        [Test]
+        public void SkinsAreNeverSold()
+        {
+            var skins = AvatarCatalog.All.Where(i => i.Tab == AvatarTab.Skin).ToList();
+            Assert.AreEqual(AvatarCatalog.Skins.Length, skins.Count, "une carte par peau");
+            foreach (var it in skins)
+            {
+                // Aucune peau ne s'achète, ni en pièces, ni en coffre, ni dans le passe Premium.
+                Assert.That(it.Unlock, Is.Not.EqualTo(ItemUnlock.Coins).And.Not.EqualTo(ItemUnlock.Chest).And.Not.EqualTo(ItemUnlock.Pass), it.Key);
+                // Les teintes naturelles sont offertes ; seules le doré, l'extraterrestre et les peaux de fantaisie se gagnent.
+                if (it.Value < AvatarCatalog.FirstFancySkin && it.Value != AvatarCatalog.GoldenSkin && it.Value != AvatarCatalog.AlienSkin)
+                    Assert.AreEqual(ItemUnlock.Free, it.Unlock, it.Key);
+            }
+            Assert.GreaterOrEqual(skins.Count(i => i.Unlock == ItemUnlock.Free), 14, "au moins quatorze teintes naturelles offertes");
+        }
+
+        [Test]
+        public void Wardrobe20IsComplete()
+        {
+            // Chaque bas et chaque chaussure a sa carte, et chaque nouveau bas reprend la coupe d'un bas d'origine.
+            foreach (Bottom b in System.Enum.GetValues(typeof(Bottom)))
+            {
+                Assert.IsNotNull(AvatarCatalog.All.FirstOrDefault(i => i.Tab == AvatarTab.Bottom && !i.IsColor && i.Value == (int)b), "bas sans carte : " + b);
+                Assert.LessOrEqual((int)Bottoms.Cut(b), (int)Bottom.Baggy, "coupe inconnue : " + b);
+                Assert.AreEqual(Bottoms.Cut(b), Bottoms.Cut(Bottoms.Cut(b)));
+            }
+            foreach (Shoe sh in System.Enum.GetValues(typeof(Shoe)))
+                Assert.IsNotNull(AvatarCatalog.All.FirstOrDefault(i => i.Tab == AvatarTab.Shoes && !i.IsColor && i.Value == (int)sh), "chaussure sans carte : " + sh);
+            for (int t = 0; t < AvatarCatalog.Tops.Length; t++)
+                Assert.IsNotNull(AvatarCatalog.All.FirstOrDefault(i => i.Tab == AvatarTab.Top && !i.IsColor && i.Value == t), "haut sans carte : " + t);
+            // Un bas à motif ne change pas les règles des jambes nues.
+            Assert.IsTrue(MascotArtist.BareLegs(Bottom.DenimShorts));
+            Assert.IsTrue(MascotArtist.BareLegs(Bottom.Kilt));
+            Assert.IsFalse(MascotArtist.BareLegs(Bottom.RippedJeans));
+            // Le vestiaire est fourni : hauts, bas et chaussures.
+            Assert.GreaterOrEqual(AvatarCatalog.Tops.Length, 71);
+            Assert.GreaterOrEqual(System.Enum.GetValues(typeof(Bottom)).Length, 20);
+            Assert.GreaterOrEqual(System.Enum.GetValues(typeof(Shoe)).Length, 16);
         }
 
         [Test]

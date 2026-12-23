@@ -88,16 +88,20 @@ namespace Bascule.Core
             if (Wanted('L'))
             {
                 // Robe de magicien : d'une seule pièce avec le buste (voir RobeCloth), portée sur le bas choisi.
-                d["shorts"] = o.Top == Top.Robe && !Frame.Natural ? RobeSkirt(main, accent, o.Motif) : Hips(o.Bottom, bottom, accent, pin);
-                if (o.Bottom == Bottom.Skirt) d["shorts"] = SkirtPart(bottom, pin, o.Top == Top.Robe);
-                d["thigh"] = o.Bottom == Bottom.Skirt ? SkirtThigh(skin, bottom, o.Top == Top.Robe)
-                    : BareLegs(o.Bottom) ? ShortsThigh(skin, bottom, o.Bottom)
-                    : LegPart(MascotRig.Thigh, 0.3f, 0.25f, o.Bottom, bottom, pin, false);
-                d["shin"] = BareLegs(o.Bottom)
+                // Vestiaire 2.0 : la coupe donne la forme, le bas porté (_bottom) son décor.
+                var cut = Bottoms.Cut(o.Bottom);
+                _bottom = o.Bottom; _legSkin = skin;
+                d["shorts"] = o.Top == Top.Robe && !Frame.Natural ? RobeSkirt(main, accent, o.Motif) : Hips(cut, bottom, accent, pin);
+                if (cut == Bottom.Skirt) d["shorts"] = SkirtPart(bottom, pin, o.Top == Top.Robe);
+                d["thigh"] = cut == Bottom.Skirt ? SkirtThigh(skin, bottom, o.Top == Top.Robe)
+                    : BareLegs(cut) ? ShortsThigh(skin, bottom, cut)
+                    : LegPart(MascotRig.Thigh, 0.3f, 0.25f, cut, bottom, pin, false);
+                d["shin"] = BareLegs(cut)
                     // Ballerines, claquettes : cheville nue (on voit le dessus du pied), pas de chaussette.
                     ? Shin(skin, BareAnkles(o.Shoe) ? new Rgba(0, 0, 0, 0) : Rgba.FromHex(o.Sock), main)
-                    : LegPart(MascotRig.Shin, 0.25f, 0.21f, o.Bottom, bottom, pin, true);
-                if (o.Bottom == Bottom.Skirt) SkirtShin(d["shin"]);
+                    : LegPart(MascotRig.Shin, 0.25f, 0.21f, cut, bottom, pin, true);
+                if (cut == Bottom.Skirt) SkirtShin(d["shin"]);
+                _bottom = cut;
                 if (o.Shoe == Core.Shoe.RainBoots) BootShaft(d["shin"], Rgba.FromHex(o.ShoeColor));
             }
             if (Wanted('S')) d["shoe"] = ShoePart(o.Shoe, Rgba.FromHex(o.ShoeColor), skin);
@@ -610,7 +614,9 @@ namespace Bascule.Core
                 float tw = (Frame.Waist - 0.05f) * u, mw = hw - 0.09f * u;
                 var pelvis = Shape.Poly(cx - tw, cy + 0.44f * u, cx + tw, cy + 0.44f * u, cx + mw, cy + 0.02f * u, cx + mw, cy - 0.16f * u, cx - mw, cy - 0.16f * u, cx - mw, cy + 0.02f * u);
                 img.Fill(pelvis.Grow(Frame.Line * u), color);
-                switch (kind)
+                BottomMotif(img, pelvis.Grow(Frame.Line * u), color, false, float.NaN);
+                // Short en jean : la taille d'un jean (surpiqûre, bouton), pas une ceinture élastique.
+                switch (_bottom == Bottom.DenimShorts ? Bottom.Jeans : kind)
                 {
                     case Bottom.Trousers:
                         img.FillClipped(pelvis.Grow(Frame.Line * u), Shape.Box(cx, cy + 0.36f * u, hw, 0.05f * u), Rgba.FromHex("#3A2A20"), 1f);
@@ -742,6 +748,8 @@ namespace Bascule.Core
                 if (skin.a > 0)
                     img.FillClipped(limb.Grow(line), Shape.Box(cut + 0.05f * u, mid, 0.06f * u, 10 * u), skin.Shadow(0.72f), 0.08f * u, 0.5f);
                 img.Fill(tube, color);
+                BottomMotif(img, tube, color, true, float.NaN);
+                bool denim = _bottom == Bottom.DenimShorts;
                 // Bord un peu plus sombre le long des deux côtés (un tube de tissu), effacé vers la hanche.
                 float ext = 2f * u, slope = (0.29f - 0.325f) * u / (bx - ax);
                 float r0 = 0.325f * u + line - 0.07f * u;
@@ -749,7 +757,8 @@ namespace Bascule.Core
                 img.FillClipped(tube, Shape.Intersect(core.Not(), Shape.HalfPlane(-1, 0, -(ax + 0.22f * u))), color.Shade(0.8f), 0.16f * u, 0.75f);
                 // Ourlet : un revers plus sombre qui suit l'arrondi, puis le bord net du tissu.
                 var inner = Shape.Subtract(leg, RoundCut(cut - round - 0.075f * u, mid, 0.36f * u, round));
-                img.FillClipped(tube, inner.Not(), color.Shade(0.84f), 1f);
+                // Short en jean : un revers retroussé, plus clair (l'envers du tissu).
+                img.FillClipped(tube, inner.Not(), denim ? color.Light(1.22f) : color.Shade(0.84f), 1f);
                 img.FillClipped(tube, Shape.Subtract(inner.Grow(0.014f * u), inner), color.Shade(0.66f).WithAlpha(0.75f), 1f);
                 var edge = Shape.Intersect(leg, Shape.Subtract(RoundCut(cut - round, mid, 0.36f * u, round), RoundCut(cut - round + 0.7f * line, mid, 0.36f * u, round)));
                 img.FillClipped(leg, edge, color.Outline(), 1f);
@@ -768,8 +777,9 @@ namespace Bascule.Core
                 if (cargo) { CargoLeg(trim, Shape.Intersect(tube, inner), ax, cut, mid, round, color); return; }
                 // Bande claire sur le côté : sur la même image, au-dessus du bassin, de la taille au revers.
                 float x0 = ax - u;
-                var band = Shape.Capsule(x0, mid + SideAt(x0, ax, bx, false) * 0.66f * u, bx, mid + SideAt(bx, ax, bx, false) * 0.66f * u, 0.03f * u);
-                trim.FillClipped(Shape.Intersect(tube, inner), band, Contrast(Rgba.White, color), 1f);
+                if (Bottoms.MotifOf(_bottom) != Motif.None) return;   // tissu imprimé : pas de bande
+                var band = Shape.Capsule(x0, mid + SideAt(x0, ax, bx, false) * 0.66f * u, bx, mid + SideAt(bx, ax, bx, false) * 0.66f * u, denim ? 0.011f * u : 0.03f * u);
+                trim.FillClipped(Shape.Intersect(tube, inner), band, denim ? Stitch : Contrast(Rgba.White, color), 1f);
             }, 0);
 
         /// <summary>
@@ -820,6 +830,8 @@ namespace Bascule.Core
             if (!shin) rim = Shape.Intersect(rim, Shape.HalfPlane(-1, 0, -(ax + 0.22f * u)));
             img.FillClipped(cloth, rim, color.Shade(0.8f), 0.16f * u, 0.75f);
             Stripes(img, cloth, true, pin);
+            // Les flammes montent de l'ourlet : sur le tibia seulement.
+            if (Bottoms.MotifOf(_bottom) != Motif.Flames || shin) BottomMotif(img, cloth, color, true, bx - Hem * u);
             var fold = color.Shade(0.68f);
             float inK = (shin ? LegInKnee : LegInKnee + 0.01f) * u, inA = (shin ? LegInAnkle : LegInKnee) * u;
             if (shin)
@@ -834,6 +846,7 @@ namespace Bascule.Core
                 case Bottom.Jeans:
                     // Surpiqûre du côté : des points épais, tout près du bord extérieur.
                     SideLine(img, cloth, ax, bx, mid, shin, 0.78f, 0.011f * u, Stitch, 0.075f * u);
+                    if (_bottom == Bottom.RippedJeans) Rips(img, cloth, ax, bx, mid, shin, color);
                     if (shin)
                     {
                         // Revers clair, sa surpiqûre et son ombre.
@@ -845,7 +858,13 @@ namespace Bascule.Core
                 case Bottom.Joggers:
                     // Bande latérale : elle suit le bord extérieur de la jambe, à la même distance sur la cuisse et le
                     // tibia, pour ne pas casser au genou.
-                    SideLine(img, cloth, ax, bx, mid, shin, 0.66f, 0.032f * u, Contrast(Rgba.White, color));
+                    if (_bottom == Bottom.TrackPants)
+                    {
+                        // Survêtement : deux fines bandes côte à côte.
+                        SideLine(img, cloth, ax, bx, mid, shin, 0.74f, 0.015f * u, Contrast(Rgba.White, color));
+                        SideLine(img, cloth, ax, bx, mid, shin, 0.58f, 0.015f * u, Contrast(Rgba.White, color));
+                    }
+                    else if (_bottom != Bottom.Pyjama) SideLine(img, cloth, ax, bx, mid, shin, 0.66f, 0.032f * u, Contrast(Rgba.White, color));
                     if (shin)
                     {
                         // Bord côtelé resserré à la cheville.
@@ -858,7 +877,7 @@ namespace Bascule.Core
                     break;
                 default:
                     // Pli du pantalon, d'un trait de la hanche à l'ourlet (pas sur les rayures du costume).
-                    if (pin.a == 0) SideLine(img, cloth, ax, bx, mid, shin, 0.1f, 0.011f * u, color.Shade(0.72f).WithAlpha(0.5f));
+                    if (pin.a == 0 && Bottoms.MotifOf(_bottom) == Motif.None) SideLine(img, cloth, ax, bx, mid, shin, 0.1f, 0.011f * u, color.Shade(0.72f).WithAlpha(0.5f));
                     if (shin) img.FillClipped(cloth, Shape.Subtract(HemCut(bx, mid, 0.085f * u), HemCut(bx, mid, 0.068f * u)), color.Shade(0.66f), 1f, 0.7f);
                     break;
             }
@@ -939,6 +958,39 @@ namespace Bascule.Core
 
         [ThreadStatic] static Raster _trimThigh, _trimShin;
 
+        // ------------------------------------------------------------------ Vestiaire 2.0 : décor des bas
+
+        /// <summary>Le bas porté (son décor), pendant qu'on dessine ses pièces avec la coupe d'un bas d'origine.</summary>
+        [ThreadStatic] static Bottom _bottom;
+        [ThreadStatic] static Rgba _legSkin;
+
+        /// <summary>Imprimé du bas porté sur une de ses pièces (bassin à la verticale, jambe à l'horizontale).</summary>
+        static void BottomMotif(Raster img, Shape clip, Rgba color, bool limb, float foot)
+        {
+            var m = Bottoms.MotifOf(_bottom);
+            if (m == Motif.None || (m == Motif.Flames && float.IsNaN(foot))) return;
+            ApplyMotif(img, MotifArea(clip, m), m, color, Rgba.White, limb, foot);
+        }
+
+        /// <summary>
+        /// Jean troué : une déchirure en travers de la cuisse (au-dessus du genou) et une plus petite sur le tibia. On voit
+        /// la peau, des fils blancs restent tendus en travers, et le bord du trou est effiloché (plus clair).
+        /// </summary>
+        static void Rips(Raster img, Shape cloth, float ax, float bx, float mid, bool shin, Rgba color)
+        {
+            float u = U;
+            float x = ax + (bx - ax) * (shin ? 0.36f : 0.66f), y = mid + (shin ? -0.02f : 0.03f) * u;
+            float rx = (shin ? 0.032f : 0.045f) * u, ry = (shin ? 0.085f : 0.13f) * u;
+            var skin = _legSkin.a > 0 ? _legSkin : new Rgba(224, 172, 105, 255);
+            var hole = Shape.Ellipse(x, y, rx, ry, shin ? 8f : -6f);
+            img.FillClipped(cloth, hole.Grow(0.02f * u), color.Light(1.3f), 0.012f * u);
+            img.FillClipped(cloth, hole, skin.Shadow(0.9f), 1f);
+            img.FillClipped(cloth, Shape.Intersect(hole, hole.Move(0.018f * u, 0).Not()), skin.Shadow(0.6f), 0.02f * u, 0.6f);
+            // Fils restés en travers du trou.
+            for (int i = -1; i <= 1; i++)
+                img.FillClipped(Shape.Intersect(cloth, hole.Grow(0.012f * u)), Shape.Capsule(x - rx * 1.4f, y + i * ry * 0.5f + 0.01f * u, x + rx * 1.4f, y + i * ry * 0.5f - 0.012f * u, 0.006f * u), Rgba.White, 1f, 0.9f);
+        }
+
         /// <summary>Demi-largeur de la jambe du pantalon (unités) à l'abscisse x de l'image, prolongée au-delà des bouts.</summary>
         static float SideAt(float x, float ax, float bx, bool shin)
         {
@@ -962,6 +1014,14 @@ namespace Bascule.Core
                 case Core.Shoe.Slides: return Slides(color, skin);
                 case Core.Shoe.RainBoots: return RainBoots(color);
                 case Core.Shoe.Runners: return Runners(color);
+                case Core.Shoe.Skate: return SkateShoes(color);
+                case Core.Shoe.Velcro: return VelcroShoes(color);
+                case Core.Shoe.FlameKicks: return FlameKicks(color);
+                case Core.Shoe.Loafers: return Loafers(color);
+                case Core.Shoe.Cowboy: return CowboyBoots(color);
+                case Core.Shoe.FurBoots: return FurBoots(color);
+                case Core.Shoe.Bunny: return BunnySlippers(color);
+                case Core.Shoe.Winged: return WingedShoes(color);
                 default: return Shoe(color);
             }
         }
@@ -1079,6 +1139,13 @@ namespace Bascule.Core
                 case Motif.Zigzag: Zigzag(img, clip, main, c, limb); break;
                 case Motif.Camo: Camo(img, clip, main); break;
                 case Motif.Flames: Flames(img, clip, main, limb, float.IsNaN(foot) ? (limb ? clip.X1 : clip.Y0) : foot); break;
+                case Motif.Checker: Checker(img, clip, c); break;
+                case Motif.Hearts: Hearts(img, clip, c, limb); break;
+                case Motif.Waves: Waves(img, clip, c, limb); break;
+                case Motif.Argyle: Argyle(img, clip, main, c, limb); break;
+                case Motif.Leopard: Leopard(img, clip, main); break;
+                case Motif.Flowers: Flowers(img, clip, main, c); break;
+                case Motif.Rainbow: Rainbow(img, clip, limb); break;
                 case Motif.Plaid:
                     for (float p = 0.12f * u; p < Math.Max(w, h); p += 0.3f * u)
                     {
@@ -1163,6 +1230,9 @@ namespace Bascule.Core
                 case Core.Emblem.Flame: FlameEmblem(img, x, y, r, badge, symbol); return;
                 case Core.Emblem.Diamond: DiamondEmblem(img, x, y, r, badge, symbol); return;
                 case Core.Emblem.Planet: PlanetEmblem(img, x, y, r, badge, symbol); return;
+                case Core.Emblem.Smiley: case Core.Emblem.Paw: case Core.Emblem.Note: case Core.Emblem.Sun:
+                case Core.Emblem.Anchor: case Core.Emblem.Ball: case Core.Emblem.Clover: case Core.Emblem.Rocket:
+                    s = SymbolShape(e, x, y, r); break;
                 case Core.Emblem.Star: s = Star(x, y, 0.72f * r, 0.3f * r); break;
                 case Core.Emblem.Heart:
                     s = Shape.Smooth(Shape.Union(Shape.Circle(x - 0.28f * r, y + 0.14f * r, 0.32f * r), Shape.Circle(x + 0.28f * r, y + 0.14f * r, 0.32f * r)),

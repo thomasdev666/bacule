@@ -126,7 +126,7 @@ Le joueur règle maintenant le visage pièce par pièce, puis les vêtements.
 | Planche | la planche de jeu |
 | Emotes | la pose de Basile hors partie |
 
-- **Toujours gratuit** : toutes les couleurs de peau, toutes les formes de visage et tous les nez. On ne vend jamais un trait du visage qui tient à l'apparence d'une personne.
+- **Toujours gratuit** : toutes les teintes de peau naturelles (14), toutes les formes de visage et tous les nez. On ne vend jamais un trait du visage qui tient à l'apparence d'une personne. Les peaux de fantaisie (or, extraterrestre, bleu ciel, lilas, rose bonbon, robot, diablotin) se gagnent en jouant ; aucune peau ne s'achète, ni en pièces, ni en coffre, ni dans le passe Premium (test `SkinsAreNeverSold`).
 - **Un emplacement par famille** : chapeau, lunettes, barbe et détail se portent ensemble (avant : un seul accessoire). Un ancien code d'avatar se relit : son accessoire retrouve son emplacement (`AvatarCatalog.Migrate`).
 - **Récompenses** : le parcours de saison et les coffres légendaires donnent des pièces de personnalisation (`SeasonPath`, `AvatarCatalog.RandomChestItem`). Certaines pièces ne se trouvent que dans les coffres (`ItemUnlock.Chest`). Les chances affichées des coffres n'ont pas changé.
 - **Calques de la tête** (pour que changer une pièce soit immédiat) : fond → visage (yeux, bouche) → cheveux → sourcils → objets (barbe, lunettes, chapeau). Chaque calque a sa clé (`HeadDef.LayerKey`, `HairKey`, `AccKey`, `FaceLook.Key`, `BrowKey`) : changer de lunettes ne redessine qu'une image.
@@ -135,7 +135,26 @@ Le joueur règle maintenant le visage pièce par pièce, puis les vêtements.
 - **Aperçu sans Unity** : `dotnet run --project Tools/ArtPreview -c Release -- Exports/art basile`, puis `python3 Tools/screens_preview_basile.py Exports/art docs/apercu`. Le script reprend les positions d'`AvatarScreen.cs` avec les vrais dessins et doit finir par « 0 élément(s) trop serré(s) ». Un nom de pièce doit tenir sur une ligne dans sa carte (228 × 38) : préférer un nom court.
 - **Tests** : `Tests/Bascule.Core.Tests/AvatarTests.cs`.
 
+### Vestiaire 2.0 : beaucoup plus de choix
+
+| Famille | Avant | Maintenant | Ce qui arrive |
+|---|---|---|---|
+| Hauts | 47 | 71 | 7 motifs (damier, cœurs, vagues, losanges, léopard, fleurs, arc-en-ciel) et 8 écussons (smiley, patte, note, soleil, ancre, ballon, trèfle, fusée) |
+| Bas | 7 | 20 | jean troué, survêtement, treillis, carreaux, pyjama étoilé, flammes, léopard, damier, short en jean, short hawaïen, short étoilé, kilt, jupe à pois |
+| Chaussures | 8 | 16 | skate, scratch, flammes, mocassins, santiags, bottes fourrées, chaussons lapin, baskets ailées |
+| Sur la tête | 40 | 46 | bois de renne, oreilles de chien, petite pousse, canard, cerises, pompons (couleur réglable) |
+| Détails du visage | 14 | 19 | arc-en-ciel, fleur, bisou, rayures de tigre, supporter |
+| Peaux | 9 | 21 | 7 teintes naturelles offertes, 5 peaux de fantaisie à gagner |
+
+- **Un nouveau bas = une coupe d'origine + un décor.** `Bottoms.Cut` donne la forme des jambes (celle d'un des sept bas d'origine), `Bottoms.MotifOf` l'imprimé. Le dessin (`OutfitArt.cs`) garde donc le pantalon d'une seule pièce ; le décor est posé sur le bassin, la cuisse et le tibia (`BottomMotif`). Pour ajouter un bas : une valeur à la fin de `Bottom`, sa coupe, son motif, une ligne dans `AvatarCatalog`.
+- **Motifs et écussons** : `ApplyMotif` et `SymbolShape` (`WardrobeArt.cs`). Un haut = une ligne dans `AvatarCatalog.Tops` (ne jamais réordonner) et une ligne de catalogue.
+- **Chaussures** : toutes sur le même gabarit (`ShoeBody`, `LayeredShoe`), dans `WardrobeArt.cs`.
+- **Serre-têtes et maquillages** : `DrawWardrobeHat` et `DrawWardrobeMark` (`PassHatArt.cs`). Ils se posent sur les cheveux sans les couper : pas de réglage par coiffure.
+- **Prix** : entre 300 et 3 000 pièces selon la pièce ; quelques-unes se gagnent (niveau, score, duels). Rien ne change le score.
+- **Vérifié à l'image** : chaque pièce portée et chaque icône ont été regardées sur des planches de contrôle. Pas encore vu dans Unity.
+
 **Pas encore fait** :
+- des lunettes nouvelles et des chapeaux couvrants nouveaux (les plus longs à dessiner proprement sur toutes les coiffures) ;
 - l'emote affichée en duel ;
 - l'avatar des autres joueurs au classement (ils gardent leur tête) ;
 - les codes promo, qui donnent encore des têtes.

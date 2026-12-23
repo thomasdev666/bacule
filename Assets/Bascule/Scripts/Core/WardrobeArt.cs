@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Bascule.Core
 {
@@ -104,6 +105,7 @@ namespace Bascule.Core
                 k *= 1f - 0.16f * Ease((y + 0.12f) / 0.14f) * Ease((belt - y) / 0.05f);
                 return k > 1f ? Rgba.Lerp(c, Rgba.White, (k - 1f) * 1.4f) : Rgba.Lerp(c, c.Shadow(0.5f), (1f - k) * 1.6f);
             }));
+            BottomMotif(img, cloth, color, false, float.NaN);
             // Ceinture montée, sa surpiqûre et son bouton.
             img.FillClipped(cloth, Shape.Box(cx, cy + (belt + 0.12f) * u, u, 0.12f * u), color.Shade(0.88f), 1f);
             img.FillClipped(cloth, Shape.Box(cx, cy + belt * u, u, 0.01f * u), color.Shade(0.55f), 1f, 0.8f);
@@ -135,6 +137,7 @@ namespace Bascule.Core
                 Shape Cut(float up) => RoundCut(cut - (0.05f + up) * u, mid, 0.36f * u, 0.05f * u);
                 var tube = Shape.Subtract(leg, Cut(0f));
                 img.Fill(tube, color);
+                BottomMotif(img, tube, color, true, float.NaN);
                 for (int i = -2; i <= 3; i++)
                 {
                     float y = mid + (i * 0.085f + 0.03f) * u;
@@ -351,6 +354,241 @@ namespace Bascule.Core
             }
             part.PivotX = cx - 0.08f * u; part.PivotY = ankle;
             return part;
+        }
+
+        // ================================================================== Vestiaire 2.0 : chaussures
+
+        static Part ShoeDone(Part part, float cx, float cy)
+        {
+            part.PivotX = cx - 0.08f * U; part.PivotY = cy + 0.1f * U;
+            return part;
+        }
+
+        /// <summary>Baskets de skate : semelle plate et épaisse en gomme, bout blanc, col rembourré, large bande sur le côté.</summary>
+        static Part SkateShoes(Rgba color)
+        {
+            var part = Canvas(1.0f, 0.7f, out var img, out float cx, out float cy);
+            float u = U, col = 0.105f;
+            var body = ShoeBody(cx, cy, u, col, 1.04f, 1.04f);
+            var gum = Rgba.FromHex("#D9A566");
+            var band = Contrast(Rgba.White, color);
+            LayeredShoe(img, u, body, Opening(cx, cy, u, col), color, ShoeInside, ShoeStyle,
+                b =>
+                {
+                    var sole = SoleShape(cx, cy, u, 1.04f, -0.195f, 0.062f);
+                    Toon.Part(img, sole, Rgba.White, 0.8f * u, new Toon.Style { Outline = 0.05f, Shade = 0.08f, Soft = 0.1f, Rim = 0f, Specular = false, OutlineColor = color.Outline() });
+                    img.FillClipped(sole, Shape.HalfPlane(0, 1, cy - 0.215f * u), gum, 1f);
+                    img.FillClipped(sole, Shape.Box(cx, cy - 0.213f * u, u, 0.007f * u), gum.Shade(0.6f), 1f, 0.8f);
+                },
+                front =>
+                {
+                    img.FillClipped(front, Shape.Ellipse(cx + 0.36f * u, cy - 0.12f * u, 0.14f * u, 0.12f * u), Rgba.White, 1f);
+                    img.FillClipped(front, Shape.Arc(cx + 0.36f * u, cy - 0.12f * u, 0.14f * u, 80f, 260f, 0.011f * u), Rgba.FromHex("#C9CCD6"), 1f);
+                    // Bande du côté : large au talon, elle s'affine vers le bout.
+                    img.FillClipped(front, Shape.Tapered(cx - 0.26f * u, cy - 0.06f * u, 0.045f * u, cx + 0.12f * u, cy - 0.125f * u, 0.014f * u), band, 1f);
+                    Laces(img, front, cx, cy, u, -0.03f, 0.05f, 0.12f, -0.025f, 4, Rgba.White, color.Shade(0.7f));
+                    // Col rembourré : un bourrelet le long du devant du col.
+                    Toon.Part(img, Shape.Box(cx - 0.07f * u, cy + 0.088f * u, 0.11f * u, 0.04f * u, 0.036f * u, -5f), color.Light(1.1f), 0.3f * u, ShoeStyle);
+                });
+            return ShoeDone(part, cx, cy);
+        }
+
+        /// <summary>Baskets à scratch : deux larges pattes auto-agrippantes à la place des lacets.</summary>
+        static Part VelcroShoes(Rgba color)
+        {
+            var part = Canvas(1.0f, 0.7f, out var img, out float cx, out float cy);
+            float u = U, col = 0.115f;
+            var body = ShoeBody(cx, cy, u, col);
+            var strap = Contrast(Rgba.White, color);
+            LayeredShoe(img, u, body, Opening(cx, cy, u, col), color, ShoeInside, ShoeStyle,
+                b => SneakerSole(img, cx, cy, u, b, Rgba.White, color.Shade(0.9f)),
+                front =>
+                {
+                    img.FillClipped(front, Shape.Ellipse(cx + 0.34f * u, cy - 0.13f * u, 0.17f * u, 0.1f * u), color.Shade(0.86f), 1f);
+                    var st = new Toon.Style { Outline = 0.05f, OutlineColor = color.Outline(), Shade = 0.1f, Soft = 0.14f, Rim = 0f, Specular = false };
+                    for (int i = 0; i < 2; i++)
+                    {
+                        float x = cx + (0.0f + i * 0.115f) * u, y = cy + (0.03f - i * 0.055f) * u;
+                        var s2 = Shape.Intersect(front.Grow(0.004f * u), Shape.Box(x, y, 0.045f * u, 0.12f * u, 0.03f * u, -24f));
+                        Toon.Part(img, s2, strap, 0.3f * u, st);
+                        img.FillClipped(s2, Shape.Box(x - 0.01f * u, y - 0.075f * u, 0.03f * u, 0.022f * u, 0.01f * u, -24f), strap.Shade(0.78f), 1f);
+                    }
+                    Toon.Part(img, Shape.Box(cx - 0.07f * u, cy + 0.09f * u, 0.095f * u, 0.034f * u, 0.03f * u, -5f), color.Light(1.06f), 0.3f * u, ShoeStyle);
+                });
+            return ShoeDone(part, cx, cy);
+        }
+
+        /// <summary>Baskets flammes : des flammes peintes partent du bout et lèchent le côté vers le talon ; semelle noire.</summary>
+        static Part FlameKicks(Rgba color)
+        {
+            var part = Canvas(1.0f, 0.7f, out var img, out float cx, out float cy);
+            float u = U, col = 0.115f;
+            var body = ShoeBody(cx, cy, u, col);
+            FlameColors(color, out var outer, out var mid, out var core);
+            LayeredShoe(img, u, body, Opening(cx, cy, u, col), color, ShoeInside, ShoeStyle,
+                b => SneakerSole(img, cx, cy, u, b, Rgba.FromHex("#2B2D42"), outer),
+                front =>
+                {
+                    // Trois langues de feu, de la plus grande (en bas) à la plus petite, pointe vers le talon.
+                    void Tongues(Rgba c, float k)
+                    {
+                        img.FillClipped(front, Shape.Ellipse(cx + 0.36f * u, cy - 0.12f * u, 0.16f * k * u, 0.115f * k * u), c, 1f);
+                        img.FillClipped(front, Shape.Tapered(cx + 0.3f * u, cy - 0.15f * u, 0.07f * k * u, cx - 0.2f * u, cy - 0.11f * u, 0.004f * u), c, 1f);
+                        img.FillClipped(front, Shape.Tapered(cx + 0.3f * u, cy - 0.09f * u, 0.065f * k * u, cx - 0.1f * u, cy - 0.01f * u, 0.004f * u), c, 1f);
+                        img.FillClipped(front, Shape.Tapered(cx + 0.3f * u, cy - 0.06f * u, 0.05f * k * u, cx + 0.06f * u, cy + 0.06f * u, 0.004f * u), c, 1f);
+                    }
+                    Tongues(outer, 1f); Tongues(mid, 0.72f); Tongues(core, 0.4f);
+                    Laces(img, front, cx, cy, u, -0.03f, 0.055f, 0.1f, -0.02f, 3, Rgba.White, color.Shade(0.72f));
+                    Toon.Part(img, Shape.Box(cx - 0.07f * u, cy + 0.09f * u, 0.095f * u, 0.034f * u, 0.03f * u, -5f), color.Light(1.06f), 0.3f * u, ShoeStyle);
+                });
+            return ShoeDone(part, cx, cy);
+        }
+
+        /// <summary>Mocassins : cuir lisse sans lacets, plateau cousu sur le dessus, bride avec sa barrette dorée, petit talon.</summary>
+        static Part Loafers(Rgba color)
+        {
+            var part = Canvas(1.0f, 0.7f, out var img, out float cx, out float cy);
+            float u = U, col = 0.07f;
+            var body = ShoeBody(cx, cy, u, col, 1.1f, 0.85f);
+            LayeredShoe(img, u, body, Opening(cx, cy, u, col), color, ShoeInside, new Toon.Style { Outline = 0.05f, Shade = 0.2f, Soft = 0.18f, Rim = 0.08f, RimOpacity = 0.6f, Specular = true, SpecSize = 0.07f },
+                b =>
+                {
+                    var sole = Shape.Union(SoleShape(cx, cy, u, 1.1f, -0.2f, 0.028f), Shape.Box(cx - 0.12f * u, cy - 0.215f * u, 0.08f * u, 0.032f * u, 0.012f * u));
+                    Toon.Part(img, sole, color.Shade(0.45f), 0.8f * u, SoleStyle);
+                },
+                front =>
+                {
+                    // Plateau : une couture en U sur le dessus du pied.
+                    img.FillClipped(front, Shape.Arc(cx + 0.2f * u, cy - 0.05f * u, 0.17f * u, 215f, 400f, 0.009f * u), color.Shade(0.6f), 1f, 0.9f);
+                    // Bride en travers du cou-de-pied et sa barrette.
+                    var strap = Shape.Intersect(front, Shape.Box(cx + 0.05f * u, cy - 0.02f * u, 0.05f * u, 0.2f * u, 0.02f * u, -24f));
+                    img.FillClipped(front, strap, color.Shade(0.8f), 1f);
+                    img.FillClipped(front, Shape.Subtract(strap.Grow(0.008f * u), strap), color.Shade(0.55f), 1f, 0.8f);
+                    Toon.Part(img, Shape.Box(cx + 0.06f * u, cy - 0.005f * u, 0.022f * u, 0.05f * u, 0.012f * u, -24f), Brass, 0.15f * u, Limb);
+                });
+            return ShoeDone(part, cx, cy);
+        }
+
+        /// <summary>Santiags : bout pointu, tige haute aux surpiqûres en arabesque, tirant, talon biseauté.</summary>
+        static Part CowboyBoots(Rgba color)
+        {
+            var part = Canvas(1.0f, 0.7f, out var img, out float cx, out float cy);
+            float u = U, col = 0.255f;
+            var body = ShoeBody(cx, cy, u, col, 1.22f, 0.8f);
+            var stitch = Contrast(Rgba.FromHex("#F4E3B5"), color);
+            LayeredShoe(img, u, body, Opening(cx, cy, u, col), color, ShoeInside, new Toon.Style { Outline = 0.05f, Shade = 0.22f, Soft = 0.18f, Rim = 0.07f, RimOpacity = 0.5f, Specular = true, SpecSize = 0.06f },
+                b =>
+                {
+                    var sole = Shape.Union(SoleShape(cx, cy, u, 1.22f, -0.205f, 0.03f),
+                        Shape.Poly(Pts(cx, cy, u, -0.235f, -0.17f, -0.03f, -0.17f, -0.06f, -0.262f, -0.215f, -0.262f)));
+                    Toon.Part(img, sole, Rgba.FromHex("#2B1D14"), 0.8f * u, SoleStyle);
+                },
+                front =>
+                {
+                    img.FillClipped(front, Shape.Ellipse(cx + 0.42f * u, cy - 0.14f * u, 0.13f * u, 0.09f * u), color.Shade(0.78f), 1f);                // bout rapporté
+                    img.FillClipped(front, Shape.Arc(cx + 0.42f * u, cy - 0.14f * u, 0.13f * u, 95f, 250f, 0.008f * u), stitch, 1f, 0.9f);
+                    // Arabesques de la tige : deux volutes et une couture le long du cou-de-pied.
+                    img.FillClipped(front, Shape.Arc(cx - 0.13f * u, cy + 0.12f * u, 0.07f * u, 180f, 380f, 0.008f * u), stitch, 1f, 0.9f);
+                    img.FillClipped(front, Shape.Arc(cx - 0.01f * u, cy + 0.11f * u, 0.07f * u, 160f, 360f, 0.008f * u), stitch, 1f, 0.9f);
+                    img.FillClipped(front, Shape.Arc(cx - 0.07f * u, cy + 0.01f * u, 0.09f * u, 20f, 160f, 0.008f * u), stitch, 1f, 0.9f);
+                    img.FillClipped(front, Shape.Arc(cx - 0.05f * u, cy - 0.21f * u, 0.27f * u, 50f, 108f, 0.008f * u), stitch, 1f, 0.9f);
+                    img.FillClipped(front, Shape.Box(cx - 0.08f * u, cy + 0.225f * u, 0.3f * u, 0.022f * u), color.Shade(0.7f), 1f);                    // liseré du haut
+                });
+            return ShoeDone(part, cx, cy);
+        }
+
+        /// <summary>Bottes fourrées : daim épais, gros revers de fourrure blanche, lacets à pompons, semelle crantée.</summary>
+        static Part FurBoots(Rgba color)
+        {
+            var part = Canvas(1.0f, 0.7f, out var img, out float cx, out float cy);
+            float u = U, col = 0.255f;
+            var body = ShoeBody(cx, cy, u, col, 1.02f, 1.08f);
+            var fur = Rgba.FromHex("#FBF7EE");
+            LayeredShoe(img, u, body, Opening(cx, cy, u, col), color, fur.Shade(0.8f), new Toon.Style { Outline = 0.05f, Shade = 0.2f, Soft = 0.22f, Rim = 0f, Specular = false },
+                b =>
+                {
+                    var sole = SoleShape(cx, cy, u, 1.02f, -0.2f, 0.05f);
+                    Toon.Part(img, sole, Rgba.FromHex("#3A2A20"), 0.8f * u, SoleStyle);
+                    for (int i = 0; i < 7; i++)
+                        img.FillClipped(sole, Shape.Box(cx + (-0.2f + i * 0.09f) * u, cy - 0.24f * u, 0.02f * u, 0.018f * u), Rgba.FromHex("#57402F"), 1f);
+                },
+                front =>
+                {
+                    img.FillClipped(front, Shape.Arc(cx + 0.12f * u, cy - 0.03f * u, 0.17f * u, 225f, 330f, 0.009f * u), color.Shade(0.62f), 1f, 0.85f);   // couture du bout
+                    // Revers de fourrure : des touffes rondes le long du col, puis deux pompons qui pendent.
+                    var tufts = new List<Shape>();
+                    for (int i = 0; i < 7; i++)
+                        tufts.Add(Shape.Circle(cx + (-0.27f + i * 0.063f) * u, cy + (0.2f + ((i & 1) == 0 ? 0.008f : -0.008f)) * u, 0.052f * u));
+                    Toon.Part(img, Shape.Intersect(Shape.Union(tufts.ToArray()), Shape.HalfPlane(0, 1, cy + 0.262f * u)), fur, 0.5f * u, new Toon.Style { Outline = 0.045f, OutlineColor = color.Outline(), Shade = 0.12f, Soft = 0.16f, ShadeStrength = 0.9f, Rim = 0f, Specular = false });
+                    for (int i = 0; i < 2; i++)
+                    {
+                        float x = cx + (0.07f + i * 0.055f) * u, y = cy + (0.085f - i * 0.03f) * u;
+                        img.Fill(Shape.Capsule(x - 0.02f * u, y + 0.07f * u, x, y, 0.007f * u), fur.Shade(0.75f));
+                        Toon.Part(img, Shape.Circle(x, y, 0.03f * u), fur, 0.1f * u, new Toon.Style { Outline = 0.045f, OutlineColor = color.Outline(), Shade = 0.12f, Soft = 0.16f, Rim = 0f, Specular = false });
+                    }
+                });
+            return ShoeDone(part, cx, cy);
+        }
+
+        /// <summary>Chaussons lapin : gros chausson tout doux, deux oreilles dressées sur le bout, des yeux et un museau rose.</summary>
+        static Part BunnySlippers(Rgba color)
+        {
+            var part = Canvas(1.0f, 0.7f, out var img, out float cx, out float cy);
+            float u = U, col = 0.1f;
+            var body = ShoeBody(cx, cy, u, col, 1.0f, 1.16f);
+            var soft = new Toon.Style { Outline = 0.05f, Shade = 0.16f, Soft = 0.24f, ShadeStrength = 0.9f, Rim = 0f, Specular = false };
+            var pink = Rgba.FromHex("#FF9EC4");
+            LayeredShoe(img, u, body, Opening(cx, cy, u, col), color, ShoeInside, soft,
+                b => Toon.Part(img, SoleShape(cx, cy, u, 1.0f, -0.205f, 0.03f), color.Shade(0.62f), 0.8f * u, SoleStyle),
+                front =>
+                {
+                    // Oreilles : plantées sur le dessus du bout, l'une un peu derrière l'autre.
+                    foreach (var (x, rot) in new[] { (0.2f, 14f), (0.3f, -16f) })
+                    {
+                        var ear = Shape.Ellipse(cx + x * u, cy + 0.1f * u, 0.042f * u, 0.12f * u, rot);
+                        Toon.Part(img, ear, color, 0.3f * u, soft);
+                        img.FillClipped(ear, Shape.Ellipse(cx + x * u, cy + 0.1f * u, 0.02f * u, 0.085f * u, rot), pink, 1f);
+                    }
+                    // La tête, devant les oreilles.
+                    var head = Shape.Ellipse(cx + 0.31f * u, cy - 0.09f * u, 0.15f * u, 0.125f * u);
+                    Toon.Part(img, head, color.Light(1.05f), 0.4f * u, soft);
+                    img.Fill(Shape.Circle(cx + 0.3f * u, cy - 0.05f * u, 0.02f * u), Rgba.FromHex("#2B2D42"));
+                    img.Fill(Shape.Circle(cx + 0.4f * u, cy - 0.06f * u, 0.018f * u), Rgba.FromHex("#2B2D42"));
+                    img.Fill(Shape.Circle(cx + 0.306f * u, cy - 0.044f * u, 0.007f * u), Rgba.White);
+                    img.Fill(Shape.Circle(cx + 0.405f * u, cy - 0.055f * u, 0.006f * u), Rgba.White);
+                    img.Fill(Shape.Ellipse(cx + 0.375f * u, cy - 0.105f * u, 0.022f * u, 0.015f * u), pink);
+                    img.Fill(Shape.Arc(cx + 0.375f * u, cy - 0.1f * u, 0.04f * u, 215f, 325f, 0.006f * u), color.Shade(0.5f));
+                });
+            return ShoeDone(part, cx, cy);
+        }
+
+        /// <summary>Baskets ailées : une petite aile blanche déployée sur le côté du talon.</summary>
+        static Part WingedShoes(Rgba color)
+        {
+            var part = Canvas(1.0f, 0.7f, out var img, out float cx, out float cy);
+            float u = U, col = 0.115f;
+            var body = ShoeBody(cx, cy, u, col);
+            var wing = Rgba.FromHex("#FDFBF4");
+            LayeredShoe(img, u, body, Opening(cx, cy, u, col), color, ShoeInside, ShoeStyle,
+                b => SneakerSole(img, cx, cy, u, b, Rgba.White, Gold),
+                front =>
+                {
+                    img.FillClipped(front, Shape.Ellipse(cx + 0.34f * u, cy - 0.13f * u, 0.17f * u, 0.1f * u), color.Shade(0.86f), 1f);
+                    Laces(img, front, cx, cy, u, -0.03f, 0.055f, 0.1f, -0.02f, 3, Rgba.White, color.Shade(0.72f));
+                    Toon.Part(img, Shape.Box(cx - 0.07f * u, cy + 0.09f * u, 0.095f * u, 0.034f * u, 0.03f * u, -5f), color.Light(1.06f), 0.3f * u, ShoeStyle);
+                    // Aile : trois plumes en éventail vers l'arrière, de la plus longue (en haut) à la plus courte.
+                    var st = new Toon.Style { Outline = 0.05f, OutlineColor = color.Outline(), Shade = 0.1f, Soft = 0.14f, ShadeStrength = 0.9f, Rim = 0f, Specular = false };
+                    float wx = cx - 0.12f * u, wy = cy - 0.06f * u;
+                    var feathers = Shape.Union(
+                        Shape.Tapered(wx, wy + 0.02f * u, 0.05f * u, wx - 0.2f * u, wy + 0.17f * u, 0.018f * u),
+                        Shape.Tapered(wx, wy, 0.05f * u, wx - 0.2f * u, wy + 0.08f * u, 0.018f * u),
+                        Shape.Tapered(wx, wy - 0.02f * u, 0.045f * u, wx - 0.16f * u, wy - 0.01f * u, 0.016f * u));
+                    Toon.Part(img, feathers, wing, 0.4f * u, st);
+                    img.Fill(Shape.Capsule(wx - 0.05f * u, wy + 0.05f * u, wx - 0.15f * u, wy + 0.125f * u, 0.005f * u), wing.Shade(0.75f));
+                    img.Fill(Shape.Capsule(wx - 0.05f * u, wy + 0.01f * u, wx - 0.15f * u, wy + 0.05f * u, 0.005f * u), wing.Shade(0.75f));
+                    Toon.Part(img, Shape.Circle(wx + 0.01f * u, wy, 0.03f * u), Gold, 0.1f * u, Limb);
+                });
+            return ShoeDone(part, cx, cy);
         }
 
         // ================================================================== Bottes de pluie
@@ -575,6 +813,181 @@ namespace Bascule.Core
                 float g = (float)Math.Sqrt(gx * gx + gy * gy) / 1.4f;
                 return (level - n) / Math.Max(g, 1e-4f);
             }, 0, 0, img.Width, img.Height), color, 1f);
+        }
+
+        // ------------------------------------------------------------------ Vestiaire 2.0 : motifs
+
+        /// <summary>Damier : une case sur deux de la couleur d'accent.</summary>
+        static void Checker(Raster img, Shape clip, Rgba accent)
+        {
+            float q = 0.17f * U;
+            img.FillClipped(clip, new Shape((x, y) =>
+            {
+                float fx = x / q, fy = y / q;
+                int ix = (int)Math.Floor(fx), iy = (int)Math.Floor(fy);
+                float edge = Math.Min(Math.Min(fx - ix, ix + 1 - fx), Math.Min(fy - iy, iy + 1 - fy)) * q;
+                return ((ix + iy) & 1) == 0 ? -edge : edge;
+            }, 0, 0, img.Width, img.Height), accent, 1f);
+        }
+
+        /// <summary>Cœur plein, pointe vers le bas (ou vers la main sur un membre, dessiné à l'horizontale).</summary>
+        static Shape HeartShape(float x, float y, float r, bool limb) => limb
+            ? Shape.Smooth(Shape.Union(Shape.Circle(x - 0.14f * r, y - 0.28f * r, 0.32f * r), Shape.Circle(x - 0.14f * r, y + 0.28f * r, 0.32f * r)),
+                Shape.Poly(x - 0.04f * r, y - 0.56f * r, x + 0.6f * r, y, x - 0.04f * r, y + 0.56f * r), 0.06f * r)
+            : Shape.Smooth(Shape.Union(Shape.Circle(x - 0.28f * r, y + 0.14f * r, 0.32f * r), Shape.Circle(x + 0.28f * r, y + 0.14f * r, 0.32f * r)),
+                Shape.Poly(x - 0.56f * r, y + 0.04f * r, x + 0.56f * r, y + 0.04f * r, x, y - 0.6f * r), 0.06f * r);
+
+        /// <summary>Semis de petits cœurs en quinconce.</summary>
+        static void Hearts(Raster img, Shape clip, Rgba accent, bool limb)
+        {
+            float u = U;
+            int row = 0;
+            for (float y = 0.14f * u; y < img.Height; y += 0.27f * u, row++)
+                for (float x = (row % 2) * 0.16f * u + 0.1f * u; x < img.Width; x += 0.32f * u)
+                    img.FillClipped(clip, HeartShape(x, y, 0.1f * u, limb), accent, 1f);
+        }
+
+        /// <summary>Vagues : des lignes ondulées en travers du vêtement (en travers du membre aussi).</summary>
+        static void Waves(Raster img, Shape clip, Rgba accent, bool limb)
+        {
+            float u = U, gap = 0.25f * u, amp = 0.04f * u, len = 0.34f * u, half = 0.024f * u;
+            float k = (float)(2 * Math.PI) / len, norm = 1f / (float)Math.Sqrt(1f + amp * k * amp * k * 0.5f);
+            img.FillClipped(clip, new Shape((x, y) =>
+            {
+                float a = limb ? y : x, b = limb ? x : y;
+                float v = (b - amp * (float)Math.Sin(a * k)) / gap;
+                v = (v - (float)Math.Round(v)) * gap;
+                return Math.Abs(v) * norm - half;
+            }, 0, 0, img.Width, img.Height), accent, 1f);
+        }
+
+        /// <summary>Jacquard à losanges : un losange sur deux plein, et de fines diagonales qui les croisent.</summary>
+        static void Argyle(Raster img, Shape clip, Rgba main, Rgba accent, bool limb)
+        {
+            float u = U, cw = (limb ? 0.5f : 0.36f) * u, ch = (limb ? 0.36f : 0.5f) * u, k = Math.Min(cw, ch) * 0.7f;
+            float w = img.Width, h = img.Height, ox = w * 0.5f, oy = h * 0.5f;
+            float P(float v) { v -= (float)Math.Floor(v); return Math.Abs(v - 0.5f); }
+            img.FillClipped(clip, new Shape((x, y) => (P((x - ox) / cw + 0.5f) + P((y - oy) / ch + 0.5f) - 0.5f) * k, 0, 0, w, h), accent, 1f, 0.9f);
+            var line = Luma(main) > 0.6f ? main.Shade(0.45f) : Rgba.White;
+            img.FillClipped(clip, new Shape((x, y) => Math.Abs(P((x - ox) / cw) - P((y - oy) / ch)) * k - 0.007f * u, 0, 0, w, h), line, 1f, 0.7f);
+        }
+
+        /// <summary>Léopard : des taches sombres avec un cœur plus clair, tirées de la couleur du vêtement.</summary>
+        static void Leopard(Raster img, Shape clip, Rgba main)
+        {
+            float l = Luma(main);
+            Rgba dark = l < 0.3f ? Rgba.Lerp(main, Rgba.White, 0.5f) : main.Shade(0.3f);
+            Rgba heart = l < 0.3f ? Rgba.Lerp(main, Rgba.White, 0.22f) : main.Shade(0.72f);
+            Blobs(img, clip, dark, 6.4f, 0.6f, 7.9f, 21.3f);
+            Blobs(img, clip, heart, 6.4f, 0.69f, 7.9f, 21.3f);
+        }
+
+        /// <summary>Chemise à fleurs : des fleurs à cinq pétales, semées en quinconce, cœur jaune.</summary>
+        static void Flowers(Raster img, Shape clip, Rgba main, Rgba accent)
+        {
+            float u = U;
+            var core = ColorDistance(accent, Gold) < 0.25f ? Rgba.FromHex("#E63946") : Rgba.FromHex("#FFD45A");
+            var leaf = Luma(main) > 0.5f ? Rgba.FromHex("#2E9E5B") : Rgba.FromHex("#8FE3A7");
+            int row = 0;
+            for (float y = 0.16f * u; y < img.Height; y += 0.31f * u, row++)
+                for (float x = (row % 2) * 0.2f * u + 0.12f * u; x < img.Width; x += 0.4f * u)
+                {
+                    float turn = (row * 37 + (int)(x / u * 10) * 53) % 72;
+                    img.FillClipped(clip, Shape.Ellipse(x + 0.12f * u, y - 0.1f * u, 0.06f * u, 0.028f * u, -35f), leaf, 1f);
+                    for (int i = 0; i < 5; i++)
+                    {
+                        double a = (turn + i * 72) * Math.PI / 180;
+                        img.FillClipped(clip, Shape.Circle(x + (float)Math.Cos(a) * 0.058f * u, y + (float)Math.Sin(a) * 0.058f * u, 0.046f * u), accent, 1f);
+                    }
+                    img.FillClipped(clip, Shape.Circle(x, y, 0.034f * u), core, 1f);
+                }
+        }
+
+        static readonly Rgba[] RainbowColors = { Rgba.FromHex("#E63946"), Rgba.FromHex("#F77F00"), Rgba.FromHex("#FFD45A"), Rgba.FromHex("#06D6A0"), Rgba.FromHex("#3A86FF"), Rgba.FromHex("#8338EC") };
+
+        /// <summary>Bandes arc-en-ciel : six bandes de couleur qui reviennent, en travers du vêtement.</summary>
+        static void Rainbow(Raster img, Shape clip, bool limb)
+        {
+            float u = U, band = 0.062f * u, period = 6 * band + 0.42f * u;
+            float w = img.Width, h = img.Height, start = (limb ? w : h) * 0.5f + 0.02f * u;
+            for (float p = start - 8 * period; p < (limb ? w : h) + period; p += period)
+                for (int i = 0; i < 6; i++)
+                {
+                    // Sur le buste, le rouge est en haut ; sur un membre, il est du côté de l'épaule.
+                    float c = limb ? p + (i + 0.5f) * band : p - (i + 0.5f) * band;
+                    img.FillClipped(clip, limb ? Shape.Box(c, h * 0.5f, band * 0.52f, h) : Shape.Box(w * 0.5f, c, w, band * 0.52f), RainbowColors[i], 1f);
+                }
+        }
+
+        // ------------------------------------------------------------------ Vestiaire 2.0 : écussons
+
+        /// <summary>Symbole d'un écusson, d'une seule couleur, dans un rond de rayon r.</summary>
+        static Shape SymbolShape(Emblem e, float x, float y, float r)
+        {
+            switch (e)
+            {
+                case Emblem.Smiley:
+                    return Shape.Subtract(Shape.Circle(x, y, 0.68f * r), Shape.Union(
+                        Shape.Ellipse(x - 0.23f * r, y + 0.2f * r, 0.085f * r, 0.13f * r), Shape.Ellipse(x + 0.23f * r, y + 0.2f * r, 0.085f * r, 0.13f * r),
+                        Shape.Arc(x, y + 0.02f * r, 0.36f * r, 205f, 335f, 0.065f * r)));
+                case Emblem.Paw:
+                    return Shape.Union(Shape.Ellipse(x, y - 0.22f * r, 0.36f * r, 0.29f * r),
+                        Shape.Circle(x - 0.45f * r, y + 0.1f * r, 0.15f * r), Shape.Circle(x - 0.17f * r, y + 0.4f * r, 0.16f * r),
+                        Shape.Circle(x + 0.17f * r, y + 0.4f * r, 0.16f * r), Shape.Circle(x + 0.45f * r, y + 0.1f * r, 0.15f * r));
+                case Emblem.Note:
+                    return Shape.Union(Shape.Ellipse(x - 0.17f * r, y - 0.38f * r, 0.25f * r, 0.18f * r, 20f),
+                        Shape.Capsule(x + 0.04f * r, y - 0.36f * r, x + 0.04f * r, y + 0.52f * r, 0.055f * r),
+                        Shape.Poly(x + 0.04f * r, y + 0.58f * r, x + 0.46f * r, y + 0.32f * r, x + 0.46f * r, y + 0.06f * r, x + 0.04f * r, y + 0.3f * r));
+                case Emblem.Sun:
+                {
+                    var parts = new Shape[9];
+                    parts[0] = Shape.Circle(x, y, 0.34f * r);
+                    for (int i = 0; i < 8; i++)
+                    {
+                        double a = i * Math.PI / 4;
+                        float c = (float)Math.Cos(a), sn = (float)Math.Sin(a);
+                        parts[i + 1] = Shape.Capsule(x + c * 0.47f * r, y + sn * 0.47f * r, x + c * 0.66f * r, y + sn * 0.66f * r, 0.06f * r);
+                    }
+                    return Shape.Union(parts);
+                }
+                case Emblem.Anchor:
+                {
+                    float ex = 0.42f * (float)Math.Cos(200 * Math.PI / 180) * r, ey = 0.42f * (float)Math.Sin(200 * Math.PI / 180) * r - 0.08f * r;
+                    return Shape.Union(
+                        Shape.Subtract(Shape.Circle(x, y + 0.52f * r, 0.17f * r), Shape.Circle(x, y + 0.52f * r, 0.075f * r)),
+                        Shape.Capsule(x, y + 0.36f * r, x, y - 0.5f * r, 0.06f * r),
+                        Shape.Capsule(x - 0.28f * r, y + 0.2f * r, x + 0.28f * r, y + 0.2f * r, 0.055f * r),
+                        Shape.Arc(x, y - 0.08f * r, 0.42f * r, 200f, 340f, 0.06f * r),
+                        Shape.Poly(x + ex - 0.15f * r, y + ey - 0.04f * r, x + ex + 0.13f * r, y + ey - 0.02f * r, x + ex - 0.06f * r, y + ey + 0.24f * r),
+                        Shape.Poly(x - ex + 0.15f * r, y + ey - 0.04f * r, x - ex - 0.13f * r, y + ey - 0.02f * r, x - ex + 0.06f * r, y + ey + 0.24f * r));
+                }
+                case Emblem.Ball:
+                {
+                    // Ballon : un disque plein, où l'on creuse le tour du pentagone central et les cinq coutures.
+                    var cuts = new Shape[6];
+                    var pent = new float[10];
+                    for (int i = 0; i < 5; i++)
+                    {
+                        double a = Math.PI / 2 + i * 2 * Math.PI / 5;
+                        float c = (float)Math.Cos(a), sn = (float)Math.Sin(a);
+                        pent[i * 2] = x + c * 0.27f * r; pent[i * 2 + 1] = y + sn * 0.27f * r;
+                        cuts[i + 1] = Shape.Capsule(x + c * 0.3f * r, y + sn * 0.3f * r, x + c * 0.7f * r, y + sn * 0.7f * r, 0.04f * r);
+                    }
+                    var p5 = Shape.Poly(pent);
+                    cuts[0] = Shape.Subtract(p5.Grow(0.075f * r), p5);
+                    return Shape.Subtract(Shape.Circle(x, y, 0.66f * r), Shape.Union(cuts));
+                }
+                case Emblem.Clover:
+                    return Shape.Union(Shape.Circle(x - 0.25f * r, y + 0.36f * r, 0.26f * r), Shape.Circle(x + 0.25f * r, y + 0.36f * r, 0.26f * r),
+                        Shape.Circle(x - 0.25f * r, y - 0.06f * r, 0.26f * r), Shape.Circle(x + 0.25f * r, y - 0.06f * r, 0.26f * r),
+                        Shape.Tapered(x, y + 0.1f * r, 0.07f * r, x + 0.2f * r, y - 0.66f * r, 0.045f * r));
+                default: // Rocket
+                    return Shape.Union(
+                        Shape.Subtract(Shape.Ellipse(x, y + 0.1f * r, 0.23f * r, 0.52f * r), Shape.Circle(x, y + 0.24f * r, 0.095f * r)),
+                        Shape.Poly(x - 0.19f * r, y - 0.02f * r, x - 0.48f * r, y - 0.46f * r, x - 0.12f * r, y - 0.34f * r),
+                        Shape.Poly(x + 0.19f * r, y - 0.02f * r, x + 0.48f * r, y - 0.46f * r, x + 0.12f * r, y - 0.34f * r),
+                        Shape.Poly(x - 0.1f * r, y - 0.44f * r, x + 0.1f * r, y - 0.44f * r, x, y - 0.74f * r));
+            }
         }
 
         /// <summary>Couleurs des flammes : du feu orangé, ou des flammes qui tranchent si le vêtement est déjà de cette couleur.</summary>

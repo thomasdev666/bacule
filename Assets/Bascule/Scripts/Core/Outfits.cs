@@ -10,18 +10,63 @@ namespace Bascule.Core
     /// <summary>Bas de la tenue.</summary>
     public enum Bottom { Shorts, Trousers, Jeans, Joggers,
         // Jupe plissée évasée (mi-cuisse), bermuda cargo aux genoux, pantalon large resserré à la cheville.
-        Skirt, Cargo, Baggy }
+        Skirt, Cargo, Baggy,
+        // Vestiaire 2.0 : chaque nouveau bas reprend la coupe d'un bas existant (Bottoms.Cut) avec son propre décor.
+        // Toujours ajouter à la fin : les valeurs sont sauvegardées.
+        RippedJeans, TrackPants, CamoPants, PlaidPants, Pyjama, FlamePants, LeopardPants, CheckerPants,
+        DenimShorts, SwimShorts, StarShorts, Kilt, DotSkirt }
+
+    /// <summary>Coupe et décor des bas du vestiaire 2.0.</summary>
+    public static class Bottoms
+    {
+        /// <summary>La coupe (forme des jambes) : celle d'un des sept bas d'origine.</summary>
+        public static Bottom Cut(Bottom b)
+        {
+            switch (b)
+            {
+                case Bottom.RippedJeans: return Bottom.Jeans;
+                case Bottom.TrackPants: case Bottom.Pyjama: return Bottom.Joggers;
+                case Bottom.CamoPants: case Bottom.PlaidPants: case Bottom.FlamePants: case Bottom.LeopardPants: case Bottom.CheckerPants: return Bottom.Trousers;
+                case Bottom.DenimShorts: case Bottom.SwimShorts: case Bottom.StarShorts: return Bottom.Shorts;
+                case Bottom.Kilt: case Bottom.DotSkirt: return Bottom.Skirt;
+                default: return b;
+            }
+        }
+
+        /// <summary>Motif imprimé sur le tissu du bas.</summary>
+        public static Motif MotifOf(Bottom b)
+        {
+            switch (b)
+            {
+                case Bottom.CamoPants: return Motif.Camo;
+                case Bottom.PlaidPants: case Bottom.Kilt: return Motif.Plaid;
+                case Bottom.Pyjama: case Bottom.StarShorts: return Motif.Stars;
+                case Bottom.FlamePants: return Motif.Flames;
+                case Bottom.LeopardPants: return Motif.Leopard;
+                case Bottom.CheckerPants: return Motif.Checker;
+                case Bottom.SwimShorts: return Motif.Flowers;
+                case Bottom.DotSkirt: return Motif.Dots;
+                default: return Motif.None;
+            }
+        }
+    }
     public enum Shoe { Sneakers, HighTops, Boots, Dress,
         // Ballerines (avec la robe de fête).
         Flats,
         // Claquettes (pied nu), bottes de pluie hautes (la tige monte sur la jambe), baskets de course à grosse semelle.
-        Slides, RainBoots, Runners }
+        Slides, RainBoots, Runners,
+        // Vestiaire 2.0. Toujours ajouter à la fin : les valeurs sont sauvegardées.
+        Skate, Velcro, FlameKicks, Loafers, Cowboy, FurBoots, Bunny, Winged }
     /// <summary>Motif du tissu du haut.</summary>
     public enum Motif { None, Stripes, Pinstripe, Dots, Stars, Plaid,
         // Chevrons, camouflage ton sur ton, flammes qui montent du bas du vêtement.
-        Zigzag, Camo, Flames }
+        Zigzag, Camo, Flames,
+        // Vestiaire 2.0 : damier, petits cœurs, vagues, losanges, léopard, fleurs, bandes arc-en-ciel. Toujours ajouter à la fin.
+        Checker, Hearts, Waves, Argyle, Leopard, Flowers, Rainbow }
     /// <summary>Écusson sur la poitrine. Patch : le logo d'un partenaire (OutfitDef.Patch), cousu en grand.</summary>
-    public enum Emblem { None, B, Star, Heart, Bolt, Moon, Crown, Ring, Patch, Flame, Diamond, Planet }
+    public enum Emblem { None, B, Star, Heart, Bolt, Moon, Crown, Ring, Patch, Flame, Diamond, Planet,
+        // Vestiaire 2.0. Toujours ajouter à la fin.
+        Smiley, Paw, Note, Sun, Anchor, Ball, Clover, Rocket }
 
     /// <summary>Tenue complète d'un personnage (une par tête, fixe).</summary>
     public sealed class OutfitDef

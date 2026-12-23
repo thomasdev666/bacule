@@ -203,7 +203,7 @@ namespace Bascule.Core
         }
 
         /// <summary>Bas porté jambes nues (short, jupe, bermuda) : la chaussure passe par-dessus la jambe, le mollet se voit.</summary>
-        public static bool BareLegs(Bottom b) => b == Bottom.Shorts || b == Bottom.Skirt || b == Bottom.Cargo;
+        public static bool BareLegs(Bottom b) { b = Bottoms.Cut(b); return b == Bottom.Shorts || b == Bottom.Skirt || b == Bottom.Cargo; }
 
         /// <summary>Chaussures portées pieds nus (ballerines, claquettes) ou qui cachent la chaussette (bottes de pluie).</summary>
         static bool BareAnkles(Core.Shoe s) => s == Core.Shoe.Flats || s == Core.Shoe.Slides || s == Core.Shoe.RainBoots;
@@ -437,7 +437,7 @@ namespace Bascule.Core
 
             // Emblème : un « B » dans un rond blanc.
             float ey = cy - 0.18f * u;
-            if (emblem != Emblem.B && emblem != Emblem.Patch) DrawEmblem(img, emblem, cx, ey, 0.29f * u, trim, Tank);
+            if (emblem != Emblem.B && emblem != Emblem.Patch && emblem != Emblem.None) DrawEmblem(img, emblem, cx, ey, 0.29f * u, trim, Tank);
             if (emblem == Emblem.B) {
             Toon.Part(img, Shape.Circle(cx, ey, 0.29f * u), trim, 0.6f * u, new Toon.Style { Outline = 0.05f, OutlineColor = Tank.Outline(), Shade = 0.15f, Soft = 0.2f, Rim = 0f, Specular = false });
             var stem = Shape.Box(cx - 0.07f * u, ey, 0.045f * u, 0.17f * u, 0.015f * u);

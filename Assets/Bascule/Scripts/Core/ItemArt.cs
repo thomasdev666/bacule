@@ -183,7 +183,7 @@ namespace Bascule.Core
         {
             a.shoe = 0;   // l'icône montre le bas seul, jamais rentré dans des bottes
             var o = AvatarCatalog.OutfitOf(a);
-            bool shorts = BareLegs(o.Bottom), skirt = o.Bottom == Bottom.Skirt;
+            bool shorts = BareLegs(o.Bottom), skirt = Bottoms.Cut(o.Bottom) == Bottom.Skirt;
             var b = new Board();
             // Le bas du jeu : une seule pièce, jambes droites, bande continue. La peau n'est pas dessinée (transparente).
             var keep = _frame; char keepOnly = _only;
@@ -361,6 +361,8 @@ namespace Bascule.Core
             {
                 case Accessory.Bandage: x = -0.4f; y = -0.2f; k = 0.68f; break;
                 case Accessory.HeartPaint: x = -0.4f; y = -0.16f; k = 0.68f; break;
+                case Accessory.RainbowPaint: case Accessory.Kiss: x = -0.42f; y = -0.2f; k = 0.66f; break;
+                case Accessory.FlowerPaint: x = 0.42f; y = -0.18f; k = 0.66f; break;
                 case Accessory.StarPaint: x = 0.4f; y = -0.16f; k = 0.68f; break;
                 case Accessory.Lightning: x = -0.42f; y = -0.22f; k = 0.66f; break;
                 case Accessory.StarFreckles: x = -0.44f; y = -0.2f; k = 0.62f; break;
