@@ -573,3 +573,12 @@ Core 299, Duel 281, tous réussis ; compilation iOS 0 erreur. iOS 2.0 (build 10)
 - **Achat Apple `bascule.removeads`** : description « Plus aucune pub imposée ni bannière », à l'état « Finaliser avant soumission » : l'envoyer avec la 2.0 et `bascule.pass.s1`.
 - **Google** : même correction dans les fiches française et anglaise, enregistrées en brouillon. L'achat était déjà juste.
 - **Reste** : la page `docs/site/bascule/confidentialite.html` (en ligne sur orpheex.fr) parle encore de pubs plein écran entre deux parties ; à corriger à la sortie de la 2.0, la version publique actuelle en montre encore.
+
+## T28, nouveau tri par prix (points 1 et 5) : OK, un figement corrigé
+
+- **Point 1** : ordre relevé à l'écran et comparé aux prix du catalogue pour les 8 listes (Coiffure, Barbe, Haut, Bas, Chaussures, Chapeau, Lunettes, Détails) et les 4 tris : identique partout. En « prix » : offertes, du moins cher au plus cher, puis ce qui se gagne ; les pièces achetées restent à la place de leur prix.
+- **Point 5** : Casquette (400) achetée en tri « prix » : 3e sur 46 avant, après, et après réouverture de l'onglet. Lunettes Carrées en tri « acquis » : 4e puis 3e, à la réouverture de l'onglet seulement (la liste ne bouge pas sous le doigt). 0 erreur.
+- **Corrigé** : 8 s après l'achat, l'écran se figeait 13 s (tête redessinée sur le fil principal par `GameApp.TickPendingLook`, alors qu'elle se dessinait déjà en arrière-plan). Il attend maintenant la fin du dessin en cours (secours à 60 s). Revérifié : chapeau, kilt puis partie lancée aussitôt, pire à-coup 0,63 s. Cause probable du blocage de 18 s vu pendant T20 à T25 (non prouvé). Une partie lancée juste après un achat commence avec l'ancienne tenue, qui change dès que la nouvelle est prête.
+- Build 126 et fichier Android 52 ne contiennent ni ce tri, ni cette correction. Aucun build refait (demande de Thomas).
+
+Capture : `t28_tri_prix.jpg`.

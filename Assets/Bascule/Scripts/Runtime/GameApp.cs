@@ -925,7 +925,11 @@ namespace Bascule
         void TickPendingLook()
         {
             if (_pendingLook == null) return;
-            if (!Art.LookReady(_pendingLook) && Time.unscaledTime - _pendingLookSince < 8f) return;
+            // Tant que les images se dessinent en arrière-plan, on attend : Basile garde sa tenue d'avant quelques secondes de
+            // plus. Les redessiner ici figeait l'écran (13 s dans l'éditeur après l'achat d'un chapeau). Secours : plus rien
+            // en cours et toujours pas d'images (dessin raté), ou une minute passée.
+            float waited = Time.unscaledTime - _pendingLookSince;
+            if (!Art.LookReady(_pendingLook) && (waited < 8f || (Art.Preparing && waited < 60f))) return;
             var head = _pendingLook;
             _pendingLook = null;
             Session.SetHead(head);
