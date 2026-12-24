@@ -421,7 +421,23 @@ namespace Bascule
         // Un doigt simulé, en trois temps, pour les gestes (retour par le bord, onglets balayés) : il nourrit PointerInput
         // (jeu et SwipeNav) et envoie aussi les événements de l'interface, clic compris si le doigt est relevé sur le
         // bouton où il s'est posé (c'est ce que ferait Unity : on voit ainsi un « clic fantôme »).
-        GameObject _fingerDown; GameObject _fingerClick; PointerEventData _fingerData;
+        // Le glissement (début, suite, fin) va à l'élément qui l'attend sous le doigt : notifications à chasser, listes.
+        GameObject _fingerDown; GameObject _fingerClick; GameObject _fingerDrag; bool _fingerDragging; PointerEventData _fingerData;
+
+        void DragTo(Vector2 pos)
+        {
+            if (_fingerData == null) return;
+            _fingerData.delta = pos - _fingerData.position;
+            _fingerData.position = pos;
+            if (_fingerDrag == null) return;
+            if (!_fingerDragging)
+            {
+                if ((pos - _fingerData.pressPosition).magnitude < EventSystem.current.pixelDragThreshold) return;
+                _fingerDragging = true; _fingerData.dragging = true; _fingerData.pointerDrag = _fingerDrag;
+                ExecuteEvents.Execute(_fingerDrag, _fingerData, ExecuteEvents.beginDragHandler);
+            }
+            ExecuteEvents.Execute(_fingerDrag, _fingerData, ExecuteEvents.dragHandler);
+        }
 
         static GameObject TopHit(Vector2 pos, PointerEventData data)
         {
@@ -441,6 +457,7 @@ namespace Bascule
                 var go = TopHit(pos, _fingerData);
                 _fingerDown = go != null ? ExecuteEvents.ExecuteHierarchy(go, _fingerData, ExecuteEvents.pointerDownHandler) : null;
                 _fingerClick = go != null ? ExecuteEvents.GetEventHandler<IPointerClickHandler>(go) : null;
+                _fingerDrag = go != null ? ExecuteEvents.GetEventHandler<IDragHandler>(go) : null; _fingerDragging = false;
                 PointerInput.FakeActive = true; PointerInput.FakePos = pos;
                 PointerInput.FakePressed = true; PointerInput.FakeHeld = true; PointerInput.FakeReleased = false;
                 yield return null;
@@ -453,9 +470,11 @@ namespace Bascule
                 for (float t = 0; t < seconds; t += Time.unscaledDeltaTime)
                 {
                     PointerInput.FakePos = Vector2.Lerp(from, pos, t / seconds);
+                    DragTo(PointerInput.FakePos);
                     yield return null;
                 }
                 PointerInput.FakePos = pos;
+                DragTo(pos);
                 yield return null;
             }
             else
@@ -474,12 +493,17 @@ namespace Bascule
                         ExecuteEvents.Execute(click, _fingerData, ExecuteEvents.pointerClickHandler);
                         clicked = "CLIC sur " + click.name;
                     }
+                    if (_fingerDragging && _fingerDrag != null)
+                    {
+                        ExecuteEvents.Execute(_fingerDrag, _fingerData, ExecuteEvents.endDragHandler);
+                        clicked += ", glissement fini sur " + _fingerDrag.name;
+                    }
                 }
                 yield return null;
                 PointerInput.FakeReleased = false;
                 yield return null;
                 PointerInput.FakeActive = false;
-                _fingerDown = _fingerClick = null; _fingerData = null;
+                _fingerDown = _fingerClick = _fingerDrag = null; _fingerDragging = false; _fingerData = null;
                 Note("doigt levé : " + clicked);
             }
         }

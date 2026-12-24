@@ -1978,6 +1978,7 @@ namespace Bascule
             var rewards = Progress.ApplyRun(preview, result.Mode, result.Achievements, TodayKey);
             _pendingRewards = rewards;
             _pendingGain = EconomyRun.Apply(Tuning.economy, preview, result.Stats, LocalDay);
+            _afterRun = preview;
             _celebration = rewards.NewBest || rewards.NewHeads.Count > 0 || rewards.NewItems.Count > 0 || _pendingGain.LevelHeads.Count > 0;
             _lastRunSeconds = result.Seconds;
             // Classements : le score part tout de suite (avant, il partait en quittant l'écran de fin).
@@ -1998,11 +1999,19 @@ namespace Bascule
             SaveProfile();
         }
 
+        Profile _afterRun;
+        /// <summary>
+        /// Profil tel qu'il sera une fois la partie enregistrée. Tant que « Revivre » est proposé, rien n'est encore gagné
+        /// dans le vrai profil : l'écran de fin lit celui-ci (sinon un palier de saison passé n'y était pas annoncé).
+        /// </summary>
+        public Profile ProfileAfterRun => _afterRun ?? Profile;
+
         /// <summary>Enregistre la partie terminée (record, têtes, pièces, missions, classement). Sans effet si déjà fait.</summary>
         void FinalizeRun()
         {
             if (_pendingFinalized || _pendingResult == null) return;
             _pendingFinalized = true;
+            _afterRun = null;
             var r = _pendingResult;
             int levelBefore = Profile.level;
             int unclaimedBefore = SeasonPath.Unclaimed(Profile);

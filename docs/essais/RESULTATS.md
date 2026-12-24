@@ -539,6 +539,30 @@ Captures : `t20_arrivee.jpg`, `t21_gestes.jpg`, `t22_classement.jpg`, `t23_remis
 - **Apple** : version 2.0 créée et remplie (textes, notes d'examen, en-tête, 7 captures, build 125). L'image « Résultats de recherche » est encore l'ancienne. Publication automatique après approbation.
 - **Achats Apple** : six approuvés ; `bascule.pass.s1` créé le 24/12 (non consommable, 2,99 €, 175 pays, identifiant Apple 6851410573), pas encore envoyé : l'ajouter à la version 2.0 au moment de l'envoi. Capture pour la vérification : `docs/store/achats/verification`.
 - **Google** : fiches française et anglaise remplies (description, icône, image de présentation, 7 captures).
-- **Achats Google** : aucun produit créé dans la Play Console, donc aucun achat possible sur Android.
+- **Achats Google** : les 7 produits sont créés et actifs depuis le 24/12 (voir plus bas).
 - **Refus Google du 18/11** : « Utilisation abusive de l'appareil et du réseau », vulnérabilité de sécurité de l'ancienne version de Unity. Google demande de remplacer la version sur toutes les pistes : le test fermé contient encore la 1.5.
 - **15 modifications en attente** : test fermé 1.5 et ses réglages, fiches française et anglaise, déclarations (contenu, 13 ans et plus, confidentialité, pubs, sécurité des données, santé), jeu sur PC, catégorie Arcade.
+
+## T26 à T28 (24 décembre 2026)
+
+### T26 Notifications : OK après correction
+- Rien sur l'écran de fin en solo ; « Nouvel objet » s'affiche à l'accueil, devant l'écran, sous la barre du haut. Classement, retour et balayage de la notification : OK. En partie, le message est sous le score.
+- **Corrigé** : quand la partie faisait passer un palier de saison, la ligne dorée « Récompense de saison à récupérer ! » n'apparaissait pas sur l'écran de fin. Il lisait le profil d'avant la partie (rien n'est enregistré tant que « Revivre » est proposé). Il lit maintenant `GameApp.ProfileAfterRun`.
+
+### T27 Plus de pub imposée : OK
+- 12 parties solo, aucune pub entre les parties, 0 erreur. Bannière en partie, absente avec « Sans pub ». « Marre des pubs ? » proposé une fois.
+- Non vérifié : la ligne de diagnostic sur iPhone, les vidéos choisies.
+- À relire : « Joue sans aucune pub imposée » vend surtout, désormais, la disparition de la bannière.
+
+### T28 Bouton de tri de Mon Basile : OK sur les 4 formats, une correction
+- Style, Acquis, Rareté, Prix : ordres justes, noms lisibles, bouton au bout de la ligne sans toucher les sous-onglets. Absent de Visage, Planche, Emotes. Tri gardé d'un onglet à l'autre et après relance.
+- **Corrigé** : essayer ou acheter une pièce longue à dessiner figeait l'écran 5 à 6 s dans l'éditeur (dessinée une seconde fois sur le fil principal après 4 s d'attente). Secours repoussé à 15 s ; pire à-coup après achat : 0,25 s. L'attente de l'onglet Emotes part de son ouverture ; juste après un changement de tenue, il montre des étoiles pendant quelques secondes.
+- Comportement laissé tel quel : la pièce achetée reste à sa place, portée ; la liste se retrie à la prochaine ouverture de l'onglet.
+
+Captures : `t26_recompense_saison.jpg`, `t28_tri_formats.jpg`.
+
+### Achats Google Play
+Sept produits ponctuels créés et activés, prix France TTC vérifiés : pass.s1 2,99 €, starter 3,99 €, removeads 2,99 €, coins.small 0,99 €, coins.medium 2,99 €, coins.large 6,99 €, legends 4,99 €. Google ajoute la TVA au prix saisi : saisir le prix hors taxe. Icônes sans texte : `python Tools/icones_play.py`, dans `docs/store/achats/google`. Achat pas encore essayé sur un téléphone.
+
+### Tests et build
+Core 299, Duel 281, tous réussis ; compilation iOS 0 erreur. iOS 2.0 (build 10) : Succeeded, 0 erreur, export sur le PC seulement, pas poussé sur bacule-ios. Le fichier Android 52 ne contient pas ces changements : en refaire un (53).

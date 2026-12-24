@@ -1676,7 +1676,7 @@ namespace Bascule.UI
         /// <summary>Saison : la prochaine récompense du parcours (pièce exclusive ou pièces) et la barre d'XP du palier.</summary>
         void ShowSeasonGoal()
         {
-            var p = App.Profile;
+            var p = App.ProfileAfterRun;
             var next = SeasonPath.Next(p);
             bool claim = SeasonPath.Unclaimed(p) > 0;
             _nextBlock.SetActive(next != null || claim);

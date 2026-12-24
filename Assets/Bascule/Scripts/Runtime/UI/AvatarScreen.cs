@@ -89,8 +89,11 @@ namespace Bascule.UI
         /// <summary>Ce que dit le cadre d'une carte : rien, portée (blanc) ou essayée sur le podium (violet, comme « Aperçu »).</summary>
         enum Mark { None, Worn, Tried }
         readonly List<CardRef> _cards = new List<CardRef>();
-        /// <summary>Au-delà, on dessine quand même tout de suite (appareil très lent, fil d'arrière-plan bloqué).</summary>
-        const float MaxWait = 4f;
+        // Secours seulement (appareil très lent, dessin en arrière-plan échoué) : au bout de ce temps, l'image est dessinée sur place. À 4 s,
+        // une pièce un peu longue à dessiner l'était deux fois, la seconde en figeant l'écran plusieurs secondes.
+        const float MaxWait = 15f;
+        // Onglet Emotes : son attente part de l'ouverture de l'onglet, pas du dernier changement de tenue.
+        float _emotesSince;
         AvatarState _preview;           // pièce essayée (verrouillée), ou null
         float _clock;
         readonly Image[] _tabBg = new Image[Groups.Length];
@@ -546,7 +549,7 @@ namespace Bascule.UI
         {
             _clock += dt;
             if (_figureWaiting) TryShowFigure();
-            if (_emotesWaiting && (Art.LookReady(AvatarCatalog.MyHead(App.Profile)) || _clock - _waitSince > MaxWait)) BuildCards();
+            if (_emotesWaiting && (Art.LookReady(AvatarCatalog.MyHead(App.Profile)) || _clock - _emotesSince > MaxWait)) BuildCards();
             if (_figure != null) _figure.Emote((EmotePose)Shown.emote, _clock);
             // Petit rebond quand la nouvelle tenue apparaît.
             if (_figurePop > 0f)
@@ -635,10 +638,11 @@ namespace Bascule.UI
             _cards.Clear();
             var p = App.Profile;
             // Les mini Basile des emotes portent la tenue du joueur : on attend qu'elle soit dessinée (en arrière-plan).
+            if (!_emotesWaiting) _emotesSince = _clock;
             _emotesWaiting = false;
-            if (_tab == AvatarTab.Emote && !Art.LookReady(AvatarCatalog.MyHead(p)) && _clock - _waitSince <= MaxWait)
+            if (_tab == AvatarTab.Emote && !Art.LookReady(AvatarCatalog.MyHead(p)) && _clock - _emotesSince <= MaxWait)
             {
-                Art.PrepareLook(AvatarCatalog.MyHead(p));
+                Art.PrepareLook(AvatarCatalog.MyHead(p), true);
                 _emotesWaiting = true;
             }
             _gridLayout.cellSize = new Vector2(CardW, _tab == AvatarTab.Emote ? EmoteCardH : CardH);
