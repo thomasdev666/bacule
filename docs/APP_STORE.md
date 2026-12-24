@@ -63,11 +63,11 @@ ONLINE FEATURES (internet required, all optional):
 - Ranked duel ("Duel classé"): an opponent is found automatically; if nobody is available, the player faces a "ghost" (a replay of another player's recorded game).
 - Duel invitation notifications are sent only between accepted friends, never at night, and can be turned off in Settings.
 
-IN-APP PURCHASES: cosmetics (outfits, coins, season pass) and "Sans publicité" (removes forced interstitials). Coins only buy cosmetics and never change the score or the gameplay. "Restaurer mes achats" is in Settings and in the Shop.
+IN-APP PURCHASES: cosmetics (outfits, coins, season pass) and "Sans publicité" (removes the banner). Coins only buy cosmetics and never change the score or the gameplay. "Restaurer mes achats" is in Settings and in the Shop.
 
 CHESTS AND SURPRISE MACHINE: chests are earned by playing (never sold for real money). The surprise machine costs in-game coins, never gives a duplicate, and shows the odds of each rarity before use. Chest odds are also shown on the chest screen.
 
-ADS: Unity LevelPlay mediation. A small banner may be shown during solo games (never in the first game, in duels, or for "Sans publicité" buyers). Interstitials only appear between two games. All other ads are optional rewarded videos.
+ADS: Unity LevelPlay mediation. A small banner may be shown during solo games (never in the first game, in duels, or for "Sans publicité" buyers). There are no forced interstitial ads. All other ads are optional rewarded videos.
 
 ANONYMOUS STATISTICS: daily aggregated counters only, without any identifier. They can be turned off in Settings > "Statistiques anonymes".
 

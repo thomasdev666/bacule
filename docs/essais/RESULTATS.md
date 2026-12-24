@@ -565,4 +565,11 @@ Captures : `t26_recompense_saison.jpg`, `t28_tri_formats.jpg`.
 Sept produits ponctuels créés et activés, prix France TTC vérifiés : pass.s1 2,99 €, starter 3,99 €, removeads 2,99 €, coins.small 0,99 €, coins.medium 2,99 €, coins.large 6,99 €, legends 4,99 €. Google ajoute la TVA au prix saisi : saisir le prix hors taxe. Icônes sans texte : `python Tools/icones_play.py`, dans `docs/store/achats/google`. Achat pas encore essayé sur un téléphone.
 
 ### Tests et build
-Core 299, Duel 281, tous réussis ; compilation iOS 0 erreur. iOS 2.0 (build 10) : Succeeded, 0 erreur, export sur le PC seulement, pas poussé sur bacule-ios. Le fichier Android 52 ne contient pas ces changements : en refaire un (53).
+Core 299, Duel 281, tous réussis ; compilation iOS 0 erreur. iOS 2.0 (build 10) : Succeeded, 0 erreur, poussé sur bacule-ios (`27f109c`), Codemagic réussi : build 126 disponible dans TestFlight le 24/12. Le fichier Android 52 ne contient pas ces changements : en refaire un (53).
+
+## Fiches corrigées, « plus de pub imposée » (24 décembre 2026) : brouillons, rien envoyé en examen
+
+- **Apple** : build 126 dans la version 2.0 ; phrase sur les publicités corrigée dans la description et dans les notes d'examen.
+- **Achat Apple `bascule.removeads`** : description « Plus aucune pub imposée ni bannière », à l'état « Finaliser avant soumission » : l'envoyer avec la 2.0 et `bascule.pass.s1`.
+- **Google** : même correction dans les fiches française et anglaise, enregistrées en brouillon. L'achat était déjà juste.
+- **Reste** : la page `docs/site/bascule/confidentialite.html` (en ligne sur orpheex.fr) parle encore de pubs plein écran entre deux parties ; à corriger à la sortie de la 2.0, la version publique actuelle en montre encore.
