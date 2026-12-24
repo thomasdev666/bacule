@@ -274,11 +274,11 @@ chargent plus d'interstitiel (identifiant `null` passé à `LevelPlayAdService` 
 `AvatarScreen` : pastille discrète (trois barres + nom du tri) au bout de la ligne des sous-onglets, qui sont calés à gauche (`AvatarCatalog.Sorted`, choix gardé dans
 `Profile.avatarSort`).
 1. Onglets Haut, Bas, Chaussures, Chapeau, Lunettes, Détails, Coiffure, Barbe : toucher la pastille plusieurs fois. Ordre attendu : **style**
-   (ordre habituel) → **acquis** (mes pièces d'abord) → **rareté** (légendaires, épiques, rares, communes) → **prix** (à acheter,
-   du moins cher au plus cher, puis ce qui se gagne, puis ce que j'ai déjà) → style. La liste remonte en haut à chaque toucher.
+   (ordre habituel) → **acquis** (mes pièces d'abord) → **rareté** (légendaires, épiques, rares, communes) → **prix** (offertes, puis
+   du moins cher au plus cher, puis ce qui se gagne ; une pièce achetée reste à la place de son prix) → style. La liste remonte en haut à chaque toucher.
 2. La pastille ne touche pas les sous-onglets (Accessoires est le plus serré), sur les 4 formats. Les quatre noms
    (Style, Acquis, Rareté, Prix) tiennent sans rétrécir.
 3. Le tri reste le même en changeant d'onglet, et après avoir fermé puis rouvert le jeu.
 4. Pastille absente de Visage, Planche et Emotes : les pièces y gardent l'ordre habituel.
-5. Acheter une pièce en tri « prix » ou « acquis » : la liste se range à nouveau sans erreur, la pièce achetée reste portée.
+5. Acheter une pièce en tri « prix » : elle ne change pas de place. En tri « acquis » : elle remonte avec mes pièces. Pas d'erreur.
 6. Mesurer le temps de réaction d'un toucher sur l'onglet Haut (71 pièces) : il ne doit pas se voir.

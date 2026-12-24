@@ -585,17 +585,16 @@ namespace Bascule.Core.Tests
             for (int k = 1; k < rare.Count; k++) Assert.GreaterOrEqual((int)rare[k - 1].Rarity, (int)rare[k].Rarity);
 
             var price = AvatarCatalog.Sorted(p, AvatarTab.Top, AvatarSort.Price);
-            int last = -1, lastBuyable = -1; bool pastCoins = false;
-            for (int k = 0; k < price.Count; k++) if (price[k].Unlock == ItemUnlock.Coins && !AvatarCatalog.Owns(p, price[k])) lastBuyable = k;
+            int last = -1; bool pastCoins = false;
             foreach (var it in price)
             {
-                bool buyable = it.Unlock == ItemUnlock.Coins && !AvatarCatalog.Owns(p, it);
-                if (!buyable) { pastCoins = true; continue; }
-                Assert.False(pastCoins, "une pièce à acheter après celles qui se gagnent ou que j'ai déjà");
-                Assert.GreaterOrEqual(it.UnlockValue, last);
-                last = it.UnlockValue;
+                if (it.Unlock != ItemUnlock.Free && it.Unlock != ItemUnlock.Coins) { pastCoins = true; continue; }
+                Assert.False(pastCoins, "une pièce à prix après celles qui se gagnent en jouant");
+                int cost = it.Unlock == ItemUnlock.Free ? 0 : it.UnlockValue;
+                Assert.GreaterOrEqual(cost, last);
+                last = cost;
             }
-            Assert.Greater(price.IndexOf(dear), lastBuyable, "ce que j'ai déjà passe après ce qui reste à acheter");
+            CollectionAssert.AreEqual(AvatarCatalog.Sorted(new Profile(), AvatarTab.Top, AvatarSort.Price), price, "acheter une pièce ne la déplace pas");
         }
     }
 }

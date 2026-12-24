@@ -577,7 +577,8 @@ namespace Bascule.Core
         /// Les pièces d'un onglet dans l'ordre choisi par le joueur (bouton « Tri » de Mon Basile). À égalité, l'ordre du
         /// catalogue départage : la liste ne se mélange jamais d'une ouverture à l'autre.
         /// Style = ordre du catalogue (pièces du même genre ensemble) ; Owned = mes pièces d'abord ; Rarity = les plus
-        /// rares d'abord ; Price = ce qui s'achète, du moins cher au plus cher, puis ce qui se gagne, puis ce que j'ai déjà.
+        /// rares d'abord ; Price = les pièces offertes, puis du moins cher au plus cher, puis ce qui se gagne en jouant ;
+        /// une pièce déjà achetée garde la place de son prix (on voit ce qu'on possède dans chaque gamme de prix).
         /// </summary>
         public static List<AvatarItem> Sorted(Profile p, AvatarTab tab, AvatarSort sort)
         {
@@ -594,7 +595,7 @@ namespace Bascule.Core
                     case AvatarSort.Owned: key = own ? 0 : 1; break;
                     case AvatarSort.Rarity: key = -(int)it.Rarity; break;
                     default:
-                        key = own ? 2_000_000_000L : it.Unlock == ItemUnlock.Coins ? Math.Max(0, it.UnlockValue) : 1_000_000_000L;
+                        key = it.Unlock == ItemUnlock.Free ? 0L : it.Unlock == ItemUnlock.Coins ? Math.Max(0, it.UnlockValue) : 1_000_000_000L;
                         break;
                 }
                 keyed.Add((key, i, it));
