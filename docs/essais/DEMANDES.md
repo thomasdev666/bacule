@@ -282,3 +282,19 @@ chargent plus d'interstitiel (identifiant `null` passé à `LevelPlayAdService` 
 4. Pastille absente de Visage, Planche et Emotes : les pièces y gardent l'ordre habituel.
 5. Acheter une pièce en tri « prix » : elle ne change pas de place. En tri « acquis » : elle remonte avec mes pièces. Pas d'erreur.
 6. Mesurer le temps de réaction d'un toucher sur l'onglet Haut (71 pièces) : il ne doit pas se voir.
+
+## P1 Publication de la 2.0, iPhone et Android (demandée par Thomas le 25/12/2026)
+
+Vérifié côté cloud : Core 299, Duel 281, module serveur 74, compilations iOS et Android ; `Tools/verif_publication.py` 42/42
+(sur l'export `27f109c`, à relancer sur le nouveau).
+
+1. Faire les deux builds 2.0 à partir du **même commit** : Android 53 (`.aab`) et export iOS (commande « ios » du pilote avant).
+2. **iPhone** : `verif_publication.py` sur le nouvel export, pousser bacule-ios, Codemagic, TestFlight. Mettre ce build dans la
+   fiche 2.0 à la place du 126 et joindre les achats `bascule.pass.s1` et `bascule.removeads`. L'ajouter au groupe de testeurs
+   externe si Apple ne demande pas de vérification ; sinon le dire à Thomas.
+3. **Android** : publier le 53 en test interne et le préparer dans le test fermé, à la place de la 1.5.
+4. **Panne relevée par TestFlight** : version, appareil, cause. Si elle touche la 2.0, le dire avant tout envoi.
+5. Écrire le résultat dans `RESULTATS.md` et pousser.
+6. **S'arrêter avant l'envoi en examen** (Apple et test fermé Google) : donner à Thomas le numéro du build à tester avec la liste
+   « L'essentiel pour la 2.0 » (`docs/AVANT_PUBLICATION.md`), puis lui demander son accord. La publication Apple est automatique
+   après approbation.
