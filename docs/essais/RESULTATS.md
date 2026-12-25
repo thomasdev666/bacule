@@ -594,3 +594,5 @@ Les deux builds viennent du même commit du jeu, `ca80436` (tri par prix, plus d
 - **Fiche Apple 2.0** : build 127 à la place du 126. Brouillon d'envoi créé avec la 2.0 (127), `bascule.pass.s1` et `bascule.removeads`. **Pas envoyé en examen.**
 - **Google** : release « 2.0 (53) » en brouillon dans le test interne (nom et notes remplis), en attente du dépôt du fichier par Thomas. Test fermé pas encore préparé : il attend ce fichier.
 - **Reste** : tests sur iPhone (« L'essentiel pour la 2.0 »), puis accord de Thomas avant l'envoi en examen chez Apple et Google.
+- **Aperçus Apple refaits pour la Saison 1** (demande de Thomas) : image « Résultats de recherche » (c'était encore l'ancienne) et en-tête, avec les personnages de la saison. Les 7 captures étaient déjà celles de la 2.0, dans toutes les tailles d'iPhone.
+- **Envoyé en vérification chez Apple le 25 décembre 2026 à 20 h 43**, sur demande de Thomas : 2.0 (127), `bascule.pass.s1` et `bascule.removeads`. État : « En attente de vérification ». Publication automatique après approbation. Les tests sur iPhone n'étaient pas confirmés à ce moment-là.

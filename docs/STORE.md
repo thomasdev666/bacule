@@ -144,7 +144,8 @@ De vrais écrans du jeu (`docs/store/ecrans`, pris dans Unity par le pilote d'es
 |---|---|---|
 | App Store, captures iPhone 6,7 / 6,9 pouces | `captures/1…7` | 1290 × 2796 |
 | App Store, captures iPhone 6,1 / 6,3 pouces (emplacement obligatoire) | `captures_6_3/1…7` (celles de `captures`, réduites) | 1206 × 2622 |
-| App Store, en-tête | `entete/` | 3840 × 1646 et 5244 × 2950 |
+| App Store, en-tête (tout au milieu : les côtés sont coupés sur iPhone) | `entete/entete_…` | 3840 × 1646 et 5244 × 2950 |
+| App Store, résultats de recherche | `entete/recherche_3840x2560.png` | 3840 × 2560 |
 | Google Play, captures téléphone | `play/captures/1…7` | 1080 × 1920 |
 | Google Play, image de présentation | `play/image_presentation_1024x500.png` | 1024 × 500 |
 | Google Play, icône | `play/icone_512.png` | 512 × 512 |

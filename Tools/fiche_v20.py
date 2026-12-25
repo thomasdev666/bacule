@@ -3,7 +3,7 @@ Images de la fiche des stores pour la 2.0 (docs/STORE.md), faites avec de vrais 
 (docs/store/ecrans, pris dans Unity par le pilote d'essais, action « grand ») et les dessins du jeu :
 - captures App Store : 1290 × 2796 (docs/store/captures) ;
 - captures Google Play : 1080 × 1920, car Google refuse plus de deux fois plus haut que large (docs/store/play/captures) ;
-- bannière Google Play 1024 × 500, icône 512, en-têtes App Store, événement « Duel ».
+- bannière Google Play 1024 × 500, icône 512, en-têtes et image de recherche App Store, événement « Duel ».
 PNG sans transparence.
 
   python3 Tools/fiche_v20.py Exports/art docs/store [captures|bannieres]
@@ -180,6 +180,24 @@ def banner(w, h, name, basile, reach=0.5):
     save(img, *name)
 
 
+def season_banner(w, h, name, cx, hero, step, lx, ly, scale=1.0):
+    """Tout au milieu : sur iPhone, Apple coupe les côtés de l'en-tête (il reste environ 2480 px sur 3840) et le haut passe sous l'encoche.
+    Saison 1 : le Basile de l'icône entre deux personnages de la saison, logo et bandeau « Saison 1 ».
+    cx : milieu du groupe ; hero : taille des personnages ; (lx, ly) : milieu du logo ; step : taille d'une lettre."""
+    img = backdrop(w, h, SKY, SEA, int(cx), int(h * 0.6), 0.35)
+    for i, side in ((0, -1), (2, 1)):
+        sticker(img, hero_sprite(i), cx + side * hero * 0.62, h - hero * 0.44, hero, -4 * side)
+    b = official()
+    s = int(hero * 1.28 * scale)
+    b = b.resize((s, s), Image.LANCZOS)
+    img.alpha_composite(b, (int(cx - s / 2), h - s))
+    logo(img, lx, ly, step)
+    y, hh = ly + step * 1.0, step * 0.86
+    rounded(img, (lx - step * 3.1, y, lx + step * 3.1, y + hh), sp.rgb(sp.COL["Accent"]) + (255,))
+    sp.title(img, "NOUVEAU : LA SAISON 1", (lx - step * 3, y, lx + step * 3, y + hh * 0.94), step * 0.46)
+    save(img, *name)
+
+
 def duel_event(w, h):
     """Deux Basile face à face, rouge contre bleu. Sans texte : Apple écrit le sien par-dessus, en bas."""
     red, blue = sp.rgb(sp.COL["Primary"]), sp.rgb(sp.COL["Secondary"])
@@ -204,8 +222,9 @@ def duel_event(w, h):
 def banners():
     b = official()
     banner(1024, 500, ("play", "image_presentation_1024x500.png"), b)
-    banner(3840, 1646, ("entete", "entete_3840x1646.png"), b, 0.48)
-    banner(5244, 2950, ("entete", "entete_5244x2950.png"), b, 0.44)
+    season_banner(3840, 1646, ("entete", "entete_3840x1646.png"), 1920, 860, 172, 1920, 420)
+    season_banner(5244, 2950, ("entete", "entete_5244x2950.png"), 2622, 1540, 300, 2622, 760)
+    season_banner(3840, 2560, ("entete", "recherche_3840x2560.png"), 1920, 1347, 333, 1920, 313)
     icon = Image.open(os.path.join(HERE, "..", "Assets/Bascule/Icone/icone_1024.png"))
     save(icon.resize((512, 512), Image.LANCZOS), "play", "icone_512.png")
     save(duel_event(1920, 1080), "evenements", "duel_carte_1920x1080.png")

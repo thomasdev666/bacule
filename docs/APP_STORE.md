@@ -127,8 +127,8 @@ Images prêtes (PNG sans transparence, faites avec les dessins du jeu) :
 
 | Emplacement App Store Connect | Fichier | Format Apple |
 |---|---|---|
-| En-tête de la page produit | `docs/apercu/appstore_entete_3840x1646.png` | 21:9, 3840 × 1646 px |
-| Résultats de recherche | `docs/apercu/appstore_recherche_2880x1920.png` | 3:2, de 1920 × 1280 à 3840 × 2560 px |
+| En-tête de la page produit | `docs/store/entete/entete_3840x1646.png` | 21:9, 3840 × 1646 px |
+| Résultats de recherche | `docs/store/entete/recherche_3840x2560.png` | 3840 × 2560, 1920 × 1280 ou 5244 × 2950 px |
 
 App Store Connect → l'app → la version → « Informations de la page produit » → En-tête / Résultats de recherche → **Charger**. Vérifier avec l'aperçu d'App Store Connect que rien d'important n'est coupé.
 
