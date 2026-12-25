@@ -298,3 +298,22 @@ Vérifié côté cloud : Core 299, Duel 281, module serveur 74, compilations iOS
 6. **S'arrêter avant l'envoi en examen** (Apple et test fermé Google) : donner à Thomas le numéro du build à tester avec la liste
    « L'essentiel pour la 2.0 » (`docs/AVANT_PUBLICATION.md`), puis lui demander son accord. La publication Apple est automatique
    après approbation.
+
+## P2 Records divisés par 4 : refaire la 2.0 (demandé par Thomas le 25/12/2026)
+
+« Divise tout les score par 4 et fait en sorte de tout corriger pour ce classement ». Le build 127 (envoyé à Apple le 25/12 à
+20 h 43) garde les anciens records : il ne doit pas sortir.
+
+1. **Avec l'accord de Thomas, retirer la 2.0 (127) de l'examen** chez Apple. Si elle est déjà sortie, s'arrêter et le dire.
+2. **Classement en ligne**, avec la clé Unity du PC (jamais affichée ni enregistrée dans le dépôt) :
+   `python Tools/rebalance_scores.py` (essai, n'écrit rien), relire la liste, puis `python Tools/rebalance_scores.py --ecrire`.
+   Attendu : `bascule_monde_s3` créé, autant de joueurs que `bascule_monde`, 0 manquant. `bascule_monde` ne change pas.
+3. **T29 dans Unity**, sur une copie de profil d'avant la saison (`scoreScale` 0, `avatarSeason` 0, `bestScore` 9000) :
+   accueil, pause, fin de partie et Classement → Monde montrent 2 250 ; relancer deux fois, le chiffre ne rebouge pas ; faire
+   mieux que 2 250 annonce un record. Même essai avec un profil déjà en saison 1 (`scoreScale` 0, `seasonReset` 2) : seul le
+   record change, ni pièces ni objets perdus. Annonce de saison : la ligne « records divisés par 4 » tient sur les 4 formats.
+4. Builds du même commit : iOS (bacule-ios, Codemagic) et Android 54. Relancer `verif_publication.py` : la ligne « Records de
+   bascule_monde copiés dans bascule_monde_s3 » doit être OK.
+5. Fiches Apple et Google : remplacer la phrase « Ton record, tes amis et tes achats restent » dans les nouveautés (`docs/STORE.md`).
+6. Thomas teste ce build sur iPhone (« L'essentiel pour la 2.0 »), puis donne son accord pour l'envoi en examen.
+7. **Le jour de la sortie, puis trois jours après** : relancer `rebalance_scores.py --ecrire` pour les records battus entre-temps en 1.5.

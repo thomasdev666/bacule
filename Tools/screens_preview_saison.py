@@ -329,7 +329,7 @@ def season_intro(name, pieces, kept=0):
 
     rows = [("tab_outfit", "Crée ton Basile", f"Plus de {pieces} pièces à combiner"),
             ("Star", "Passe de saison", f"{TIERS} paliers de cadeaux à gagner"),
-            ("Replay", "Nouveau départ pour tous", f"Tes {kept:,} pièces achetées restent.".replace(",", " ") if kept else "Tout repart de zéro. Ton record reste.")]
+            ("Replay", "Nouveau départ pour tous", f"Tes {kept:,} pièces achetées restent.".replace(",", " ") if kept else "Tout repart de zéro, records divisés par 4.")]
     for k, (ic, ti, li) in enumerate(rows):
         row = at(0.5, 1, 0, -1146 - k * 138, 960, 124)
         bz.panel(row, NIGHT)

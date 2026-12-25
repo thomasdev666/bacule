@@ -596,5 +596,44 @@ namespace Bascule.Core.Tests
             }
             CollectionAssert.AreEqual(AvatarCatalog.Sorted(new Profile(), AvatarTab.Top, AvatarSort.Price), price, "acheter une pièce ne la déplace pas");
         }
+
+        [Test]
+        public void OldRecordsAreDividedByFourExactlyOnce()
+        {
+            const string world = "monde_neuf";
+            var p = Fresh();
+            p.bestScore = 26939;
+            p.pendingScores.Add(new PendingScore { board = ScoreRebalance.OldWorld, score = 8003 });
+            p.pendingScores.Add(new PendingScore { board = ScoreRebalance.OlderWorld, score = 3 });
+            p.pendingScores.Add(new PendingScore { board = "bascule_jour", score = 5000 });
+            p.pendingScores.Add(new PendingScore { board = League.Board, score = 120 });
+            Assert.IsTrue(ScoreRebalance.Apply(p, world));
+            Assert.AreEqual(6734, p.bestScore);
+            Assert.AreEqual(world, p.pendingScores[0].board);
+            Assert.AreEqual(2000, p.pendingScores[0].score);
+            Assert.AreEqual(1, p.pendingScores[1].score, "un record ne disparaît pas");
+            Assert.AreEqual(5000, p.pendingScores[2].score, "le classement du jour ne change pas");
+            Assert.AreEqual(120, p.pendingScores[3].score, "la ligue ne change pas");
+
+            // Les pièces gagnées par un record se jugent sur le record divisé.
+            SeasonPath.Start(p);
+            Assert.AreEqual(6734, p.bestScore);
+            foreach (var it in AvatarCatalog.All)
+                if (it.Unlock == ItemUnlock.Score) Assert.AreEqual(it.UnlockValue <= 6734, AvatarCatalog.Owns(p, it), it.Key);
+
+            // Jamais deux fois, même après un nouveau record ou un nouveau score en attente.
+            p.bestScore = 9000;
+            p.pendingScores.Add(new PendingScore { board = world, score = 9000 });
+            Assert.IsFalse(ScoreRebalance.Apply(p, world));
+            Assert.AreEqual(9000, p.bestScore);
+            Assert.AreEqual(9000, p.pendingScores[4].score);
+
+            // Un nouveau joueur est marqué dès le premier lancement : son premier record n'est jamais divisé.
+            var fresh = new Profile();
+            ScoreRebalance.Apply(fresh, world);
+            fresh.bestScore = 1200;
+            Assert.IsFalse(ScoreRebalance.Apply(fresh, world));
+            Assert.AreEqual(1200, fresh.bestScore);
+        }
     }
 }

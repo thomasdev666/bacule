@@ -1123,7 +1123,7 @@ namespace Bascule.Core
         /// Début de la saison 1 pour cette sauvegarde (une seule fois) : tout le monde repart de zéro. Pièces, niveau,
         /// objets de Mon Basile, TOUTES les planches (achetées ou gagnées), protège-séries, tickets, parcours de saison,
         /// quête du débutant, vidéos comptées pour la planche offerte, coffres et cadeau du jour sont remis à zéro ; les
-        /// têtes ne comptent plus. On garde le record et le classement, les achats (sans publicité, Basile doré,
+        /// têtes ne comptent plus. On garde le record (déjà divisé par 4, ScoreRebalance) et le classement, les achats (sans publicité, Basile doré,
         /// Légendes, passe Premium) et ce qui se gagne par un exploit (record, duels gagnés). La quête du débutant et les
         /// vidéos repartent : leurs planches se regagnent comme pour un nouveau joueur. Les pièces achetées avec de
         /// l'argent et pas encore dépensées restent.
@@ -1177,6 +1177,37 @@ namespace Bascule.Core
         public static void AddXp(Profile p, int xp)
         {
             if (p.avatarSeason >= 1) p.seasonXp += Math.Max(0, xp);
+        }
+    }
+
+    // =====================================================================================================================
+    // Saison 1 : les anciens records sont divisés par 4 (demande de Thomas, 25/12/2026), une seule fois. Le classement
+    // mondial de la 2.0 est un nouveau classement en ligne (Boards.World), rempli avec les anciens records divisés pareil
+    // (Tools/rebalance_scores.py). Les points gagnés en partie, le classement du jour et la ligue ne changent pas.
+    // =====================================================================================================================
+    public static class ScoreRebalance
+    {
+        public const int Version = 1, Divisor = 4;
+        /// <summary>Classements mondiaux d'avant la saison 1 : un score encore en attente pour eux est un ancien score.</summary>
+        public const string OldWorld = "bascule_monde", OlderWorld = "bascule_monde_s2";
+
+        /// <summary>Arrondi à l'entier inférieur, comme le script. Un record d'au moins 1 point ne devient jamais 0.</summary>
+        public static int Scale(int score) => score <= 0 ? 0 : Math.Max(1, score / Divisor);
+
+        /// <summary>
+        /// À appeler au chargement, AVANT SeasonPath.Start (les pièces gagnées par un record se jugent sur le nouveau) et
+        /// avant toute partie. Renvoie vrai si le profil a changé.
+        /// </summary>
+        public static bool Apply(Profile p, string newWorld)
+        {
+            if (p.scoreScale >= Version) return false;
+            p.scoreScale = Version;
+            p.bestScore = Scale(p.bestScore);
+            // Scores faits hors ligne, pas encore envoyés à l'ancien classement mondial : divisés, puis envoyés au nouveau.
+            if (p.pendingScores != null)
+                foreach (var s in p.pendingScores)
+                    if (s != null && (s.board == OldWorld || s.board == OlderWorld)) { s.board = newWorld; s.score = Scale(s.score); }
+            return true;
         }
     }
 

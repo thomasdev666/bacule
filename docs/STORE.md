@@ -121,7 +121,7 @@ BASCULE 2.0 : LA SAISON 1 COMMENCE !
 • Le profil des joueurs montre leur Basile en entier et leur niveau.
 • Glisse le doigt pour revenir en arrière ou changer d'onglet.
 • Une nouvelle fin de partie, une nouvelle icône, et un jeu plus fluide.
-Nouvelle saison, nouveau départ : pièces gagnées, niveau et tenues repartent de zéro. Ton record, tes amis et tes achats restent.
+Nouvelle saison, nouveau départ : pièces gagnées, niveau et tenues repartent de zéro. Les anciens records sont divisés par 4 pour relancer le classement. Tes amis et tes achats restent.
 ```
 
 ### Notes de version Google Play (500 caractères max)
@@ -132,7 +132,7 @@ BASCULE 2.0 : LA SAISON 1 COMMENCE !
 • Passe de saison : 30 paliers de cadeaux.
 • Duel en direct : tu vois la partie de ton adversaire.
 • Cadeau du jour à thème, profils des joueurs, nouvelle icône.
-Nouveau départ : pièces gagnées, niveau et tenues repartent de zéro. Ton record, tes amis et tes achats restent.
+Nouveau départ : pièces gagnées, niveau et tenues repartent de zéro. Les anciens records sont divisés par 4 pour relancer le classement. Tes amis et tes achats restent.
 ```
 
 ### Images de la 2.0

@@ -49,12 +49,12 @@ namespace Bascule.Services
     public static class Boards
     {
         /// <summary>
-        /// Identifiants du tableau de bord Unity Gaming Services (ceux de la 1.4). La version publiée avant la 1.4 (export
-        /// « 1.3 », affichée 1.2) écrivait dans bascule_monde_s2 / bascule_jour_s2 : ses records ont été copiés ici le
-        /// 13/11/2026 (Tools/copy_leaderboards.py, à relancer tant que des joueurs ont l'ancienne version). Ne plus
-        /// changer ces noms sans saison annoncée.
+        /// Identifiants du tableau de bord Unity Gaming Services. Saison 1 (2.0) : nouveau classement mondial, rempli avec
+        /// les records de « bascule_monde » divisés par 4 (Tools/rebalance_scores.py, à relancer après la sortie). L'ancien
+        /// reste pour les joueurs qui ont encore la 1.5 : ils y renvoient leur record entier à chaque lancement, on ne
+        /// pouvait donc pas le diviser sur place. Ne plus changer ces noms sans saison annoncée.
         /// </summary>
-        public const string World = "bascule_monde";
+        public const string World = "bascule_monde_s3";
         /// <summary>Classement du défi du jour : remise à zéro quotidienne (00:00 UTC).</summary>
         public const string Daily = "bascule_jour";
     }
@@ -226,8 +226,8 @@ namespace Bascule.Services
                 // Scores mis en attente par l'ancienne version sous les noms _s2 : envoyés aux classements actuels.
                 foreach (var p in _profile.pendingScores)
                 {
-                    if (p.board == "bascule_monde_s2") p.board = Boards.World;
-                    else if (p.board == "bascule_jour_s2") p.board = Boards.Daily;
+                    // (Les anciens scores du classement mondial sont divisés et redirigés au chargement : ScoreRebalance.)
+                    if (p.board == "bascule_jour_s2") p.board = Boards.Daily;
                 }
                 _profile.pendingScores.RemoveAll(p => p.board == Boards.Daily && p.date != todayKey);
                 // Points de ligue d'une semaine finie : le classement en ligne est reparti de zéro, ils n'y vont plus.

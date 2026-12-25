@@ -202,7 +202,7 @@ namespace Bascule.Core
             ["season_intro_f2"] = new[] { "Passe de saison", "Season pass" },
             ["season_intro_f2b"] = new[] { "{0} paliers de cadeaux à gagner", "{0} tiers of rewards to earn" },
             ["season_intro_f3"] = new[] { "Nouveau départ pour tous", "A fresh start for all" },
-            ["season_intro_f3b"] = new[] { "Tout repart de zéro. Ton record reste.", "Everything resets. Your best stays." },
+            ["season_intro_f3b"] = new[] { "Tout repart de zéro, records divisés par 4.", "Everything resets, best scores ÷ 4." },
             ["season_intro_f3c"] = new[] { "Tes {0} pièces achetées restent.", "Your {0} bought coins stay." },
             ["daily_shop"] = new[] { "Boutique du jour", "Daily shop" },
             ["daily_shop_note"] = new[] { "Nouvelles pièces demain", "New items tomorrow" },

@@ -72,10 +72,14 @@ def http(url, method="GET", body=None, headers=None):
 # Anciens noms que le code ne fait que RENVOYER vers les classements actuels (LeaderboardSync : scores mis en attente par
 # la version d'avant la 1.4). Ils apparaissent donc dans l'export sans être lus ni écrits : ce n'est pas un changement.
 LEGACY_BOARDS = {"bascule_monde_s2", "bascule_jour_s2"}
+# Saison 1 (2.0) : nouveau classement mondial, rempli avec les anciens records divisés par 4 (Tools/rebalance_scores.py).
+# L'ancien nom reste cité par le code (scores en attente à convertir).
+RENAMED = {"bascule_monde_s3": "bascule_monde"}
 
 
 def boards_in(text):
-    return sorted(set(re.findall(r"bascule_(?:monde|jour)(?:_s\d+)?", text)) - LEGACY_BOARDS)
+    found = set(re.findall(r"bascule_(?:monde|jour)(?:_s\d+)?", text)) - LEGACY_BOARDS
+    return sorted(found - {old for new, old in RENAMED.items() if new in found})
 
 
 print("\n== Code et export iOS ==")
@@ -110,8 +114,9 @@ else:
             prev = (c, b)
             break
     if prev:
-        check(prev[1] == exp_boards, "Mêmes classements que l'export précédent", f"{prev[0]} : {', '.join(prev[1])}"
-              + ("" if prev[1] == exp_boards else " → les records des joueurs ne s'afficheront plus : copier les scores (Tools/copy_leaderboards.py) ou garder les anciens noms"))
+        same = prev[1] == exp_boards or sorted(prev[1]) == sorted(RENAMED.get(b, b) for b in exp_boards)
+        check(same, "Mêmes classements que l'export précédent (ou renommés avec copie)", f"{prev[0]} : {', '.join(prev[1])}"
+              + ("" if same else " → les records des joueurs ne s'afficheront plus : copier les scores (Tools/copy_leaderboards.py) ou garder les anciens noms"))
     podfile = git("show", "origin/main:Podfile")
     main_target = podfile.split("target 'Unity-iPhone' do", 1)[1].split("end", 1)[0] if "target 'Unity-iPhone' do" in podfile else ""
     for adapter, sdk in DYNAMIC.items():
@@ -157,7 +162,13 @@ if check(st == 200, "Connexion anonyme (comme un joueur)", f"HTTP {st}"):
     try:
         for b in code_boards:
             st, d = http(f"https://leaderboards.services.api.unity.com/v1/projects/{PROJECT}/leaderboards/{b}/scores?limit=1", headers=H)
-            check(st == 200, f"Classement {b} existe", f"{d.get('total', '?')} joueurs" if st == 200 else f"HTTP {st}")
+            check(st == 200, f"Classement {b} existe", f"{d.get('total', '?')} joueurs" if st == 200 else f"HTTP {st}"
+                  + (" : lancer Tools/rebalance_scores.py" if b in RENAMED else ""))
+            if st == 200 and b in RENAMED:
+                so, do = http(f"https://leaderboards.services.api.unity.com/v1/projects/{PROJECT}/leaderboards/{RENAMED[b]}/scores?limit=1", headers=H)
+                old, new = do.get("total", 0), d.get("total", 0)
+                check(so == 200 and new >= old, f"Records de {RENAMED[b]} copiés dans {b}", f"{new} joueurs sur {old}"
+                      + ("" if new >= old else " : relancer Tools/rebalance_scores.py"))
         # Ligue (1.5) : classement hebdomadaire, remis à zéro le lundi 00:00 UTC, semaines finies gardées en archive.
         st, d = http(f"https://leaderboards.services.api.unity.com/v1/projects/{PROJECT}/leaderboards/bascule_ligue/versions", headers=H)
         if check(st == 200, "Classement bascule_ligue existe", "OK" if st == 200 else f"HTTP {st} : le créer (docs/LIGUES.md)"):

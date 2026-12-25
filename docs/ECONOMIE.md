@@ -101,7 +101,7 @@ Demande de Thomas après l'essai sur iPhone (23 décembre) : avec 32 000 pièces
 pièces, niveau, XP, objets de Mon Basile, **toutes** les planches (achetées ou gagnées), protège-séries, tickets,
 parcours de saison, quête du débutant, vidéos comptées pour la planche offerte, compteurs de coffres et cadeau du jour
 repartent de zéro (`ResetVersion` 2 : les testeurs déjà remis à zéro le sont une seconde fois). Il n'y a plus de pièces
-d'accueil. On garde : le record et le classement, la ligue, les amis, la série de jours, les achats (sans publicité,
+d'accueil. On garde : le record et le classement (divisés par 4 une seule fois, `ScoreRebalance` et `Tools/rebalance_scores.py`), la ligue, les amis, la série de jours, les achats (sans publicité,
 Basile doré, Légendes, passe Premium), ce qui se gagne par un exploit (record, duels gagnés), et les pièces achetées
 avec de l'argent pas encore dépensées. La quête du débutant et les vidéos repartent : leurs planches se regagnent
 comme pour un nouveau joueur (la quête ne compte que les parties jouées depuis la remise à zéro).

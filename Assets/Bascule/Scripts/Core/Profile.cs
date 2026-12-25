@@ -32,6 +32,8 @@ namespace Bascule.Core
         public int avatarSort;
         /// <summary>Remise à zéro de début de saison déjà faite (SeasonPath.ResetVersion).</summary>
         public int seasonReset;
+        /// <summary>Records divisés pour la saison 1 déjà faits (<see cref="ScoreRebalance"/>). 0 : pas encore.</summary>
+        public int scoreScale;
         public int seasonXp;
         public List<int> seasonClaimed = new List<int>();
         /// <summary>Passe Premium : numéro de la dernière saison dont le joueur a acheté la voie Premium (0 : aucune).</summary>

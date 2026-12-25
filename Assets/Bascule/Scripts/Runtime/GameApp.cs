@@ -172,6 +172,8 @@ namespace Bascule
 
             _save = new SaveService();
             Profile = _save.LoadProfile();
+            // Records divisés par 4 pour la saison 1 (une seule fois), avant la remise à zéro et avant tout envoi en ligne.
+            if (ScoreRebalance.Apply(Profile, Boards.World)) _save.SaveProfile(Profile);
             // Saison 1 (une seule fois) : avatar personnalisable au lieu des têtes, et tout le monde repart de zéro
             // (pièces, niveau, objets ; le record et le classement restent).
             if (SeasonPath.NeedsStart(Profile))
