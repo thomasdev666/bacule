@@ -27,8 +27,17 @@ Tout doit être « OK ». Un « !! » se corrige avant d'aller plus loin.
 
 Toujours sur le build qui sera soumis (même numéro), pas sur un autre.
 
+**L'essentiel pour la 2.0 (15 minutes, obligatoire avant l'envoi)**
+- [ ] Installer par-dessus la 1.5 : le jeu **s'ouvre**, l'annonce « Saison 1 » s'affiche **une seule fois**. Record, amis et achats (« Sans publicité », Basile doré) sont gardés ; pièces, niveau, objets et planches **repartent de zéro**, c'est voulu.
+- [ ] Mon Basile : acheter un chapeau, puis lancer une partie tout de suite. Pas d'écran figé.
+- [ ] 5 parties de suite : aucune pub plein écran entre les parties, la bannière ne gêne pas.
+- [ ] Une vidéo choisie (coffre ou roue) donne sa récompense.
+- [ ] Acheter le **passe Premium** (gratuit dans TestFlight) : la voie Premium s'ouvre. Fermer et rouvrir le jeu : elle est toujours là.
+- [ ] **Un duel avec un autre iPhone**, les deux avec ce build : par code, jusqu'au résultat, puis revanche.
+- [ ] Réglages, tout en bas : « Sur l'App Store : 1.5 » apparaît sous la version.
+
 **Mise à jour et lancement**
-- [ ] Installer par-dessus la version de l'App Store : le jeu **s'ouvre**, record, têtes, pièces et niveau sont **conservés**.
+- [ ] Installer par-dessus la version de l'App Store : voir « L'essentiel pour la 2.0 ».
 - [ ] Classement → Monde : les **vrais joueurs** sont là, « Ta place » s'affiche sans rejouer.
 - [ ] Passer de Monde à Jour à Amis et revenir : chaque onglet s'affiche tout de suite (pas de « Chargement… » à chaque fois).
 - [ ] Une partie complète, puis le classement du jour.
@@ -80,7 +89,7 @@ Toujours sur le build qui sera soumis (même numéro), pas sur un autre.
 
 **Nouveautés 1.7 (saison 1) : à faire en premier**
 - [ ] Réglages : « Animations réduites » est **coupé** (sinon presque rien ne bouge, c'est voulu).
-- [ ] Installer par-dessus la 1.6 : une fenêtre de bienvenue de la saison, **une seule fois**, avec des pièces offertes ; record gardé ; « sans pubs » et Basile doré gardés si tu les avais.
+- [ ] Installer par-dessus la 1.6 : l'annonce plein écran de la saison, **une seule fois**, sans pièces offertes ; record gardé ; « sans pubs » et Basile doré gardés si tu les avais.
 - [ ] Lancement : Basile arrive et ramasse sa planche **au-dessus des boutons**, le décor ne glisse pas.
 - [ ] Accueil : fleurs qui se balancent, papillons, tuiles qui flottent, barre du bas animée. Fluide, pas de saccade.
 - [ ] Mon Basile : changer 6 chapeaux de suite : **immédiat**, pas de rond d'attente, corps toujours entier. Essayer aussi un pantalon, des lunettes, une barbe, une emote.
