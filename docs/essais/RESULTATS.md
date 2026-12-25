@@ -582,3 +582,15 @@ Core 299, Duel 281, tous réussis ; compilation iOS 0 erreur. iOS 2.0 (build 10)
 - Build 126 et fichier Android 52 ne contiennent ni ce tri, ni cette correction. Aucun build refait (demande de Thomas).
 
 Capture : `t28_tri_prix.jpg`.
+
+## P1, builds 2.0 iPhone et Android (25 décembre 2026)
+
+Les deux builds viennent du même commit du jeu, `ca80436` (tri par prix, plus de figement après un achat).
+
+- **Tests** : Core 299, Duel 281, module serveur 74, tous réussis.
+- **iPhone** : export sans erreur, `verif_publication.py` 34/34 sur le nouvel export, poussé sur bacule-ios (`d466b0e`), Codemagic réussi : **build 127** disponible dans TestFlight, ajouté au groupe interne « Bascule » et au groupe externe « Basculooo » (déjà approuvé par Apple, aucune vérification demandée).
+- **Android** : `fr.orpheex.bascule_53.aab` (version 2.0, code 53). Même signature que les 51 et 52, mêmes autorisations et même configuration des services en ligne que le 52.
+- **Panne TestFlight** : une seule, sur la **1.5 (build 121)**, testeur interne. Aucune panne sur les builds 2.0 (124, 125, 126). Apple ne donne ni l'appareil exact (trois sont enregistrés) ni le rapport : cause inconnue.
+- **Fiche Apple 2.0** : build 127 à la place du 126. Brouillon d'envoi créé avec la 2.0 (127), `bascule.pass.s1` et `bascule.removeads`. **Pas envoyé en examen.**
+- **Google** : release « 2.0 (53) » en brouillon dans le test interne (nom et notes remplis), en attente du dépôt du fichier par Thomas. Test fermé pas encore préparé : il attend ce fichier.
+- **Reste** : tests sur iPhone (« L'essentiel pour la 2.0 »), puis accord de Thomas avant l'envoi en examen chez Apple et Google.
