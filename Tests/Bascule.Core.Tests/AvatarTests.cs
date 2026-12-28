@@ -635,5 +635,54 @@ namespace Bascule.Core.Tests
             Assert.IsFalse(ScoreRebalance.Apply(fresh, world));
             Assert.AreEqual(1200, fresh.bestScore);
         }
+
+        [Test]
+        public void DuelRecordCountsWinsDrawsAndLosses()
+        {
+            // Duels d'avant : joués et gagnés seulement ; le reste est compté perdu, une seule fois.
+            var p = new Profile { duelsPlayed = 40, duelWins = 24 };
+            p.Sanitize();
+            Assert.AreEqual("24-0-16", DuelRecord.Of(p).Code);
+            var t = new DuelTuning();
+            DuelRules.Record(p, DuelOutcome.Win, t);
+            DuelRules.Record(p, DuelOutcome.Draw, t);
+            DuelRules.Record(p, DuelOutcome.Lose, t);
+            p.duelsPlayed += 3; // victoires creuses : jouées, mais pas dans le bilan
+            p.Sanitize();
+            Assert.AreEqual("25-1-17", DuelRecord.Of(p).Code);
+            Assert.AreEqual(58, DuelRecord.Of(p).Percent);
+            Assert.AreEqual(100, new DuelRecord(3, 0, 0).Percent);
+            Assert.AreEqual(99, new DuelRecord(999, 0, 1).Percent);
+            Assert.AreEqual(0, new DuelRecord().Percent);
+            Assert.AreEqual("25-1-17", DuelRecord.Parse("25-1-17").Code);
+            foreach (var bad in new[] { null, "", "1-2", "1-2-3-4", "a-1-2", "1--2", "999999-0-0", "+1-0-0" }) Assert.IsNull(DuelRecord.Parse(bad), bad);
+        }
+
+        [Test]
+        public void RivalsKeepTheLatestOpponents()
+        {
+            var p = new Profile();
+            DuelRival.Record(p, "", DuelOutcome.Win);
+            Assert.AreEqual(0, p.rivals.Count, "adversaire inconnu : rien à retenir");
+            DuelRival.Record(p, "lea", DuelOutcome.Win);
+            for (int i = 0; i < DuelRival.Max - 1; i++) DuelRival.Record(p, "j" + i, DuelOutcome.Lose);
+            DuelRival.Record(p, "lea", DuelOutcome.Lose);
+            DuelRival.Record(p, "nouveau", DuelOutcome.Draw);
+            Assert.AreEqual(DuelRival.Max, p.rivals.Count);
+            Assert.AreEqual(1, DuelRival.Find(p, "lea").wins);
+            Assert.AreEqual(1, DuelRival.Find(p, "lea").losses);
+            Assert.IsNull(DuelRival.Find(p, "j0"), "le plus ancien est oublié");
+        }
+
+        [Test]
+        public void DuelHelloCarriesTheRecord()
+        {
+            var h = DuelProtocol.ReadHello(DuelProtocol.Hello(new DuelHello { Name = "Léa", Head = 4, Plank = 2, Id = "Ab3-x_9", Record = new DuelRecord(18, 2, 21) }));
+            Assert.AreEqual("Léa", h.Name); Assert.AreEqual(2, h.Plank); Assert.AreEqual("", h.Avatar);
+            Assert.AreEqual("Ab3-x_9", h.Id); Assert.AreEqual("18-2-21", h.Record.Code);
+            Assert.AreEqual("", DuelProtocol.ReadHello(DuelProtocol.Hello(new DuelHello { Id = "<b>", Record = new DuelRecord() })).Id);
+            var old = DuelProtocol.ReadHello(DuelProtocol.Hello(new DuelHello { Name = "Tom", Avatar = "1-2" }));
+            Assert.IsNull(old.Record); Assert.AreEqual("", old.Id); Assert.AreEqual("1-2", old.Avatar);
+        }
     }
 }

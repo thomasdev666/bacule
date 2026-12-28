@@ -236,7 +236,7 @@ namespace Bascule
             const BindingFlags any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
             var menu = (Bascule.UI.PlayerMenuScreen)typeof(GameApp).GetField("_playerMenu", any).GetValue(app);
             var code = (string)typeof(GameApp).GetProperty("MyAvatarCode", any).GetValue(app);
-            menu.SetCard(string.IsNullOrEmpty(code) ? null : Bascule.Core.AvatarCatalog.HeadOf(0, code), level, emote);
+            menu.SetCard(string.IsNullOrEmpty(code) ? null : Bascule.Core.AvatarCatalog.HeadOf(0, code), level, emote, new Bascule.Core.DuelRecord(24, 3, 15));
             Note("fiche montrée : niveau " + level + ", emote " + emote);
         }
 

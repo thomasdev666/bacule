@@ -2978,7 +2978,10 @@ namespace Bascule.UI
         EmotePose _pose = EmotePose.Standing;
         bool _figureWanted;
         float _clock;
-        const float Top = 852f, Bottom = 190f, RowStep = 160f;
+        // Bilan de ses duels : gagnés, nuls, perdus, part de victoires et barre de couleurs.
+        Text _won, _drawn, _lost, _percent;
+        RectTransform _fit, _barWon, _barDrawn, _barLost;
+        const float Top = 1142f, Bottom = 190f, RowStep = 160f;
         const float FigureUnit = 58f, FeetY = -430f, PillY = -592f, TileY = -732f;
 
         /// <summary>Le joueur affiché (pour ranger sa fiche quand elle arrive du réseau).</summary>
@@ -2986,9 +2989,10 @@ namespace Bascule.UI
 
         protected override void Build()
         {
-            var card = Ui.Image(Safe, Art.Deep, Color.white, "Fenetre", true);
+            _fit = Ui.Stretch(Ui.Rect("Ajustement", Safe)); // réduit la fenêtre sur un écran trop court (tablette)
+            var card = Ui.Image(_fit, Art.Deep, Color.white, "Fenetre", true);
             _card = card;
-            Ui.Place(card.rectTransform, 0.5f, 0.52f, 0, 0, 940, 1110);
+            Ui.Place(card.rectTransform, 0.5f, 0.52f, 0, 0, 940, 1400);
             card.gameObject.AddComponent<PopIn>();
             // Rayons et halo derrière le portrait, découpés aux coins de la carte.
             var clip = DuelUi.Rounded(card.transform, Color.white, 52, "Decoupe");
@@ -3030,6 +3034,7 @@ namespace Bascule.UI
             // Libellés selon l'onglet d'où vient le joueur (Monde ou Jour), posés à chaque ouverture.
             _rank = Tile(card.transform, -222, Loc.Get("profile_place"), Icon.Trophy, Palette.Accent, out _rankLabel);
             _best = Tile(card.transform, 222, Loc.Get("profile_best"), Icon.Star, Palette.Secondary, out _bestLabel);
+            BuildRecord(card.transform);
 
             var close = Ui.Button(card.transform, "", Palette.Dark, Hide, Icon.Close, 40, "Fermer");
             Ui.Place((RectTransform)close.transform, 1, 1, -22, -22, 104, 104, 1, 1);
@@ -3044,6 +3049,54 @@ namespace Bascule.UI
             _accept = Ui.Button(card.transform, Loc.Get("freq_accept"), Palette.Play, () => { Hide(); App.AcceptFriendRequest(_id); }, Icon.Check, 56, "Accepter").gameObject;
             _decline = Ui.Button(card.transform, Loc.Get("freq_decline"), Palette.Muted, () => { Hide(); App.DeclineFriendRequest(_id); }, null, 46, "Refuser").gameObject;
             _cancel = Ui.Button(card.transform, Loc.Get("freq_cancel_long"), Palette.Muted, () => { Hide(); App.CancelFriendRequest(_id); }, Icon.Close, 46, "AnnulerDemande").gameObject;
+        }
+
+        void BuildRecord(Transform card)
+        {
+            var panel = DuelUi.Rounded(card, ArtCache.Hex("#3B2A73"), 44, "Duels");
+            Ui.Place(panel.rectTransform, 0.5f, 1, 0, -965, 864, 270);
+            var title = Ui.Title(panel.transform, Loc.Get("rec_title"), 42);
+            Ui.Place(title.rectTransform, 0, 1, 40, -44, 300, 60, 0, 0.5f);
+            title.alignment = TextAnchor.MiddleLeft;
+            _percent = Ui.Title(panel.transform, "", 34, ArtCache.Hex("#FFE9A8"));
+            Ui.Place(_percent.rectTransform, 1, 1, -40, -44, 460, 60, 1, 0.5f);
+            _percent.alignment = TextAnchor.MiddleRight;
+            Text Count(float x, string key, string hex)
+            {
+                var v = Ui.Title(panel.transform, "", 74, ArtCache.Hex(hex));
+                Ui.Place(v.rectTransform, 0.5f, 1, x, -112, 240, 84);
+                var l = Ui.Plain(Ui.Label(panel.transform, Loc.Get(key), 30, ArtCache.Hex("#D8E9FF")));
+                Ui.Place(l.rectTransform, 0.5f, 1, x, -170, 240, 40);
+                return v;
+            }
+            _won = Count(-270, "rec_won", DuelUi.Won);
+            _drawn = Count(0, "rec_drawn", DuelUi.Drawn);
+            _lost = Count(270, "rec_lost", DuelUi.Lost);
+            // Barre arrondie : les trois parts sont découpées par le fond.
+            var bar = DuelUi.Rounded(panel.transform, new Color(0.13f, 0.09f, 0.28f, 1f), 13, "Barre");
+            Ui.Place(bar.rectTransform, 0.5f, 0, 0, 54, 784, 26);
+            bar.gameObject.AddComponent<Mask>();
+            RectTransform Part(string hex, string name) => Ui.Image(bar.transform, null, ArtCache.Hex(hex), name).rectTransform;
+            _barWon = Part(DuelUi.Won, "Gagnes"); _barDrawn = Part(DuelUi.Drawn, "Nuls"); _barLost = Part(DuelUi.Lost, "Perdus");
+        }
+
+        /// <summary>Bilan du joueur ; null : pas encore reçu, ou version d'avant.</summary>
+        void ShowRecord(DuelRecord r)
+        {
+            bool any = r != null && r.Total > 0;
+            _won.text = r != null ? r.Wins.ToString() : "–";
+            _drawn.text = r != null ? r.Draws.ToString() : "–";
+            _lost.text = r != null ? r.Losses.ToString() : "–";
+            _percent.text = any ? Loc.Format("rec_percent", r.Percent) : r != null ? Loc.Get("rec_none") : "";
+            float a = any ? r.Wins / (float)r.Total : 0f, b = any ? (r.Wins + r.Draws) / (float)r.Total : 0f;
+            Span(_barWon, 0f, a); Span(_barDrawn, a, b); Span(_barLost, b, any ? 1f : b);
+        }
+
+        static void Span(RectTransform rt, float from, float to)
+        {
+            rt.gameObject.SetActive(to > from);
+            rt.anchorMin = new Vector2(from, 0f); rt.anchorMax = new Vector2(to, 1f);
+            rt.offsetMin = new Vector2(from > 0f ? 2f : 0f, 0f); rt.offsetMax = new Vector2(to < 1f ? -2f : 0f, 0f);
         }
 
         /// <summary>Tuile crème : pastille d'icône, petit libellé, grande valeur.</summary>
@@ -3080,6 +3133,7 @@ namespace Bascule.UI
             DropFigure();
             _portrait.SetActive(true);
             _figureWanted = true;
+            ShowRecord(null);
             _levelPill.SetActive(false);
             TryFigure();
             _rank.text = known ? Loc.Rank(rank) : "–";
@@ -3101,15 +3155,19 @@ namespace Bascule.UI
             foreach (var go in new[] { _unfriend, _duel, _add, _accept, _decline, _cancel }) go.SetActive(rows.Contains(go));
             for (int i = 0; i < rows.Count; i++)
                 Ui.Place((RectTransform)rows[i].transform, 0.5f, 0, 0, Bottom + 74 + i * RowStep, 800, 146);
-            _card.rectTransform.sizeDelta = new Vector2(940, Top + Bottom + rows.Count * RowStep);
+            float height = Top + Bottom + rows.Count * RowStep;
+            _card.rectTransform.sizeDelta = new Vector2(940, height);
+            float room = Safe.rect.height > 100f ? Safe.rect.height : 1920f;
+            _fit.localScale = Vector3.one * Mathf.Min(1f, (room - 20f) / (height * 1.04f)); // 1,04 : la fenêtre est un peu au-dessus du milieu
         }
 
         /// <summary>
         /// Sa fiche publique est arrivée : son Basile du moment (null = inconnu, on garde celui du classement), son niveau
         /// (0 = inconnu, pastille cachée) et son emote.
         /// </summary>
-        public void SetCard(HeadDef look, int level, int emote)
+        public void SetCard(HeadDef look, int level, int emote, DuelRecord duels = null)
         {
+            ShowRecord(duels);
             var pose = Enum.IsDefined(typeof(EmotePose), emote) ? (EmotePose)emote : EmotePose.Standing;
             if ((look != null && look.Id != _look.Id) || pose != _pose)
             {

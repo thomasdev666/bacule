@@ -173,7 +173,7 @@ def challenger_strip(img, gb, wins, duels):
     sp.title(img, f"{wins} victoires · {duels} duels", child(gb, 0, 0.5, 170, -44, 790, 44, 0, 0.5), 32, color=sp.rgb("#BFE0FF"), align="lm")
 
 
-def duel_result(outcome="win", by_time=False):
+def duel_result(outcome="win", by_time=False, record=None):
     """Fin du duel (DuelResultScreen 1.4) : titre, carte VS arrondie, couronne du gagnant, pièces, Challenger."""
     s = backdrop(235)
     img = s.img
@@ -227,6 +227,10 @@ def duel_result(outcome="win", by_time=False):
             cbx = child(col, 0.5, 1, -34 if x < 0 else 34, -50, 134, 134)
             img.alpha_composite(cr, (int(cbx[0]), int(cbx[1])))
         sp.title(img, name, child(col, 0.5, 1, 0, -305, 420, 56), 44, color=sp.rgb(ncol))
+        if record:
+            record(img, col, x < 0)
+            sp.title(img, f"{sc} pts · {tm}", child(col, 0.5, 1, 0, -478, 420, 50), 34, color=sp.rgb("#D8E9FF"))
+            continue
         sp.title(img, sc, child(col, 0.5, 1, 0, -392, 420, 100), 84, color=c("Accent") if win else sp.rgb("#D8E9FF") if lose else (255, 255, 255))
         sp.title(img, f"Tenu {tm}", child(col, 0.5, 1, 0, -478, 420, 50), 34, color=sp.rgb("#D8E9FF"))
     glow(img, child(cb, 0.5, 1, 0, -165, 260, 260), (255, 204, 77, 140))

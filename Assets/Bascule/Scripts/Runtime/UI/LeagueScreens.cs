@@ -209,10 +209,10 @@ namespace Bascule.UI
         string Signature(LeaderboardPage page)
         {
             var sb = new System.Text.StringBuilder();
-            foreach (var e in page.Entries) sb.Append(e.PlayerId).Append(':').Append(e.Rank).Append(':').Append(e.Score).Append(':').Append(e.Avatar).Append(';');
+            foreach (var e in page.Entries) sb.Append(e.PlayerId).Append(':').Append(e.Rank).Append(':').Append(e.Score).Append(':').Append(e.Avatar).Append(':').Append(e.Duels).Append(';');
             if (page.Me != null) sb.Append("me:").Append(page.Me.Rank).Append(':').Append(page.Me.Score);
             // Mon Basile a changé : ma ligne est à refaire.
-            return sb.Append('|').Append(AvatarCatalog.MyHead(App.Profile).Id).ToString();
+            return sb.Append('|').Append(AvatarCatalog.MyHead(App.Profile).Id).Append('|').Append(DuelRecord.Of(App.Profile).Code).ToString();
         }
 
         /// <summary>
@@ -319,7 +319,15 @@ namespace Bascule.UI
             }
             string shownName = e.IsMe && string.IsNullOrEmpty(e.Name) ? Loc.Get("lb_you") : string.IsNullOrEmpty(e.Name) ? "-" : e.Name;
             var n = Ui.Plain(Ui.Label(row.transform, shownName, 46, Palette.Ink, TextAnchor.MiddleLeft));
-            Ui.Place(n.rectTransform, 0, 0.5f, 300, 0, 400, 90, 0, 0.5f);
+            // Bilan de ses duels sous le pseudo ; inconnu (version d'avant) : le pseudo reste au milieu.
+            var record = e.IsMe ? DuelRecord.Of(App.Profile) : DuelRecord.Parse(e.Duels);
+            bool known = record != null && record.Total > 0;
+            Ui.Place(n.rectTransform, 0, 0.5f, 300, known ? 24 : 0, 400, known ? 64 : 90, 0, 0.5f);
+            if (known)
+            {
+                var rec = DuelUi.Rich(Ui.Plain(Ui.Label(row.transform, DuelUi.Record(record, true), 34, Palette.Ink, TextAnchor.MiddleLeft)));
+                Ui.Place(rec.rectTransform, 0, 0.5f, 300, -30, 400, 46, 0, 0.5f);
+            }
             var pts = Ui.Plain(Ui.Label(row.transform, Loc.Format("league_points", Loc.FormatScore(e.Score)), 48, Palette.Ink, TextAnchor.MiddleRight));
             Ui.Place(pts.rectTransform, 1, 0.5f, -34, 0, 250, 90, 1, 0.5f);
             if (!e.IsMe && !string.IsNullOrEmpty(e.PlayerId))

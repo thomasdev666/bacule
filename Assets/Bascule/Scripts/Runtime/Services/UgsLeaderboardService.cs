@@ -50,7 +50,7 @@ namespace Bascule.Services
             catch (Exception e) { Debug.LogWarning("[Bascule] Pseudo refusé : " + e.Message); return false; }
         }
 
-        public async Task<int> SubmitAsync(string board, int score, int head, string avatar = null)
+        public async Task<int> SubmitAsync(string board, int score, int head, string avatar = null, string duels = null)
         {
             if (!IsOnline) return -1;
             try
@@ -58,6 +58,7 @@ namespace Bascule.Services
                 // « head » reste en premier : les versions d'avant la 2.0 ne lisent que lui. Le Basile suit, pour les autres.
                 var meta = new Dictionary<string, string> { { "head", head.ToString() } };
                 if (!string.IsNullOrEmpty(avatar)) meta["avatar"] = avatar;
+                if (!string.IsNullOrEmpty(duels)) meta["duels"] = duels;
                 var options = new AddPlayerScoreOptions { Metadata = meta };
                 var entry = await LeaderboardsService.Instance.AddPlayerScoreAsync(board, score, options);
                 return entry.Rank + 1;
@@ -82,7 +83,7 @@ namespace Bascule.Services
                         Name = StripSuffix(r.PlayerName),
                         Score = (int)r.Score,
                         Head = ParseHead(r.Metadata),
-                        Avatar = ParseAvatar(r.Metadata),
+                        Avatar = ParseAvatar(r.Metadata), Duels = ParseText(r.Metadata, "duels"),
                         IsMe = r.PlayerId == me,
                     });
                 }
@@ -114,7 +115,7 @@ namespace Bascule.Services
                         Name = StripSuffix(r.PlayerName),
                         Score = (int)r.Score,
                         Head = ParseHead(r.Metadata),
-                        Avatar = ParseAvatar(r.Metadata),
+                        Avatar = ParseAvatar(r.Metadata), Duels = ParseText(r.Metadata, "duels"),
                         IsMe = r.PlayerId == me,
                     });
             }
@@ -141,7 +142,7 @@ namespace Bascule.Services
                         Name = StripSuffix(r.PlayerName),
                         Score = (int)r.Score,
                         Head = ParseHead(r.Metadata),
-                        Avatar = ParseAvatar(r.Metadata),
+                        Avatar = ParseAvatar(r.Metadata), Duels = ParseText(r.Metadata, "duels"),
                         IsMe = r.PlayerId == me,
                     });
 #if BASCULE_CLOUDSAVE
@@ -191,9 +192,9 @@ namespace Bascule.Services
         /// <summary>Pseudo et tête publiés avec le code ami : un ami sans score apparaît quand même dans « Amis » (1.4.1).</summary>
         public const string PseudoKey = "pseudo", HeadKey = "head";
         /// <summary>Fiche publique (2.0) : code du Basile, emote choisie et niveau.</summary>
-        public const string AvatarKey = "avatar", EmoteKey = "emote", LevelKey = "level";
+        public const string AvatarKey = "avatar", EmoteKey = "emote", LevelKey = "level", DuelsKey = "duels";
 
-        public async Task<string> PublishFriendCodeAsync(string pseudo = "", int head = 0, string avatar = null, int level = 0, int emote = 0)
+        public async Task<string> PublishFriendCodeAsync(string pseudo = "", int head = 0, string avatar = null, int level = 0, int emote = 0, string duels = null)
         {
 #if BASCULE_CLOUDSAVE
             if (!IsOnline) return null;
@@ -206,6 +207,7 @@ namespace Bascule.Services
                     data[AvatarKey] = avatar;
                     data[EmoteKey] = emote.ToString();
                     data[LevelKey] = level.ToString();
+                    if (!string.IsNullOrEmpty(duels)) data[DuelsKey] = duels;
                 }
                 await Unity.Services.CloudSave.CloudSaveService.Instance.Data.Player.SaveAsync(data,
                     new Unity.Services.CloudSave.Models.Data.Player.SaveOptions(new Unity.Services.CloudSave.Models.Data.Player.PublicWriteAccessClassOptions()));
@@ -633,7 +635,7 @@ namespace Bascule.Services
             if (!IsOnline || string.IsNullOrEmpty(playerId)) return null;
             try
             {
-                var loaded = await Unity.Services.CloudSave.CloudSaveService.Instance.Data.Player.LoadAsync(new HashSet<string> { AvatarKey, EmoteKey, LevelKey },
+                var loaded = await Unity.Services.CloudSave.CloudSaveService.Instance.Data.Player.LoadAsync(new HashSet<string> { AvatarKey, EmoteKey, LevelKey, DuelsKey },
                     new Unity.Services.CloudSave.Models.Data.Player.LoadOptions(new Unity.Services.CloudSave.Models.Data.Player.PublicReadAccessClassOptions(playerId)));
                 var card = new PlayerCard();
                 if (loaded == null) return card;
@@ -641,6 +643,7 @@ namespace Bascule.Services
                 if (loaded.TryGetValue(AvatarKey, out var a) && a != null) card.Avatar = CleanCode(a.Value?.GetAs<string>());
                 if (loaded.TryGetValue(EmoteKey, out var em) && em != null) int.TryParse(em.Value?.GetAs<string>() ?? "", out card.Emote);
                 if (loaded.TryGetValue(LevelKey, out var lv) && lv != null) int.TryParse(lv.Value?.GetAs<string>() ?? "", out card.Level);
+                if (loaded.TryGetValue(DuelsKey, out var du) && du != null) card.Duels = DuelRecord.Parse(du.Value?.GetAs<string>());
                 card.Level = Math.Max(0, Math.Min(card.Level, 9999));
                 return card;
             }
@@ -724,10 +727,13 @@ namespace Bascule.Services
         }
 
         /// <summary>Code du Basile dans des métadonnées {"head":"0","avatar":"3-12-…"} ; null s'il n'y en a pas.</summary>
-        internal static string ParseAvatar(string metadata)
+        internal static string ParseAvatar(string metadata) => ParseText(metadata, "avatar");
+
+        /// <summary>Texte rangé sous une clé dans les informations d'un score.</summary>
+        internal static string ParseText(string metadata, string key)
         {
             if (string.IsNullOrEmpty(metadata)) return null;
-            int i = metadata.IndexOf("\"avatar\"", StringComparison.Ordinal);
+            int i = metadata.IndexOf("\"" + key + "\"", StringComparison.Ordinal);
             if (i < 0) return null;
             int colon = metadata.IndexOf(':', i);
             if (colon < 0) return null;

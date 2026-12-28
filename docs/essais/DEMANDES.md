@@ -317,3 +317,15 @@ Vérifié côté cloud : Core 299, Duel 281, module serveur 74, compilations iOS
 5. Fiches Apple et Google : remplacer la phrase « Ton record, tes amis et tes achats restent » dans les nouveautés (`docs/STORE.md`).
 6. Thomas teste ce build sur iPhone (« L'essentiel pour la 2.0 »), puis donne son accord pour l'envoi en examen.
 7. **Le jour de la sortie, puis trois jours après** : relancer `rebalance_scores.py --ecrire` pour les records battus entre-temps en 1.5.
+
+### T30 Bilan des duels gagnés et perdus (demandé par Thomas le 28/12/2026), pour la 2.0.1
+1. **Profil d'un joueur** (`fiche`, action du pilote : 24 V, 3 N, 15 D) : panneau « Duels », barre de couleurs aux bouts arrondis, pour un
+   inconnu et pour un ami (deux boutons), sur les 4 formats et sur une tablette (la fenêtre se réduit, rien ne sort de l'écran).
+   Avant l'arrivée de la fiche : des tirets, pas de saut de la fenêtre.
+2. **Écran Duel** : « Ton bilan : … » sous la carte VS dès un duel compté, sinon l'ancienne phrase.
+3. **Duel entre deux appareils en 2.0.1** : pendant 3, 2, 1 la barre montre les deux bilans (pseudo long raccourci) ; à la fin, les
+   bilans ont pris +1 des deux côtés, « Entre vous » aussi ; revanche : mêmes chiffres des deux côtés.
+4. **Contre un fantôme** : rien ne change (gros scores, pas de bilan, compteurs inchangés).
+5. **Fermer le jeu en plein duel** puis relancer : un duel perdu de plus, une seule fois. Quitter par la croix : un seul perdu.
+6. **Ligue** : bilan sous mon pseudo et sous ceux des joueurs qui ont fait un duel classé en 2.0.1 ; les autres : pseudo centré.
+La 2.0 est publique depuis le 25/12 : la prochaine version s'appelle **2.0.1** (P2 à adapter : il n'y a plus rien à retirer).

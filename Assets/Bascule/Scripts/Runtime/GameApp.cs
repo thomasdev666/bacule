@@ -185,6 +185,17 @@ namespace Bascule
                 if (!played) Profile.seasonWelcomeCoins = -1;
                 _save.SaveProfile(Profile);
             }
+            // Jeu fermé en plein duel contre un joueur : c'est un abandon, donc un duel perdu (l'adversaire, lui, a gagné).
+            if (!string.IsNullOrEmpty(Profile.duelOpen))
+            {
+                string rival = Profile.duelOpen == "?" ? "" : Profile.duelOpen;
+                Profile.duelOpen = "";
+                DuelRecord.Init(Profile);
+                Profile.duelsPlayed++;
+                Profile.duelLosses++;
+                DuelRival.Record(Profile, rival, DuelOutcome.Lose);
+                _save.SaveProfile(Profile);
+            }
             if (_save.SeasonReset) _save.ClearRun(); // la partie en cours datait de l'ancienne saison
             Stats = new Analytics();
             // Statistiques anonymes (docs/STATISTIQUES.md) : chaque événement du journal devient des compteurs du jour.
@@ -1446,6 +1457,8 @@ namespace Bascule
             Head = AvatarCatalog.LegacyHead(Profile),
             Plank = Profile.selectedPlank,
             Avatar = Profile.avatarSeason >= 1 && Profile.avatar != null ? Profile.avatar.Code : "",
+            Id = Leaderboard.Service.PlayerId ?? "",
+            Record = DuelRecord.Of(Profile),
         };
 
         public void OpenDuel()
@@ -1799,6 +1812,7 @@ namespace Bascule
             switch (Duel.Current)
             {
                 case DuelController.Phase.None:
+                    if (Profile.duelOpen.Length > 0) { Profile.duelOpen = ""; SaveProfile(); } // quitté proprement : déjà compté
                     DeferEdgeGestures(false);
                     _challengeAfterHost = (null, null);
                     InvitedName = "";
@@ -1821,6 +1835,11 @@ namespace Bascule
                 case DuelController.Phase.Countdown:
                     // Départ (ou revanche) : la partie est lancée à la prochaine image par le contrôleur.
                     DeferEdgeGestures(true);
+                    if (!Duel.VsGhost && Profile.duelOpen.Length == 0)
+                    {
+                        Profile.duelOpen = Duel.Them != null && !string.IsNullOrEmpty(Duel.Them.Id) ? Duel.Them.Id : "?";
+                        SaveProfile();
+                    }
                     CloseOpenDuel();
                     _confirm.Hide();
                     _prompt.Hide();
@@ -1862,13 +1881,21 @@ namespace Bascule
                 Wallet.Add(Profile, coins);
                 if (hollow) Profile.duelsPlayed++;
             }
-            else coins = DuelRules.Record(Profile, o, Tuning.duel);
+            else
+            {
+                coins = DuelRules.Record(Profile, o, Tuning.duel);
+                if (Duel.Them != null) DuelRival.Record(Profile, Duel.Them.Id, o);
+            }
+            // Bilans à jour pour l'écran de résultat et une revanche (l'adversaire compte ce duel de son côté).
+            Duel.Me.Record = DuelRecord.Of(Profile);
+            if (!Duel.VsGhost && Duel.Them != null && Duel.Them.Record != null && (!hollow || o == DuelOutcome.Win)) Duel.Them.Record.Add(DuelRecord.Mirror(o));
+            Profile.duelOpen = "";
             LastLeaguePoints = 0;
             if (Duel.Ranked)
             {
                 string week = League.WeekKey(DateTime.UtcNow);
                 LastLeaguePoints = League.Award(Profile.league, week, o, Duel.VsGhost, Duel.IForfeited, idle || (Duel.ByForfeit && o == DuelOutcome.Win), idle ? 0f : Duel.MySeconds, Tuning.league);
-                if (Profile.league.points > 0) Leaderboard.Enqueue(League.Board, Profile.league.points, AvatarCatalog.LegacyHead(Profile), week, MyAvatarCode);
+                if (Profile.league.points > 0) Leaderboard.Enqueue(League.Board, Profile.league.points, AvatarCatalog.LegacyHead(Profile), week, MyAvatarCode, DuelRecord.Of(Profile).Code);
                 Leaderboard.Flush(TodayKey);
                 Stats.Event("ranked_end", ("outcome", o.ToString()), ("ghost", Duel.VsGhost ? 1 : 0), ("points", LastLeaguePoints), ("week_points", Profile.league.points));
             }
@@ -3126,18 +3153,18 @@ namespace Bascule
                 try { look = AvatarCatalog.HeadOf(legacyHead, card.Avatar); }
                 catch (Exception) { look = null; } // code d'une version plus récente : on garde ce que montre le classement
             }
-            _playerMenu.SetCard(look, card.Level, card.Emote);
+            _playerMenu.SetCard(look, card.Level, card.Emote, card.Duels);
         }
 
         // Ma fiche publique : republiée quand mon Basile, mon emote, mon niveau ou mon pseudo a changé.
         string _publishedCard;
-        string CardSignature => (MyAvatarCode ?? "") + "|" + MyEmote + "|" + Profile.level + "|" + Profile.pseudo;
+        string CardSignature => (MyAvatarCode ?? "") + "|" + MyEmote + "|" + Profile.level + "|" + Profile.pseudo + "|" + DuelRecord.Of(Profile).Code;
         int MyEmote => Profile.avatar != null ? Profile.avatar.emote : 0;
 
         System.Threading.Tasks.Task<string> PublishCard()
         {
             _publishedCard = CardSignature;
-            return Leaderboard.Service.PublishFriendCodeAsync(Profile.pseudo, AvatarCatalog.LegacyHead(Profile), MyAvatarCode, Profile.level, MyEmote);
+            return Leaderboard.Service.PublishFriendCodeAsync(Profile.pseudo, AvatarCatalog.LegacyHead(Profile), MyAvatarCode, Profile.level, MyEmote, DuelRecord.Of(Profile).Code);
         }
 
         /// <summary>J'annule une demande d'ami envoyée (pas encore acceptée).</summary>

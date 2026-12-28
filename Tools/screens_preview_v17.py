@@ -4,7 +4,7 @@ UI/DuelScreens.cs (DuelHudScreen), UI/Screens.cs (HudScreen.SetDuelLayout, Place
 sa caméra filme du sol + 1 à sa planche + 3,6, dans sa bande en haut de l'écran).
 
 Six moments :
-- depart  : 3, 2, 1 (« VS » au chrono, « MÊMES POIDS | 3 MINUTES », la règle) ;
+- depart  : 3, 2, 1 (« VS » au chrono, le bilan de chacun « LÉA 18 V · 21 D », la règle) ;
 - partie  : en direct, qui mène et de combien ;
 - danger  : sa jauge rouge, « DANGER ! », le ruban « LÉA VA LÂCHER ! » et le voile rouge ;
 - ko      : elle a lâché : K.O. sur sa bande, barre dorée et anneau du dernier poids ;
@@ -225,8 +225,14 @@ def screen(s):
     ImageDraw.Draw(img).rectangle((0, sep[3] - 5, W, sep[3]), fill=ACCENT)
     inner = CHRONO_W * 0.5 + 16
     (lt, lc), (rt, rc) = s["sides"]
-    label(img, lt, (20, sep[1] + 4, W / 2 - inner, sep[3] - 4), 48, lc)
-    label(img, rt, (W / 2 + inner, sep[1] + 4, W - 20, sep[3] - 4), 48, rc)
+    boxes = (20, sep[1] + 4, W / 2 - inner, sep[3] - 4), (W / 2 + inner, sep[1] + 4, W - 20, sep[3] - 4)
+    for text, color, box in ((lt, lc, boxes[0]), (rt, rc, boxes[1])):
+        if isinstance(text, tuple):   # bilan avant le départ : (gagnés, perdus), précédé du nom
+            import screens_preview_v15 as v15
+            name, wins, losses = text
+            v15.record(img, box, wins, losses, 48, before=((name + "  ", color),))
+        else:
+            label(img, text, box, 48, color)
     cx, cy = W / 2, (sep[1] + sep[3]) / 2
     if last:
         ring = (cx - 75, cy - 75, cx + 75, cy + 75)
@@ -330,7 +336,7 @@ def moments():
         "depart": dict(me=player(ME, ME_BODY, 0, "Happy", []), held=held_px(2, 0.0, HELD_PX),
                        them=player(OPP, OPP_BODY, 0, "Happy", []), their_held=(2, 0.0),
                        theirs="0", mine="0", clock="VS", count="3",
-                       sides=(("MÊMES POIDS", w), ("3 MINUTES", w)), next=2),
+                       sides=((("LÉA", 18, 21), "#FF7A7F"), (("TOI", 24, 15), "#8CC8FF")), next=2),
         "partie": dict(me=player(ME, ME_BODY, 6, "Tense", MID), held=held_px(4, -1.4, HELD_PX), angle=6,
                        them=player(OPP, OPP_BODY, 9, "Tense", O_MID), their_held=(8, 1.3), raw=0.42, phase="partie",
                        theirs="248", mine="312", clock="1:42",

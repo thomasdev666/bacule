@@ -144,8 +144,11 @@ namespace Bascule.Core
         /// <summary>Enregistre un duel terminé dans le profil ; renvoie les pièces gagnées.</summary>
         public static int Record(Profile p, DuelOutcome o, DuelTuning t)
         {
+            DuelRecord.Init(p);
             p.duelsPlayed++;
             if (o == DuelOutcome.Win) p.duelWins++;
+            else if (o == DuelOutcome.Draw) p.duelDraws++;
+            else p.duelLosses++;
             int coins = Coins(o, t);
             Wallet.Add(p, coins);
             return coins;
@@ -343,6 +346,75 @@ namespace Bascule.Core
         public int Plank;
         /// <summary>Code de l'avatar (saison), ou vide : ajouté à la fin du message, ignoré par les anciennes versions.</summary>
         public string Avatar = "";
+        /// <summary>Identifiant public du joueur (« Entre vous ») et bilan de ses duels ; vide et null pour une version d'avant.</summary>
+        public string Id = "";
+        public DuelRecord Record;
+    }
+
+    /// <summary>
+    /// Bilan des duels d'un joueur : gagnés, nuls, perdus. Seuls comptent les duels contre un vrai joueur : ni les fantômes,
+    /// ni les victoires « creuses » (adversaire parti aussitôt, ou gagnées sans jouer). Un abandon est un duel perdu.
+    /// </summary>
+    public sealed class DuelRecord
+    {
+        public int Wins, Draws, Losses;
+        public DuelRecord() { }
+        public DuelRecord(int wins, int draws, int losses) { Wins = Math.Max(0, wins); Draws = Math.Max(0, draws); Losses = Math.Max(0, losses); }
+        public int Total => Wins + Draws + Losses;
+        /// <summary>Part de victoires, de 0 à 100 (0 sans duel). 100 seulement si tout est gagné.</summary>
+        public int Percent => Total == 0 ? 0 : Losses + Draws > 0 ? Math.Min(99, (int)Math.Round(100.0 * Wins / Total)) : 100;
+        public string Code => Wins + "-" + Draws + "-" + Losses;
+
+        /// <summary>Lit « gagnés-nuls-perdus » (donnée écrite par un autre joueur) ; null si elle est absente ou invalide.</summary>
+        public static DuelRecord Parse(string code)
+        {
+            if (string.IsNullOrEmpty(code) || code.Length > 30) return null;
+            var parts = code.Split('-');
+            if (parts.Length != 3) return null;
+            var n = new int[3];
+            for (int i = 0; i < 3; i++)
+                if (!int.TryParse(parts[i], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out n[i]) || n[i] > 99999) return null;
+            return new DuelRecord(n[0], n[1], n[2]);
+        }
+
+        public static DuelRecord Of(Profile p) { Init(p); return new DuelRecord(p.duelWins, p.duelDraws, p.duelLosses); }
+
+        public void Add(DuelOutcome o) { if (o == DuelOutcome.Win) Wins++; else if (o == DuelOutcome.Draw) Draws++; else Losses++; }
+
+        /// <summary>Le même duel, vu par l'adversaire.</summary>
+        public static DuelOutcome Mirror(DuelOutcome o) => o == DuelOutcome.Win ? DuelOutcome.Lose : o == DuelOutcome.Lose ? DuelOutcome.Win : DuelOutcome.Draw;
+
+        /// <summary>Une seule fois : les duels joués avant ce bilan. On ne connaissait que joués et gagnés, le reste est compté perdu.</summary>
+        public static void Init(Profile p)
+        {
+            if (p.duelRecordInit) { p.duelDraws = Math.Max(0, p.duelDraws); p.duelLosses = Math.Max(0, p.duelLosses); return; }
+            p.duelRecordInit = true;
+            p.duelDraws = 0;
+            p.duelLosses = Math.Max(0, p.duelsPlayed - p.duelWins);
+        }
+    }
+
+    /// <summary>Mon bilan contre un adversaire précis (« Entre vous 3 - 1 »).</summary>
+    [Serializable]
+    public sealed class DuelRival
+    {
+        /// <summary>Adversaires gardés : au-delà, celui qu'on n'a pas affronté depuis le plus longtemps est oublié.</summary>
+        public const int Max = 100;
+        public string id = "";
+        public int wins, draws, losses;
+
+        /// <summary>Ajoute un duel ; la liste va du plus ancien au plus récent.</summary>
+        public static void Record(Profile p, string id, DuelOutcome o)
+        {
+            if (string.IsNullOrEmpty(id)) return;
+            var r = Find(p, id) ?? new DuelRival { id = id };
+            if (o == DuelOutcome.Win) r.wins++; else if (o == DuelOutcome.Draw) r.draws++; else r.losses++;
+            p.rivals.Remove(r);
+            p.rivals.Add(r);
+            while (p.rivals.Count > Max) p.rivals.RemoveAt(0);
+        }
+
+        public static DuelRival Find(Profile p, string id) => string.IsNullOrEmpty(id) ? null : p.rivals.Find(r => r.id == id);
     }
 
     public static class DuelProtocol
@@ -360,7 +432,10 @@ namespace Bascule.Core
             var w = new ByteWriter();
             w.U8((byte)DuelMsg.Hello); w.U8(Version);
             w.Str(h.Name ?? "", 24); w.U16((ushort)Math.Max(0, Math.Min(65535, h.Head))); w.U8((byte)Math.Max(0, h.Plank));
-            if (!string.IsNullOrEmpty(h.Avatar)) w.Str(h.Avatar, 96);
+            // Champs ajoutés à la fin, dans l'ordre : une version d'avant s'arrête à ceux qu'elle connaît.
+            bool more = h.Record != null || !string.IsNullOrEmpty(h.Id);
+            if (more || !string.IsNullOrEmpty(h.Avatar)) w.Str(h.Avatar ?? "", 96);
+            if (more) { w.Str(h.Id ?? "", 40); w.Str(h.Record != null ? h.Record.Code : "", 30); }
             return w.ToArray();
         }
 
@@ -404,7 +479,19 @@ namespace Bascule.Core
             var r = new ByteReader(data, 2);
             var h = new DuelHello { Name = r.Str(), Head = r.U16(), Plank = r.U8() };
             if (!r.Truncated && !r.AtEnd) { string a = r.Str(); if (!r.Truncated) h.Avatar = a; }
+            if (!r.Truncated && !r.AtEnd)
+            {
+                string id = r.Str(), rec = r.Str();
+                if (!r.Truncated) { h.Id = CleanId(id); h.Record = DuelRecord.Parse(rec); }
+            }
             return h;
+        }
+
+        /// <summary>Identifiant reçu d'un autre téléphone : lettres, chiffres, tirets, sinon ignoré.</summary>
+        static string CleanId(string id)
+        {
+            foreach (char c in id) if (!(c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c == '-' || c == '_')) return "";
+            return id;
         }
 
         public static void ReadStart(byte[] data, out uint seed, out float countdown)

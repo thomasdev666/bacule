@@ -12,7 +12,7 @@ Aperçus des écrans de la 1.5 (sans Unity), avec les mêmes positions que le co
 import os
 import sys
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 ART, OUT = sys.argv[1], sys.argv[2]
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -24,6 +24,9 @@ at, child, c, hexc, disc, portrait, glow, rays, masked = v14.at, v14.child, v14.
 INK, MUTED = v14.INK, v14.MUTED
 SOFT, SKY, CREAM = sp.rgb("#D8E9FF"), sp.rgb("#BFE0FF"), sp.rgb("#FFE9A8")
 NIGHT = "#2B1B54"
+FONTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Assets", "Bascule", "Resources", "Fonts")
+FONT = os.path.join(FONTS, "LilitaOne-Regular.ttf")
+FONT_LABEL = next(os.path.join(FONTS, f) for f in sorted(os.listdir(FONTS)) if f.endswith(".ttf") and "Lilita" not in f)
 
 # Divisions (LeagueUi) : couleur, couleur foncée, symbole, nom.
 DIV = [
@@ -32,6 +35,24 @@ DIV = [
     ("#4AA8FF", "#1B5FB8", "Swords", "Challenger"),
     ("#8FA3BF", "#4A5A75", "Flame", "Espoir"),
 ]
+# Bilan des duels (DuelUi.Record) : couleurs sur fond sombre, puis sur carte claire.
+REC, REC_DARK = ("#5BE07A", "#B9C3DA", "#FF7A7F"), ("#1F9A45", "#7A8399", "#D93B45")
+
+
+def record(img, box, v, d, size, n=None, dark=False, align="mm", outline=True, before=()):
+    """Texte à balises : « 24 V · 3 N · 15 D » en couleurs sur une ligne ; signale « SERRÉ » s'il dépasse sa zone."""
+    a, g, b = REC_DARK if dark else REC
+    parts = list(before) + [(f"{v} V", a), ("  ·  ", g)] + ([(f"{n} N", g), ("  ·  ", g)] if n is not None else []) + [(f"{d} D", b)]
+    font = ImageFont.truetype(FONT if outline else FONT_LABEL, size)
+    ws = [font.getlength(t) for t, _ in parts]
+    if sum(ws) > box[2] - box[0]:
+        sp.TIGHT.append(f"bilan {v}-{d} ({sum(ws):.0f} px pour {box[2] - box[0]:.0f})")
+    x = box[0] if align == "lm" else (box[0] + box[2] - sum(ws)) / 2
+    for (t, col), w in zip(parts, ws):
+        sp.title(img, t, (x, box[1], x + w + size, box[3]), size, color=sp.rgb(col), align="lm", outline=outline)
+        x += w
+
+
 MEDALS = ("#FFC93C", "#C9D3E3", "#E08A4F")
 
 
@@ -176,7 +197,7 @@ def section(img, box, d, first, last):
     sp.title(img, right, child(box, 1, 0.5, -30, 0, 520, 60, 1, 0.5), 30, color=(245, 245, 250), align="rm", outline=False)
 
 
-def league_row(img, box, d, rank, name, pts, head, me=False):
+def league_row(img, box, d, rank, name, pts, head, me=False, rec=(24, 15)):
     legend = d == 0
     sp.card(img, box, tint=hexc("#FFE9A8") if me else None)
     if rank <= 3:
@@ -194,7 +215,8 @@ def league_row(img, box, d, rank, name, pts, head, me=False):
         sp.tinted_icon(crown, "Crown", (0, 0, 68, 56), "#FFC93C")
         crown = crown.rotate(-12, expand=True, resample=Image.BICUBIC)
         img.alpha_composite(crown, (int(cx - crown.width / 2 + 34), int(cy - crown.height / 2)))
-    sp.title(img, name, child(box, 0, 0.5, 300, 0, 400, 90, 0, 0.5), 46, color=INK, align="lm", outline=False)
+    record(img, child(box, 0, 0.5, 300, -30, 400, 46, 0, 0.5), *rec, 34, dark=True, align="lm", outline=False)
+    sp.title(img, name, child(box, 0, 0.5, 300, 24, 400, 64, 0, 0.5), 46, color=INK, align="lm", outline=False)
     sp.title(img, f"{pts} pts", child(box, 1, 0.5, -34, 0, 250, 90, 1, 0.5), 48, color=INK, align="rm", outline=False)
 
 
@@ -239,9 +261,9 @@ def league_screen():
         return box
 
     section(img, put(92), 0, 1, 3)
-    league_row(img, put(156), 0, 1, "MegaPanda42", 320, 31)
-    league_row(img, put(156), 0, 2, "Léa", 262, 14)
-    league_row(img, put(156), 0, 3, "TurboBasile", 205, 5)
+    league_row(img, put(156), 0, 1, "MegaPanda42", 320, 31, rec=(61, 18))
+    league_row(img, put(156), 0, 2, "Léa", 262, 14, rec=(18, 21))
+    league_row(img, put(156), 0, 3, "TurboBasile", 205, 5, rec=(40, 33))
     section(img, put(92), 1, 4, 10)
     league_row(img, put(136), 1, 4, "SuperBasile", 135, 12, me=True)
     league_row(img, put(136), 1, 5, "Pingouin", 98, 40)
@@ -277,8 +299,14 @@ def league_reward():
 
 def duel_result_ranked():
     """Résultat d'un duel classé : la bande de ligue remplace celle de la tête Challenger."""
-    s = v14.duel_result("win")
+    s = v14.duel_result("win", record=lambda im, col, mine: record(im, child(col, 0.5, 1, 0, -392, 420, 80), 25 if mine else 18, 15 if mine else 22, 54))
     img = s.img
+    vb = at(0.5, 1, 0, -430, 1000, 560, 0.5, 1)
+    eb = child(vb, 0.5, 1, 0, -280, 220, 136)
+    sp.title(img, "Entre vous", child(eb, 0.5, 1, 0, -20, 220, 40), 28, color=CREAM)
+    pb = child(eb, 0.5, 0, 0, 46, 190, 92)
+    sp.pill(img, pb, color=(26, 20, 51, 235))
+    sp.title(img, "3 - 1", pb, 54, color=c("Accent"))
     card_top, card_h = -430, 560
     lb = at(0.5, 1, 0, card_top - card_h - 184, 1000, 150, 0.5, 1)
     # On recouvre l'ancienne bande (même emplacement) par la bande de ligue.
@@ -308,13 +336,37 @@ def tile(img, cb, x, label, value, icon, color, y=-640):
     sp.title(img, value, child(tb, 0, 0.5, 136, -20, 270, 70, 0, 0.5), 54, color=INK, align="lm", outline=False)
 
 
+def duel_record(img, pb, v, n, d):
+    """PlayerMenuScreen.BuildRecord : gagnés, nuls, perdus, part de victoires, barre de couleurs."""
+    def bar(box, r, color):
+        layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        ImageDraw.Draw(layer).rounded_rectangle(box, r, fill=color)
+        img.alpha_composite(layer)
+    bar(pb, 44, sp.rgb("#3B2A73") + (255,))
+    sp.title(img, "Duels", child(pb, 0, 1, 40, -44, 300, 60, 0, 0.5), 42, align="lm")
+    sp.title(img, f"{round(100 * v / (v + n + d))} % de victoires", child(pb, 1, 1, -40, -44, 460, 60, 1, 0.5), 34, color=CREAM, align="rm")
+    for x, nb, mot, col in ((-270, v, "Gagnés", REC[0]), (0, n, "Nuls", REC[1]), (270, d, "Perdus", REC[2])):
+        sp.title(img, str(nb), child(pb, 0.5, 1, x, -112, 240, 84), 74, color=sp.rgb(col))
+        sp.title(img, mot, child(pb, 0.5, 1, x, -170, 240, 40), 30, color=SOFT, outline=False)
+    l, t, r, b = child(pb, 0.5, 0, 0, 54, 784, 26)
+    parts = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    dr, total, x = ImageDraw.Draw(parts), v + n + d, l
+    for i, (k, col) in enumerate(zip((v, n, d), REC)):
+        w = (r - l) * k / total
+        dr.rectangle((x + (2 if i else 0), t, x + w - (2 if i < 2 else 0), b), fill=col)
+        x += w
+    mask = Image.new("L", img.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle((l, t, r, b), 13, fill=255)
+    img.paste(parts, (0, 0), Image.composite(mask, Image.new("L", img.size, 0), parts.getchannel("A")))
+
+
 def player_profile(friend=False, level=12):
     """Profil d'un joueur (PlayerMenuScreen, 2.0) : son Basile en entier dans sa pose, son niveau, sa place et son record."""
     s = v14.leaderboard()
     img = s.img
     img.alpha_composite(Image.new("RGBA", (W, H), (26, 20, 51, 170)))
     rows = 2 if friend else 1
-    cb = at(0.5, 0.52, 0, 0, 940, 852 + 190 + rows * 160)
+    cb = at(0.5, 0.52, 0, 0, 940, 1142 + 190 + rows * 160)
     night_card(img, cb, -250, 1100, (255, 217, 102, 66))
     glow(img, child(cb, 0.5, 1, 0, -250, 480, 480), (255, 204, 77, 128))
     fl = child(cb, 0.5, 1, 0, -432, 330, 50)
@@ -338,6 +390,7 @@ def player_profile(friend=False, level=12):
         sp.title(img, "Ton ami", pb, 34)
     tile(img, cb, -222, "Place mondiale", "2e" if friend else "4e", "Trophy", "Accent", -732)
     tile(img, cb, 222, "Record", "15 200" if friend else "11 420", "Star", "Secondary", -732)
+    duel_record(img, child(cb, 0.5, 1, 0, -965, 864, 270), 24, 3, 15)
     sp.button(img, child(cb, 1, 1, -22, -22, 104, 104, 1, 1), "Dark", None, "Close", 40)
     if friend:
         sp.button(img, child(cb, 0.5, 0, 0, 190 + 74, 800, 146), "Muted", "Retirer des amis", None, 46)

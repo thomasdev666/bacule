@@ -92,6 +92,14 @@ namespace Bascule.Core
         /// <summary>Duels en temps réel joués et gagnés (tête « Challenger » à 15 victoires).</summary>
         public int duelsPlayed;
         public int duelWins;
+        /// <summary>Bilan des duels contre de vrais joueurs (<see cref="DuelRecord"/>) : nuls, perdus. Les gagnés : duelWins.</summary>
+        public int duelDraws, duelLosses;
+        /// <summary>Bilan déjà rempli avec les duels d'avant (les nuls n'étaient pas comptés à part : ils sont dans les perdus).</summary>
+        public bool duelRecordInit;
+        /// <summary>« Entre vous » : bilan contre chaque adversaire, les plus récents seulement.</summary>
+        public List<DuelRival> rivals = new List<DuelRival>();
+        /// <summary>Duel en cours contre un vrai joueur (son identifiant, ou « ? ») ; encore là au lancement : jeu fermé en plein duel.</summary>
+        public string duelOpen = "";
         /// <summary>1.5 : duel classé (points de la semaine, division, récompense du lundi). Core/League.cs.</summary>
         public LeagueState league = new LeagueState();
         /// <summary>La demande d'autorisation des notifications a déjà été faite.</summary>
@@ -217,6 +225,10 @@ namespace Bascule.Core
             if (daily.streak < 0) daily.streak = 0;
             if (duelWins < 0) duelWins = 0;
             if (duelsPlayed < duelWins) duelsPlayed = duelWins;
+            if (rivals == null) rivals = new List<DuelRival>();
+            rivals.RemoveAll(r => r == null || string.IsNullOrEmpty(r.id));
+            if (duelOpen == null) duelOpen = "";
+            DuelRecord.Init(this);
             settings.textScale = settings.textScale < 1f ? 1f : (settings.textScale > 1.6f ? 1.6f : settings.textScale);
             if (friends == null) friends = new List<string>();
             // Avant la 1.5, un ami ajouté l'était des deux côtés : tous comptent comme confirmés (une seule fois).
@@ -417,6 +429,8 @@ namespace Bascule.Core
         public string date;
         /// <summary>Code du Basile du joueur au moment du score (2.0).</summary>
         public string avatar;
+        /// <summary>Bilan de ses duels au même moment (<see cref="DuelRecord.Code"/>), pour la ligue.</summary>
+        public string duels;
     }
 
     /// <summary>Ce que la partie a rapporté, pour l'écran de fin.</summary>

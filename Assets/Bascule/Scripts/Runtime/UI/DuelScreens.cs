@@ -9,6 +9,29 @@ namespace Bascule.UI
 {
     static class DuelUi
     {
+        // Bilan des duels : vert gagnés, gris nuls, rouge perdus ; plus foncés sur une carte claire.
+        public const string Won = "#5BE07A", Drawn = "#B9C3DA", Lost = "#FF7A7F", WonDark = "#1F9A45", DrawnDark = "#7A8399", LostDark = "#D93B45";
+
+        /// <summary>« 24 V · 15 D » en couleurs (le texte doit accepter les balises : <see cref="Rich"/>).</summary>
+        public static string Record(DuelRecord r, bool dark = false, bool draws = false)
+        {
+            string dot = Tint("  ·  ", dark ? DrawnDark : Drawn);
+            return Tint(Loc.Format("rec_w", r.Wins), dark ? WonDark : Won)
+                + (draws ? dot + Tint(Loc.Format("rec_d", r.Draws), dark ? DrawnDark : Drawn) : "")
+                + dot + Tint(Loc.Format("rec_l", r.Losses), dark ? LostDark : Lost);
+        }
+
+        public static string Tint(string text, string hex) => "<color=" + hex + ">" + text + "</color>";
+
+        /// <summary>Un pseudo dans un texte à balises : sans chevrons (il ne doit pas pouvoir en ajouter), raccourci si besoin.</summary>
+        public static string Plain(string name, int max)
+        {
+            name = (name ?? "").Replace("<", "").Replace(">", "");
+            return name.Length > max ? name.Substring(0, max - 1).TrimEnd() + "." : name;
+        }
+
+        public static Text Rich(Text t) { t.supportRichText = true; return t; }
+
         /// <summary>Durée lisible : « 1:07 ».</summary>
         public static string Clock(float seconds)
         {
@@ -156,7 +179,7 @@ namespace Bascule.UI
     public sealed class DuelLobbyScreen : UiScreen
     {
         RectTransform _choice, _hosting, _busy, _friendsCol, _codeTiles;
-        Text _busyTitle, _busySub, _waitText, _theirName, _friendsStatus, _leagueDivision, _leagueLine, _leagueReset;
+        Text _heroSub, _busyTitle, _busySub, _waitText, _theirName, _friendsStatus, _leagueDivision, _leagueLine, _leagueReset;
         Image _theirFace, _theirRing, _myFace;
         RectTransform _theirSlot, _searchFill;
         GameObject _searchBar;
@@ -215,7 +238,8 @@ namespace Bascule.UI
             Ui.Place(vs.rectTransform, 0.5f, 0.5f, 0, 50, 260, 170);
             vs.gameObject.AddComponent<Pulse>().Amount = 0.06f;
             Ui.Isolate(vs.gameObject);
-            var sub = Ui.Title(banner.transform, Loc.Get("duel_hero_sub"), 38, Color.white);
+            var sub = DuelUi.Rich(Ui.Title(banner.transform, Loc.Get("duel_hero_sub"), 38, Color.white));
+            _heroSub = sub;
             Ui.Place(sub.rectTransform, 0.5f, 0, 0, 22, 940, 54, 0.5f, 0);
 
             BuildChoice();
@@ -348,6 +372,9 @@ namespace Bascule.UI
 
             var p = App.Profile;
             _myFace.sprite = Art.Portrait(AvatarCatalog.MyHead(p));
+            // Mon bilan sous la carte VS, dès le premier duel compté.
+            var mine = DuelRecord.Of(p);
+            _heroSub.text = mine.Total > 0 ? Loc.Get("rec_mine") + DuelUi.Record(mine, false, true) : Loc.Get("duel_hero_sub");
             // L'ami : connu quand il est arrivé (ou invité) ; sinon un point d'interrogation.
             bool arrived = phase == DuelController.Phase.Greeting && !string.IsNullOrEmpty(d.TheirName);
             bool invited = hosting && !string.IsNullOrEmpty(App.InvitedName);
@@ -627,8 +654,8 @@ namespace Bascule.UI
             var lineBottom = Ui.Image(_sep, null, Palette.Accent, "LigneBas");
             Ui.Place(lineBottom.rectTransform, 0.5f, 0, 0, 0, 0, 5, 0.5f, 0);
             lineBottom.rectTransform.anchorMin = new Vector2(0, 0); lineBottom.rectTransform.anchorMax = new Vector2(1, 0);
-            _left = SideText(-1);
-            _right = SideText(1);
+            _left = DuelUi.Rich(SideText(-1));
+            _right = DuelUi.Rich(SideText(1));
 
             var chrono = Ui.Image(_sep, Art.Button, Palette.Accent, "Chrono", true);
             _chrono = chrono;
@@ -998,6 +1025,11 @@ namespace Bascule.UI
             _sepBack.color = state == 1 ? Palette.Accent : SepColor;
             switch (state)
             {
+                case 0 when !d.VsGhost && d.Them != null && d.Them.Record != null:
+                    // Avant le départ : son bilan et le mien, comme aux échecs (adversaire d'une version d'avant : voir plus bas).
+                    SetSide(_left, DuelUi.Tint(DuelUi.Plain(_name, 9), DuelUi.Lost) + "  " + DuelUi.Record(d.Them.Record), Color.white);
+                    SetSide(_right, DuelUi.Tint(Loc.Get("duel_you"), "#8CC8FF") + "  " + DuelUi.Record(DuelRecord.Of(App.Profile)), Color.white);
+                    break;
                 case 0:
                     SetSide(_left, Loc.Get("duel_same_weights"), Color.white);
                     SetSide(_right, d.HasTimeLimit ? Loc.Format("duel_minutes", Mathf.RoundToInt(App.Tuning.duel.timeLimitSeconds / 60f)) : Loc.Get("duel_no_limit"), Color.white);
@@ -1110,12 +1142,14 @@ namespace Bascule.UI
         {
             public RectTransform Col, Crown;
             public Image Halo, Face, Disc;
-            public Text Name, Score, Time;
+            public Text Name, Score, Time, Record;
         }
 
         Text _title, _sub, _coins, _wins, _record, _timeTag, _leagueGain, _leagueTotal;
         GameObject _leagueBand, _challengerBand;
         LeagueUi.Badge _leagueBadge;
+        GameObject _between;
+        Text _betweenScore;
         Image _rays, _challenger, _coinPile;
         RectTransform _winsFill, _tagRt, _confettiRoot, _coinRow;
         Side _me, _them;
@@ -1167,6 +1201,17 @@ namespace Bascule.UI
             Ui.Place(vsGlow.rectTransform, 0.5f, 1, 0, FaceY, 260, 260);
             var vs = Ui.Title(card.transform, "VS", 104, Palette.Accent, "VS");
             Ui.Place(vs.rectTransform, 0.5f, 1, 0, FaceY, 220, 140);
+
+            // « Entre vous 3 - 1 » : nos duels l'un contre l'autre, sous le VS.
+            var between = Ui.Rect("EntreVous", card.transform);
+            Ui.Place(between, 0.5f, 1, 0, -280, 220, 136);
+            _between = between.gameObject;
+            var bl = Ui.Title(between, Loc.Get("rec_between"), 28, ArtCache.Hex("#FFE9A8"));
+            Ui.Place(bl.rectTransform, 0.5f, 1, 0, -20, 220, 40);
+            var bp = Ui.Image(between, Art.Pill, new Color(0.1f, 0.08f, 0.2f, 0.92f), "Score", true);
+            Ui.Place(bp.rectTransform, 0.5f, 0, 0, 46, 190, 92);
+            _betweenScore = Ui.Title(bp.transform, "", 54, Palette.Accent);
+            Ui.Stretch(_betweenScore.rectTransform, 14, 2, 14, 0);
 
             // ---- Pièces gagnées : un tas de pièces et le gain qui défile.
             var coinRow = Ui.Glass(Safe, "Pieces");
@@ -1242,6 +1287,8 @@ namespace Bascule.UI
             Ui.Ring(crown, Palette.Outline, 4.5f);
             s.Name = Ui.Title(s.Col, "", 44, nameColor, "Nom");
             Ui.Place(s.Name.rectTransform, 0.5f, 1, 0, -305, 420, 56);
+            s.Record = DuelUi.Rich(Ui.Title(s.Col, "", 54, Color.white, "Bilan"));
+            Ui.Place(s.Record.rectTransform, 0.5f, 1, 0, -392, 420, 80);
             s.Score = Ui.Title(s.Col, "", 84, Color.white, "Score");
             Ui.Place(s.Score.rectTransform, 0.5f, 1, 0, -392, 420, 100);
             s.Score.horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -1287,6 +1334,15 @@ namespace Bascule.UI
             Fill(_me, AvatarCatalog.MyHead(App.Profile), Loc.Get("duel_you"), d.MyScore, d.MySeconds, o == DuelOutcome.Win, o == DuelOutcome.Lose);
             Fill(_them, d.TheirHeadDef, theirLabel, d.TheirScore, d.TheirSeconds, o == DuelOutcome.Lose, o == DuelOutcome.Win);
 
+            // Bilans des deux joueurs à la place des gros scores (qui passent dessous, en petit). Pas contre un fantôme (il ne
+            // compte pas), ni face à une version d'avant qui n'envoie pas le sien.
+            bool records = !d.VsGhost && d.Them != null && d.Them.Record != null;
+            var rival = d.VsGhost || d.Them == null ? null : DuelRival.Find(App.Profile, d.Them.Id);
+            ShowRecord(_me, records ? DuelRecord.Of(App.Profile) : null, d.MyScore, d.MySeconds);
+            ShowRecord(_them, records ? d.Them.Record : null, d.TheirScore, d.TheirSeconds);
+            _between.SetActive(rival != null);
+            if (rival != null) _betweenScore.text = rival.wins + " - " + rival.losses;
+
             _coinsTarget = d.CoinsWon;
             _coinPile.sprite = Art.CoinPile(d.CoinsWon);
             if (_coinsShown < 0) _coins.text = "+0";
@@ -1297,7 +1353,8 @@ namespace Bascule.UI
             bool done = head != null && p.unlockedHeads.Contains(head.Id);
             if (head != null) _challenger.sprite = done ? Art.Portrait(head) : Art.Locked(head);
             _wins.text = done ? Loc.Get("duel_challenger_done") : Loc.Format("duel_challenger", Mathf.Min(p.duelWins, need), need);
-            _record.text = Loc.Format("duel_record", p.duelWins, p.duelsPlayed);
+            var mine = DuelRecord.Of(p);
+            _record.text = mine.Total > 0 ? Loc.Format("duel_record", mine.Percent, mine.Total) : Loc.Get("rec_none");
             Canvas.ForceUpdateCanvases();
             MetaUi.SetFill(_winsFill, need > 0 ? p.duelWins / (float)need : 1f);
 
@@ -1322,6 +1379,15 @@ namespace Bascule.UI
                     : d.IWantRematch ? Loc.Format("duel_rematch_wait", d.TheirName)
                     : d.TheyWantRematch ? Loc.Format("duel_rematch_asked", d.TheirName) : Loc.Get("duel_rematch");
             _rematch.interactable = d.Ranked || !d.IWantRematch;
+        }
+
+        void ShowRecord(Side s, DuelRecord r, int score, float seconds)
+        {
+            s.Record.gameObject.SetActive(r != null);
+            s.Score.gameObject.SetActive(r == null);
+            if (r == null) return;
+            s.Record.text = DuelUi.Record(r);
+            s.Time.text = Loc.Format("rec_score_time", Loc.FormatScore(score), DuelUi.Clock(seconds));
         }
 
         void Fill(Side s, HeadDef head, string name, int score, float seconds, bool winner, bool loser)
