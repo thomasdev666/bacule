@@ -1,6 +1,6 @@
 """
-Bande son du sketch « Dans cette ville » (10 s, 48 kHz) : bruitages synthétisés ici et voix enregistrées à part.
-  python3 Tools/Trailer/sketch_ville_son.py <dossier des voix v1.mp3 … v4.mp3> <sortie.wav> [3d]     (3d : calé sur ville3d.py)
+Bande son du sketch « Dans cette ville » (10 s, ou 22 s avec « complet », 48 kHz) : bruitages synthétisés ici et voix enregistrées à part.
+  python3 Tools/Trailer/sketch_ville_son.py <dossier des voix v1.mp3 … v4.mp3> <sortie.wav> [3d [complet]]     (3d : calé sur ville3d.py ; complet : voix v1 à v8)
 Chaque voix est débarrassée de ses blancs puis ramenée à sa fenêtre sans changer de hauteur (rubberband).
 """
 import subprocess
@@ -10,12 +10,18 @@ import wave
 import numpy as np
 from scipy.signal import butter, sosfilt
 
-SR, N = 48000, 480000
+FULL = "complet" in sys.argv
+SR, N = 48000, 48000 * (22 if FULL else 10)
 R = np.random.default_rng(7)
 # prise, début, durée visée, pause gardée entre deux morceaux de phrase
 VOICES = [("v1.mp3", 0.10, 2.02, 0.16), ("v2.mp3", 2.20, 2.50, 0.13), ("v3.mp3", 4.84, 2.46, 0.10), ("v4.mp3", 7.86, 2.12, 0.04)]
 # Prises dont les respirations empêchent un découpage automatique : bornes des morceaux, en secondes.
 CUTS = {"v4.mp3": [(0.06, 0.84), (1.13, 1.88), (2.14, 3.34)]}
+
+
+# Suite : prise, bornes dans le fichier, instant à l'image, accélération
+SUITE = [("v5.mp3", .50, 1.76, 10.12, 1.20), ("v5.mp3", 1.96, 3.26, 11.35, 1.15), ("v6.mp3", .13, 1.56, 12.85, 1.10), ("v7.mp3", .04, .98, 14.62, 1.0),
+         ("v7.mp3", 1.08, 3.62, 16.75, 1.15), ("v8.mp3", .13, 2.05, 19.55, 1.10), ("v8.mp3", 2.06, 2.60, 21.50, 1.12)]
 
 
 def tt(d): return np.arange(int(d * SR)) / SR
@@ -88,6 +94,24 @@ def fall(d):
     return norm(np.sin(ph) * np.sin(np.pi * np.minimum(1, t / d * 1.02)) ** 0.8)
 
 
+def ressort(d=.55, f0=240, f1=520, vib=13):
+    """Ressort de dessin animé."""
+    t = tt(d); f = f0 + (f1 - f0) * (t / d) ** 1.5; f = f * (1 + .16 * np.sin(2 * np.pi * vib * t) * np.exp(-t * 2.5))
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR); return norm(np.tanh(1.8 * x) * np.exp(-t * 4) * np.minimum(1, t / .006))
+
+
+def gulp():
+    t = tt(.26); f = 330 - 190 * np.exp(-((t - .10) / .05) ** 2) + 260 * np.clip(t - .13, 0, 1)
+    return norm(np.sin(2 * np.pi * np.cumsum(f) / SR) * (np.exp(-((t - .06) / .04) ** 2) + .9 * np.exp(-((t - .18) / .035) ** 2)))
+
+
+def soupir(d=.6):
+    t = tt(d); return norm(band(noise(d), 500, 3200) * np.sin(np.pi * np.clip(t / d, 0, 1)) ** .7 * np.exp(-t * 2.2))
+
+
+def pas(f=150): return norm(low(noise(.10), 900) * np.exp(-tt(.10) * 60) + .6 * np.sin(2 * np.pi * f * tt(.10)) * np.exp(-tt(.10) * 45))
+
+
 def decode(path, extra=()):
     r = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", path, *extra, "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True)
     return np.frombuffer(r.stdout, np.float32).astype(float)
@@ -120,6 +144,34 @@ def voice(path, length, pause):
     return y / np.sqrt(np.mean(y[np.abs(y) > 0.02] ** 2)) * 0.17
 
 
+def morceau(path, a, b, k):
+    y = decode(path)[int(a * SR):int(b * SR)].copy(); f = int(.012 * SR); y[:f] *= np.linspace(0, 1, f); y[-f:] *= np.linspace(1, 0, f)
+    p = subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-af",
+                        f"rubberband=tempo={k:.4f}:formant=preserved,highpass=f=85,equalizer=f=3200:t=q:w=1:g=2.5,acompressor=threshold=0.09:ratio=3.5:attack=4:release=70:makeup=2",
+                        "-f", "f32le", "-"], input=y.astype(np.float32).tobytes(), capture_output=True, check=True)
+    y = np.frombuffer(p.stdout, np.float32).astype(float); return y / np.sqrt(np.mean(y[np.abs(y) > 0.02] ** 2)) * 0.17
+
+
+def suite(add):
+    """Bruitages de 10 à 22 s ; les chocs des blocs viennent de la même simulation que l'image."""
+    from ville3d import KO, SLAM, TAP, vol
+    add(9.94, whoosh(.36, 500, 8000), .60); add(10.34, gulp(), .34, .2); add(10.55, creak(.45, 30, 60, 1.1), .20)
+    add(10.92, ressort(.45, 200, 700, 17), .16, .3); add(11.05, creak(1.35, 26, 88, 1.18), .32)
+    for q in (11.38, 11.74, 12.10): add(q, beep(1760 if q < 12 else 1976), .13)
+    add(12.38, whoosh(.18, 900, 6000), .16); add(12.44, fall(1.72), .085, .3); add(13.18, ding(), .10)
+    add(TAP, wood(980, .16, .7, .8), .34, .3); add(TAP + .05, creak(.24, 60, 120, 1.3), .30)
+    add(KO - .06, whoosh(.30, 300, 6000), .50); add(KO + .02, ressort(.60), .30, .3)
+    for i, (h, x, y, z) in enumerate(vol(18)[1]):
+        g = min(.62, .20 + .42 * z); add(h, wood(520 - 330 * min(1, z), .32, 1 + .6 * z, .6), g, max(-.7, min(.7, (x - 2) / 7)))
+        if z > .65: add(h, boom(.55, 140), .34 + .30 * z)
+    add(KO + .62, wood(170, .4, 1.3, .7), .50, .4); add(KO + .42, pas(), .40, .3); add(KO + .55, norm(band(noise(.6), 300, 5000) * np.exp(-tt(.6) * 8)), .26)
+    add(16.50, soupir(), .30); add(16.96, ding(), .24); add(17.10, ding(), .10, .4)
+    for i in range(5): add(17.55 + i * .139, pas(140 + 14 * (i % 2)), .22 + .07 * i, .8 - .12 * i)
+    add(17.95, whoosh(.32, 400, 4500), .30, .3); add(SLAM, boom(.6, 150, 40), .85, .2); add(SLAM, wood(150, .4, 1.4, .8), .60, .3); add(SLAM + .14, whoosh(.16, 900, 6000), .20)
+    add(19.32, whoosh(.16, 900, 6000), .14); add(20.02, ding(), .16, .2); add(20.60, creak(.32, 40, 90, 1.2), .24); add(20.66, whoosh(.30, 500, 8500), .55)
+    add(20.95, heart(), .75); add(21.46, heart(), .80); w = tt(1.1); add(20.9, norm(band(noise(1.1), 250, 900)) * (.6 + .4 * np.sin(5 * (w - 1.1))) * np.minimum(1, w / .4), .10)
+
+
 def main():
     fx, vo = np.zeros((N, 2)), np.zeros(N)
 
@@ -145,9 +197,13 @@ def main():
     add(9.66, beep(1976, 0.08), 0.16); add(9.81, beep(1976, 0.08), 0.18); add(9.2, creak(0.8, 40, 95, 1.25), 0.20)
     for f, at, d, p in VOICES:
         y = voice(f"{sys.argv[1]}/{f}", d, p); i = int(at * SR); m = min(len(y), N - i); vo[i:i + m] += y[:m]
+    if FULL:
+        suite(add)
+        for f, a, b, at, k in SUITE: y = morceau(f"{sys.argv[1]}/{f}", a, b, k) * (.8 if f == "v6.mp3" else 1.12 if (f, a) == ("v7.mp3", .04) else 1); i = int(at * SR); m = min(len(y), N - i); vo[i:i + m] += y[:m]
+        a, b = int(14.18 * SR), int(14.49 * SR); g = int(.03 * SR); gate = np.ones(N); gate[a:b] = 0; gate[a - g:a] = np.linspace(1, 0, g); fx *= gate[:, None]      # silence avant le choc
     env = np.convolve(np.abs(vo), np.ones(3600) / 3600, "same"); duck = 1 - 0.50 * np.clip(env / 0.07, 0, 1)
     mix = fx * duck[:, None] * 0.80 + vo[:, None] * 1.25
-    mix[-240:] *= np.linspace(1, 0, 240)[:, None]          # coupe nette à 10,00 s, sans clic
+    mix[-240:] *= np.linspace(1, 0, 240)[:, None]          # coupe nette à la fin, sans clic
     raw = np.clip(mix, -4, 4).astype(np.float32).tobytes()
     r = subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", "-af",
                         "volume=0.80,alimiter=limit=0.84:attack=2:release=60:level=false", "-f", "s16le", "-ar", str(SR), "-"], input=raw, capture_output=True, check=True).stdout
@@ -156,4 +212,5 @@ def main():
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes(r)
 
 
-main()
+if __name__ == "__main__":
+    main()

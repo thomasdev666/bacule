@@ -247,7 +247,7 @@ def paint_face(who, f):
             top, low = f.get("top", 0), f.get("low", 0); sl = f.get("slant", 0) * sg
             if mode == "grand":        # panique : blanc de l'oeil visible
                 c.drawOval(skia.Rect.MakeLTRB(-13.5, -16.5, 13.5, 16.5), pen(dark)); c.drawOval(skia.Rect.MakeLTRB(-11.7, -14.7, 11.7, 14.7), pen("#ffffff"))
-                c.drawCircle(lx, ly, 5.4, pen(dark)); c.drawCircle(lx - 1.8, ly - 2, 1.8, pen("#ffffff"))
+                c.drawCircle(lx, ly, f.get("pr", 5.4), pen(dark)); c.drawCircle(lx - 1.8, ly - 2, 1.8, pen("#ffffff"))
             else:
                 if top or low: c.clipPath(path(("M", -16, -13 + 26 * top - 5 * sl * -1 * -1), ("L", 16, -13 + 26 * top + 5 * sl), ("L", 16, 14 - 26 * low), ("L", -16, 14 - 26 * low), ("Z",)), skia.ClipOp.kIntersect, True)
                 c.drawOval(skia.Rect.MakeLTRB(-8.2 + lx * .5, -12.6 + ly * .4, 8.2 + lx * .5, 12.6 + ly * .4), pen(dark))
@@ -269,6 +269,15 @@ def paint_face(who, f):
         m = path(("M", -12, -4), ("L", 12, -4), ("C", 12, 14, -12, 14, -12, -4), ("Z",)); c.drawPath(m, pen(dark, 1, 4)); c.drawPath(m, pen("#7c1420"))
         c.save(); c.clipPath(m, skia.ClipOp.kIntersect, True); c.drawOval(skia.Rect.MakeLTRB(-9, 3, 9, 16), pen("#f0564e")); c.drawRect(skia.Rect.MakeLTRB(-14, -6, 14, -.6), pen("#ffffff")); c.restore()
     elif mo == "oh": c.drawOval(skia.Rect.MakeLTRB(-6, -5, 6, 9), pen(dark, 1, 4)); c.drawOval(skia.Rect.MakeLTRB(-6, -5, 6, 9), pen("#d8323c"))
+    elif mo == "cri":
+        m = path(("M", -15, -9), ("Q", 0, -14, 15, -9), ("C", 20, 26, -20, 26, -15, -9), ("Z",)); c.drawPath(m, pen(dark, 1, 4.6)); c.drawPath(m, pen("#7c1420"))
+        c.save(); c.clipPath(m, skia.ClipOp.kIntersect, True); c.drawOval(skia.Rect.MakeLTRB(-11, 6, 11, 26), pen("#f0564e")); c.drawRect(skia.Rect.MakeLTRB(-20, -14, 20, -6.5), pen("#ffffff")); c.restore()
+    elif mo == "fige":
+        w = 21 + j; m = path(("M", -w, -8), ("Q", 0, -3, w, -8), ("Q", w - 3, 10, 0, 11), ("Q", -w + 3, 10, -w, -8), ("Z",)); c.drawPath(m, pen(dark, 1, 4.4)); c.drawPath(m, pen("#ffffff"))
+        c.save(); c.clipPath(m, skia.ClipOp.kIntersect, True)
+        for q in (-14, -7, 0, 7, 14): c.drawLine(q, -14, q, 14, pen(dark, 1, 1.5))
+        c.restore()
+    elif mo == "ouf": c.drawOval(skia.Rect.MakeLTRB(-4.5, -3, 4.5, 5), pen(dark, 1, 4)); c.drawOval(skia.Rect.MakeLTRB(-4.5, -3, 4.5, 5), pen("#7c1420"))
     elif mo == "vague": c.drawPath(path(("M", -13, 2), ("Q", -8, -5, -3, 0), ("Q", 2, 5, 6, 0), ("Q", 9, -4, 13, 1)), pen(dark, 1, 3.8))
     else:
         w = 19 + j; m = path(("M", -w, -7), ("Q", 0, -11, w, -7), ("Q", w + 4, 2, w, 9), ("Q", 0, 5, -w, 9), ("Q", -w - 4, 2, -w, -7), ("Z",))
@@ -457,7 +466,7 @@ class Perso:
         bz = lambda x: p["beam"] - p["bend"] * abs(x / BEAM) ** 2.0 + math.tan(math.radians(p["tilt"])) * x + p.get("buzz", 0) * abs(x / BEAM) ** 3 * (1 if x > 0 else -1)
         sl = lambda x: math.degrees(math.atan2(bz(x + .05) - bz(x - .05), .1))
         for i, q in enumerate((-1, 1)):
-            fx, fy = feet[i]; a, b = (q * .50 + lean * .2, 0, hip + .02), (fx, fy + .06, .80)
+            fx, fy = feet[i]; a, b = (q * .50 + lean * .2, 0, hip + .02), (fx, fy + .06, .80 + p.get("lift", (0, 0))[i])
             path_ = W(bent(a, ik(a, b, .60, (q * (1.7 if self.boy else .8), -1, 0)), b, .70))
             for t in self.legs[i]: t.set(path_)
             put(self.shoes[i], fx, fy, p.get("lift", (0, 0))[i], p.get("toe", (0, 0))[i], 0, q * 13)
@@ -475,17 +484,21 @@ class Perso:
             R["noeud"].matrix_basis = HM @ Matrix.Translation((.26, -.40, 1.52)) @ Matrix.Rotation(math.radians(14), 4, "Y") @ Matrix.Rotation(math.radians(-22), 4, "X")
         self.headM = M @ Matrix.Translation(H) @ Euler([math.radians(v) for v in (hp, hr, hy)]).to_matrix().to_4x4()
         for i, q in enumerate((-1, 1)):
-            a = (q * 1.33 + lean * .95, 0, top - .42); b = (q * 1.52, 0, bz(q * 1.52) + .10)
-            L = max(1.20, np.linalg.norm(np.subtract(b, a)) / 1.985)
+            a = (q * 1.33 + lean * .95, 0, top - .42); b = (q * 1.52, 0, bz(q * 1.52) + .10); hd = p.get("hands"); b = hd[i] if hd and hd[i] else b
+            L = max(1.0 if hd else 1.20, np.linalg.norm(np.subtract(b, a)) / 1.985)
             path_ = W(bent(a, ik(a, b, L, (q, .25, -.2)), b, .60))
             for t in self.arms[i]: t.set(path_)
-        self.beam.set(W([(x, 0, bz(x) + .16) for x in np.linspace(-BEAM, BEAM, 40)]))
+        bw = p.get("beamW")      # poutre libre : deux bouts dans le monde
+        self.beam.set(np.linspace(bw[0], bw[1], 40) if bw else W([(x, 0, bz(x) + .16) for x in np.linspace(-BEAM, BEAM, 40)]))
+        if bw:
+            for o in self.pegs: o.hide_render = True
         for o, x in zip(self.pegs, (-BEAM + .16, BEAM - .16)): put(o, x, 0, bz(x) + .08, 0, -sl(x))
         on = p.get("blocks", {})
         for v, o in self.blocks.items():
-            o.hide_render = v not in on
+            fr = p.get("free", {}).get(v); o.hide_render = v not in on and not fr
+            if fr: free(o, BL[v][2], *fr)
             if v not in on: continue
-            lift, s = on[v]; x = BL[v][5]; r = sl(x) if lift < .05 else 0; z = bz(x) + .345; A = math.radians(sl(BL[8][5]))
+            lift, s = on[v]; x = BL[v][5] + p.get("slide", 0); r = sl(x) if lift < .05 else 0; z = bz(x) + .345; A = math.radians(sl(BL[8][5]))
             if v == 2: x, z, r = x - 1.16 * math.sin(A), z + 1.16 * math.cos(A), sl(BL[8][5]) if lift < .05 else 0
             put(o, x, 0, z + lift, 0, -r, p.get("spin", {}).get(v, 0), (1 + .22 * s, 1 + .22 * s, 1 - .22 * s))
         d = p.get("drops", [])
@@ -497,6 +510,11 @@ class Perso:
             self.key = k; F_ = self.__dict__.setdefault("faces", {})
             if k not in F_: F_[k] = image(f"{self.who}visage{len(F_)}", paint_face(self.who, p["face"]))
             self.face_mat.node_tree.nodes["Image Texture"].image = F_[k]
+
+
+def free(o, h, x, y, z, ry, rz):
+    """Bloc en vol, tourné autour de son centre."""
+    o.matrix_basis = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(rz), 4, "Z") @ Matrix.Rotation(math.radians(ry), 4, "Y") @ Matrix.Translation((0, 0, -h / 2))
 
 
 def wood():
