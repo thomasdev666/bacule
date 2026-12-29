@@ -1,6 +1,6 @@
 """
 Bande son du sketch « Dans cette ville » (10 s, 48 kHz) : bruitages synthétisés ici et voix enregistrées à part.
-  python3 Tools/Trailer/sketch_ville_son.py <dossier des voix v1.mp3 … v4.mp3> <sortie.wav>
+  python3 Tools/Trailer/sketch_ville_son.py <dossier des voix v1.mp3 … v4.mp3> <sortie.wav> [3d]     (3d : calé sur ville3d.py)
 Chaque voix est débarrassée de ses blancs puis ramenée à sa fenêtre sans changer de hauteur (rubberband).
 """
 import subprocess
@@ -129,7 +129,10 @@ def main():
 
     add(0.02, whoosh(0.22), 0.42); add(0.14, heart(), 0.85); add(0.96, heart(), 0.85)
     t = tt(2.0); add(0, norm(band(noise(2.0), 250, 900)) * (0.6 + 0.4 * np.sin(5 * t)) * np.minimum(1, (2 - t) / 0.05), 0.10)      # vent
-    add(1.90, whoosh(0.26, 700, 7000), 0.50); add(2.28, wood(620, 0.22), 0.42, -0.4); add(2.48, wood(430, 0.2, 0.8), 0.20, -0.4); add(3.65, ding(), 0.20, 0.45)
+    d3 = "3d" in sys.argv; hop, sparkle, slip = (2.42, 4.36, 9.60) if d3 else (2.28, 3.65, 9.15)
+    add(1.90, whoosh(0.26, 700, 7000), 0.50); add(hop, wood(620, 0.22), 0.42, -0.4); add(hop + 0.22, wood(430, 0.2, 0.8), 0.26, -0.4); add(sparkle, ding(), 0.20, 0.45)
+    if d3:
+        for cut in (3.30, 4.14, 6.28, 6.88): add(cut, whoosh(0.16, 900, 6000), 0.14)
     for v, start, hit, f, g in ((4, 5.05, 5.42, 430, .42), (8, 5.46, 5.82, 300, .50), (16, 5.92, 6.28, 205, .60), (2, 6.40, 6.72, 720, .38), (32, 6.95, 7.36, 118, .70)):
         add(start, fall(hit - start), 0.045 + 0.0012 * v)
         add(hit, wood(f, 0.34, 1 + v / 40, 0.55), g); add(hit + 0.004, wood(f * 1.03, 0.34, 1 + v / 40, 0.4), g * 0.5, 0.6)
@@ -138,7 +141,7 @@ def main():
     add(7.46, creak(0.65), 0.34)
     add(8.02, boom(0.55, 150, 42), 0.70); add(8.02, creak(1.05, 30, 82, 1.12), 0.34)
     add(8.55, beep(), 0.15); add(8.85, beep(), 0.15)
-    add(9.10, whoosh(0.20, 900, 8000), 0.45); add(9.15, squeak(), 0.24); add(9.15, norm(band(noise(0.6), 900, 5000) * np.exp(-tt(0.6) * 5)), 0.10)
+    add(9.10, whoosh(0.20, 900, 8000), 0.45); add(slip, squeak(0.38), 0.24); add(slip, norm(band(noise(0.6), 900, 5000) * np.exp(-tt(0.6) * 5)), 0.10)
     add(9.66, beep(1976, 0.08), 0.16); add(9.81, beep(1976, 0.08), 0.18); add(9.2, creak(0.8, 40, 95, 1.25), 0.20)
     for f, at, d, p in VOICES:
         y = voice(f"{sys.argv[1]}/{f}", d, p); i = int(at * SR); m = min(len(y), N - i); vo[i:i + m] += y[:m]
