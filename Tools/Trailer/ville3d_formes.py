@@ -458,7 +458,7 @@ class Perso:
         sl = lambda x: math.degrees(math.atan2(bz(x + .05) - bz(x - .05), .1))
         for i, q in enumerate((-1, 1)):
             fx, fy = feet[i]; a, b = (q * .50 + lean * .2, 0, hip + .02), (fx, fy + .06, .80)
-            path_ = W(bent(a, ik(a, b, .60, (q * 1.7, -1, 0)), b, .70))
+            path_ = W(bent(a, ik(a, b, .60, (q * (1.7 if self.boy else .8), -1, 0)), b, .70))
             for t in self.legs[i]: t.set(path_)
             put(self.shoes[i], fx, fy, p.get("lift", (0, 0))[i], p.get("toe", (0, 0))[i], 0, q * 13)
         R = self.rigid; top = hip + 2.0
