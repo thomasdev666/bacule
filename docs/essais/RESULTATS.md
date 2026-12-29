@@ -596,3 +596,10 @@ Les deux builds viennent du même commit du jeu, `ca80436` (tri par prix, plus d
 - **Reste** : tests sur iPhone (« L'essentiel pour la 2.0 »), puis accord de Thomas avant l'envoi en examen chez Apple et Google.
 - **Aperçus Apple refaits pour la Saison 1** (demande de Thomas) : image « Résultats de recherche » (c'était encore l'ancienne) et en-tête, avec les personnages de la saison. Les 7 captures étaient déjà celles de la 2.0, dans toutes les tailles d'iPhone.
 - **Envoyé en vérification chez Apple le 25 décembre 2026 à 20 h 43**, sur demande de Thomas : 2.0 (127), `bascule.pass.s1` et `bascule.removeads`. État : « En attente de vérification ». Publication automatique après approbation. Thomas a confirmé juste après avoir testé le build 127 sur son iPhone.
+
+## Android 53 dans la Play Console (29 décembre 2026)
+
+- Fichier 53 (2.0) déposé par Thomas, publié en test interne à 22 h 29 (liste « Bascule Tester », 3 personnes).
+- 53 enregistrée dans le test fermé à la place de la 1.5 (51) refusée, notes en français et en anglais, France, déploiement 100 %. Rien n'est envoyé en examen : 15 modifications attendent l'accord de Thomas.
+- Pour demander la production, Google veut 12 testeurs inscrits au test fermé pendant 14 jours. Compteur à 0.
+- À régler avant l'examen : la page de confidentialité en ligne date du 6 novembre et parle de pubs non personnalisées par Unity Ads seul. La bonne version est `docs/site/bascule/confidentialite.html`.
