@@ -195,9 +195,11 @@ def suite(t, n, u, s, cam):
         elif t < 16.92: f = dict(eyes="clos", mouth="ouf", brow=-.4, browUp=4, blush=.6)
         else: f = dict(eyes="joie" if t < 17.12 else "oval", mouth="sourire", brow=.35, browUp=3, browAsym=5, top=.28, slant=.4, look=(3.2, 0), blush=.3)
         B = tient(t, f, c, head=(-4 + 8 * smooth(16.42, 16.6, t) - 6 * smooth(16.88, 17.0, t), 10 * smooth(17.0, 17.2, t), 5 * c * math.sin(t * 5)), drops=[(.98, -.4, 1.0 - 1.6 * clamp((t - 16.3) / .5) ** 2, .26 if t < 16.8 else 0, 0)])
-        for i in range(9):
-            a = t - puff - i * .035
-            if 0 < a < .55: k = a / .55; s["dust"].append((.10 + .9 * k + .16 * math.sin(i * 2.2), -.85 - 1.3 * (1 - (1 - k) ** 2), 3.98 + .12 * math.cos(i * 1.7) + .35 * k * k, (.07 + .17 * k) * (1 - k ** 4)))
+        for d0, big in ((0, 1), (.13, .62)):   # deux petits nuages de souffle, partis du coin de la bouche
+            k = (t - puff - d0) / .46
+            if 0 < k < 1:
+                e = 1 - (1 - k) ** 2; r = big * (.10 + .20 * e) * (1 - k ** 5); X, Y, Z = .34 + 1.25 * e, -1.05 - .35 * e, 3.86 - .16 * e + .20 * k * k
+                s["souffle"] += [(X + r * q, Y - r * v, Z + r * w, r * m) for q, v, w, m in ((0, .2, 0, 1), (-.95, 0, -.12, .72), (.85, 0, -.10, .78), (.05, .1, .62, .74))]
         s["star"] = [(x, y, z, .75 * math.sin(math.pi * clamp((t - 16.95 - d) / .42)) ** .7, 90 * (t - 17)) for x, y, z, d in ((-1.75, -.9, 6.1, 0), (1.7, -.9, 6.35, .10), (-2.1, -.9, 4.2, .16), (2.15, -.9, 4.6, .05))]
         cam((-.35, lerp(-8.8, -8.1, u), 3.6), (0, 0, 4.0), 34, -2)
     elif n == 18:
@@ -228,7 +230,7 @@ def suite(t, n, u, s, cam):
 def state(t):
     """Tout ce qui change à l'instant t : caméra, poses, lumière, poussières (x, y, z, taille)."""
     n = max(i for i, c in enumerate(CUTS[:-1]) if t >= c - 1e-6); u = (t - CUTS[n]) / (CUTS[n + 1] - CUTS[n])
-    s = dict(shot=n, warm=0, dust=[], star=[], mini=None, old=None); sh = [0, 0, 0]
+    s = dict(shot=n, warm=0, dust=[], souffle=[], star=[], mini=None, old=None); sh = [0, 0, 0]
     B, L = duel(t, 0), duel(t, 1); B.update(root=(-2.85, 0), yaw=30); L.update(root=(2.85, .1), yaw=-30)
     def cam(p, a, lens, roll=0): s["cam"] = (p, a, lens, roll)
     for v, _, h in DROPS:
@@ -289,7 +291,8 @@ def build():
     o["ailes"] = F.village(); o["B"], o["L"] = F.Perso("basile"), F.Perso("lea")
     o["dust"] = [F.ball("poussiere", 1, F.mat("#f6e0ba", .95, .28), 16) for _ in range(110)]
     o["motes"] = [F.ball("grain", 1, F.mat("#ffe2a0", .8, .8), 8) for _ in range(34)]
-    for q in o["motes"]: q.visible_shadow = False
+    o["souffle"] = [F.ball("souffle", 1, F.mat("#ffffff", .95, .45), 20) for _ in range(8)]
+    for q in o["motes"] + o["souffle"]: q.visible_shadow = False
     st = [(0.0, -.10, 0.0), (0, .10, 0)] + [((1 if i % 2 == 0 else .28) * math.sin(i * math.pi / 4), 0, (1 if i % 2 == 0 else .28) * math.cos(i * math.pi / 4)) for i in range(8)]
     o["star"] = [F.obj("etoile", st, [f for i in range(8) for f in ([0, 2 + i, 2 + (i + 1) % 8], [1, 2 + (i + 1) % 8, 2 + i])], F.mat("#ffc21a", .3, 1.2), smooth=False) for _ in range(4)]
     for q in o["star"]: q.visible_shadow = False
@@ -323,9 +326,10 @@ def apply(o, t):
     if s.get("portrait"):       # bras le long du corps
         for i, q in enumerate((-1, 1)):
             for a in o["B"].arms[i]: a.o.hide_render = False; a.set(F.bent((q * 1.46, 0, 3.80), (q * 1.52, 0, 2.7), (q * 1.50, -.1, 1.5)))
-    for i, b in enumerate(o["dust"]):
-        b.hide_render = i >= len(s["dust"]) or s["dust"][i][3] < .01
-        if not b.hide_render: x, y, z, r = s["dust"][i]; F.place(b, x, y, z, 0, 0, 0, r)
+    for nom in ("dust", "souffle"):
+        for i, b in enumerate(o[nom]):
+            b.hide_render = i >= len(s[nom]) or s[nom][i][3] < .01
+            if not b.hide_render: x, y, z, r = s[nom][i]; F.place(b, x, y, z, 0, 0, 0, r)
     for i, b in enumerate(o["motes"]):
         b.hide_render = not s.get("motes")
         if s.get("motes"): v = .7 + .9 * ((i * .37) % 1); F.place(b, ((i * 1.93 + v * t) % 5) - 2.5, -1.9 + (i * .61) % 2.6 - .4, 2.9 + (i * 1.37) % 3.6 + .12 * math.sin(3 * t + i), 0, 0, 0, .010 + .013 * ((i * .73) % 1))
