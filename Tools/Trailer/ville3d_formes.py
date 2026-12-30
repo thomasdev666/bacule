@@ -174,9 +174,11 @@ def ik(a, b, l, side):
 
 def join(objs, name):
     """Fusionne des objets fixes (décor) en un seul."""
-    dg = bpy.context.evaluated_depsgraph_get(); vs, fs, ms, sm, mi = [], [], [], [], []
+    dg = bpy.context.evaluated_depsgraph_get(); vs, fs, ms, sm, mi, uv = [], [], [], [], [], []
     for o in objs:
-        me = o.data; off = len(vs); W = o.matrix_basis if o.parent is None else o.matrix_world
+        me = o.data; off = len(vs); l = np.zeros(2 * len(me.loops), np.float32)
+        if me.uv_layers: me.uv_layers[0].data.foreach_get("uv", l)
+        uv.append(l); W = o.matrix_basis if o.parent is None else o.matrix_world
         vs += [W @ v.co for v in me.vertices]
         for p in me.polygons:
             fs.append([off + i for i in p.vertices]); m = me.materials[p.material_index] if me.materials else None
@@ -185,6 +187,8 @@ def join(objs, name):
     for o in objs: bpy.data.objects.remove(o)
     r = obj(name, vs, fs, None, weighted=False)
     for m in ms: r.data.materials.append(m)
+    uv = np.concatenate(uv)
+    if uv.any() and len(uv) == 2 * len(r.data.loops): r.data.uv_layers.new(name="uv").data.foreach_set("uv", uv)
     r.data.polygons.foreach_set("material_index", mi); r.data.polygons.foreach_set("use_smooth", sm); r.data.update()
     w = r.modifiers.new("n", "WEIGHTED_NORMAL"); w.weight = 90
     return r
@@ -227,12 +231,12 @@ FW, FH = 1.44, 1.30      # zone du visage couverte par la peinture
 def paint_face(who, f):
     s = skia.Surface(720, 650); c = s.getCanvas(); c.clear(0)
     k = 720 / FW / 100; c.translate(360, 325); c.scale(k, k)        # unité = 1/100 du monde, y vers le bas
-    boy = who == "basile"; dark = "#17141c"; brow = "#4d2f1c" if boy else "#b97f22"; skin = "#f0bb93" if boy else "#f7c9a6"
+    boy = who != "lea"; dark = "#17141c"; brow = f.get("browCol", "#4d2f1c" if boy else "#b97f22")
     bl = f.get("blush", 0.0)
     for x in (-1, 1):
         if bl: c.drawOval(skia.Rect.MakeLTRB(x * 41 - 12, 10, x * 41 + 12, 25), pen("#f0564e", 0.55 * bl))
         elif not boy: c.drawOval(skia.Rect.MakeLTRB(x * 41 - 9, 12, x * 41 + 9, 22), pen("#f58a8a", 0.38))
-    if boy:
+    if who == "basile":
         for x, y in ((-33, 14), (-27, 18), (-38, 19), (33, 14), (27, 18), (38, 19)): c.drawCircle(x, y, 1.0, pen("#b8764e", 0.75))
     lx, ly = f.get("look", (0, 0))
     for i, x in enumerate((-27, 27)):
@@ -481,13 +485,14 @@ class Perso:
             if n in R: put(R[n], *H, hp, hr, hy, (1 + .04 * sq, 1 + .04 * sq, 1 - .06 * sq))
         if "noeud" in R:
             put(R["noeud"], 0, 0, 0); HM = M @ Matrix.Translation(H) @ Euler([math.radians(v) for v in (hp, hr, hy)]).to_matrix().to_4x4()
-            R["noeud"].matrix_basis = HM @ Matrix.Translation((.26, -.40, 1.52)) @ Matrix.Rotation(math.radians(14), 4, "Y") @ Matrix.Rotation(math.radians(-22), 4, "X")
+            R["noeud"].matrix_basis = HM @ Matrix.Translation((.26, -.40, 1.52 + p.get("noeud", 0))) @ Matrix.Rotation(math.radians(14), 4, "Y") @ Matrix.Rotation(math.radians(-22), 4, "X")
         self.headM = M @ Matrix.Translation(H) @ Euler([math.radians(v) for v in (hp, hr, hy)]).to_matrix().to_4x4()
         for i, q in enumerate((-1, 1)):
             a = (q * 1.33 + lean * .95, 0, top - .42); b = (q * 1.52, 0, bz(q * 1.52) + .10); hd = p.get("hands"); b = hd[i] if hd and hd[i] else b
             L = max(1.0 if hd else 1.20, np.linalg.norm(np.subtract(b, a)) / 1.985)
             path_ = W(bent(a, ik(a, b, L, (q, .25, -.2)), b, .60))
             for t in self.arms[i]: t.set(path_)
+            self.__dict__.setdefault("bras", [None, None])[i] = np.asarray(path_)
         bw = p.get("beamW")      # poutre libre : deux bouts dans le monde
         self.beam.set(np.linspace(bw[0], bw[1], 40) if bw else W([(x, 0, bz(x) + .16) for x in np.linspace(-BEAM, BEAM, 40)]))
         if bw:

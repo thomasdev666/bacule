@@ -24,6 +24,7 @@ MOTS = [("dans", .08), ("cette", .24), ("ville", .36), ("un", .80), ("seul", .92
         ("K.O. !", 14.64), ("et", 16.78), ("elle", 16.86), ("ose", 17.10), ("réclamer", 17.27), ("une", 17.62), ("revanche", 17.76), ("en", 18.24), ("un", 18.38), ("essai", 18.56),
         ("sur", 19.58), ("Bascule", 19.80), ("tu", 20.38), ("lâches", 20.49), ("jamais", 20.74), ("et", 21.52)]
 GRAND = {"K.O. !": 2.1, "Bascule": 1.35}
+JAUNE = set()         # débuts des mots écrits en jaune
 SILENCES = [(.66, .80), (4.74, 4.82), (7.34, 7.86), (9.96, 10.14), (11.20, 11.38), (12.46, 12.88), (14.16, 14.64), (15.55, 16.78), (18.98, 19.58), (21.24, 21.52)]
 CUTS = [0, 2.0, 3.36, 4.2, 5.0, 6.34, 6.92, 8.0, 9.16, 9.60, 10.0, 10.3, 11.3, 12.4, 13.2, 13.6, 14.7, 16.2, 17.5, 19.4, 20.9, 22.0]
 DROPS = [(4, 5.05, 5.42), (8, 5.46, 5.82), (16, 5.92, 6.28), (2, 6.40, 6.72), (32, 6.95, 7.36)]
@@ -314,9 +315,9 @@ def build():
 
 
 def apply(o, t):
-    from mathutils import Matrix, Vector
+    from mathutils import Matrix
     import ville3d_formes as F
-    s = state(t); W = s["warm"]; t = s.get("ts", t); mixc = lambda a, b: tuple(lerp(x, y, W) for x, y in zip(F.lin(a), F.lin(b)))
+    s = state(t); t = s.get("ts", t)
     for k in "BL":
         P = o[k]; on = s[k] is not None
         vis = [q.o for a in (P.legs + P.arms) for q in a] + list(P.rigid.values()) + P.shoes + P.pegs + [P.beam.o] + list(P.blocks.values()) + P.drops
@@ -343,10 +344,18 @@ def apply(o, t):
     for i, b in enumerate(o["skid"]):
         sl = s.get("skid", 0); b.hide_render = sl < .03
         if sl >= .03: F.place(b, -.62 - sl / 2 + .30, -.42 + i * .5, .014, 0, 0, 0, (sl + .05, 1, 1))
+    decor(o, s, t)
+
+
+def decor(o, s, t):
+    """Moulin, caméra, ciel et lumière."""
+    from mathutils import Matrix, Vector
+    import ville3d_formes as F
+    W = s["warm"]; mixc = lambda a, b: tuple(lerp(x, y, W) for x, y in zip(F.lin(a), F.lin(b)))
     o["ailes"].matrix_basis = Matrix.Translation((F.MX + .80, 25.8, 12.4)) @ Matrix.Rotation(math.radians(14), 4, "Z") @ Matrix.Scale(1.2, 4) @ Matrix.Rotation(-t * .55, 4, "Y")
     p, a, lens, roll = s["cam"]; p, a = Vector(p) + Vector(s["shake"]), Vector(a) + Vector(s["shake"]) * .6; c = o["cam"]
     c.matrix_basis = Matrix.Translation(p) @ (a - p).to_track_quat("-Z", "Y").to_matrix().to_4x4() @ Matrix.Rotation(math.radians(roll), 4, "Z")
-    c.data.lens = lens; c.data.dof.use_dof = True; c.data.dof.focus_distance = (a - p).length * (.93 if s.get("portrait") else 1); c.data.dof.aperture_fstop = {0: 1.6, 7: 2.2, 8: 2.2, 9: 1.8, 2: 2.4, 3: 2.4, 5: 2.4, 11: 2.4, 12: 2.2, 13: 2.4, 14: 2.0, 15: 2.2, 17: 2.4, 19: 2.4, 20: 1.6}.get(s["shot"], 5)
+    c.data.lens = lens; c.data.dof.use_dof = True; c.data.dof.focus_distance = (a - p).length * (.93 if s.get("portrait") else 1); c.data.dof.aperture_fstop = s.get("fstop") or {0: 1.6, 7: 2.2, 8: 2.2, 9: 1.8, 2: 2.4, 3: 2.4, 5: 2.4, 11: 2.4, 12: 2.2, 13: 2.4, 14: 2.0, 15: 2.2, 17: 2.4, 19: 2.4, 20: 1.6}.get(s["shot"], 5)
     amb, sky, g, cl, mp = o["sky"]; e = g.color_ramp.elements
     day = ("#c9f0fb", "#3aa6d8", "#1f78b8"); dusk = ("#ffd58a", "#f59a5c", "#b5607e")
     while len(e) < 3: e.new(.5)
@@ -384,7 +393,7 @@ def caption(im, t):
     f = skia.Font(face, 92); f.setSubpixel(True); q = f.measureText(w[0]); b = skia.TextBlob(w[0], f)
     c.translate(540, 1284); c.scale(z, z); x, y = -q / 2, 30
     sh = F.pen("#000000", .55, 16); sh.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 7)); c.drawTextBlob(b, x + 2, y + 8, sh)
-    c.drawTextBlob(b, x, y, F.pen("#15131a", 1, 17)); c.drawTextBlob(b, x, y, F.pen("#ffffff")); return s
+    c.drawTextBlob(b, x, y, F.pen("#15131a", 1, 17)); c.drawTextBlob(b, x, y, F.pen("#ffd54f" if w[1] in JAUNE else "#ffffff")); return s
 
 
 def flou(a, t):
