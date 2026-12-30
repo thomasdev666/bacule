@@ -71,7 +71,7 @@ Réglages du jeu : touche 7 fois la ligne de version pour voir l'état de la ré
 - **App Store Connect → Confidentialité de l'app** : les données de la régie deviennent « utilisées pour vous suivre » (voir `docs/APP_STORE.md`).
 - **Google Play Console → Contenu de l'app** :
   - Identifiant publicitaire : **Oui**, pour la publicité.
-  - Section sécurité des données : identifiants de l'appareil, données de pub. Partagées avec des régies, pour la publicité, après consentement.
+  - Section sécurité des données : remplie le 30 décembre 2026, détail dans `docs/essais/RESULTATS.md` (« Android 53 dans la Play Console »). À revoir si une régie est ajoutée ou retirée.
 - **Politique de confidentialité** (`docs/site/bascule/confidentialite.html`) : déjà mise à jour (âge, consentement, réseaux). À remettre en ligne.
 
 ## Des pubs imposées courtes

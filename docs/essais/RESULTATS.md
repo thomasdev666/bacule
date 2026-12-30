@@ -604,3 +604,8 @@ Les deux builds viennent du même commit du jeu, `ca80436` (tri par prix, plus d
 - Pour demander la production, Google veut 12 testeurs inscrits au test fermé pendant 14 jours. Compteur à 0.
 - À régler avant l'examen : la page de confidentialité en ligne date du 6 novembre et parle de pubs non personnalisées par Unity Ads seul. La bonne version est `docs/site/bascule/confidentialite.html`.
 - Fait le 29 décembre au soir : page https://orpheex.fr/bascule/confidentialite mise à jour (LevelPlay et ses régies, choix des pubs personnalisées, profil public, notifications, 13 ans et plus). La source est la page du site, `Documents/Orphee-X/site/bascule/confidentialite.html` ; `docs/site/bascule/confidentialite.html` est un modèle plus ancien, ne pas le copier par-dessus.
+- **Déclarations Google corrigées le 30 décembre 2026** (accord de Thomas), d'après les pages d'AdMob et d'Unity Ads sur la sécurité des données (LevelPlay et AppLovin : pages non trouvées) :
+  - Identifiant publicitaire : ajout de « Publicité ou marketing » et « Prévention des fraudes ».
+  - Sécurité des données, recueillies et partagées : ID utilisateur, historique des achats, position approximative (adresse IP), plantages, diagnostics, interactions, autres actions, ID de l'appareil. Recueillies seulement : pseudo (« Nom », facultatif), autres données de performance. L'ID utilisateur était déclaré « éphémère » : corrigé.
+  - Suppression des données : Oui, lien vers la page de confidentialité.
+- **15 modifications envoyées à Google pour examen le 30 décembre 2026** (test fermé 2.0 (53), fiches, déclarations). Google annonce sept jours en général. La publication gérée est désactivée : le test fermé s'ouvre tout seul après acceptation.
