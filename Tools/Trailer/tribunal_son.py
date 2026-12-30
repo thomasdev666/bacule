@@ -93,7 +93,8 @@ def bruitages(add):
     for i in range(2): add(36.95 + .40 * i, tic(2050 if i % 2 else 2600), .15, .45)
 
 
-def main():
+def mixe(bruitages, voix, N, muets):
+    """Mélange bruitages et voix ; muets : intervalles sans aucun bruitage."""
     fx, vo = np.zeros((N, 2)), np.zeros(N)
 
     def add(t, x, g, pan=0.0):
@@ -101,13 +102,12 @@ def main():
         if m > 0: fx[i:i + m, 0] += x[:m] * g * np.sqrt((1 - pan) / 2) * 1.41; fx[i:i + m, 1] += x[:m] * g * np.sqrt((1 + pan) / 2) * 1.41
 
     bruitages(add); fin = 0
-    for f, a, b, at, k in T.VOIX:
+    for f, a, b, at, k in voix:
         y = morceau(f"{sys.argv[1]}/{f}.mp3", a, b, k); i = int(at * SR); m = min(len(y), N - i); vo[i:i + m] += y[:m]
         if at < fin - .005: print(f"voix {f} à {at} : chevauche de {fin - at:.2f} s")
         fin = at + len(y) / SR
     g = int(.03 * SR); gate = np.ones(N)
-    for a, b in ((22.92, 23.20), (35.72 + .42, 36.40)):       # silences : avant « zéro pitié », regard mort
-        a, b = int(a * SR), int(b * SR); gate[a:b] = 0; gate[a - g:a] = np.linspace(1, 0, g)
+    for a, b in muets: a, b = int(a * SR), int(b * SR); gate[a:b] = 0; gate[a - g:a] = np.linspace(1, 0, g)
     fx *= gate[:, None]
     env = np.convolve(np.abs(vo), np.ones(3600) / 3600, "same"); duck = 1 - .50 * np.clip(env / .07, 0, 1); mix = fx * duck[:, None] * .80 + vo[:, None] * 1.25; mix[-240:] *= np.linspace(1, 0, 240)[:, None]
     r = subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", "-af", "volume=0.80,alimiter=limit=0.84:attack=2:release=60:level=false", "-f", "s16le", "-ar", str(SR), "-"],
@@ -117,4 +117,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    mixe(bruitages, T.VOIX, N, ((22.92, 23.20), (35.72 + .42, 36.40)))       # silences : avant « zéro pitié », regard mort

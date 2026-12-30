@@ -82,9 +82,9 @@ def wrap(text, f, w):
 def fredoka(z): return skia.Font(skia.Typeface.MakeFromFile(F.os.path.join(F.ROOT, "Assets/Bascule/Resources/Fonts/Fredoka-Bold.ttf")), z)
 
 
-def paint_phone(msg, mine=True, dots=False):
+def paint_phone(msg, mine=True, nom="Les potes"):
     s = skia.Surface(600, 1080); c = s.getCanvas(); c.drawPaint(pen("#cfe0ee"))
-    c.drawRect(skia.Rect.MakeLTRB(0, 0, 600, 170), pen("#3b8df0")); c.drawCircle(92, 100, 44, pen("#ffffff")); f = fredoka(58); c.drawTextBlob(skia.TextBlob("Les potes", f), 158, 120, pen("#ffffff"))
+    c.drawRect(skia.Rect.MakeLTRB(0, 0, 600, 170), pen("#3b8df0")); c.drawCircle(92, 100, 44, pen("#ffffff")); f = fredoka(58); c.drawTextBlob(skia.TextBlob(nom, f), 158, 120, pen("#ffffff"))
     for y, w, me in ((215, 300, 0), (305, 220, 0)): c.drawRoundRect(skia.Rect.MakeXYWH(30, y, w, 66), 30, 30, pen("#b4c8d8"))
     if msg:
         f = fredoka(72); L = wrap(msg, f, 460); w = max(f.measureText(x) for x in L) + 70; h = 84 * len(L) + 50; x = 570 - w if mine else 30; y = 410
@@ -105,7 +105,7 @@ def bubble(text, col="#2fbf5b"):
     """Bulle de message en relief, tournée vers -y, centrée en 0."""
     f = fredoka(150); w = f.measureText(text); W, H = int(w + 190), 300; s = skia.Surface(W, H); c = s.getCanvas(); c.drawPaint(pen(col)); c.drawTextBlob(skia.TextBlob(text, f), 95, 202, pen("#ffffff"))
     k = 1.02 / H; q = F.rrect(W * k, 1.02, .42); n = len(q); vs = [(x, y, z) for y in (-.13, .13) for x, z in q]
-    m = tex_mat("bulle", image("bulle", s), rough=.4); o = obj("bulle", vs, [list(range(n))] + [[(i + 1) % n, i, n + i, n + (i + 1) % n] for i in range(n)] + [list(range(n, 2 * n))[::-1]], mat(col, .4), smooth=False, uv=[(.5 + x / (W * k), .5 + z / 1.02) for x, _, z in vs])
+    m = tex_mat("bulle" + text, image("bulle" + text, s), rough=.4); o = obj("bulle", vs, [list(range(n))] + [[(i + 1) % n, i, n + i, n + (i + 1) % n] for i in range(n)] + [list(range(n, 2 * n))[::-1]], mat(col, .4), smooth=False, uv=[(.5 + x / (W * k), .5 + z / 1.02) for x, _, z in vs])
     o.data.materials.append(m); o.data.polygons[0].material_index = 1
     t = obj("q", [(-.30, -.12, -.40), (.12, -.12, -.44), (-.52, -.12, -.84), (-.30, .12, -.40), (.12, .12, -.44), (-.52, .12, -.84)], [[0, 2, 1], [3, 4, 5], [0, 1, 4, 3], [1, 2, 5, 4], [2, 0, 3, 5]], mat(col, .4), smooth=False); t.location.x = -W * k * .22
     place(t, -W * k * .22, 0, 0); return join([o, t], "bulle")
@@ -217,6 +217,8 @@ STYLE = {     # peau, haut, bas, chaussures, cheveux, sourcils, matière du tors
     "agent1": ("#8d5a3a", "#2f3f73", "#26315a", "#3a3340", ["#241a18", "#2e2220", "#1b1413"], "#1b1413", "agent"), "agent2": ("#fad3b3", "#2f3f73", "#26315a", "#3a3340", ["#d9682c", "#e67a3a", "#c4571f"], "#b04c18", "agent"),
     "mamie": ("#f7cfae", "#8a63c9", "#5b4b8a", "#b85ba6", ["#e4e4ea", "#f2f2f6", "#d2d2dc"], "#b9b9c6", "mamie"), "papi": ("#e0a57c", "#f2a13a", "#6d7f4a", "#8b552e", ["#6b4a32", "#7b563b", "#5a3d29"], "#4a3222", "papi")}
 
+HAUTS, COIFFE = {}, {}      # dessins de haut et coiffes ajoutés par les autres sketchs
+
 
 class Figurant(F.Perso):
     """Villageois : mêmes articulations que Basile, sans poutre ni blocs."""
@@ -225,17 +227,18 @@ class Figurant(F.Perso):
         skin, top, low, shoes, hairs, self.brow, kind = STYLE[who]; self.who, self.boy, self.skin, self.key = who, True, skin, None; S = mat(skin, .5)
         X, Y = (1, 0, 0), (0, 1, 0); T = lambda *a: F.Tube(who + a[0], *a[1:]); j, t = mat(low, .55), mat(top, .55); self.legs, self.arms = [], []
         for _ in (0, 1): self.legs.append([T("jambe", 0, .97, .97, .97, .16, j, X)]); self.arms.append([T("main", .70, 1, .86, .86, .17, S, Y), T("manche", 0, .79, .97, .97, .16, t, Y)])
-        R = self.rigid = {}; R["torse"] = rbox(who + "torse", 2.0, 1.02, 2.0, .15, tex_mat(who + "t", image(who + "t", paint_shirt(kind)), rough=.5), rt=.13, uv=(-1, 1, 0, 2)); R["hanches"] = rbox(who + "h", 2.03, 1.05, .56, .15, j)
+        R = self.rigid = {}; R["torse"] = rbox(who + "torse", 2.0, 1.02, 2.0, .15, tex_mat(who + "t", image(who + "t", (HAUTS.get(kind) or (lambda: paint_shirt(kind)))()), rough=.5), rt=.13, uv=(-1, 1, 0, 2)); R["hanches"] = rbox(who + "h", 2.03, 1.05, .56, .15, j)
         R["ceinture"] = rbox("ce", 2.09, 1.11, .27, .16, mat("#26222d", .45), rb=.05, rt=.05); R["boucle"] = rbox("bo", .46, .10, .36, .07, mat("#f5bf36", .25, 0, .7)); R["cou"] = rbox("cou", .62, .60, .4, .2, S)
         self.face_mat = tex_mat(who + "visage", image(who + "visage", F.paint_face(who, {})), under=skin, rough=.5); h = rbox(who + "tete", 1.40, 1.32, 1.24, .46, S, rb=.40, rt=.22, uv=(-F.FW / 2, F.FW / 2, .62 - F.FH / 2, .62 + F.FH / 2)); h.data.materials.append(self.face_mat)
         for p in h.data.polygons:
             if p.normal.y < -.18: p.material_index = 1
-        R["tete"] = h; hr = F.hair("basile"); base = {}
+        R["tete"] = h; hr = F.hair("lea" if who == "amie" else "basile"); base = {}
         for i, m in enumerate(hr.data.materials): hr.data.materials[i] = base.setdefault(m.name, mat(hairs[i % 3], .5))
         ps = [hr]
         if who == "mamie": ps += [place(ball("chignon", .46, mat(hairs[1], .5), 18), 0, .15, 1.62), place(ball("chignon", .20, mat("#f2699c", .4), 12), 0, .1, 1.32, 0, 0, 0, (1.9, 1.9, .5))]
         if who == "papi": st = mat("#ecc774", .7); ps += [place(cyl(1.32, .12, st, .05), 0, 0, 1.12, -6, 0, 0), place(lathe("ch", [(.001, 0), (.88, 0), (.84, .5), (.70, .66), (.001, .70)], st, 32), 0, .02, 1.18, -6, 0, 0), place(cyl(.90, .16, mat("#e2342f", .5), .03), 0, .02, 1.22, -6, 0, 0)]
-        if who in ("agent2", "papi"): ps += [place(rbox("mo", .44, .16, .17, .07, mat(hairs[0], .5)), q * .19, -.70, .335, 0, q * 14, 0) for q in (-1, 1)]
+        if who in ("agent2", "papi", "serveur"): ps += [place(rbox("mo", .44, .16, .17, .07, mat(hairs[0], .5)), q * .19, -.70, .335, 0, q * 14, 0) for q in (-1, 1)]
+        ps += COIFFE.get(who, list)()
         R["cheveux"] = join(ps, "cheveux_" + who); R["oreilles"] = join([place(rbox("or", .16, .28, .36, .07, S), q * .715, .05, .40) for q in (-1, 1)], "oreilles"); self.shoes = [F.shoe(who + "basket", shoes) for _ in (0, 1)]
         self.beam = F.Tube(who + "poutre", 0, 1, .1, .1, .02, j, Y); self.pegs, self.blocks, self.drops = [], {}, []
 

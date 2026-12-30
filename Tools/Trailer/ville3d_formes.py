@@ -231,7 +231,7 @@ FW, FH = 1.44, 1.30      # zone du visage couverte par la peinture
 def paint_face(who, f):
     s = skia.Surface(720, 650); c = s.getCanvas(); c.clear(0)
     k = 720 / FW / 100; c.translate(360, 325); c.scale(k, k)        # unité = 1/100 du monde, y vers le bas
-    boy = who != "lea"; dark = "#17141c"; brow = f.get("browCol", "#4d2f1c" if boy else "#b97f22")
+    boy = who not in ("lea", "amie"); dark = "#17141c"; brow = f.get("browCol", "#4d2f1c" if boy else "#b97f22")
     bl = f.get("blush", 0.0)
     for x in (-1, 1):
         if bl: c.drawOval(skia.Rect.MakeLTRB(x * 41 - 12, 10, x * 41 + 12, 25), pen("#f0564e", 0.55 * bl))
@@ -463,7 +463,7 @@ class Perso:
 
     def pose(self, p):
         """p : root (x, y), yaw, hip, beam (hauteur), tilt, bend, lean, face, head (pitch, yaw, roll), feet, blocks, drops, squash."""
-        M = Matrix.Translation((p["root"][0], p["root"][1], p.get("up", 0))) @ Matrix.Rotation(math.radians(p.get("yaw", 0)), 4, "Z"); self.M = M
+        M = Matrix.Translation((p["root"][0], p["root"][1], p.get("up", 0))) @ Matrix.Rotation(math.radians(p.get("yaw", 0)), 4, "Z") @ Matrix.Rotation(math.radians(p.get("pitch", 0)), 4, "X"); self.M = M
         Mn = np.array(M); W = lambda q: np.asarray(q, float) @ Mn[:3, :3].T + Mn[:3, 3]
         def put(o, x, y, z, rx=0, ry=0, rz=0, s=1): place(o, x, y, z, rx, ry, rz, s); o.matrix_basis = M @ o.matrix_basis
         hip, lean = p["hip"], p.get("lean", 0); feet = p.get("feet", ((-.62, 0), (.62, 0)))
