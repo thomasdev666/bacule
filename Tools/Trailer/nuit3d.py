@@ -150,7 +150,7 @@ def build():
     import pile3d_formes as P
     import tribunal3d_formes as T
     import ville3d_formes as F
-    o = R.V_build(); sc = bpy.context.scene; N.bpy_mat("lueur")
+    o = R.V_build(); sc = bpy.context.scene; c = sc.cycles; c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.use_light_tree = 3, 1, 1, False; N.bpy_mat("lueur")
     o["salon"] = [N.mur([(N.FX, N.FW, N.FZ, N.FZ + N.FH)], "mur_salon"), N.croisee(), N.tringle()]; o["rid"] = [N.rideau(), N.rideau()]
     o["couloir"] = [N.mur([(-N.PX, N.PW, 0, N.PH), (N.PX, N.PW, 0, N.PH)], "mur_couloir"), N.escalier(), N.console(), N.bol()]; F.place(o["couloir"][2], 0, 3.35, 0); F.place(o["couloir"][3], 0, 3.15, 2.33)
     o["cles"] = N.panneau_cles(); F.place(o["cles"], 0, N.MUR - .02, 4.05); o["couloir"].append(o["cles"]); o["traces"] = [N.trace(1), N.trace(2)]; F.place(o["traces"][0], -N.PX - .48, 2.2 + N.RECUL * .5, N.MARCHE, 0, 0, 6, 1.2); F.place(o["traces"][1], -N.PX + .42, 2.2 + N.RECUL * 1.5, N.MARCHE * 2, 0, 0, -7, 1.2); o["couloir"] += o["traces"]
