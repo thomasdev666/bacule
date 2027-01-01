@@ -106,7 +106,7 @@ def state(t, photo=False):
         cam((lerp(1.3, 1.0, u), lerp(-6.4, -5.9, u), 4.7), (.6, -.5, 4.35), 34, 3, 4)
     elif n == 8:      # deuxième message, et la lueur s'éteint au moulin
         v = t > VZZ2; b = .02 * math.sin(t * 190) * (VZZ2 < t < VZZ2 + .45); q = smooth(20.85, 21.0, t); f = dict(eyes="oval", top=.12, brow=-.3, browUp=3, browAsym=5, mouth="coin", look=(0, 5)) if t < 20.9 else dur(look=(0, 6), top=.05) if t < 22.3 else peur(pr=4.0, look=(0, 5))
-        p = tel(corps(1.75, -.9, -8, 1.86, head=(8 + 2 * q, 0, 0), face=f), 2.95); x, y, z, r = p["tel"]; p["tel"] = (x + b, y, z, r); s["B"] = p; s["ecran"] = 1.2 + .9 * math.exp(-3 * max(0, t - VZZ2)) * v; s["rid"] = (.22, .20); s["lueur"] = 1.6 if t < NOIR else 0; s["moulin"] = (-8.9, 26, .8, .60)
+        p = tel(corps(1.75, -.9, -8, 1.86, head=(8 + 2 * q, 0, 0), face=f), 2.95); x, y, z, r = p["tel"]; p["tel"] = (x + b, y, z, r); s["B"] = p; s["ecran"] = 1.2 + .9 * math.exp(-3 * max(0, t - VZZ2)) * v; s["rid"] = (.22, .20); s["lueur"] = 1.6 if t < NOIR else 0; s["moulin"] = (-8.9, 26, .0, .60)
         cam((lerp(.9, .8, u), lerp(-8.6, -7.9, u), 4.0), (lerp(.60, .68, u), 0, 4.35), 34, lerp(-1, 1, u), 9)
     elif n == 9:      # « monte pas »
         p = tel(corps(.6, 0, 0, 1.86 + .3 * resp, head=(lerp(9, -2, smooth(27.15, 27.5, t)), 0, 0), face=peur(pr=lerp(4.2, 3.2, u), look=(0, 6) if t < 27.2 else (0, -7), mouth="plate" if t < 26.9 else "oh"), drops=goutte(25.0)), 2.75); s["B"] = p; s["ecran"] = 1.5
