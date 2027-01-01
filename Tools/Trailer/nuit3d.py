@@ -154,7 +154,7 @@ def build():
     o["salon"] = [N.mur([(N.FX, N.FW, N.FZ, N.FZ + N.FH)], "mur_salon"), N.croisee(), N.tringle()]; o["rid"] = [N.rideau(), N.rideau()]
     o["couloir"] = [N.mur([(-N.PX, N.PW, 0, N.PH), (N.PX, N.PW, 0, N.PH)], "mur_couloir"), N.escalier(), N.console(), N.bol()]; F.place(o["couloir"][2], 0, 3.35, 0); F.place(o["couloir"][3], 0, 3.15, 2.33)
     o["cles"] = N.panneau_cles(); F.place(o["cles"], 0, N.MUR - .02, 4.05); o["couloir"].append(o["cles"]); o["traces"] = [N.trace(1), N.trace(2)]; F.place(o["traces"][0], -N.PX - .48, 2.2 + N.RECUL * .5, N.MARCHE, 0, 0, 6, 1.2); F.place(o["traces"][1], -N.PX + .42, 2.2 + N.RECUL * 1.5, N.MARCHE * 2, 0, 0, -7, 1.2); o["couloir"] += o["traces"]
-    o["battant"] = C.porte(); F.place(o["battant"], N.PX + N.PW / 2, N.MUR + .1, 0, 0, 0, 180 - 78); o["couloir"].append(o["battant"])
+    o["battant"] = C.porte(); F.place(o["battant"], N.PX + N.PW / 2, N.MUR + .1, 0, 0, 0, 180 - 104); o["couloir"].append(o["battant"])
     o["sol"] = C.sol(); F.place(o["sol"], 0, 1.35, 0); o["plaf"], o["cotes"], o["face"], o["lustre"] = N.plafond(), N.cotes(), N.face(), N.lustre()
     o["table"], o["lampe"], o["inter"], o["balai"] = N.table(), N.lampe(), N.interrupteur(), N.balai(); F.place(o["inter"], 5.05, 3.80, 3.85)
     o["sac"] = C.sac("#d9a866", True, 0); o["tel"] = N.eclaire(P.tel("mobile", "#f2a33a", N.peint_vide()), 2.6); o["grand"] = N.eclaire(T.phone("gros", N.peint_photo(PHOTO if os.path.exists(PHOTO) else None)), 1.0); o["pouce"] = [T.thumb("#f2c49c") for _ in (0, 1)]
@@ -173,6 +173,8 @@ def build():
         return q
     o["lL"], o["lE"], o["lC"], o["lO"], o["lF"] = light("lampe", "POINT", "#ffb765", .35), light("ecran", "AREA", "#8fbaff", .55), light("contre", "AREA", "#6f97e0", 3), light("lueur", "POINT", "#ff8a2a", .4), light("fond", "AREA", "#8fb0ea", 7)
     for q, (x, y) in zip(o["lamp"], ((-10.8, 15.5), (4.6, 15.2), (-2.9, 14.6))): F.place(q, x, y, 0); l = light("rue", "POINT", "#ffc26a", .35); l.location = (x, y - .7, 5.1); l.data.energy = 260
+    # Ce qui cache le moulin vu par la porte du fond
+    o["voile"] = [q for q in bpy.data.objects if q.type == "MESH" and not q.hide_render and q.name.split(".")[0] in ("cerisier", "maison", "b", "c", "buisson", "lampadaire") and -2 < q.matrix_basis.translation.x < 13 and 9 < q.matrix_basis.translation.y < 25]
     return o
 
 
@@ -218,6 +220,7 @@ def apply(o, t, photo=False):
         for q in o[nom]: q.hide_render = True
     o["mini"].hide_render = o["old"].o.hide_render = True
     for q in o["pre"]: y = q.matrix_basis.translation.y; q.hide_render = (q.name.startswith("brins") and not s["dehors"]) or (not q.name.startswith("brins") and not q.name.startswith("terre") and y < 4.6) or (q.name.startswith("terre") and True)
+    for q in o["voile"]: q.hide_render = s["shot"] in (15, 18)
     V.decor(o, s, T0)
     # Moulin, lueur, lune
     x, y, z, k = s["moulin"]; W = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(14), 4, "Z") @ Matrix.Scale(1.3 * k, 4); o["corpsmoulin"].matrix_basis = W; o["lueur"].matrix_basis = W
